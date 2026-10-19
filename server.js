@@ -543,13 +543,59 @@ function mailCancel(u, bookings, req) {
     html: mailShell('Your visit is cancelled', mailP(`Hi ${esc(u.name)}, this visit to <b>${esc(who)}</b> has been cancelled.`) + card + mailP('The attached file removes it from your calendar.'), base),
     attachments: [{ filename: 'cancelled.ics', content: Buffer.from(icsDoc(bookings.map(b => icsEvent(b, visitTitle(), true)), 'CANCEL')).toString('base64'), content_type: 'text/calendar; charset=utf-8' }] });
 }
+// Same look as the booking confirmation, sent the morning of the visit. No req is available (this runs off a timer, not a
+// request), so the link back to the site only appears when PUBLIC_URL is set -- same as the other unattended mails.
+function mailReminder(u, bookings) {
+  const who = db.config.personName || db.config.title, base = PUBLIC_URL;
+  const card = mailCard(bookings.map(b => mailRow(bookings.length > 1 ? 'Visit' : 'Today', `<b>${esc(longDay(b))}</b><br>${b.start}–${endOf(b.start)}${b.partySize > 1 ? ` &nbsp;·&nbsp; ${b.partySize} people` : ''}`))
+    .concat(db.config.location ? [mailRow('Where', esc(db.config.location))] : []));
+  return mailLater({ to: u.email, subject: bookings.length === 1 ? `Reminder: visiting today at ${bookings[0].start}` : `Reminder: ${bookings.length} visits today`,
+    text: `Hi ${u.name},\n\nJust a reminder that you're visiting ${who} today:\n${bookings.map(b => `- ${longWhen(b)}`).join('\n')}\n${db.config.location ? `\nWhere: ${db.config.location}\n` : ''}${textLink(base)}`,
+    html: mailShell('See you later today', mailP(`Hi ${esc(u.name)}, just a reminder that you're visiting <b>${esc(who)}</b> today.`) + card, base) });
+}
+
+// Sends the day's reminder emails. "Today" is the booker's configured timezone, matching how slots and the week view work.
+// Only bookings tied to a confirmed, unblocked account have a reliable email address, so bookings made without one (or
+// whose account has since been blocked) are skipped -- there's nowhere trustworthy to send a reminder for them.
+function sendDailyReminders() {
+  if (!ACCOUNTS) return;
+  const today = nowLocal().date;
+  const todays = db.bookings.filter(b => b.date === today);
+  if (!todays.length) return;
+  const byUser = new Map();
+  for (const b of todays) {
+    const u = userForKey(b.key);
+    if (!u || !u.verified || u.blocked) continue;
+    (byUser.get(u.id) || byUser.set(u.id, { u, bookings: [] }).get(u.id)).bookings.push(b);
+  }
+  for (const { u, bookings } of byUser.values()) {
+    bookings.sort((a, b) => a.start.localeCompare(b.start));
+    mailReminder(u, bookings);
+  }
+}
+
+// Runs sendDailyReminders once every day at 04:00 UTC. Scheduled with setTimeout (re-armed after each run, and after any
+// date/time change) rather than setInterval, since a fixed interval would drift and wouldn't realign after a clock change.
+function scheduleDailyReminders() {
+  const msUntilNext4amUtc = () => {
+    const now = new Date();
+    const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 4, 0, 0, 0));
+    if (next <= now) next.setUTCDate(next.getUTCDate() + 1);
+    return next - now;
+  };
+  const run = () => {
+    try { sendDailyReminders(); } catch (e) { console.warn('daily reminder run failed:', e.message); }
+    setTimeout(run, msUntilNext4amUtc());
+  };
+  setTimeout(run, msUntilNext4amUtc());
+}
 
 // Public endpoints for sign-up / sign-in. Errors use 400/403/429 (never 401, which the page treats as "session lost").
 async function authRoute(req, res, p) {
   if (!ACCOUNTS) return p === '/api/auth/me' ? send(res, 200, { enabled: false }) : send(res, 404, { error: 'not found' });
   if (req.method === 'GET' && p === '/api/auth/me') {
     const u = sessionUser(req);
-    return send(res, 200, { enabled: true, user: u ? publicUser(u) : null, title: db.config.title, personName: db.config.personName, needsAccessCode: !!ACCESS_CODE });
+    return send(res, 200, { enabled: true, user: u ? publicUser(u) : null, title: db.config.title, personName: db.config.personName, personPhotoUrl: db.config.personPhotoUrl, needsAccessCode: !!ACCESS_CODE });
   }
   if (req.method !== 'POST') return send(res, 404, { error: 'not found' });
   const b = await body(req);
@@ -947,4 +993,5 @@ http.createServer((req, res) => route(req, res).catch(e => { console.error(e); s
     if (!ACCESS_CODE && !ACCOUNTS) console.warn('WARNING: ACCESS_CODE is not set, so anyone with the link can use the site. Set ACCESS_CODE to require a password.');
     watchPictures();
     syncThumbs();
+    scheduleDailyReminders();
   });

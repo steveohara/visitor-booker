@@ -325,7 +325,11 @@ textarea{min-height:70px;resize:vertical}
 /* ---- desktop: two-column layout ---- */
 @media (min-width:900px){
   #app{max-width:1180px;display:grid;grid-template-columns:340px 1fr;grid-template-rows:minmax(0,1fr);column-gap:32px;padding:28px 28px 0}
-  .side{display:block;align-self:start}
+  .side{display:block;align-self:start;max-height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(var(--accent-rgb),.45) transparent;padding-right:6px;margin-right:-6px}
+  .side::-webkit-scrollbar{width:8px}
+  .side::-webkit-scrollbar-track{background:transparent}
+  .side::-webkit-scrollbar-thumb{background:rgba(var(--accent-rgb),.4);border-radius:999px;border:2px solid transparent;background-clip:padding-box}
+  .side::-webkit-scrollbar-thumb:hover{background:rgba(var(--accent-rgb),.7);background-clip:padding-box;border:2px solid transparent}
   .side>.hero{margin-bottom:14px;padding:20px}
   .side>.tabs{flex-direction:column;border-radius:24px;margin-bottom:0}
   #app>.view{margin-right:-10px;padding-right:10px;height:calc(100% - 28px)}
@@ -370,9 +374,10 @@ textarea{min-height:70px;resize:vertical}
 .auth-screen{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;overflow:auto;background:var(--bg)}
 .auth-screen::before{content:'';position:fixed;width:60vmax;height:60vmax;left:-20vmax;top:-26vmax;background:radial-gradient(circle,var(--brand-1),transparent 65%);opacity:.35;filter:blur(40px);pointer-events:none}
 .auth-card{position:relative;width:100%;max-width:400px;background:var(--glass-strong);backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow-lg);overflow:hidden;animation:sheetIn .45s var(--spring) both}
-.auth-head{background:var(--grad);color:#fff;padding:22px 22px 18px}
-.auth-head h1{margin:0;font-size:24px;letter-spacing:-.02em;font-weight:800}
-.auth-head p{margin:4px 0 0;opacity:.92;font-size:15px}
+.auth-head{background:var(--grad);color:#fff;padding:22px 22px 18px;position:relative}
+.auth-photo{position:absolute;top:18px;right:20px;width:48px;height:48px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 6px 14px rgba(0,0,0,.25);animation:popIn .5s var(--spring) both}
+.auth-head h1{margin:0;font-size:24px;letter-spacing:-.02em;font-weight:800;padding-right:56px}
+.auth-head p{margin:4px 0 0;opacity:.92;font-size:15px;padding-right:56px}
 .auth-body{padding:4px 22px 22px}
 .auth-body .btn.primary{display:flex;justify-content:center;width:100%;margin-top:18px}
 .auth-err{color:var(--danger);font-weight:600;margin:12px 0 0;font-size:14.5px}
@@ -1462,7 +1467,7 @@ function resetBookingsSheet(closeSettings) {
 }
 
 // ---------- accounts: sign in / sign up / confirm email ----------
-let authInfo = { title: 'Book a visit', personName: '', needsAccessCode: false };
+let authInfo = { title: 'Book a visit', personName: '', personPhotoUrl: '', needsAccessCode: false };
 async function authApi(name, body) {
   const r = await fetch('/api/auth/' + name, { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
@@ -1563,14 +1568,14 @@ function showAuth(mode = 'signin', st = {}) {
     }, h('label', {}, 'Email', email), ...password('Password', 'current-password'), submit('Sign in')),
       h('div', { class: 'auth-links' }, link('Create an account', 'signup'), link('Forgot password?', 'forgot'))];
   }
-  el.replaceChildren(h('div', { class: 'auth-card' }, h('div', { class: 'auth-head' }, h('h1', {}, head[0]), h('p', {}, head[1])), h('div', { class: 'auth-body' }, note, ...body)));
+  el.replaceChildren(h('div', { class: 'auth-card' }, h('div', { class: 'auth-head' }, authInfo.personPhotoUrl ? h('img', { class: 'auth-photo', src: authInfo.personPhotoUrl, alt: authInfo.personName || '' }) : null, h('h1', {}, head[0]), h('p', {}, head[1])), h('div', { class: 'auth-body' }, note, ...body)));
   setTimeout(() => el.querySelector('input:not([type=hidden])')?.focus(), 60);
 }
 async function boot() {
   const me = await authApi('me');
   S.accounts = !!me.enabled;
   if (me.enabled) {
-    authInfo = { title: me.title || 'Book a visit', personName: me.personName || '', needsAccessCode: !!me.needsAccessCode };
+    authInfo = { title: me.title || 'Book a visit', personName: me.personName || '', personPhotoUrl: me.personPhotoUrl || '', needsAccessCode: !!me.needsAccessCode };
     if (!me.user) {
       $('#app').replaceChildren();
       let pend = null; try { pend = JSON.parse(ls.get('vpending') || 'null'); } catch {}

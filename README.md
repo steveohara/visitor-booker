@@ -61,6 +61,7 @@ Set `RESEND_API_KEY` (from [Resend](https://resend.com)) and the site asks every
 - **Existing visitors keep their bookings:** the first time someone signs in on a browser that was used before accounts, bookings made from that browser are moved onto the account (once per browser).
 - **Block accounts (admin):** Admin → **Users** lists every account (confirmed / unconfirmed / blocked, joined, last sign-in, number of visits). **Resend code** (shown beside Block for anyone who hasn't confirmed yet) emails them a fresh confirmation code. **Block…** signs the person out immediately and stops them signing in again; their bookings stay. **Unblock** reverses it. Unconfirmed sign-ups are cleared after 7 days.
 - **Emails:** a **confirmation** with an `.ics` calendar invitation attached whenever someone books (one invitation covering every visit when they repeat), and a **cancellation** email with a cancel `.ics` that removes the visit from their calendar, whether they cancelled or an admin did. Every email carries the person's photo and name in its header (if you've set a photo in Settings), a button linking back to the site, and a booking confirmation also includes any picture attached to the booking. Email trouble never stops a booking; it's logged on the server.
+- **Daily reminders:** every day at **04:00 UTC** the server emails everyone with a confirmed account who has a visit booked that day (same look as the booking confirmation). "That day" is worked out in the booker's configured timezone, the same as the slot list. Only visits tied to a confirmed, unblocked account can get a reminder — there's no accounts, no reminders (and no other mail).
 
 **`ACCESS_CODE` as an invitation code:** if you also set `ACCESS_CODE`, creating an account requires it. The sign-up form has an **Access code** field; a wrong or missing code means no account and no email, the person is returned to the sign-in screen with "Account creation is blocked", and repeated wrong codes lock that address out for 15 minutes. People who already have an account sign in as normal without it. Share `https://your.site/?code=sunflower` and the field is pre-filled. To use admin features you need an account first, then the admin password on top.
 
@@ -106,6 +107,6 @@ Booking data is one JSON file written atomically; a dated copy goes to `data/bac
 
 ## Ideas if you want to extend
 - Notifications: post to a family WhatsApp/Signal/Telegram group on book/cancel (hook into `/api/book` and `/api/cancel`).
-- Reminder SMS/email the morning of a visit, using the optional contact field.
+- Reminder SMS the morning of a visit, using the optional contact field (email reminders to accounts are already sent, see **Accounts and email**).
 - Per-date hour overrides (currently: weekday hours + blocks).
 - Per-person codes or links, so one person's access can be revoked without changing everyone's.

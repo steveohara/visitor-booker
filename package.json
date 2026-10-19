@@ -3,6 +3,10 @@
   "private": true,
   "version": "1.0.0",
   "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "optionalDependencies": { "sharp": "^0.33.5" }
+  "scripts": {
+    "start": "node server.js"
+  },
+  "optionalDependencies": {
+    "sharp": "^0.35.5"
+  }
 }
