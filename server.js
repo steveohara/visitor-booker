@@ -1,0 +1,950 @@
+'use strict';
+// Visit booker: zero-dependency Node server (Node 18+). Data lives in a JSON file.
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const PORT = Number(process.env.PORT) || 3000;
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+const DB_FILE = path.join(DATA_DIR, 'db.json');
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const ACCESS_CODE = (process.env.ACCESS_CODE || '').trim();
+const INDEX_HTML = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
+const PICTURES_DIR = process.env.PICTURES_DIR || path.join(__dirname, 'pictures');
+const PICTURE_MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp' };
+const isPictureFile = name => Object.prototype.hasOwnProperty.call(PICTURE_MIME, path.extname(name).toLowerCase());
+
+// Thumbnails live under DATA_DIR/thumbs (one <name>.jpg per picture) so the pictures folder stays untouched.
+// Needs `sharp`; without it the gallery just falls back to the full-size images.
+let sharp = null;
+// cache(false): sharp's file cache keeps files open, which blocks deleting them on Windows.
+try { sharp = require('sharp'); sharp.cache(false); } catch { console.warn('sharp not installed: thumbnails disabled'); }
+const THUMB_DIR = path.join(DATA_DIR, 'thumbs');
+const THUMB_WIDTH = 480;
+const thumbFile = name => path.join(THUMB_DIR, name + '.jpg');
+
+// Photos visitors attach to their bookings (e.g. a picture with the patient): one file each in DATA_DIR/booking-photos.
+const BOOKING_PHOTO_DIR = path.join(DATA_DIR, 'booking-photos');
+const BOOKING_PHOTO_RE = /^[A-Za-z0-9_-]+\.(jpg|png|webp)$/;
+const BOOKING_PHOTO_MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+const MAX_BOOKING_PHOTOS = 4;
+
+const DEFAULT_CONFIG = {
+  title: 'Book a visit',
+  personName: '',          // the person being visited, shown boldly throughout
+  faviconUrl: '',          // data: URL image, used as the browser tab icon
+  personPhotoUrl: '',      // data: URL image, shown next to the person's name
+  location: '',            // e.g. "St Thomas' Hospital, Evelina ward 3"
+  notice: '',              // free text shown at the top (ward rules, what to bring...)
+  timezone: 'Europe/London',
+  slotMinutes: 60,
+  capacity: 1,             // separate bookings allowed in the same slot
+  maxPartySize: 3,         // people per booking
+  windowDays: 56,          // how far ahead people can book
+  maxRepeatWeeks: 12,
+  showNames: true,         // show who has booked to everyone
+  // weekday (0 = Sunday) -> list of [start, end] windows
+  hours: {
+    0: [['11:00', '13:00'], ['15:00', '19:00']],
+    1: [['15:00', '19:00']], 2: [['15:00', '19:00']], 3: [['15:00', '19:00']],
+    4: [['15:00', '19:00']], 5: [['15:00', '19:00']],
+    6: [['11:00', '13:00'], ['15:00', '19:00']],
+  },
+};
+
+// ---------- storage ----------
+fs.mkdirSync(path.join(DATA_DIR, 'backups'), { recursive: true });
+let db = { config: { ...DEFAULT_CONFIG }, bookings: [], blocks: [] };
+if (fs.existsSync(DB_FILE)) {
+  db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+  db.config = { ...DEFAULT_CONFIG, ...db.config };
+  db.bookings ||= [];
+  db.blocks ||= [];
+}
+db.users ||= [];          // accounts (only used when RESEND_API_KEY is set)
+db.claimedKeys ||= [];    // old device keys whose bookings have been moved onto an account
+if (!db.secret) { db.secret = crypto.randomBytes(32).toString('hex'); fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 1)); }
+function save() {
+  const json = JSON.stringify(db, null, 1);
+  fs.writeFileSync(DB_FILE + '.tmp', json);
+  fs.renameSync(DB_FILE + '.tmp', DB_FILE);
+  const backup = path.join(DATA_DIR, 'backups', `db-${new Date().toISOString().slice(0, 10)}.json`);
+  if (!fs.existsSync(backup)) fs.writeFileSync(backup, json);
+}
+
+// ---------- time helpers (dates are 'YYYY-MM-DD', times 'HH:MM', wall-clock in config.timezone) ----------
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/, TIME_RE = /^\d{2}:\d{2}$/, KEY_RE = /^[A-Za-z0-9_-]{16,64}$/;
+const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const fromMin = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const addDays = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const weekday = d => new Date(d + 'T00:00:00Z').getUTCDay();
+function tzParts(ts, tz) {
+  const p = {};
+  for (const x of new Intl.DateTimeFormat('en-GB', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ts))) p[x.type] = +x.value;
+  return p;
+}
+function nowLocal() {
+  const p = tzParts(Date.now(), db.config.timezone);
+  return { date: `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`, min: p.hour * 60 + p.minute };
+}
+function localToUtc(date, time) {
+  const [y, mo, d] = date.split('-').map(Number), [h, mi] = time.split(':').map(Number);
+  const want = Date.UTC(y, mo - 1, d, h, mi);
+  let ts = want;
+  for (let i = 0; i < 2; i++) { const p = tzParts(ts, db.config.timezone); ts += want - Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute); }
+  return new Date(ts);
+}
+function scheduleFor(date) {
+  const c = db.config, out = [];
+  for (const [s, e] of c.hours[weekday(date)] || [])
+    for (let m = toMin(s); m + c.slotMinutes <= toMin(e); m += c.slotMinutes) out.push(fromMin(m));
+  return out;
+}
+const endOf = start => fromMin(toMin(start) + db.config.slotMinutes);
+const blockFor = (date, start) => db.blocks.find(b => b.date === date && (!b.start || b.start === start));
+const id = () => crypto.randomBytes(9).toString('base64url');
+
+function problemWith(date, start, key) {
+  if (!DATE_RE.test(date) || !TIME_RE.test(start)) return 'invalid slot';
+  const now = nowLocal();
+  if (date < now.date || (date === now.date && toMin(start) <= now.min)) return 'in the past';
+  if (date > addDays(now.date, db.config.windowDays)) return 'too far ahead';
+  if (!scheduleFor(date).includes(start)) return 'not a visiting time';
+  const b = blockFor(date, start);
+  if (b) return b.reason || 'unavailable';
+  const here = db.bookings.filter(x => x.date === date && x.start === start);
+  if (here.some(x => x.key === key)) return 'you already have this slot';
+  if (here.length >= db.config.capacity) return 'already booked';
+  return null;
+}
+
+// bookingKey identifies whose booking this is (lets them manage/cancel it later from "My visits").
+// Admin bookings made on someone else's behalf get a fresh random key, not the admin's own device key,
+// so the booking doesn't show up as the admin's personal visit.
+function makeBooking(bookingKey, b) {
+  const c = db.config;
+  const name = clean(b.name, 60);
+  if (!name) return { error: 'Please add your name' };
+  if (b.photo && !validBookingPhoto(b.photo)) return { error: 'That picture is invalid or too large' };
+  const partySize = Math.min(Math.max(parseInt(b.partySize) || 1, 1), c.maxPartySize);
+  const weeks = Math.min(Math.max(parseInt(b.repeatWeeks) || 1, 1), c.maxRepeatWeeks);
+  const seriesId = weeks > 1 ? id() : null;
+  const created = [], skipped = [];
+  for (let i = 0; i < weeks; i++) {
+    const date = addDays(String(b.date), i * 7);
+    const why = problemWith(date, String(b.start), bookingKey);
+    if (why) { skipped.push({ date, start: b.start, reason: why }); continue; }
+    const row = { id: id(), seriesId, key: bookingKey, name, contact: clean(b.contact, 100), partySize, note: clean(b.note, 300),
+      date, start: b.start, createdAt: new Date().toISOString() };
+    if (b.photo && !created.length) row.photos = [storeBookingPhoto(b.photo)]; // a repeating booking's picture goes on the first visit only
+    db.bookings.push(row);
+    created.push({ date, start: row.start });
+  }
+  if (created.length) save();
+  return { created, skipped };
+}
+
+function validBookingPhoto(s) {
+  return typeof s === 'string' && /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+\/]+=*$/.test(s) && s.length <= 2_500_000;
+}
+function storeBookingPhoto(dataUrl) {
+  const [, kind, b64] = dataUrl.match(/^data:image\/(png|jpe?g|webp);base64,(.*)$/);
+  const name = id() + '.' + (kind === 'jpeg' ? 'jpg' : kind);
+  fs.mkdirSync(BOOKING_PHOTO_DIR, { recursive: true });
+  fs.writeFileSync(path.join(BOOKING_PHOTO_DIR, name), Buffer.from(b64, 'base64'));
+  return name;
+}
+const deleteBookingPhotos = bookings => {
+  for (const b of bookings) for (const f of b.photos || []) {
+    for (const file of [path.join(BOOKING_PHOTO_DIR, f), path.join(BOOKING_PHOTO_DIR, 'thumbs', f + '.jpg')]) {
+      try { fs.rmSync(file, { force: true }); } catch (e) { console.warn('could not delete', file, e.message); }
+    }
+  }
+};
+// Small square thumbnail of a booking photo (built on first request; null if sharp is unavailable).
+async function bookingThumb(name) {
+  const dest = path.join(BOOKING_PHOTO_DIR, 'thumbs', name + '.jpg');
+  if (fs.existsSync(dest)) return dest;
+  if (!sharp) return null;
+  try {
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    await sharp(path.join(BOOKING_PHOTO_DIR, name), { failOn: 'none' }).rotate().resize(160, 160, { fit: 'cover' }).jpeg({ quality: 75 }).toFile(dest + '.tmp');
+    fs.renameSync(dest + '.tmp', dest);
+    return dest;
+  } catch { return null; }
+}
+
+// ---------- views ----------
+function publicBooking(b, key, admin) {
+  const mine = b.key === key;
+  return {
+    id: b.id, seriesId: b.seriesId, partySize: b.partySize, mine,
+    name: mine || admin || db.config.showNames ? b.name : 'Booked',
+    ...(mine || admin ? { note: b.note, contact: b.contact, photos: b.photos || [] } : {}),
+  };
+}
+function week(from, days, key, admin) {
+  const now = nowLocal();
+  if (!DATE_RE.test(from || '') || (!admin && from < now.date)) from = now.date;
+  days = Math.min(Math.max(Number(days) || 7, 1), 31);
+  const out = [];
+  for (let i = 0; i < days; i++) {
+    const date = addDays(from, i);
+    const starts = new Set(scheduleFor(date));
+    for (const b of db.bookings) if (b.date === date) starts.add(b.start); // keep orphans visible if hours change
+    const dayBlock = db.blocks.find(b => b.date === date && !b.start);
+    const slots = [...starts].sort().map(start => {
+      const block = blockFor(date, start);
+      const bookings = db.bookings.filter(b => b.date === date && b.start === start).map(b => publicBooking(b, key, admin));
+      const past = date < now.date || (date === now.date && toMin(start) <= now.min);
+      return { start, end: endOf(start), bookings, past, full: bookings.length >= db.config.capacity,
+        block: block ? { id: block.id, reason: block.reason, wholeDay: !block.start } : null };
+    });
+    out.push({ date, slots, dayBlock: dayBlock ? { id: dayBlock.id, reason: dayBlock.reason } : null });
+  }
+  return { from, today: now.date, maxDate: addDays(now.date, db.config.windowDays), days: out };
+}
+function publicConfig() {
+  const { title, personName, faviconUrl, personPhotoUrl, location, notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone } = db.config;
+  return { title, personName, faviconUrl, personPhotoUrl, location, notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone };
+}
+
+const thumbJobs = new Map(); // picture name -> in-flight promise, so a thumbnail is never built twice at once
+function makeThumb(name) {
+  if (!sharp) return Promise.resolve(false);
+  if (thumbJobs.has(name)) return thumbJobs.get(name);
+  const src = path.join(PICTURES_DIR, name);
+  const job = (async () => {
+    try {
+      const srcTime = fs.statSync(src).mtimeMs;
+      try { if (fs.statSync(thumbFile(name)).mtimeMs >= srcTime) return true; } catch {}
+      fs.mkdirSync(THUMB_DIR, { recursive: true });
+      const tmp = thumbFile(name) + '.tmp';
+      await sharp(src, { failOn: 'none' }).rotate().resize({ width: THUMB_WIDTH, height: THUMB_WIDTH, fit: 'cover' }).jpeg({ quality: 78, mozjpeg: true }).toFile(tmp);
+      fs.renameSync(tmp, thumbFile(name));
+      return true;
+    } catch (e) { console.warn('thumbnail failed for', name, e.message); return false; }
+    finally { thumbJobs.delete(name); }
+  })();
+  thumbJobs.set(name, job);
+  return job;
+}
+
+// Make thumbnails for new pictures and delete thumbnails whose picture is gone. Runs one pass at a time.
+let syncing = null, syncAgain = false;
+function syncThumbs() {
+  if (!sharp) return Promise.resolve();
+  if (syncing) { syncAgain = true; return syncing; }
+  syncing = (async () => {
+    do {
+      syncAgain = false;
+      const names = listPictures();
+      try {
+        const keep = new Set(names.map(n => n + '.jpg'));
+        for (const f of fs.readdirSync(THUMB_DIR)) if (!keep.has(f)) fs.rmSync(path.join(THUMB_DIR, f), { force: true });
+      } catch {}
+      for (const n of names) await makeThumb(n);
+    } while (syncAgain);
+  })().finally(() => { syncing = null; });
+  return syncing;
+}
+function watchPictures() {
+  if (!sharp) return;
+  let timer;
+  try { fs.watch(PICTURES_DIR, () => { clearTimeout(timer); timer = setTimeout(syncThumbs, 1500); }); } catch {}
+}
+
+// Photos dropped into the pictures/ folder, newest first. Only browser-displayable image types are listed
+// (no .mp4/.heic, since most browsers can't render those inline).
+function listPictureItems() {
+  try {
+    return fs.readdirSync(PICTURES_DIR, { withFileTypes: true })
+      .filter(e => e.isFile() && isPictureFile(e.name))
+      .map(e => ({ name: e.name, t: Math.round(fs.statSync(path.join(PICTURES_DIR, e.name)).mtimeMs) }))
+      .sort((a, b) => b.t - a.t);
+  } catch { return []; }
+}
+const listPictures = () => listPictureItems().map(e => e.name);
+
+// Visit pictures a requester may see: their own bookings' (by device key), or everyone's for the admin.
+function memories(key, admin) {
+  return db.bookings.filter(b => (b.photos || []).length && (admin || b.key === key))
+    .sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start))
+    .map(b => ({ id: b.id, name: b.name, date: b.date, start: b.start, photos: b.photos, mine: b.key === key }));
+}
+
+// Numbers for the admin Insights tab.
+function stats() {
+  const now = nowLocal(), c = db.config;
+  const when = b => b.date + b.start;
+  const nowKey = now.date + fromMin(now.min);
+  const mondayOf = d => addDays(d, -((weekday(d) + 6) % 7));
+  const thisMonday = mondayOf(now.date);
+  const people = list => list.reduce((n, b) => n + (b.partySize || 1), 0);
+
+  const upcoming = db.bookings.filter(b => when(b) > nowKey);
+  const next14 = db.bookings.filter(b => b.date >= now.date && b.date < addDays(now.date, 14));
+  let slotsNext14 = 0;
+  for (let i = 0; i < 14; i++) {
+    const d = addDays(now.date, i);
+    if (db.blocks.some(x => x.date === d && !x.start)) continue;
+    slotsNext14 += scheduleFor(d).filter(st => !blockFor(d, st)).length * c.capacity;
+  }
+
+  const weekly = [];
+  for (let w = -8; w <= 3; w++) {
+    const start = addDays(thisMonday, w * 7), end = addDays(start, 7);
+    const inWeek = db.bookings.filter(b => b.date >= start && b.date < end);
+    weekly.push({ weekStart: start, visits: inWeek.length, people: people(inWeek), current: w === 0 });
+  }
+
+  const starts = [...new Set(db.bookings.map(b => b.start))].sort();
+  const heat = Array.from({ length: 7 }, () => Object.fromEntries(starts.map(st => [st, 0])));
+  for (const b of db.bookings) heat[(weekday(b.date) + 6) % 7][b.start]++;
+
+  const byName = new Map();
+  for (const b of db.bookings) {
+    const k = b.name.trim().toLowerCase();
+    const e = byName.get(k) || { name: b.name, visits: 0, people: 0, last: '' };
+    e.visits++; e.people += b.partySize || 1; if (b.date > e.last) e.last = b.date;
+    byName.set(k, e);
+  }
+  const visitors = [...byName.values()].sort((a, b) => b.visits - a.visits || a.name.localeCompare(b.name));
+
+  const tl = list => list.map(b => ({ date: b.date, start: b.start, name: b.name, partySize: b.partySize, photos: (b.photos || []).length, repeating: !!b.seriesId }));
+  const sorted = [...db.bookings].sort((a, b) => when(a).localeCompare(when(b)));
+  return {
+    today: now.date, slotMinutes: c.slotMinutes,
+    kpis: {
+      upcoming: upcoming.length, upcomingPeople: people(upcoming),
+      thisWeek: db.bookings.filter(b => b.date >= thisMonday && b.date < addDays(thisMonday, 7)).length,
+      visitors: byName.size, repeatVisitors: visitors.filter(v => v.visits > 1).length,
+      total: db.bookings.length, pictures: db.bookings.reduce((n, b) => n + (b.photos || []).length, 0),
+      fill: slotsNext14 ? Math.min(1, next14.length / slotsNext14) : 0, slotsNext14, bookedNext14: next14.length,
+    },
+    weekly, heat: { starts, rows: heat }, visitors: visitors.slice(0, 8),
+    timeline: { upcoming: tl(sorted.filter(b => when(b) > nowKey).slice(0, 12)), recent: tl(sorted.filter(b => when(b) <= nowKey).slice(-6).reverse()) },
+  };
+}
+
+
+// ---------- ICS feeds ----------
+const icsToken = () => crypto.createHash('sha256').update('ics:' + ADMIN_PASSWORD).digest('base64url').slice(0, 24);
+const icsEsc = s => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, m => '\\' + m);
+const icsDate = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+const visitTitle = () => db.config.personName ? `Visiting ${db.config.personName}` : db.config.title;
+function icsEvent(b, summary, cancel) {
+  return ['BEGIN:VEVENT', `UID:${b.id}@visit-booker`, `DTSTAMP:${icsDate(new Date(b.createdAt))}`,
+    `DTSTART:${icsDate(localToUtc(b.date, b.start))}`, `DTEND:${icsDate(localToUtc(b.date, endOf(b.start)))}`,
+    `SUMMARY:${icsEsc(summary)}`,
+    `LOCATION:${icsEsc(db.config.location)}`, `DESCRIPTION:${icsEsc([b.note, b.contact].filter(Boolean).join('\n'))}`,
+    ...(cancel ? ['STATUS:CANCELLED', 'SEQUENCE:1'] : []), 'END:VEVENT'];
+}
+function icsDoc(events, method, name) {
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//visit-booker//EN', 'CALSCALE:GREGORIAN', `METHOD:${method}`,
+    ...(name ? [`X-WR-CALNAME:${icsEsc(name)}`, 'REFRESH-INTERVAL;VALUE=DURATION:PT1H'] : []), ...events.flat(), 'END:VCALENDAR'].join('\r\n');
+}
+function icsFeed(bookings, name) {
+  return icsDoc(bookings.map(b => icsEvent(b, name.startsWith('All') ? `${b.name} visiting (${b.partySize})` : visitTitle())), 'PUBLISH', name);
+}
+
+// ---------- http plumbing ----------
+function send(res, status, obj) { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); }
+function html(res, body) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(body); }
+function body(req) {
+  return new Promise((resolve, reject) => {
+    let s = '';
+    req.on('data', c => { s += c; if (s.length > 3_000_000) { reject(new Error('too large')); req.destroy(); } });
+    req.on('end', () => { try { resolve(s ? JSON.parse(s) : {}); } catch { resolve({}); } });
+  });
+}
+const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
+const accessToken = () => crypto.createHash('sha256').update('access:' + ACCESS_CODE.toLowerCase()).digest('base64url');
+const hasAccess = req => (req.headers.cookie || '').split(/;\s*/).includes('vc=' + accessToken());
+const isAdmin = req => !!ADMIN_PASSWORD && safeEq(req.headers['x-admin'] || '', ADMIN_PASSWORD);
+const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+// Images are stored as data: URLs (already resized/compressed client-side) -- no file storage needed.
+// Returns '' to clear, the data URL if valid, or null if it's not an image / too big.
+function cleanImage(s, maxLen) {
+  if (s == null || s === '') return '';
+  s = String(s);
+  if (!/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/]+=*$/.test(s)) return null;
+  if (s.length > maxLen) return null;
+  return s;
+}
+// Brute-force guard: after MAX_FAILS wrong codes/passwords from one address, refuse everything from it for FAIL_WINDOW.
+// Behind a reverse proxy set TRUST_PROXY=1 so the real client address (X-Forwarded-For) is used, not the proxy's.
+const MAX_FAILS = 8, FAIL_WINDOW = 15 * 60_000;
+const FAILS = new Map();
+const clientIp = req => (process.env.TRUST_PROXY && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '?';
+const blocked = req => { const f = FAILS.get(clientIp(req)); return !!f && f.until > Date.now() && f.n >= MAX_FAILS; };
+function noteFail(req) {
+  const ip = clientIp(req), now = Date.now();
+  if (FAILS.size > 1000) for (const [k, v] of FAILS) if (v.until <= now) FAILS.delete(k);
+  let f = FAILS.get(ip);
+  if (!f || f.until <= now) f = { n: 0, until: now + FAIL_WINDOW };
+  f.n++; FAILS.set(ip, f);
+}
+const lockPage = (wrong, me) => `<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>Visits</title>
+<style>body{font:17px system-ui;background:linear-gradient(135deg,#2a78d6,#6250d6);color:#1d2433;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px;box-sizing:border-box}
+form{background:#fff;padding:28px;border-radius:20px;box-shadow:0 12px 40px #0004;width:100%;max-width:340px}input,button{font:inherit;padding:12px;border-radius:12px;width:100%;box-sizing:border-box;margin-top:10px}
+input{border:1px solid #ccd;background:#fff;color:#1d2433}button{background:#2a78d6;color:#fff;border:0;font-weight:600}.err{color:#b3261e}</style>
+<form><b>Please enter the access code</b><p style="margin:6px 0 0;color:#555">It was in the message with this link.</p>
+${wrong === 429 ? '<p class=err>Too many wrong attempts. Please try again in a few minutes.</p>' : wrong ? '<p class=err>That code didn\'t match.</p>' : ''}<input name=code type=password autofocus autocomplete=off>
+${me ? `<input type=hidden name=me value="${me.replace(/[^A-Za-z0-9_-]/g, '')}">` : ''}<button>Continue</button></form>`;
+
+// ---------- accounts (on when RESEND_API_KEY is set) ----------
+// Sign up with email + password, confirm the email with a 6-digit code, then sign in. A signed cookie holds the session.
+// Bookings belong to the account (user.key), so they follow the person to any device. Mail goes out through Resend.
+const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
+// Tidy MAIL_FROM: drop surrounding quotes/whitespace (common when set via .env or a process manager) and rebuild "Name <address>" cleanly.
+function cleanFrom(raw) {
+  let v = String(raw || '').trim().replace(/^(['"])([\s\S]*)\1$/, '$2').trim();
+  const m = v.match(/^([\s\S]*?)<\s*([^<>\s]+)\s*>$/);
+  if (m) { const name = m[1].replace(/["<>\r\n]/g, '').trim(); v = name ? `${name} <${m[2]}>` : m[2]; }
+  return v;
+}
+const MAIL_FROM_RAW = process.env.MAIL_FROM || '';
+const MAIL_FROM = cleanFrom(MAIL_FROM_RAW) || 'Visit booker <onboarding@resend.dev>';
+const MAIL_FROM_OK = /^(?:[^<>@]*<[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)$/.test(MAIL_FROM);
+const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
+const ACCOUNTS = !!RESEND_API_KEY;
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
+const CODE_TTL = 30 * 60_000, CODE_COOLDOWN = 60_000, CODE_TRIES = 5, SESSION_DAYS = 30;
+const scrypt = require('util').promisify(crypto.scrypt);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const normEmail = s => String(s ?? '').trim().toLowerCase();
+const findUser = email => db.users.find(u => u.email === email);
+const userForKey = key => (ACCOUNTS && key) ? db.users.find(u => u.key === key) : null;
+const publicUser = u => ({ email: u.email, name: u.name, key: u.key });
+
+async function hashPw(pw) {
+  const salt = crypto.randomBytes(16);
+  return `scrypt$${salt.toString('hex')}$${(await scrypt(pw, salt, 64)).toString('hex')}`;
+}
+const DUMMY_HASH = `scrypt$${'00'.repeat(16)}$${'00'.repeat(64)}`; // compared against when the email is unknown, so timing doesn't reveal accounts
+async function checkPw(pw, stored) {
+  const [, salt, hash] = String(stored).split('$');
+  const got = await scrypt(pw, Buffer.from(salt, 'hex'), 64);
+  return crypto.timingSafeEqual(got, Buffer.from(hash, 'hex'));
+}
+const codeHash = (u, purpose, code) => crypto.createHash('sha256').update(`${db.secret}|${u.id}|${purpose}|${code}`).digest('hex');
+function newCode(u, purpose) {
+  const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+  u.code = { purpose, hash: codeHash(u, purpose, code), exp: Date.now() + CODE_TTL, tries: 0, sentAt: Date.now() };
+  save();
+  return code;
+}
+const canSendCode = u => !u.code || Date.now() - u.code.sentAt >= CODE_COOLDOWN;
+
+const sign = s => crypto.createHmac('sha256', db.secret).update(s).digest('base64url');
+function sessionCookie(req, u) {
+  const exp = Date.now() + SESSION_DAYS * 86_400_000, v = `${u.id}.${u.tv || 0}.${exp}`;
+  const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+  return `vs=${v}.${sign(v)}; Path=/; Max-Age=${SESSION_DAYS * 86400}; HttpOnly; SameSite=Lax${secure}`;
+}
+const clearCookie = 'vs=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax';
+function sessionUser(req) {
+  const m = (req.headers.cookie || '').split(/;\s*/).find(c => c.startsWith('vs='));
+  if (!m) return null;
+  const parts = m.slice(3).split('.');
+  if (parts.length !== 4) return null;
+  const v = parts.slice(0, 3).join('.');
+  if (!safeEq(parts[3], sign(v))) return null;
+  const [uid, tv, exp] = parts;
+  const u = db.users.find(x => x.id === uid);
+  return u && u.verified && !u.blocked && String(u.tv || 0) === tv && Number(exp) > Date.now() ? u : null;
+}
+// Move bookings made before accounts existed (under this browser's old device key) onto the account, once per device key.
+function claimDeviceKey(u, deviceKey) {
+  if (!KEY_RE.test(deviceKey || '') || deviceKey === u.key || db.claimedKeys.includes(deviceKey) || db.users.some(x => x.key === deviceKey)) return;
+  for (const b of db.bookings) if (b.key === deviceKey) b.key = u.key;
+  db.claimedKeys.push(deviceKey);
+}
+
+const HITS = new Map();
+function limited(req, bucket, max, ms) {
+  const k = bucket + '|' + clientIp(req), now = Date.now();
+  if (HITS.size > 2000) for (const [kk, v] of HITS) if (v.until <= now) HITS.delete(kk);
+  let e = HITS.get(k);
+  if (!e || e.until <= now) e = { n: 0, until: now + ms };
+  e.n++; HITS.set(k, e);
+  return e.n > max;
+}
+
+// The person's photo (stored as a data: URL) can't be used directly in email, so it goes along as an inline image the HTML refers to as cid:person.
+function personAttachment() {
+  const m = String(db.config.personPhotoUrl || '').match(/^data:(image\/(?:png|jpe?g|webp|gif));base64,(.+)$/);
+  return m ? { filename: 'person.' + m[1].split('/')[1].replace('jpeg', 'jpg'), content: m[2], content_type: m[1], content_id: 'person' } : null;
+}
+async function sendMail({ to, subject, text, html, attachments = [] }) {
+  const pic = html && html.includes('cid:person') ? personAttachment() : null;
+  if (pic) attachments = [...attachments, pic];
+  const r = await fetch(process.env.RESEND_API_URL || 'https://api.resend.com/emails', {
+    method: 'POST', signal: AbortSignal.timeout(15000),
+    headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: MAIL_FROM, to: [to], subject, text, html, attachments: attachments.length ? attachments : undefined }),
+  });
+  if (!r.ok) throw new Error(`Resend ${r.status}: ${(await r.text()).slice(0, 300)}`);
+}
+const mailLater = m => sendMail(m).catch(e => console.warn('email failed:', e.message)); // booking mails never block or fail a booking
+// Emails: plain table layout. Mail clients drop most modern CSS (gradients, rounded corners, padding on links), so every
+// background is a solid colour set as an attribute, every colour is repeated inline, and the button is a coloured table cell.
+const MAIL_FONT = 'font-family:Segoe UI,Helvetica,Arial,sans-serif;';
+const mailShell = (heading, inner, base) => {
+  const photo = personAttachment() ? `<td valign="middle" style="padding-right:16px"><img src="cid:person" width="72" alt="" style="display:block;width:72px;height:auto;border:2px solid #ffffff"></td>` : '';
+  const who = db.config.personName;
+  return `<!doctype html><html><body style="margin:0;padding:0;background-color:#f1f3f9" bgcolor="#f1f3f9">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f1f3f9" style="background-color:#f1f3f9"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:560px;background-color:#ffffff;border:1px solid #dfe3ef">
+<tr><td bgcolor="#2f5fd0" style="background-color:#2f5fd0;padding:22px 24px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${photo}<td valign="middle" style="${MAIL_FONT}color:#ffffff"><font color="#ffffff"><span style="font-size:24px;font-weight:bold;line-height:1.25;color:#ffffff">${esc(heading)}</span>${who ? `<br><span style="font-size:15px;color:#dbe6ff">${esc(who)}</span>` : ''}</font></td></tr></table></td></tr>
+<tr><td style="padding:26px 24px 8px;${MAIL_FONT}font-size:16px;line-height:1.55;color:#1d2433">${inner}</td></tr>
+${base ? `<tr><td style="padding:8px 24px 26px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#2f5fd0" style="background-color:#2f5fd0;padding:13px 26px"><a href="${esc(base)}" style="${MAIL_FONT}font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none"><font color="#ffffff">Open the booking site</font></a></td></tr></table><p style="${MAIL_FONT}font-size:13px;color:#6b7390;margin:12px 0 0">Or copy this link: <a href="${esc(base)}" style="color:#2f5fd0">${esc(base)}</a></p></td></tr>` : ''}
+<tr><td bgcolor="#f6f7fb" style="background-color:#f6f7fb;padding:14px 24px;${MAIL_FONT}font-size:13px;color:#6b7390;border-top:1px solid #e6e9f3">${esc(db.config.title)}${db.config.location ? ' · ' + esc(db.config.location) : ''}</td></tr>
+</table></td></tr></table></body></html>`;
+};
+const mailP = html => `<p style="margin:0 0 16px">${html}</p>`;
+// A shaded panel with a coloured edge; each row is a small caps label over a larger value.
+const mailCard = (rows, bg = '#eaf0ff', edge = '#2f5fd0') => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px"><tr><td bgcolor="${bg}" style="background-color:${bg};border-left:5px solid ${edge};padding:16px 18px">${rows.join('<div style="height:12px;line-height:12px;font-size:12px">&nbsp;</div>')}</td></tr></table>`;
+const mailRow = (label, value) => `<div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#5b6483;font-weight:bold;margin:0 0 2px">${esc(label)}</div><div style="font-size:17px;line-height:1.4;color:#1d2433">${value}</div>`;
+const textLink = base => base ? `\n\nOpen ${db.config.title}: ${base}` : '';
+
+const longDay = b => new Date(b.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const longWhen = b => `${new Date(b.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}, ${b.start}–${endOf(b.start)}`;
+// Link back to the site for emails. Mail triggered by a signed-in person may use the address they're browsing from; mail that
+// anonymous requests can trigger (sign-up, password reset) only links when PUBLIC_URL is set, so a forged Host header can't plant a link.
+const siteUrl = (req, trusted = true) => PUBLIC_URL || (trusted && req.headers.host ? `${req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http'}://${req.headers.host}` : '');
+function mailBooking(u, bookings, req) {
+  const who = db.config.personName || db.config.title, base = siteUrl(req);
+  const lines = bookings.map(b => `- ${longWhen(b)}${b.partySize > 1 ? ` (${b.partySize} people)` : ''}`).join('\n');
+  const note = bookings[0].note;
+  // a picture added when booking goes in the email too
+  const pf = (bookings.find(b => (b.photos || []).length) || {}).photos?.[0];
+  let visitPic = null;
+  if (pf && BOOKING_PHOTO_RE.test(pf)) { try { visitPic = { filename: pf, content: fs.readFileSync(path.join(BOOKING_PHOTO_DIR, pf)).toString('base64'), content_type: BOOKING_PHOTO_MIME[pf.split('.').pop()], content_id: 'visitphoto' }; } catch {} }
+  const card = mailCard([
+    ...bookings.map(b => mailRow(bookings.length > 1 ? 'Visit' : 'When', `<b>${esc(longDay(b))}</b><br>${b.start}–${endOf(b.start)}${b.partySize > 1 ? ` &nbsp;·&nbsp; ${b.partySize} people` : ''}`)),
+    db.config.location ? mailRow('Where', esc(db.config.location)) : null,
+    note ? mailRow('Your note', esc(note)) : null].filter(Boolean));
+  return mailLater({ to: u.email, subject: bookings.length === 1 ? `Visit confirmed: ${longWhen(bookings[0])}` : `${bookings.length} visits confirmed`,
+    text: `Hi ${u.name},\n\nYou're booked to visit ${who}:\n${lines}\n${db.config.location ? `\nWhere: ${db.config.location}\n` : ''}${note ? `Note: ${note}\n` : ''}\nThe calendar file is attached.${textLink(base)}`,
+    html: mailShell('Your visit is confirmed', mailP(`Hi ${esc(u.name)}, you're booked to visit <b>${esc(who)}</b>.`) + card
+      + (visitPic ? '<p style="margin:0 0 18px"><img src="cid:visitphoto" alt="Your picture" width="512" style="display:block;width:100%;max-width:512px;height:auto"></p>' : '')
+      + mailP('The calendar invitation is attached. Open it to add the visit to your calendar.'), base),
+    attachments: [{ filename: 'visit.ics', content: Buffer.from(icsDoc(bookings.map(b => icsEvent(b, visitTitle())), 'PUBLISH')).toString('base64'), content_type: 'text/calendar; charset=utf-8' }, ...(visitPic ? [visitPic] : [])] });
+}
+function mailCancel(u, bookings, req) {
+  const who = db.config.personName || db.config.title, base = siteUrl(req);
+  const card = mailCard(bookings.map(b => mailRow('Cancelled', `<b>${esc(longDay(b))}</b><br>${b.start}–${endOf(b.start)}`)), '#fdeeee', '#c0392b');
+  return mailLater({ to: u.email, subject: bookings.length === 1 ? `Visit cancelled: ${longWhen(bookings[0])}` : `${bookings.length} visits cancelled`,
+    text: `Hi ${u.name},\n\nThis visit to ${who} has been cancelled:\n${bookings.map(b => `- ${longWhen(b)}`).join('\n')}\n\nThe attached file removes it from your calendar.${textLink(base)}`,
+    html: mailShell('Your visit is cancelled', mailP(`Hi ${esc(u.name)}, this visit to <b>${esc(who)}</b> has been cancelled.`) + card + mailP('The attached file removes it from your calendar.'), base),
+    attachments: [{ filename: 'cancelled.ics', content: Buffer.from(icsDoc(bookings.map(b => icsEvent(b, visitTitle(), true)), 'CANCEL')).toString('base64'), content_type: 'text/calendar; charset=utf-8' }] });
+}
+
+// Public endpoints for sign-up / sign-in. Errors use 400/403/429 (never 401, which the page treats as "session lost").
+async function authRoute(req, res, p) {
+  if (!ACCOUNTS) return p === '/api/auth/me' ? send(res, 200, { enabled: false }) : send(res, 404, { error: 'not found' });
+  if (req.method === 'GET' && p === '/api/auth/me') {
+    const u = sessionUser(req);
+    return send(res, 200, { enabled: true, user: u ? publicUser(u) : null, title: db.config.title, personName: db.config.personName, needsAccessCode: !!ACCESS_CODE });
+  }
+  if (req.method !== 'POST') return send(res, 404, { error: 'not found' });
+  const b = await body(req);
+  const email = normEmail(b.email), pw = typeof b.password === 'string' ? b.password : '';
+  const tooMany = () => send(res, 429, { error: 'Too many attempts. Please wait a few minutes and try again.' });
+  const login = (u, extra) => {
+    u.lastLogin = Date.now(); u.fails = 0; u.code = null;
+    claimDeviceKey(u, b.deviceKey); save();
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Set-Cookie': sessionCookie(req, u) });
+    res.end(JSON.stringify({ user: publicUser(u), ...extra }));
+  };
+  // Checks a submitted code; returns the user on success, or sends the error response and returns null.
+  const checkCode = (purpose) => {
+    const u = findUser(email), bad = msg => { noteFail(req); send(res, 400, { error: msg || "That code isn't right." }); return null; };
+    const code = String(b.code ?? '').replace(/\s/g, '');
+    if (!u || !u.code || u.code.purpose !== purpose) return bad("That code isn't right. Ask for a new one.");
+    if (Date.now() > u.code.exp) { u.code = null; save(); return bad('That code has expired. Ask for a new one.'); }
+    if (!/^\d{6}$/.test(code) || !safeEq(codeHash(u, purpose, code), u.code.hash)) {
+      if (++u.code.tries >= CODE_TRIES) { u.code = null; save(); return bad('Too many wrong codes. Ask for a new one.'); }
+      save(); return bad();
+    }
+    return u;
+  };
+
+  if (p === '/api/auth/signup') {
+    if (limited(req, 'signup', 10, 3_600_000)) return tooMany();
+    // The access code is the invitation: without the right one no account is created and no email is sent.
+    if (ACCESS_CODE) {
+      if (blocked(req)) return tooMany();
+      if (!safeEq(String(b.accessCode ?? '').trim().toLowerCase(), ACCESS_CODE.toLowerCase())) {
+        noteFail(req);
+        return send(res, 403, { error: "Account creation is blocked: that access code isn't correct.", accessDenied: true });
+      }
+    }
+    const name = clean(b.name, 60);
+    if (!EMAIL_RE.test(email) || email.length > 254) return send(res, 400, { error: 'Please enter a valid email address.' });
+    if (!name) return send(res, 400, { error: 'Please enter your name.' });
+    if (pw.length < 8 || pw.length > 200) return send(res, 400, { error: 'Your password needs at least 8 characters.' });
+    db.users = db.users.filter(u => u.verified || Date.now() - u.createdAt < 7 * 86_400_000); // drop stale unconfirmed sign-ups
+    let u = findUser(email);
+    if (u && u.verified) {
+      // Same reply as a fresh sign-up, so this form can't be used to find out who has an account.
+      if (!u.blocked) mailLater({ to: email, subject: `You already have an account`, text: `Hi ${u.name},\n\nSomeone (hopefully you) tried to create an account with this email, but you already have one. Just sign in, and use "Forgot password" if you need to.${textLink(siteUrl(req, false))}`,
+        html: mailShell('You already have an account', mailP(`Hi ${esc(u.name)}, someone (hopefully you) tried to create an account with this email, but you already have one.`) + mailP('Just sign in, and use <b>Forgot password</b> if you need to.'), siteUrl(req, false)) });
+      return send(res, 200, { ok: true, email });
+    }
+    if (!u) { u = { id: id(), key: crypto.randomBytes(18).toString('base64url'), email, createdAt: Date.now(), verified: false, blocked: false, tv: 0 }; db.users.push(u); }
+    u.name = name; u.hash = await hashPw(pw); // an unconfirmed account may be re-registered: only the inbox owner can confirm it
+    save();
+    if (!canSendCode(u)) return send(res, 200, { ok: true, email }); // a code was sent a moment ago and is still valid
+    return finishCode(u, 'verify');
+  }
+  if (p === '/api/auth/resend') {
+    if (limited(req, 'resend', 10, 3_600_000)) return tooMany();
+    const u = findUser(email);
+    if (u && !u.blocked && canSendCode(u)) {
+      if (!u.verified) return finishCode(u, 'verify');
+      if (b.purpose === 'reset') return finishCode(u, 'reset');
+    }
+    return send(res, 200, { ok: true });
+  }
+  if (p === '/api/auth/forgot') {
+    if (limited(req, 'resend', 10, 3_600_000)) return tooMany();
+    const u = findUser(email);
+    if (u && u.verified && !u.blocked && canSendCode(u)) return finishCode(u, 'reset');
+    return send(res, 200, { ok: true });
+  }
+  if (p === '/api/auth/verify') {
+    if (blocked(req)) return tooMany();
+    const u = checkCode('verify');
+    if (!u) return;
+    if (u.blocked) return send(res, 403, { error: 'This account has been blocked.' });
+    u.verified = true;
+    return login(u);
+  }
+  if (p === '/api/auth/reset') {
+    if (blocked(req)) return tooMany();
+    if (pw.length < 8 || pw.length > 200) return send(res, 400, { error: 'Your new password needs at least 8 characters.' });
+    const u = checkCode('reset');
+    if (!u) return;
+    if (u.blocked) return send(res, 403, { error: 'This account has been blocked.' });
+    u.hash = await hashPw(pw); u.verified = true; u.tv = (u.tv || 0) + 1; u.lockUntil = 0; // old sessions stop working
+    return login(u);
+  }
+  if (p === '/api/auth/login') {
+    if (blocked(req)) return tooMany();
+    const u = findUser(email);
+    const ok = await checkPw(pw, u ? u.hash : DUMMY_HASH).catch(() => false);
+    const locked = !!u && u.lockUntil > Date.now(); // 10 wrong passwords in a row lock one account for 15 minutes, whoever is trying
+    if (!u || !ok || locked) {
+      noteFail(req);
+      if (u && !ok && !locked && (u.fails = (u.fails || 0) + 1) >= 10) { u.lockUntil = Date.now() + 15 * 60_000; u.fails = 0; save(); }
+      return send(res, 403, { error: locked ? 'Too many wrong passwords for this account. Try again in 15 minutes.' : 'Wrong email or password.' });
+    }
+    if (u.blocked) return send(res, 403, { error: 'This account has been blocked. Please contact the family.' });
+    if (!u.verified) {
+      if (canSendCode(u)) return finishCode(u, 'verify', { needsVerify: true, error: 'Please confirm your email first. We have sent you a new code.' }, 403);
+      return send(res, 403, { needsVerify: true, email, error: 'Please confirm your email first, using the code we sent you.' });
+    }
+    return login(u);
+  }
+  if (p === '/api/auth/logout') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': clearCookie });
+    return res.end('{"ok":true}');
+  }
+  return send(res, 404, { error: 'not found' });
+
+  async function finishCode(u, purpose, extra = {}, status = 200) {
+    const code = newCode(u, purpose);
+    try { await sendMail(mailCodeMsg(u, purpose, code, siteUrl(req, false))); }
+    catch (e) { console.warn('email failed:', e.message); u.code = null; save(); return send(res, 502, { error: "We couldn't send the email just now. Please try again in a minute." }); }
+    return send(res, status, { ok: true, email: u.email, ...extra });
+  }
+}
+function mailCodeMsg(u, purpose, code, base) {
+  const what = purpose === 'reset' ? 'reset your password' : 'confirm your email address';
+  return { to: u.email, subject: `${code} is your ${db.config.title} code`,
+    text: `Hi ${u.name},\n\nYour code to ${what} is ${code}\nIt works for 30 minutes. If you didn't ask for it, you can ignore this email.${textLink(base)}`,
+    html: mailShell('Your code', mailP(`Hi ${esc(u.name)}, use this code to ${what}:`)
+      + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px"><tr><td align="center" bgcolor="#eaf0ff" style="background-color:#eaf0ff;border:1px solid #c9d6f5;padding:18px 8px;font-family:Consolas,Menlo,monospace;font-size:36px;font-weight:bold;letter-spacing:8px;color:#1d2433">${code}</td></tr></table>`
+      + mailP("It works for 30 minutes. If you didn't ask for it, you can ignore this email."), base) };
+}
+
+async function route(req, res) {
+  const url = new URL(req.url, 'http://x');
+  const p = url.pathname;
+  let key = KEY_RE.test(req.headers['x-key'] || '') ? req.headers['x-key'] : null;
+
+  if (p === '/healthz') return send(res, 200, { ok: true });
+
+  const m = p.match(/^\/ics\/([A-Za-z0-9_-]+)\.ics$/);
+  if (m) {
+    let feed;
+    const who = db.config.personName || db.config.title;
+    if (ADMIN_PASSWORD && m[1] === 'all-' + icsToken()) feed = icsFeed(db.bookings, `All visits – ${who}`);
+    else if (KEY_RE.test(m[1])) feed = icsFeed(db.bookings.filter(b => b.key === m[1]), `My visits – ${who}`);
+    else return send(res, 404, { error: 'not found' });
+    res.writeHead(200, { 'Content-Type': 'text/calendar; charset=utf-8' });
+    return res.end(feed);
+  }
+
+  // With accounts on, ACCESS_CODE guards sign-up instead (see authRoute); this site-wide gate is for the no-accounts setup.
+  if (ACCESS_CODE && !ACCOUNTS && !hasAccess(req)) {
+    const code = url.searchParams.get('code'), me = url.searchParams.get('me') || '';
+    if (code && blocked(req)) return html(res, lockPage(429, me));
+    if (code && safeEq(code.trim().toLowerCase(), ACCESS_CODE.toLowerCase())) {
+      const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+      res.writeHead(302, { 'Set-Cookie': `vc=${accessToken()}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax${secure}`,
+        Location: p + (KEY_RE.test(me) ? '?me=' + me : '') });
+      return res.end();
+    }
+    if (code) noteFail(req);
+    if (p.startsWith('/api/')) return send(res, 401, { error: 'locked' });
+    return html(res, lockPage(!!code, me));
+  }
+
+  if (req.method === 'GET' && (p === '/' || p === '/admin')) return html(res, INDEX_HTML);
+
+  // With accounts on, everything below needs a signed-in, confirmed, unblocked user, and "who is this" comes from the session.
+  let me = null;
+  if (p.startsWith('/api/auth/')) return authRoute(req, res, p);
+  if (ACCOUNTS) {
+    me = sessionUser(req);
+    if (!me) return send(res, 401, { error: 'login' });
+    key = me.key;
+  }
+
+  if (req.method === 'GET' && p === '/api/pictures') {
+    return syncThumbs().then(() => { const items = listPictureItems(); send(res, 200, { pictures: items.map(e => e.name), times: Object.fromEntries(items.map(e => [e.name, e.t])), thumbs: !!sharp }); });
+  }
+
+  if (req.method === 'GET' && p === '/api/memories') return send(res, 200, { memories: memories(key, isAdmin(req)) });
+
+  const thumb = p.match(/^\/thumbs\/([^/]+)$/);
+  if (req.method === 'GET' && thumb) {
+    const name = decodeURIComponent(thumb[1]);
+    if (name.includes('..') || !isPictureFile(name)) return send(res, 404, { error: 'not found' });
+    return makeThumb(name).then(ok => {
+      if (!ok) return send(res, 404, { error: 'not found' });
+      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' });
+      fs.createReadStream(thumbFile(name)).pipe(res);
+    });
+  }
+
+  const bt = p.match(/^\/booking-thumbs\/([^/]+)$/);
+  if (req.method === 'GET' && bt) {
+    const name = decodeURIComponent(bt[1]);
+    if (!BOOKING_PHOTO_RE.test(name) || !fs.existsSync(path.join(BOOKING_PHOTO_DIR, name))) return send(res, 404, { error: 'not found' });
+    const file = await bookingThumb(name);
+    if (!file) { res.writeHead(302, { Location: '/booking-photos/' + encodeURIComponent(name) }); return res.end(); }
+    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' });
+    return fs.createReadStream(file).pipe(res);
+  }
+
+  const bp = p.match(/^\/booking-photos\/([^/]+)$/);
+  if (req.method === 'GET' && bp) {
+    const name = decodeURIComponent(bp[1]);
+    if (!BOOKING_PHOTO_RE.test(name)) return send(res, 404, { error: 'not found' });
+    const filePath = path.join(BOOKING_PHOTO_DIR, name);
+    let stat;
+    try { stat = fs.statSync(filePath); } catch { return send(res, 404, { error: 'not found' }); }
+    res.writeHead(200, { 'Content-Type': BOOKING_PHOTO_MIME[name.split('.').pop()], 'Content-Length': stat.size, 'Cache-Control': 'public, max-age=86400' });
+    return fs.createReadStream(filePath).pipe(res);
+  }
+
+  const pic = p.match(/^\/pictures\/([^/]+)$/);
+  if (req.method === 'GET' && pic) {
+    const name = decodeURIComponent(pic[1]);
+    if (name.includes('..') || !isPictureFile(name)) return send(res, 404, { error: 'not found' });
+    const filePath = path.join(PICTURES_DIR, name);
+    let stat;
+    try { stat = fs.statSync(filePath); } catch { return send(res, 404, { error: 'not found' }); }
+    if (!stat.isFile()) return send(res, 404, { error: 'not found' });
+    res.writeHead(200, { 'Content-Type': PICTURE_MIME[path.extname(name).toLowerCase()], 'Content-Length': stat.size, 'Cache-Control': 'public, max-age=86400' });
+    return fs.createReadStream(filePath).pipe(res);
+  }
+
+  if (req.method === 'GET' && p === '/api/week') {
+    const admin = isAdmin(req);
+    return send(res, 200, { config: publicConfig(), admin, ...week(url.searchParams.get('from'), url.searchParams.get('days'), key, admin) });
+  }
+
+  if (req.method === 'GET' && p === '/api/mine') {
+    if (!key) return send(res, 200, { bookings: [] });
+    // Upcoming visits soonest-first, then past visits most-recent-first (past ones stay so pictures can be added afterwards).
+    const now = nowLocal();
+    const isPast = b => b.date < now.date || (b.date === now.date && toMin(b.start) <= now.min);
+    const when = b => b.date + b.start;
+    const list = db.bookings.filter(b => b.key === key);
+    const upcoming = list.filter(b => !isPast(b)).sort((a, b) => when(a).localeCompare(when(b)));
+    const past = list.filter(isPast).sort((a, b) => when(b).localeCompare(when(a)));
+    return send(res, 200, { bookings: [...upcoming, ...past].map(b => ({ ...publicBooking(b, key), date: b.date, start: b.start, end: endOf(b.start), past: isPast(b) })) });
+  }
+
+  if (req.method === 'POST' && p === '/api/book') {
+    if (!key) return send(res, 400, { error: 'Missing visitor key' });
+    const r = makeBooking(key, await body(req));
+    if (r.error) return send(res, 400, { error: r.error });
+    if (me && r.created.length) {
+      const made = r.created.map(c => db.bookings.find(x => x.key === key && x.date === c.date && x.start === c.start)).filter(Boolean);
+      mailBooking(me, made, req);
+    }
+    return send(res, r.created.length ? 200 : 409, { ...r, error: r.created.length ? undefined : `Couldn't book: ${r.skipped[0]?.reason}` });
+  }
+
+  if (req.method === 'POST' && (p === '/api/cancel' || p === '/api/admin/cancel')) {
+    const admin = p.includes('admin');
+    if (admin && !isAdmin(req)) return send(res, 403, { error: 'Not allowed' });
+    const b = await body(req);
+    const target = db.bookings.find(x => x.id === b.id);
+    if (!target || (!admin && target.key !== key)) return send(res, 404, { error: 'Booking not found' });
+    const today = nowLocal().date;
+    if (!admin && target.date < today) return send(res, 400, { error: 'That visit has already happened' });
+    const gone = b.series && target.seriesId
+      ? db.bookings.filter(x => x.seriesId === target.seriesId && x.date >= today && x.date >= target.date)
+      : [target];
+    db.bookings = db.bookings.filter(x => !gone.includes(x));
+    deleteBookingPhotos(gone);
+    save();
+    const owner = userForKey(target.key), coming = gone.filter(x => x.date >= today);
+    if (owner && !owner.blocked && coming.length) mailCancel(owner, coming, req);
+    return send(res, 200, { cancelled: gone.length });
+  }
+
+  // Add / remove a picture on an existing booking. The owner (same visitor key) or the admin may do either.
+  if (req.method === 'POST' && (p === '/api/photo/add' || p === '/api/photo/remove')) {
+    const b = await body(req);
+    const target = db.bookings.find(x => x.id === b.id);
+    if (!target || (target.key !== key && !isAdmin(req))) return send(res, 404, { error: 'Booking not found' });
+    target.photos = target.photos || [];
+    if (p === '/api/photo/add') {
+      if (!validBookingPhoto(b.photo)) return send(res, 400, { error: 'That picture is invalid or too large' });
+      if (target.photos.length >= MAX_BOOKING_PHOTOS) return send(res, 400, { error: `Up to ${MAX_BOOKING_PHOTOS} pictures per visit` });
+      target.photos.push(storeBookingPhoto(b.photo));
+    } else {
+      if (!target.photos.includes(b.file)) return send(res, 404, { error: 'Picture not found' });
+      target.photos = target.photos.filter(f => f !== b.file);
+      deleteBookingPhotos([{ photos: [b.file] }]);
+    }
+    save();
+    return send(res, 200, { photos: target.photos });
+  }
+
+  if (p.startsWith('/api/admin/')) {
+    if (blocked(req)) return send(res, 429, { error: 'Too many wrong attempts. Try again in a few minutes.' });
+    if (!isAdmin(req)) {
+      if (ADMIN_PASSWORD && req.headers['x-admin']) noteFail(req);
+      return send(res, 403, { error: ADMIN_PASSWORD ? 'Wrong password' : 'Admin is disabled (set ADMIN_PASSWORD)' });
+    }
+    if (req.method === 'GET' && p === '/api/admin/check') return send(res, 200, { ok: true, icsPath: `/ics/all-${icsToken()}.ics` });
+    if (req.method === 'GET' && p === '/api/admin/stats') return send(res, 200, stats());
+    if (req.method === 'GET' && p === '/api/admin/users') {
+      const visits = new Map();
+      for (const x of db.bookings) visits.set(x.key, (visits.get(x.key) || 0) + 1);
+      return send(res, 200, { enabled: ACCOUNTS, users: db.users.slice().sort((a, b) => b.createdAt - a.createdAt)
+        .map(u => ({ id: u.id, email: u.email, name: u.name, verified: !!u.verified, blocked: !!u.blocked, createdAt: u.createdAt, lastLogin: u.lastLogin || 0, visits: visits.get(u.key) || 0 })) });
+    }
+    const b = await body(req);
+    // Gallery pictures (the pictures/ folder): the admin can add and remove them from the Photos tab.
+    if (req.method === 'POST' && p === '/api/admin/pictures/add') {
+      if (!validBookingPhoto(b.photo)) return send(res, 400, { error: 'That picture is invalid or too large' });
+      const [, kind, b64] = b.photo.match(/^data:image\/(png|jpe?g|webp);base64,(.*)$/);
+      const name = 'photo-' + id() + '.' + (kind === 'jpeg' ? 'jpg' : kind);
+      fs.mkdirSync(PICTURES_DIR, { recursive: true });
+      fs.writeFileSync(path.join(PICTURES_DIR, name), Buffer.from(b64, 'base64'));
+      await syncThumbs();
+      return send(res, 200, { name });
+    }
+    if (req.method === 'POST' && p === '/api/admin/pictures/remove') {
+      const name = typeof b.name === 'string' ? b.name : '';
+      if (name !== path.basename(name) || !isPictureFile(name) || !fs.existsSync(path.join(PICTURES_DIR, name))) return send(res, 404, { error: 'Picture not found' });
+      try { fs.rmSync(path.join(PICTURES_DIR, name), { force: true }); } catch (e) { return send(res, 500, { error: 'Could not delete that picture' }); }
+      try { fs.rmSync(thumbFile(name), { force: true }); } catch {}
+      await syncThumbs();
+      return send(res, 200, { ok: true });
+    }
+    if (req.method === 'POST' && p === '/api/admin/config') {
+      const c = db.config, n = b.config || {};
+      let favicon, photo;
+      if ('faviconUrl' in n) { favicon = cleanImage(n.faviconUrl, 400_000); if (favicon === null) return send(res, 400, { error: 'Favicon image is invalid or too large' }); }
+      if ('personPhotoUrl' in n) { photo = cleanImage(n.personPhotoUrl, 1_500_000); if (photo === null) return send(res, 400, { error: 'Photo is invalid or too large' }); }
+      for (const k of ['title', 'personName', 'location', 'notice']) if (k in n) c[k] = clean(n[k], k === 'notice' ? 2000 : 120).replace(/ {2,}/g, ' ');
+      if ('notice' in n) c.notice = String(n.notice).slice(0, 2000);
+      const num = (k, lo, hi) => { if (k in n) c[k] = Math.min(Math.max(parseInt(n[k]) || lo, lo), hi); };
+      num('slotMinutes', 15, 240); num('capacity', 1, 20); num('maxPartySize', 1, 20); num('windowDays', 1, 365); num('maxRepeatWeeks', 1, 52);
+      if ('showNames' in n) c.showNames = !!n.showNames;
+      if (favicon !== undefined) c.faviconUrl = favicon;
+      if (photo !== undefined) c.personPhotoUrl = photo;
+      if (n.hours && typeof n.hours === 'object') {
+        const h = {};
+        for (let d = 0; d < 7; d++) h[d] = (n.hours[d] || []).filter(w => TIME_RE.test(w[0]) && TIME_RE.test(w[1]) && w[0] < w[1]).map(w => [w[0], w[1]]);
+        c.hours = h;
+      }
+      save();
+      return send(res, 200, { config: publicConfig() });
+    }
+    if (req.method === 'POST' && p === '/api/admin/book') {
+      const r = makeBooking(id(), b);
+      if (r.error) return send(res, 400, { error: r.error });
+      return send(res, r.created.length ? 200 : 409, { ...r, error: r.created.length ? undefined : `Couldn't book: ${r.skipped[0]?.reason}` });
+    }
+    if (req.method === 'POST' && p === '/api/admin/reset-bookings') {
+      if (b.confirm !== 'RESET') return send(res, 400, { error: 'Confirmation missing' });
+      // Keep a restorable copy first (the once-a-day backup may predate today's bookings).
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      fs.copyFileSync(DB_FILE, path.join(DATA_DIR, 'backups', `db-before-reset-${stamp}.json`));
+      const removed = db.bookings.length;
+      deleteBookingPhotos(db.bookings);
+      db.bookings = [];
+      save();
+      return send(res, 200, { removed });
+    }
+    if (req.method === 'POST' && p === '/api/admin/block') {
+      if (!DATE_RE.test(b.date || '') || (b.start && !TIME_RE.test(b.start))) return send(res, 400, { error: 'Bad date/time' });
+      db.blocks.push({ id: id(), date: b.date, start: b.start || null, reason: clean(b.reason, 80) || 'Not available' });
+      save();
+      return send(res, 200, { ok: true });
+    }
+    if (req.method === 'POST' && p === '/api/admin/unblock') {
+      db.blocks = db.blocks.filter(x => x.id !== b.id);
+      save();
+      return send(res, 200, { ok: true });
+    }
+    // Email a fresh confirmation code to an account that hasn't confirmed yet (the person then signs in, or enters it on the code screen).
+    if (req.method === 'POST' && p === '/api/admin/users/resend') {
+      const u = db.users.find(x => x.id === b.id);
+      if (!u) return send(res, 404, { error: 'Account not found' });
+      if (u.verified) return send(res, 400, { error: 'That account is already confirmed' });
+      if (u.blocked) return send(res, 400, { error: 'That account is blocked. Unblock it first.' });
+      const code = newCode(u, 'verify');
+      try { await sendMail(mailCodeMsg(u, 'verify', code, siteUrl(req))); }
+      catch (e) { console.warn('email failed:', e.message); u.code = null; save(); return send(res, 502, { error: "The email couldn't be sent just now. Please try again in a minute." }); }
+      return send(res, 200, { ok: true, email: u.email });
+    }
+    // Block / unblock an account. A blocked user is signed out at once (their next request fails) and can't sign in again.
+    if (req.method === 'POST' && p === '/api/admin/users/block') {
+      const u = db.users.find(x => x.id === b.id);
+      if (!u) return send(res, 404, { error: 'Account not found' });
+      u.blocked = !!b.blocked; u.tv = (u.tv || 0) + 1;
+      save();
+      return send(res, 200, { ok: true, blocked: u.blocked });
+    }
+  }
+  send(res, 404, { error: 'Not found' });
+}
+
+http.createServer((req, res) => route(req, res).catch(e => { console.error(e); send(res, 500, { error: 'Something went wrong' }); }))
+  .listen(PORT, () => {
+    console.log(`Visit booker on http://localhost:${PORT}${ADMIN_PASSWORD ? '' : '  (admin disabled: set ADMIN_PASSWORD)'}`);
+    if (ACCOUNTS && !MAIL_FROM_OK) console.error(`ERROR: MAIL_FROM is not a valid sender: ${JSON.stringify(MAIL_FROM_RAW)}. Use  you@yourdomain.com  or  Visit booker <you@yourdomain.com>  (quote the whole value if your shell or process manager needs it). Emails will fail until this is fixed.`);
+    if (ACCOUNTS && !PUBLIC_URL) console.warn('WARNING: PUBLIC_URL is not set, so sign-up and password-reset emails have no link back to the site (booking emails still do). Set PUBLIC_URL, e.g. https://visits.example.com');
+    if (ACCOUNTS) console.log(ACCESS_CODE ? 'Creating an account requires the ACCESS_CODE' : 'ACCESS_CODE not set: anyone who can reach the site may create an account');
+    console.log(ACCOUNTS ? `Accounts on: sign-up with email confirmation, mail from ${MAIL_FROM}` :'Accounts off (set RESEND_API_KEY to require sign-up with email confirmation)');
+    if (ACCOUNTS && /onboarding@resend\.dev/.test(MAIL_FROM)) console.warn('WARNING: MAIL_FROM is Resend\'s test sender, which can only email your own Resend account address. Verify a domain in Resend and set MAIL_FROM.');
+    if (!ACCESS_CODE && !ACCOUNTS) console.warn('WARNING: ACCESS_CODE is not set, so anyone with the link can use the site. Set ACCESS_CODE to require a password.');
+    watchPictures();
+    syncThumbs();
+  });

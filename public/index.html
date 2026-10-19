@@ -1,0 +1,1597 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2a78d6">
+<title>Visits</title>
+<link rel="icon" id="favicon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💛</text></svg>">
+<style>
+/* ====== Visit booker, "Aurora" theme ====== */
+:root{
+  --bg:#edf0f9;--card:#fff;--glass:rgba(255,255,255,.74);--glass-strong:rgba(255,255,255,.9);
+  --ink:#0c1230;--muted:#586080;--line:rgba(12,18,48,.10);--line-strong:rgba(12,18,48,.18);
+  --brand-1:#2a78d6;--brand-2:#6250d6;--accent:#2a78d6;--accent-2:#6250d6;--accent-rgb:42,120,214;--accent-ink:#fff;
+  --grad:linear-gradient(135deg,var(--brand-1),var(--brand-2));
+  --aqua:#1baf7a;--aqua-ink:#0b6b49;--mine:rgba(27,175,122,.16);
+  --free:rgba(42,120,214,.10);--free-ink:#1c5cab;--taken:rgba(12,18,48,.07);--blocked:rgba(12,18,48,.12);
+  --danger:#d03b3b;--surface-chart:#fcfcfb;
+  --seq-1:#cde2fb;--seq-2:#9ec5f4;--seq-3:#6da7ec;--seq-4:#3987e5;--seq-5:#256abf;--seq-6:#184f95;--seq-7:#0d366b;
+  --heat-1:#6da7ec;--heat-2:#3987e5;--heat-3:#256abf;--heat-4:#184f95;--heat-5:#0d366b;
+  --grid:#e1e0d9;--axis:#c3c2b7;--chart-muted:#6b6a65;
+  --radius:22px;--r-sm:14px;--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1);
+  --shadow-sm:0 1px 2px rgba(12,18,48,.06),0 2px 8px rgba(12,18,48,.04);
+  --shadow-md:0 8px 28px rgba(12,18,48,.12);--shadow-lg:0 24px 60px rgba(12,18,48,.28);
+  --glow:0 8px 26px rgba(var(--accent-rgb),.38);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#080c1b;--card:#121933;--glass:rgba(22,30,62,.66);--glass-strong:rgba(26,35,72,.92);
+  --ink:#eef1fb;--muted:#a3acd0;--line:rgba(255,255,255,.10);--line-strong:rgba(255,255,255,.2);
+  --brand-1:#3987e5;--brand-2:#9085e9;--accent:#5a9cf0;--accent-2:#9085e9;--accent-rgb:90,156,240;--accent-ink:#06102a;
+  --aqua:#199e70;--aqua-ink:#59dcaa;--mine:rgba(25,158,112,.24);
+  --free:rgba(90,156,240,.14);--free-ink:#9ec5f4;--taken:rgba(255,255,255,.07);--blocked:rgba(255,255,255,.12);
+  --danger:#e66767;--surface-chart:#1a1a19;
+  --seq-1:#0d366b;--seq-2:#104281;--seq-3:#184f95;--seq-4:#1c5cab;--seq-5:#2a78d6;--seq-6:#5598e7;--seq-7:#9ec5f4;
+  --heat-1:#184f95;--heat-2:#256abf;--heat-3:#3987e5;--heat-4:#6da7ec;--heat-5:#9ec5f4;
+  --grid:#2c2c2a;--axis:#383835;--chart-muted:#898781;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.4);--shadow-md:0 8px 28px rgba(0,0,0,.45);--shadow-lg:0 24px 60px rgba(0,0,0,.65);
+}}
+*{box-sizing:border-box}
+html{color-scheme:light dark;height:100%;overflow:hidden;overscroll-behavior:none}
+/* The page itself never scrolls (only .view does). Pinning body to the real visible area, instead of sizing with 100vh, stops iOS Chrome shifting the page up and leaving a gap under it when its toolbar or the keyboard changes the viewport. */
+body{margin:0;position:fixed;inset:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+/* aurora backdrop: slow-drifting colour blobs */
+body::before,body::after{content:'';position:fixed;z-index:0;pointer-events:none;border-radius:50%;filter:blur(70px);opacity:.5}
+body::before{width:60vmax;height:60vmax;left:-20vmax;top:-26vmax;background:radial-gradient(circle,var(--brand-1),transparent 65%);animation:drift1 22s ease-in-out infinite alternate}
+body::after{width:55vmax;height:55vmax;right:-22vmax;top:-10vmax;background:radial-gradient(circle,var(--brand-2),transparent 65%);animation:drift2 26s ease-in-out infinite alternate;opacity:.42}
+@media (prefers-color-scheme:dark){body::before,body::after{opacity:.38}}
+#app{position:relative;z-index:1;max-width:680px;margin:0 auto;padding:10px 14px 0;height:100%;display:flex;flex-direction:column}
+#app>*,.side>*{flex:none}
+.side{display:contents}
+.more{display:none}
+#app>.view{flex:1 1 auto;min-height:0;overflow-y:auto;padding:4px 8px 14px 4px;margin-right:-8px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(var(--accent-rgb),.45) transparent}
+.view::-webkit-scrollbar{width:8px}
+.view::-webkit-scrollbar-track{background:transparent}
+.view::-webkit-scrollbar-thumb{background:rgba(var(--accent-rgb),.4);border-radius:999px;border:2px solid transparent;background-clip:padding-box}
+.view::-webkit-scrollbar-thumb:hover{background:rgba(var(--accent-rgb),.7);background-clip:padding-box;border:2px solid transparent}
+#app>*,.side>*{animation:fadeUp .55s var(--ease) both}
+#app.still,#app.still *:not(.ripple){animation:none!important}
+#app>.side>.hero{animation-delay:.02s}#app>.side>.tabs{animation-delay:.08s}
+#app>.view{animation:viewIn .45s var(--ease) both}
+.ic{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
+
+/* ---- hero ---- */
+.hero{position:relative;border-radius:var(--radius);padding:12px 14px;margin-bottom:10px;color:#fff;background:var(--grad);box-shadow:var(--glow),inset 0 1px 0 rgba(255,255,255,.35);overflow:hidden;isolation:isolate}
+.hero::before{content:'';position:absolute;inset:-40% -10% auto auto;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.38),transparent 65%);z-index:-1;animation:drift1 14s ease-in-out infinite alternate}
+.hero::after{content:'';position:absolute;inset:auto auto -60% -8%;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(27,175,122,.55),transparent 65%);z-index:-1;animation:drift2 18s ease-in-out infinite alternate}
+.hero-top{display:flex;align-items:center;gap:12px}
+.hero-photo{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 6px 18px rgba(0,0,0,.28);animation:popIn .6s var(--spring) both}
+.hero-photo.ph{display:grid;place-items:center;background:rgba(255,255,255,.22);font-size:26px;box-shadow:0 0 0 3px rgba(255,255,255,.5)}
+.hero-text{min-width:0;flex:1}
+.person{font-size:26px;line-height:1.1;font-weight:850;letter-spacing:-.02em;margin:0;text-shadow:0 1px 12px rgba(0,0,0,.18)}
+.hero-sub{margin:3px 0 0;font-size:13.5px;opacity:.92;line-height:1.3}
+.hero-sub b{font-weight:650}
+.notice{margin:10px 0 0;font-size:13.5px;line-height:1.4;white-space:pre-wrap;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:12px;padding:8px 10px;backdrop-filter:blur(6px);cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.notice.open{-webkit-line-clamp:unset;display:block}
+@media (max-width:899px){.notice:not(.open){-webkit-line-clamp:1}}
+.memory-stack{display:flex;flex:none;padding-right:8px}
+.memory-stack img{width:38px;height:38px;border-radius:10px;object-fit:cover;border:2px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.28);margin-right:-10px;transform:rotate(var(--r,0deg));transition:transform .3s var(--spring);cursor:pointer}
+.memory-stack img:hover{transform:rotate(0) translateY(-4px) scale(1.1);z-index:2}
+
+/* ---- tabs ---- */
+.tabs{display:flex;position:relative;gap:2px;background:var(--glass);border:1px solid var(--line);padding:4px;border-radius:999px;margin-bottom:10px;box-shadow:var(--shadow-sm);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);z-index:5}
+.tab-indicator{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / var(--tab-count,3));transform:translateX(calc(var(--tab-index,0) * 100%));background:var(--grad);border-radius:999px;box-shadow:var(--glow);transition:transform .45s var(--spring)}
+.tabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;padding:8px 6px;border-radius:999px;font:inherit;font-size:14.5px;color:var(--muted);cursor:pointer;position:relative;z-index:1;overflow:hidden;white-space:nowrap;transition:color .25s var(--ease),transform .15s var(--ease)}
+.tabs button:active{transform:scale(.94)}
+.tabs button[aria-selected=true]{color:#fff;font-weight:650}
+@media (max-width:400px){.tabs button .lbl{display:none}.tabs button[aria-selected=true] .lbl{display:inline}}
+
+/* ---- generic ---- */
+.rules{display:flex;align-items:flex-start;gap:8px;color:var(--muted);font-size:13px;line-height:1.4;margin:0 0 10px;padding:8px 12px;border-radius:12px;background:var(--glass);border:1px solid var(--line)}
+.rules .ic{margin-top:1px;color:var(--accent)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+.nav b{font-size:15px;letter-spacing:-.01em}
+.seg{display:inline-flex;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;margin:0 0 10px;box-shadow:var(--shadow-sm)}
+.seg button{display:flex;align-items:center;gap:6px;border:0;background:none;font:inherit;font-size:14px;color:var(--muted);padding:6px 14px;border-radius:999px;cursor:pointer;position:relative;overflow:hidden;transition:background-color .25s var(--ease),color .25s var(--ease),transform .15s var(--ease)}
+.seg button:active{transform:scale(.95)}
+.seg button[aria-pressed=true]{background:var(--grad);color:#fff;font-weight:600;box-shadow:var(--glow)}
+.muted{color:var(--muted)}
+.btn{font:inherit;border:1px solid var(--line-strong);background:var(--glass-strong);color:var(--ink);padding:9px 15px;border-radius:12px;cursor:pointer;box-shadow:var(--shadow-sm);position:relative;overflow:hidden;transition:transform .15s var(--spring),box-shadow .2s var(--ease),background-color .2s var(--ease),border-color .2s var(--ease),opacity .2s var(--ease)}
+.btn:hover{box-shadow:var(--shadow-md);transform:translateY(-1px)}
+.btn:active{transform:scale(.95)}
+.btn:disabled{opacity:.38;cursor:default;box-shadow:none;transform:none}
+.btn.primary{background:var(--grad);border-color:transparent;color:#fff;font-weight:650;box-shadow:var(--glow)}
+.btn.primary:hover{box-shadow:0 12px 32px rgba(var(--accent-rgb),.55)}
+.btn.success{background:linear-gradient(135deg,#128a5d,var(--aqua))!important;border-color:transparent!important;color:#fff!important}
+.btn.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 55%,transparent)}
+.btn.small{padding:5px 11px;font-size:14px;border-radius:10px}
+.ripple{position:absolute;border-radius:50%;background:rgba(var(--accent-rgb),.28);transform:scale(0);pointer-events:none;animation:rippleOut .55s ease-out forwards}
+.btn.primary .ripple,.tabs button[aria-selected=true] .ripple,.seg button[aria-pressed=true] .ripple{background:rgba(255,255,255,.45)}
+
+/* ---- day cards & slots ---- */
+.day{background:var(--glass);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;box-shadow:var(--shadow-sm);backdrop-filter:blur(12px) saturate(1.3);-webkit-backdrop-filter:blur(12px) saturate(1.3);transition:box-shadow .3s var(--ease),transform .3s var(--ease);animation:fadeUp .5s var(--ease) both;animation-delay:calc(min(var(--i,0),6) * 60ms)}
+.day:hover{box-shadow:var(--shadow-md)}
+.day.today{border-color:rgba(var(--accent-rgb),.5);box-shadow:0 0 0 1px rgba(var(--accent-rgb),.25),var(--shadow-sm)}
+.day h2{font-size:17px;margin:0;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;letter-spacing:-.01em;font-weight:750}
+.day h2 small{color:var(--muted);font-weight:500;margin-left:4px;font-size:13px}
+.day .chip{font-size:12px;font-weight:650;border-radius:999px;padding:3px 10px;background:var(--free);color:var(--free-ink);white-space:nowrap}
+.day .chip.none{background:var(--taken);color:var(--muted)}
+.slot{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;font:inherit;color:inherit;padding:12px 16px;cursor:pointer;position:relative;transition:background-color .2s var(--ease),padding-left .25s var(--ease)}
+.slot:not(:disabled):hover{background:rgba(var(--accent-rgb),.07);padding-left:20px}
+.slot:not(:disabled):active{background:rgba(var(--accent-rgb),.14)}
+.slot.free::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--grad);opacity:.8}
+.slot.mine-slot::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--aqua)}
+.slot time{font-variant-numeric:tabular-nums;width:92px;flex:none;color:var(--ink);font-weight:650;font-size:15px;letter-spacing:-.01em}
+.slot .what{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;font-size:14px;margin:0;animation:popIn .35s var(--spring) both;max-width:100%}
+.free .pill:not(.taken):not(.mine){background:var(--free);color:var(--free-ink);font-weight:650;position:relative;padding-left:22px}
+.free .pill:not(.taken):not(.mine)::before{content:'';position:absolute;left:10px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6);animation:ping 2s ease-out infinite}
+.pill.taken{background:var(--taken);color:var(--ink)}
+.pill.mine{background:var(--mine);color:var(--aqua-ink);font-weight:700}
+.pill.mine .ic{width:.95em;height:.95em}
+.pill.addpic{border:1.5px dashed var(--accent);color:var(--accent);background:transparent;cursor:pointer;font-weight:600;transition:background-color .2s var(--ease),transform .2s var(--spring)}
+.pill.addpic:hover{background:var(--free);transform:scale(1.04)}
+.slot.blocked .what,.slot.past .what{color:var(--muted)}
+.slot.past{cursor:default;opacity:.5}
+.slot.past time{font-weight:500}
+.slot.blocked{background:repeating-linear-gradient(135deg,transparent 0 8px,var(--blocked) 8px 10px)}
+.empty{padding:14px 16px;color:var(--muted);border-top:1px solid var(--line)}
+.slot-thumb{width:34px;height:34px;border-radius:10px;object-fit:cover;box-shadow:var(--shadow-sm);border:2px solid var(--card);cursor:zoom-in;transition:transform .25s var(--spring)}
+.slot-thumb:hover{transform:scale(1.15) rotate(-3deg)}
+
+/* ---- my visits ---- */
+.list .item{background:var(--glass);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;box-shadow:var(--shadow-sm);backdrop-filter:blur(12px);transition:box-shadow .25s var(--ease),transform .25s var(--ease);animation:fadeUp .5s var(--ease) both}
+.list .item:hover{box-shadow:var(--shadow-md);transform:translateY(-1px)}
+.item .row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.datebadge{display:flex;gap:12px;align-items:center}
+.datebadge .d{flex:none;width:52px;border-radius:14px;overflow:hidden;text-align:center;background:var(--card);box-shadow:var(--shadow-sm);border:1px solid var(--line)}
+.datebadge .d i{display:block;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--grad);color:#fff;padding:2px 0}
+.datebadge .d b{display:block;font-size:22px;line-height:1.25;font-weight:800}
+.mini-pics{display:flex;gap:6px;margin-top:8px}
+.mini-pics img{width:46px;height:46px;border-radius:10px;object-fit:cover;cursor:zoom-in;box-shadow:var(--shadow-sm);transition:transform .25s var(--spring)}
+.mini-pics img:hover{transform:scale(1.1) rotate(-2deg)}
+.h-section{margin:20px 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.help{background:var(--glass);border:1px dashed var(--line-strong);border-radius:var(--radius);padding:14px 16px;margin-top:18px;font-size:15px;box-shadow:var(--shadow-sm)}
+.help input{width:100%;margin-top:6px}
+.empty-state{text-align:center;padding:26px 16px;font-size:15px;color:var(--muted)}
+.empty-state svg{width:120px;height:auto;display:block;margin:0 auto 10px}
+.empty-state b{display:block;color:var(--ink);font-size:17px;margin-bottom:2px}
+.loading-pulse{animation:fade 1.3s ease-in-out infinite}
+.skel,.skel-day{background:linear-gradient(110deg,var(--taken) 8%,var(--glass-strong) 18%,var(--taken) 33%);background-size:200% 100%;animation:shimmer 1.3s linear infinite;border-radius:var(--radius)}
+.skel-title{height:78px;margin:0 0 10px}.skel-tabs{height:46px;border-radius:999px;margin-bottom:12px}.skel-day{height:118px;margin-bottom:12px}
+
+/* ---- availability calendar ---- */
+.cal{background:var(--glass);border:1px solid var(--line);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow-sm);backdrop-filter:blur(12px);margin-bottom:12px}
+.cal-head,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal-head span{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:center;padding-bottom:6px}
+.cal-day{position:relative;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:6px 4px 7px;min-height:62px;display:flex;flex-direction:column;align-items:center;gap:5px;font:inherit;color:var(--ink);cursor:pointer;transition:transform .2s var(--spring),box-shadow .2s var(--ease),border-color .2s var(--ease);animation:popIn .4s var(--spring) both;animation-delay:calc(var(--i,0) * 14ms)}
+.cal-day:hover:not(:disabled){transform:translateY(-2px);box-shadow:var(--shadow-md)}
+.cal-day:disabled{opacity:.4;cursor:default}
+.cal-day.blank{visibility:hidden}
+.cal-day .n{font-size:14px;font-weight:700;line-height:1}
+.cal-day .mo{font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);line-height:1}
+.cal-day.today .n{background:var(--grad);color:#fff;border-radius:999px;padding:2px 6px;margin:-2px 0}
+.cal-day.sel{border-color:var(--accent);box-shadow:0 0 0 2px rgba(var(--accent-rgb),.35)}
+.pips{display:flex;flex-wrap:wrap;justify-content:center;gap:2.5px;max-width:42px}
+.pip{width:7px;height:7px;border-radius:2.5px;background:var(--taken);box-sizing:border-box}
+.pip.free{background:transparent;border:1.5px solid var(--accent)}
+.pip.booked{background:var(--chart-muted);opacity:.6}
+.pip.mine{background:var(--aqua)}
+.pip.blocked{background:repeating-linear-gradient(135deg,var(--blocked) 0 2px,transparent 2px 4px);border:1px solid var(--line-strong)}
+.pip.past{opacity:.3}
+.pip.part{background:linear-gradient(90deg,var(--chart-muted) 50%,transparent 50%);border:1.5px solid var(--accent)}
+.cal-day .closed{font-size:10px;color:var(--muted);line-height:1.1;text-align:center}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin:10px 2px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend .pip{flex:none}
+
+/* ---- photos: mosaic + polaroids ---- */
+.month-head{display:flex;align-items:baseline;justify-content:space-between;margin:18px 2px 8px;font-size:19px;font-weight:800;letter-spacing:-.02em}
+.month-head small{font-size:12.5px;color:var(--muted);font-weight:500}
+.mosaic{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:calc((min(100vw,680px) - 56px) / 3);grid-auto-flow:dense;gap:6px}
+.mosaic button{padding:0;border:0;border-radius:16px;overflow:hidden;cursor:pointer;display:block;position:relative;background:linear-gradient(110deg,var(--taken) 8%,var(--glass-strong) 18%,var(--taken) 33%);background-size:200% 100%;animation:shimmer 1.3s linear infinite;box-shadow:var(--shadow-sm);transition:transform .35s var(--spring),box-shadow .3s var(--ease)}
+.mosaic button.loaded{animation:popIn .5s var(--spring) both;animation-delay:calc(var(--i,0) * 22ms)}
+.mosaic button.big{grid-column:span 2;grid-row:span 2}
+.mosaic button.wide{grid-column:span 2}
+.mosaic button:hover{transform:scale(1.03);box-shadow:var(--shadow-md);z-index:2}
+.mosaic button:active{transform:scale(.97)}
+.mosaic img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .4s var(--ease),transform .6s var(--ease)}
+.mosaic img.loaded{opacity:1}
+.mosaic button:hover img{transform:scale(1.06)}
+.rail{display:flex;gap:16px;overflow-x:auto;padding:14px 10px 34px;margin:0 -8px -12px;scroll-snap-type:x proximity;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.polaroid{flex:none;width:156px;background:#fff;padding:8px 8px 10px;border-radius:6px;box-shadow:0 8px 20px rgba(12,18,48,.2);transform:rotate(var(--r,-2deg));transition:transform .4s var(--spring),box-shadow .3s var(--ease);scroll-snap-align:center;cursor:pointer;border:0;font:inherit;color:#2b2d3a;text-align:left;animation:dropIn .6s var(--spring) both;animation-delay:calc(var(--i,0) * 70ms)}
+.polaroid:hover{transform:rotate(0) translateY(-6px) scale(1.04);box-shadow:0 18px 40px rgba(12,18,48,.32);z-index:2}
+.polaroid img{width:100%;aspect-ratio:1;object-fit:cover;display:block;border-radius:2px;background:#ddd}
+.polaroid .cap{display:block;margin-top:8px;font-size:13px;font-weight:650;line-height:1.2;font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive,system-ui}
+.polaroid .cap small{display:block;font-weight:400;color:#6b6f82;font-size:11.5px;margin-top:1px}
+
+/* ---- insights ---- */
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+.kpi{background:var(--glass);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow-sm);backdrop-filter:blur(12px);position:relative;overflow:hidden;animation:fadeUp .5s var(--ease) both;animation-delay:calc(var(--i,0) * 70ms)}
+.kpi .lab{font-size:12.5px;color:var(--muted);font-weight:600}
+.kpi .val{font-size:34px;line-height:1.1;font-weight:850;letter-spacing:-.03em;margin-top:2px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.kpi .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.kpi.hero-kpi{grid-column:1/-1}
+.kpi.hero-kpi .val{font-size:56px}
+.kpi .meter{height:8px;border-radius:999px;background:var(--seq-1);margin-top:10px;overflow:hidden}
+.kpi .meter i{display:block;height:100%;width:var(--w,0%);border-radius:999px;background:var(--seq-5);transform-origin:left;animation:growX .9s var(--ease) both .2s}
+.chart-card{background:var(--surface-chart);color:#0b0b0b;border:1px solid rgba(11,11,11,.10);border-radius:var(--radius);padding:16px 16px 12px;margin-bottom:12px;box-shadow:var(--shadow-sm);animation:fadeUp .5s var(--ease) both;animation-delay:calc(var(--i,0) * 70ms);--ct:#0b0b0b;--ct2:#52514e}
+@media (prefers-color-scheme:dark){.chart-card{color:#f0efec;border-color:rgba(255,255,255,.10);--ct:#f0efec;--ct2:#c3c2b7}}
+.chart-card h3{margin:0;font-size:16px;letter-spacing:-.01em;color:var(--ct)}
+.chart-card .sub{margin:2px 0 10px;font-size:13px;color:var(--ct2)}
+.chart-card svg{display:block;width:100%;height:auto;overflow:visible}
+.chart-card text{font-family:inherit;fill:var(--chart-muted);font-size:11px}
+.chart-card .grid line{stroke:var(--grid);stroke-width:1}
+.chart-card .axis line{stroke:var(--axis);stroke-width:1}
+.bar{fill:var(--seq-4);transition:fill .15s var(--ease);transform-box:fill-box;transform-origin:bottom;animation:growY .8s var(--ease) both;animation-delay:calc(var(--i,0) * 45ms)}
+.bar.future{fill:var(--seq-3)}
+.bar.cur{fill:var(--accent-2)}
+@media (prefers-color-scheme:dark){.bar{fill:var(--seq-6)}.bar.future{fill:var(--seq-3)}.bar.cur{fill:var(--accent-2)}}
+.hbar{fill:var(--seq-4);transform-box:fill-box;transform-origin:left;animation:growX .8s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms)}
+@media (prefers-color-scheme:dark){.hbar{fill:var(--seq-6)}}
+.hit{fill:transparent;cursor:pointer}
+.hit:hover+.bar,.hit:focus+.bar,.hit:hover+.hbar,.hit:focus+.hbar{filter:brightness(1.15)}
+.cell{transition:opacity .15s var(--ease);animation:popIn .5s var(--ease) both;animation-delay:calc(var(--i,0) * 12ms);transform-box:fill-box;transform-origin:center;cursor:pointer}
+.cell:hover,.cell:focus{stroke:var(--ct);stroke-width:2;outline:none}
+.chart-card .val-lab{fill:var(--ct);font-weight:650;font-size:11.5px}
+.chart-card .row-lab{fill:var(--ct2);font-size:12px}
+.chart-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--ct2);margin-top:8px;align-items:center}
+.chart-legend span{display:inline-flex;align-items:center;gap:6px}
+.chart-legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.ramp{display:inline-block;width:90px;height:10px;border-radius:3px;background:linear-gradient(90deg,var(--heat-1),var(--heat-3),var(--heat-5))}
+.secret{-webkit-text-security:disc}
+.tip{position:fixed;z-index:60;pointer-events:none;background:#0b0b0b;color:#f0efec;border-radius:10px;padding:7px 10px;font-size:12.5px;line-height:1.3;box-shadow:var(--shadow-lg);opacity:0;transform:translateY(4px);transition:opacity .12s var(--ease),transform .12s var(--ease);max-width:220px}
+.tip.on{opacity:1;transform:none}
+.tip b{display:block;font-size:15px}
+.tip span{color:#c3c2b7}
+@media (prefers-color-scheme:dark){.tip{background:#f0efec;color:#0b0b0b}.tip span{color:#52514e}}
+.tl{position:relative;margin:4px 0 0 10px;padding-left:20px;border-left:2px solid var(--grid)}
+.tl-item{position:relative;padding:6px 0 10px;animation:fadeUp .45s var(--ease) both;animation-delay:calc(var(--i,0) * 45ms)}
+.tl-item::before{content:'';position:absolute;left:-27px;top:11px;width:12px;height:12px;border-radius:50%;background:var(--seq-4);border:2px solid var(--surface-chart);box-sizing:content-box}
+.tl-item.past::before{background:var(--chart-muted)}
+.tl-item.now::before{background:var(--aqua)}
+.tl-item .when{font-size:12px;color:var(--ct2);font-weight:600}
+.tl-item .who{font-size:15px;font-weight:650;color:var(--ct)}
+.tl-item .who small{font-weight:400;color:var(--ct2)}
+.tl-label{margin:10px 0 2px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ct2)}
+.chart-card details{margin-top:10px;font-size:13px;color:var(--ct2)}
+.chart-card summary{cursor:pointer;font-weight:600}
+.chart-card table{width:100%;border-collapse:collapse;margin-top:6px;font-variant-numeric:tabular-nums}
+.chart-card th,.chart-card td{text-align:left;padding:3px 6px;border-bottom:1px solid var(--grid);font-size:12.5px}
+.chart-card th{font-weight:650;color:var(--ct)}
+
+.bar-g:hover .bar,.bar-g:focus .bar,.bar-g:hover .hbar,.bar-g:focus .hbar{filter:brightness(1.15)}
+.bar-g{outline:none}
+.bar-g:focus-visible .hit{stroke:var(--accent);stroke-width:2;rx:6}
+.chart-legend i.sw-past{background:var(--seq-4)}.chart-legend i.sw-future{background:var(--seq-3)}.chart-legend i.sw-cur{background:var(--accent-2)}
+@media (prefers-color-scheme:dark){.chart-legend i.sw-past{background:var(--seq-6)}.chart-legend i.sw-future{background:var(--seq-3)}}
+.spark{position:absolute;right:16px;top:16px;width:120px;height:34px}
+/* ---- sheet / forms ---- */
+.scrim{position:fixed;inset:0;background:rgba(6,10,30,.5);display:flex;align-items:flex-end;justify-content:center;z-index:10;animation:scrimIn .25s var(--ease) both;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.scrim.closing{animation:scrimOut .18s var(--ease) forwards}
+.sheet{background:var(--glass-strong);backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);width:100%;max-width:540px;border-radius:28px 28px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;box-shadow:var(--shadow-lg);border:1px solid var(--line);border-bottom:0;animation:sheetIn .4s var(--spring) both;position:relative}
+.sheet::before{content:'';display:block;width:40px;height:4px;border-radius:4px;background:var(--line-strong);margin:-10px auto 12px}
+.scrim.closing .sheet{animation:sheetOut .18s var(--ease) forwards}
+@media (min-width:640px){.scrim{align-items:center}.sheet{border-radius:28px;border-bottom:1px solid var(--line)}.sheet::before{display:none}}
+.sheet h3{margin:0 0 2px;font-size:22px;letter-spacing:-.02em;font-weight:800}
+label{display:block;margin-top:13px;font-weight:650;font-size:14.5px}
+label .muted{font-weight:400}
+input,select,textarea{font:inherit;width:100%;padding:11px 13px;border:1px solid var(--line-strong);border-radius:13px;background:color-mix(in srgb,var(--card) 80%,transparent);color:var(--ink);margin-top:5px;transition:border-color .15s var(--ease),box-shadow .2s var(--ease)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px rgba(var(--accent-rgb),.2)}
+textarea{min-height:70px;resize:vertical}
+.actions{display:flex;gap:10px;margin-top:20px}
+.actions .btn{flex:1;padding:13px}
+.check{display:flex;gap:10px;align-items:center;font-weight:400}
+.check input{width:auto;margin:0}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:16px;max-width:92vw;z-index:20;box-shadow:var(--shadow-lg);font-weight:550;animation:toastIn .45s var(--spring) both}
+.toast.leaving{animation:toastOut .25s var(--ease) forwards}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.hours label{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:8px;margin-top:6px;font-weight:400}
+.hours input{margin:0}
+.pics{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.pic{position:relative;width:78px;height:78px;border-radius:14px;overflow:hidden;background:var(--taken);box-shadow:var(--shadow-sm);animation:popIn .35s var(--spring) both}
+.pic img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.pic .x{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font:inherit;line-height:1;cursor:pointer;padding:0}
+.pic-add{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.pic-add .btn{flex:1 1 140px}
+.pic-add input[type=file]{display:none}
+.pic-add[hidden]{display:none}
+.scrim.top{z-index:40}
+.confirm-preview{display:block;max-width:100%;max-height:34vh;margin:8px auto;border-radius:14px;object-fit:contain}
+.confirm-card{margin:8px 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--taken)}
+.danger-zone{margin:20px 0 6px;padding:14px;border:1px solid color-mix(in srgb,var(--danger) 40%,transparent);border-radius:16px;background:color-mix(in srgb,var(--danger) 6%,transparent)}
+.img-row{display:flex;align-items:center;gap:10px;margin-top:5px}
+.img-row input[type=file]{width:auto;flex:1;min-width:0;padding:8px 0;border:0;background:none;margin:0}
+.img-preview{flex:none;object-fit:cover;background:var(--bg);border:1px solid var(--line);transition:transform .2s var(--ease)}
+.img-preview.favicon{width:36px;height:36px;border-radius:8px}
+.img-preview.photo{width:56px;height:56px;border-radius:50%}
+.lightbox{position:fixed;inset:0;background:rgba(4,6,18,.88);display:flex;align-items:center;justify-content:center;z-index:30;animation:scrimIn .25s var(--ease) both;backdrop-filter:blur(10px)}
+.lightbox.closing{animation:scrimOut .18s var(--ease) forwards}
+.lightbox img{max-width:92vw;max-height:80vh;object-fit:contain;border-radius:12px;box-shadow:0 24px 80px rgba(0,0,0,.6)}
+.lightbox img.lb-anim{animation:lbZoom .35s var(--spring) both}
+.lb-delete{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#b3261e;color:#fff;border:0;border-radius:999px;padding:11px 20px;font:inherit;cursor:pointer;box-shadow:0 8px 24px rgba(179,38,30,.45)}
+.lb-delete:disabled{opacity:.5}
+.lb-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;color:#fff}
+.lb-count{font-size:14px;opacity:.85}
+.lb-close{background:none;border:0;color:#fff;font-size:26px;line-height:1;cursor:pointer;padding:4px;transition:transform .15s var(--ease)}
+.lb-close:active{transform:scale(.85)}
+.lb-nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.14);color:#fff;border:0;font-size:26px;width:46px;height:46px;border-radius:50%;cursor:pointer;backdrop-filter:blur(6px);transition:background-color .2s var(--ease),transform .15s var(--ease)}
+.lb-nav:hover{background:rgba(255,255,255,.26)}
+.lb-nav:active{transform:translateY(-50%) scale(.88)}
+.lb-prev{left:10px}.lb-next{right:10px}
+.confetti{position:fixed;bottom:18%;font-size:22px;pointer-events:none;z-index:45;animation:confettiPop 1.2s var(--ease) forwards}
+
+/* ---- desktop: two-column layout ---- */
+@media (min-width:900px){
+  #app{max-width:1180px;display:grid;grid-template-columns:340px 1fr;grid-template-rows:minmax(0,1fr);column-gap:32px;padding:28px 28px 0}
+  .side{display:block;align-self:start}
+  .side>.hero{margin-bottom:14px;padding:20px}
+  .side>.tabs{flex-direction:column;border-radius:24px;margin-bottom:0}
+  #app>.view{margin-right:-10px;padding-right:10px;height:calc(100% - 28px)}
+  .more{display:inline}
+  .hero-top{flex-direction:column;align-items:flex-start;gap:14px}
+  .hero-photo{width:104px;height:104px}
+  .person{font-size:34px}
+  .hero-sub{font-size:15px}
+  .notice{display:block;font-size:14.5px}
+  .tab-indicator{top:4px;left:4px;right:4px;bottom:auto;width:auto;height:calc((100% - 8px) / var(--tab-count,3));transform:translateY(calc(var(--tab-index,0) * 100%))}
+  .tabs button{justify-content:flex-start;padding:13px 18px;font-size:16px}
+  .tabs button .lbl{display:inline!important}
+  .memory-stack{padding:6px 0 0}.memory-stack img{width:64px;height:64px;margin-right:-14px}
+  .mosaic{grid-template-columns:repeat(4,1fr);grid-auto-rows:150px}
+  .kpis{grid-template-columns:repeat(4,1fr)}
+  .kpi.hero-kpi{grid-column:span 2}
+}
+/* ---- motion ---- */
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes popIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+@keyframes dropIn{from{opacity:0;transform:translateY(-24px) rotate(calc(var(--r,0deg) * 3)) scale(.9)}to{opacity:1;transform:rotate(var(--r,0deg))}}
+@keyframes fade{0%,100%{opacity:.45}50%{opacity:1}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.55)}80%,100%{box-shadow:0 0 0 8px rgba(var(--accent-rgb),0)}}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,18px) scale(.9)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes toastOut{to{opacity:0;transform:translate(-50%,10px)}}
+@keyframes scrimIn{from{opacity:0}to{opacity:1}}
+@keyframes scrimOut{to{opacity:0}}
+@keyframes sheetIn{from{opacity:0;transform:translateY(40px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes sheetOut{to{opacity:0;transform:translateY(30px)}}
+@keyframes lbZoom{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+@keyframes confettiPop{0%{opacity:0;transform:translateY(0) scale(.5) rotate(0)}15%{opacity:1}100%{opacity:0;transform:translateY(-160px) scale(1.1) rotate(25deg)}}
+@keyframes viewIn{from{opacity:0;transform:translateY(12px) scale(.992)}to{opacity:1;transform:none}}
+@keyframes drift1{from{transform:translate(0,0) scale(1)}to{transform:translate(8vmax,6vmax) scale(1.15)}}
+@keyframes drift2{from{transform:translate(0,0) scale(1.05)}to{transform:translate(-7vmax,9vmax) scale(.9)}}
+@keyframes rippleOut{to{transform:scale(1);opacity:0}}
+@keyframes growY{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes growX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
+@media (forced-colors:active){.pip.free{border-color:CanvasText}.pip.booked{background:GrayText}.pip.mine{background:Highlight}}
+/* sign-in / sign-up screen and the admin Users list */
+.auth-screen{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;overflow:auto;background:var(--bg)}
+.auth-screen::before{content:'';position:fixed;width:60vmax;height:60vmax;left:-20vmax;top:-26vmax;background:radial-gradient(circle,var(--brand-1),transparent 65%);opacity:.35;filter:blur(40px);pointer-events:none}
+.auth-card{position:relative;width:100%;max-width:400px;background:var(--glass-strong);backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow-lg);overflow:hidden;animation:sheetIn .45s var(--spring) both}
+.auth-head{background:var(--grad);color:#fff;padding:22px 22px 18px}
+.auth-head h1{margin:0;font-size:24px;letter-spacing:-.02em;font-weight:800}
+.auth-head p{margin:4px 0 0;opacity:.92;font-size:15px}
+.auth-body{padding:4px 22px 22px}
+.auth-body .btn.primary{display:flex;justify-content:center;width:100%;margin-top:18px}
+.auth-err{color:var(--danger);font-weight:600;margin:12px 0 0;font-size:14.5px}
+.auth-err:empty{display:none}
+.auth-note{margin:14px 0 0;font-size:14.5px;color:var(--muted)}
+.auth-links{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin-top:16px;font-size:14.5px}
+.linkbtn{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
+.linkbtn:disabled{color:var(--muted);cursor:default;text-decoration:none}
+.code-input{font-size:28px;letter-spacing:.4em;text-align:center;font-variant-numeric:tabular-nums;padding-left:.4em}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;margin-left:6px;vertical-align:middle;background:rgba(var(--accent-rgb),.14);color:var(--accent)}
+.badge.warn{background:color-mix(in srgb,var(--danger) 16%,transparent);color:var(--danger)}
+.user-meta{font-size:13.5px}
+.user-actions{display:flex;gap:8px;flex:none;flex-wrap:wrap;justify-content:flex-end;align-items:flex-start}
+.hero-out{position:absolute;top:8px;right:8px;z-index:2;display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:12.5px;font-weight:650;color:#fff;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.34);border-radius:999px;padding:4px 10px 4px 8px;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.hero-out:hover{background:rgba(255,255,255,.3)}
+.hero-out .ic{width:14px;height:14px}
+</style>
+</head>
+<body>
+<main id="app">
+  <div aria-hidden="true">
+    <div class="skel skel-title"></div>
+    <div class="skel skel-tabs"></div>
+    <div class="skel skel-day"></div>
+    <div class="skel skel-day"></div>
+    <div class="skel skel-day"></div>
+  </div>
+</main>
+<script>
+(() => {
+'use strict';
+const $ = (s, el = document) => el.querySelector(s);
+const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+             set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const ss = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
+             set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch {} } };
+
+// Personal key: identifies "my" bookings without any account. ?me=KEY moves it to another device.
+const qs = new URLSearchParams(location.search);
+if (/^[A-Za-z0-9_-]{16,64}$/.test(qs.get('me') || '')) { ls.set('vkey', qs.get('me')); history.replaceState(null, '', location.pathname); }
+if (qs.get('code')) { ss.set('acode', qs.get('code')); history.replaceState(null, '', location.pathname); } // an invitation link (/?code=...) pre-fills the sign-up access code
+let KEY = ls.get('vkey');
+if (!KEY) { const a = new Uint8Array(18); crypto.getRandomValues(a); KEY = btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); ls.set('vkey', KEY); }
+
+const DEVICE_KEY = KEY; // this browser's own key; with accounts on, KEY becomes the account's key after sign-in
+const isAdminPath = location.pathname === '/admin';
+const S = { user: null, accounts: false, users: null, tab: isAdminPath ? 'admin' : 'book', from: null, data: null, mine: null, pictures: null, picTimes: {}, memories: null,
+  view: ls.get('vview') === 'grid' ? 'grid' : 'list', grid: null, gridFrom: null, selDay: null,
+  adminTab: 'schedule', stats: null, adminPw: ss.get('adminpw'), adminInfo: null };
+const faviconEl = $('#favicon');
+const DEFAULT_FAVICON = faviconEl.href;
+
+async function api(path, body) {
+  const headers = { 'x-key': KEY };
+  if (S.adminPw) headers['x-admin'] = S.adminPw;
+  if (body) headers['Content-Type'] = 'application/json';
+  const r = await fetch(path, { method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) {
+    if (j.error === 'login') { if (!$('.auth-screen')) signedOut('Please sign in again.'); return new Promise(() => {}); } // account session ended (or blocked): the sign-in screen takes over, so callers just stop
+    location.reload(); throw new Error('locked'); // shared access code needed
+  }
+  if (!r.ok && !j.created) throw Object.assign(new Error(j.error || 'Something went wrong'), { data: j });
+  return j;
+}
+
+// ---------- formatting ----------
+const D = d => new Date(d + 'T12:00:00Z');
+const addDays = (d, n) => { const x = D(d); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const fmt = (d, o) => D(d).toLocaleDateString(undefined, { timeZone: 'UTC', ...o });
+const dayName = (d, today) => d === today ? 'Today' : d === addDays(today, 1) ? 'Tomorrow' : fmt(d, { weekday: 'long' });
+const longDate = d => fmt(d, { weekday: 'short', day: 'numeric', month: 'short' });
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null) continue;
+    if (k.startsWith('on')) { el.addEventListener(k.slice(2), v); continue; }
+    if (k === 'class') { el.className = v; continue; }
+    // ARIA state attributes need the literal string "true"/"false", not the HTML boolean-attribute convention below.
+    if (k.startsWith('aria-')) { el.setAttribute(k, String(v)); continue; }
+    if (v === false) continue;
+    el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) el.append(k.nodeType ? k : String(k));
+  return el;
+}
+// Feather-style line icons (static strings only).
+const ICONS = {
+  cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  ticket: '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>',
+  sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+  chart: '<path d="M18 20V10M12 20V4M6 20v-6"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  check: '<path d="M20 6L9 17l-5-5"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+};
+const SVGNS = 'http://www.w3.org/2000/svg';
+function ic(name) {
+  const el = document.createElementNS(SVGNS, 'svg');
+  el.setAttribute('viewBox', '0 0 24 24'); el.setAttribute('class', 'ic'); el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = ICONS[name] || '';
+  return el;
+}
+// Create an SVG element: sv('rect', { x: 1, class: 'bar' }, ...children). Text goes in via textContent only.
+function sv(tag, attrs = {}, ...kids) {
+  const el = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs)) if (v != null && v !== false) el.setAttribute(k, v);
+  for (const k of kids.flat()) if (k != null && k !== false) el.append(k.nodeType ? k : document.createTextNode(String(k)));
+  return el;
+}
+// One shared chart tooltip: value first, label second. Everything goes in via textContent.
+let tipEl;
+function showTip(target, value, label, extra, ev) {
+  tipEl ||= document.body.appendChild(h('div', { class: 'tip', role: 'tooltip' }));
+  tipEl.replaceChildren(...[h('b', {}, value), h('span', {}, label), extra ? h('span', {}, h('br'), extra) : null].filter(Boolean));
+  tipEl.dataset.mode = ev ? 'pointer' : 'focus';
+  tipEl.classList.add('on');
+  const r = target.getBoundingClientRect();
+  const x = ev && ev.clientX != null ? ev.clientX : r.left + r.width / 2;
+  const y = ev && ev.clientY != null ? r.top : r.top;
+  const w = tipEl.offsetWidth;
+  tipEl.style.left = Math.max(8, Math.min(innerWidth - w - 8, x - w / 2)) + 'px';
+  tipEl.style.top = Math.max(8, y - tipEl.offsetHeight - 10) + 'px';
+}
+const hideTip = () => tipEl?.classList.remove('on');
+function tippable(el, value, label, extra) {
+  el.addEventListener('pointermove', e => showTip(el, value, label, extra, e));
+  el.addEventListener('pointerleave', hideTip);
+  el.addEventListener('focus', () => showTip(el, value, label, extra));
+  el.addEventListener('blur', hideTip);
+  el._tip = () => showTip(el, value, label, extra); // re-place a keyboard-focus tooltip after the view scrolls
+  return el;
+}
+// Count a number up from 0 (skipped for reduced motion). A data-suffix (e.g. "%") is appended.
+function countUp(el, to, ms = 900) {
+  const suffix = el.dataset.suffix || '';
+  if (reduceMotion() || !to) { el.textContent = to + suffix; return; }
+  const t0 = performance.now();
+  const step = t => { const k = Math.min(1, (t - t0) / ms); el.textContent = Math.round(to * (1 - (1 - k) ** 3)) + suffix; if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+// Friendly illustrated empty states: gradient disc + big icon.
+function illus(icon) {
+  const wrap = document.createElement('span');
+  wrap.innerHTML = `<svg viewBox="0 0 120 100" aria-hidden="true"><defs><linearGradient id="il" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a78d6"/><stop offset="1" stop-color="#6250d6"/></linearGradient></defs><ellipse cx="60" cy="86" rx="38" ry="7" fill="#000" opacity=".08"/><circle cx="60" cy="48" r="38" fill="url(#il)" opacity=".16"/><circle cx="60" cy="48" r="28" fill="url(#il)"/><g transform="translate(42 30) scale(1.5)" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[icon]}</g><circle cx="102" cy="22" r="4" fill="#1baf7a"/><circle cx="16" cy="30" r="3" fill="#e87ba4"/><circle cx="96" cy="74" r="2.5" fill="#eda100"/></svg>`;
+  return wrap.firstChild;
+}
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+let toastTimer;
+function toast(msg) {
+  document.querySelector('.toast')?.remove();
+  const t = h('div', { class: 'toast', role: 'status' }, msg);
+  document.body.append(t);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    if (reduceMotion()) { t.remove(); return; }
+    t.classList.add('leaving');
+    t.addEventListener('animationend', () => t.remove(), { once: true });
+  }, 4500);
+}
+// A small celebratory flourish, purely visual, skipped under reduced-motion.
+function celebrate() {
+  if (reduceMotion()) return;
+  const bits = ['💛', '✨', '🎉'];
+  for (let i = 0; i < 10; i++) {
+    const p = h('span', { class: 'confetti', style: `left:${50 + (Math.random() * 60 - 30)}%;animation-delay:${(Math.random() * 0.15).toFixed(2)}s` }, bits[i % bits.length]);
+    document.body.append(p);
+    p.addEventListener('animationend', () => p.remove(), { once: true });
+  }
+}
+// A tiny haptic tick on supporting devices (Android Chrome etc.), silently a no-op elsewhere (e.g. iOS Safari).
+function buzz(ms) { try { navigator.vibrate?.(ms); } catch {} }
+// Small synthesised sound effects (Web Audio, no files). Switch off from "My visits"; skipped when the device is muted by the browser.
+let audioCtx;
+const soundOn = () => ls.get('vsound') !== 'off';
+function tone(freq, start, dur, { type = 'sine', gain = 0.16 } = {}) {
+  const t = audioCtx.currentTime + start;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+function click(start) { // short noise burst = camera shutter
+  const t = audioCtx.currentTime + start, n = Math.floor(audioCtx.sampleRate * 0.05);
+  const buf = audioCtx.createBuffer(1, n, audioCtx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
+  const src = audioCtx.createBufferSource(), g = audioCtx.createGain(), f = audioCtx.createBiquadFilter();
+  f.type = 'highpass'; f.frequency.value = 1800; g.gain.value = 0.25;
+  src.buffer = buf; src.connect(f).connect(g).connect(audioCtx.destination); src.start(t);
+}
+const SOUNDS = {
+  book: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.09, 0.45, { type: 'triangle' })), // happy rising arpeggio
+  photo: () => { click(0); tone(1318.5, 0.07, 0.35); tone(1760, 0.14, 0.4, { gain: 0.1 }); },                  // shutter + ding
+  done: () => { tone(659.25, 0, 0.25, { type: 'triangle' }); tone(880, 0.1, 0.4, { type: 'triangle' }); },     // gentle two-note confirm
+  remove: () => { tone(392, 0, 0.25, { type: 'triangle', gain: 0.13 }); tone(293.66, 0.11, 0.4, { type: 'triangle', gain: 0.13 }); }, // soft falling pair
+};
+function sfx(name) {
+  if (!soundOn() || reduceMotion()) return;
+  try {
+    audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    SOUNDS[name]?.();
+  } catch {}
+}
+// Browsers only allow audio after a tap -- warm the context up on the first one so later (post-network) sounds can play.
+document.addEventListener('pointerdown', () => {
+  if (!soundOn()) return;
+  try { audioCtx ||= new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch {}
+}, { once: true });
+// Brief "✓ Saved/Booked" , a small confirmation beat.
+function successMorph(btn, label) {
+  btn.classList.add('success');
+  btn.textContent = `✓ ${label}`;
+  return new Promise(resolve => setTimeout(resolve, reduceMotion() ? 0 : 480));
+}
+// Material-ish tap ripple on buttons, purely decorative, skipped under reduced-motion.
+document.addEventListener('pointerdown', e => {
+  if (reduceMotion()) return;
+  const btn = e.target.closest('.btn, .tabs button, .photo-grid button');
+  if (!btn) return;
+  const rect = btn.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height) * 1.4;
+  const ripple = h('span', { class: 'ripple', style: `width:${size}px;height:${size}px;left:${e.clientX - rect.left - size / 2}px;top:${e.clientY - rect.top - size / 2}px` });
+  btn.append(ripple);
+  ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
+});
+function sheet(...content) {
+  const scrim = h('div', { class: 'scrim', onclick: e => { if (e.target === scrim) close(); } }, h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' }, ...content));
+  const close = () => {
+    document.removeEventListener('keydown', esc);
+    if (reduceMotion()) { scrim.remove(); return; }
+    scrim.classList.add('closing');
+    // Child animations (the sheet) bubble animationend too, so don't use { once } -- and back it with a timer so the scrim can never get stuck blocking taps.
+    scrim.addEventListener('animationend', e => { if (e.target === scrim) scrim.remove(); });
+    setTimeout(() => scrim.remove(), 400);
+  };
+  const esc = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', esc);
+  document.body.append(scrim);
+  setTimeout(() => scrim.querySelector('input:not([type=checkbox]),select,button')?.focus(), 50);
+  return close;
+}
+
+// Rich "are you sure?" dialog for destructive actions. The safe choice comes first (and takes focus);
+// the danger button shows progress and the dialog stays open with a message if onConfirm throws.
+function confirmSheet({ title, body = [], preview, confirmLabel = 'Delete', keepLabel = 'Keep it', onConfirm }) {
+  const go = h('button', { class: 'btn danger', type: 'submit' }, confirmLabel);
+  const close = sheet(h('form', { onsubmit: async e => {
+    e.preventDefault();
+    go.disabled = true; go.textContent = 'Working…';
+    try { await onConfirm(); close(); } catch (err) { toast(err.message); go.disabled = false; go.textContent = confirmLabel; }
+  } },
+    h('h3', {}, '⚠️ ', title),
+    preview,
+    [].concat(body).map((line, n) => h('p', { class: n ? 'muted' : '', style: 'margin:6px 0' }, line)),
+    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, keepLabel), go)));
+  [...document.querySelectorAll('.scrim')].pop().classList.add('top'); // appear above the picture viewer if it's open
+  return close;
+}
+// Confirm cancelling a booking (`when` describes it, e.g. "Tuesday, 21 October · 15:00–16:00").
+function confirmCancel(id, series, when, close, admin, who) {
+  confirmSheet({
+    title: series ? 'Cancel this and all later repeats?' : 'Cancel this visit?',
+    preview: h('div', { class: 'confirm-card' }, h('b', {}, who || 'Your visit'), h('div', { class: 'muted' }, when)),
+    body: [series ? 'Every repeat from this one onwards will be cancelled.' : 'The slot will be freed for someone else.', 'Any pictures attached will be deleted too. This cannot be undone.'],
+    confirmLabel: series ? 'Cancel all repeats' : 'Cancel visit', keepLabel: 'Keep it',
+    onConfirm: () => cancel(id, series, close, admin) });
+}
+// Downscale + compress a chosen image file entirely in the browser, so uploads stay small
+// (this app keeps images as data: URLs inside db.json, no file storage / dependencies needed).
+function resizeImage(file, maxDim, quality) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read that file'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('That file is not a readable image'));
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width > height) { height = Math.round(height * maxDim / width); width = maxDim; }
+          else { width = Math.round(width * maxDim / height); height = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width; canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, width, height); // flatten transparency before JPEG encode
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// Take-a-photo / choose-a-photo buttons. On phones the first opens the camera; elsewhere it falls back to a file picker.
+// onPick receives a resized JPEG data URL.
+function photoButtons(onPick, label = 'Add a picture') {
+  const handle = async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try { await onPick(await resizeImage(file, 1600, 0.8)); } catch (err) { toast(err.message); }
+  };
+  const cam = h('input', { type: 'file', accept: 'image/*', capture: 'environment', onchange: handle });
+  const lib = h('input', { type: 'file', accept: 'image/*', onchange: handle });
+  return h('div', { class: 'pic-add' },
+    h('button', { class: 'btn', type: 'button', onclick: () => cam.click() }, '📷 Take photo'),
+    h('button', { class: 'btn', type: 'button', onclick: () => lib.click() }, `🖼️ ${label}`),
+    cam, lib);
+}
+
+// ---------- data ----------
+// quiet = background poll: don't redraw at all if nothing changed.
+async function loadPictures() {
+  const r = await api('/api/pictures');
+  S.pictures = r.pictures; S.thumbs = r.thumbs; S.picTimes = r.times || {};
+}
+const galleryThumb = n => S.thumbs ? `/thumbs/${encodeURIComponent(n)}` : `/pictures/${encodeURIComponent(n)}`;
+async function load(quiet) {
+  const q = new URLSearchParams({ days: 7 });
+  if (S.from) q.set('from', S.from);
+  const before = quiet && JSON.stringify([S.data, S.mine, S.grid, S.stats, S.users]);
+  S.data = await api('/api/week?' + q);
+  document.title = S.data.config.personName ? `${S.data.config.personName} – ${S.data.config.title}` : S.data.config.title;
+  faviconEl.href = S.data.config.faviconUrl || DEFAULT_FAVICON;
+  if (S.tab === 'mine') S.mine = await api('/api/mine');
+  if (S.tab === 'book' && S.view === 'grid') {
+    const g = new URLSearchParams({ days: 28 });
+    if (S.gridFrom) g.set('from', S.gridFrom);
+    S.grid = await api('/api/week?' + g);
+  }
+  if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'insights') S.stats = await api('/api/admin/stats');
+  if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'users') S.users = await api('/api/admin/users');
+  // the latest photos peek out of the header; fetch them once in the background
+  if (!S.pictures && !S.picLoading) { S.picLoading = true; loadPictures().then(() => render()).catch(() => {}); }
+  if (quiet && JSON.stringify([S.data, S.mine, S.grid, S.stats, S.users]) === before) return;
+  render();
+}
+
+// ---------- render ----------
+function render() {
+  const { config } = S.data;
+  const app = $('#app');
+  const showAdmin = isAdminPath || S.adminPw;
+  const tabIds = ['book', 'mine', 'photos', ...(showAdmin ? ['admin'] : [])];
+  const tabIndex = Math.max(0, tabIds.indexOf(S.tab));
+  // Re-rendering rebuilds the scroll area; keep the reader's place unless they've switched tab or week.
+  const viewKey = [S.tab, S.from, S.view, S.adminTab].join('|');
+  // On the very first render (e.g. the phone reloaded the page while the camera was open) restore from sessionStorage.
+  const keepScroll = render.lastKey === undefined ? Number(ss.get('scroll:' + viewKey)) || 0
+    : viewKey === render.lastKey ? app.querySelector('.view')?.scrollTop || 0 : 0;
+  // Entrance animations only when the view is new (first draw, tab or week change) -- not on refreshes of the same view.
+  const still = render.lastKey === viewKey;
+  app.classList.toggle('still', still);
+  render.lastKey = viewKey;
+  const mem = (S.pictures || []).slice(0, 3);
+  const heading = config.personName || config.title;
+  const hero = h('header', { class: 'hero' },
+    S.user ? h('button', { class: 'hero-out', title: `Signed in as ${S.user.name} (${S.user.email})`, 'aria-label': `Sign out ${S.user.name}`, onclick: signOut }, ic('logout'), 'Sign out') : null,
+    h('div', { class: 'hero-top' },
+      config.personPhotoUrl ? h('img', { class: 'hero-photo', src: config.personPhotoUrl, alt: config.personName || '' }) : h('div', { class: 'hero-photo ph', 'aria-hidden': 'true' }, '💛'),
+      h('div', { class: 'hero-text' },
+        h('h1', { class: 'person' }, heading),
+        (config.personName && config.title) || config.location ? h('p', { class: 'hero-sub' }, config.personName ? h('b', {}, config.title) : null, config.personName && config.location ? ' · ' : null, config.location) : null),
+      mem.length ? h('div', { class: 'memory-stack', title: 'Latest photos' }, mem.map((n, i) => h('img', { src: galleryThumb(n), alt: '', style: `--r:${[-7, 4, -3][i]}deg`, onclick: () => selectTab('photos') }))) : null),
+    config.notice ? h('div', { class: 'notice', title: 'Tap to expand', onclick: e => e.currentTarget.classList.toggle('open') }, config.notice) : null);
+  const tabs = h('nav', { class: 'tabs', role: 'tablist', style: `--tab-count:${tabIds.length};--tab-index:${tabIndex}` },
+    h('span', { class: 'tab-indicator', 'aria-hidden': 'true' }),
+    tab('book', 'Book', 'cal'), tab('mine', 'My visits', 'ticket'), tab('photos', 'Photos', 'image'), showAdmin ? tab('admin', 'Admin', 'sliders') : null);
+  app.replaceChildren(h('aside', { class: 'side' }, hero, tabs),
+    h('div', { class: 'view' }, S.tab === 'book' ? weekView(false) : S.tab === 'mine' ? mineView() : S.tab === 'photos' ? photosView() : adminView()));
+  app.querySelectorAll('[data-count]').forEach(el => still ? (el.textContent = el.dataset.count + (el.dataset.suffix || '')) : countUp(el, +el.dataset.count));
+  const view = app.querySelector('.view');
+  if (view && keepScroll) view.scrollTop = keepScroll;
+  view?.addEventListener('scroll', () => { if (tipEl?.dataset.mode === 'focus' && document.activeElement?._tip) document.activeElement._tip(); else hideTip(); if (!render.saving) render.saving = requestAnimationFrame(() => { render.saving = 0; ss.set('scroll:' + viewKey, String(view.scrollTop)); }); });
+}
+async function selectTab(id) {
+  S.tab = id;
+  if (id === 'photos') {
+    await Promise.all([loadPictures(), api('/api/memories').then(r => { S.memories = r.memories; })]);
+    render();
+  } else await load();
+}
+function tab(id, label, icon) {
+  return h('button', { role: 'tab', 'aria-selected': S.tab === id, 'aria-label': id === 'book' ? 'Book a visit' : label, onclick: () => selectTab(id) }, ic(icon), h('span', { class: 'lbl' }, id === 'book' ? ['Book', h('span', { class: 'more' }, ' a visit')] : label));
+}
+
+// One-line summary of the booking rules, built from the admin settings so it can never disagree with what's enforced.
+function visitRules(c) {
+  const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+  const weeks = Math.round(c.windowDays / 7);
+  return [
+    `${c.slotMinutes}-minute visits`,
+    `up to ${n(c.maxPartySize, 'person', 'people')} per booking`,
+    `${n(c.capacity, 'booking', 'bookings')} per slot`,
+    c.windowDays % 7 === 0 && weeks >= 1 ? `book up to ${n(weeks, 'week', 'weeks')} ahead` : `book up to ${n(c.windowDays, 'day', 'days')} ahead`,
+  ].join(' · ');
+}
+function setView(v) { S.view = v; ls.set('vview', v); load(); }
+function weekView(admin) {
+  const { days, today, maxDate, from } = S.data;
+  const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Choose a layout' },
+    h('button', { 'aria-pressed': S.view !== 'grid', onclick: () => setView('list') }, ic('list'), 'List'),
+    h('button', { 'aria-pressed': S.view === 'grid', onclick: () => setView('grid') }, ic('grid'), 'Overview'));
+  const rules = h('p', { class: 'rules' }, ic('info'), h('span', {}, visitRules(S.data.config)));
+  if (!admin && S.view === 'grid') return h('div', {}, rules, seg, gridView());
+  const prev = h('button', { class: 'btn small', disabled: !admin && from <= today, onclick: () => { S.from = addDays(from, -7); load(); } }, '← Earlier');
+  const next = h('button', { class: 'btn small', disabled: !admin && addDays(from, 7) > maxDate, onclick: () => { S.from = addDays(from, 7); load(); } }, 'Later →');
+  const range = `${longDate(days[0].date)} – ${longDate(days[days.length - 1].date)}`;
+  return h('div', {},
+    admin ? null : rules, admin ? null : seg,
+    h('div', { class: 'nav' }, prev, h('b', {}, range), next),
+    days.map((d, i) => dayCard(d, today, maxDate, admin, i)));
+}
+
+// Availability at a glance: a calendar of the next four weeks where every slot is a pip (free / yours / booked / closed).
+const monIdx = d => (D(d).getUTCDay() + 6) % 7;
+function slotState(s, mine, capacity, tooFar) {
+  if (s.block) return 'blocked';
+  if (mine) return 'mine';
+  if (s.full) return 'booked';
+  if (s.bookings.length) return 'part';
+  return tooFar ? 'blocked' : 'free';
+}
+function gridView() {
+  const g = S.grid;
+  if (!g) return h('p', { class: 'muted loading-pulse' }, 'Loading…');
+  const { days, today, maxDate } = g;
+  const cap = S.data.config.capacity;
+  const sel = S.selDay && days.some(d => d.date === S.selDay) ? S.selDay : (days.find(d => !d.dayBlock && d.slots.some(s => !s.past && !s.full && !s.block && !s.bookings.some(b => b.mine)))?.date || days[0].date);
+  const cells = Array.from({ length: monIdx(days[0].date) }, () => h('span', { class: 'cal-day blank', 'aria-hidden': 'true' }));
+  days.forEach((d, i) => {
+    const tooFar = d.date > maxDate;
+    const closed = !!d.dayBlock || !d.slots.length;
+    const free = d.slots.filter(s => !s.past && !s.block && !s.full && !s.bookings.some(b => b.mine) && !tooFar).length;
+    const pips = h('span', { class: 'pips' }, closed ? null : d.slots.map(s => {
+      const st = slotState(s, s.bookings.some(b => b.mine), cap, tooFar);
+      return h('i', { class: 'pip ' + st + (s.past ? ' past' : '') });
+    }));
+    const day = +d.date.slice(8);
+    cells.push(h('button', { class: 'cal-day' + (d.date === today ? ' today' : '') + (d.date === sel ? ' sel' : ''), style: `--i:${i}`,
+      'aria-label': `${longDate(d.date)}: ${d.dayBlock ? d.dayBlock.reason : closed ? 'no visiting' : `${free} free of ${d.slots.length}`}`,
+      'aria-pressed': d.date === sel, onclick: () => { S.selDay = d.date; render(); } },
+      h('span', { class: 'n' }, String(day)),
+      day === 1 || i === 0 ? h('span', { class: 'mo' }, fmt(d.date, { month: 'short' })) : null,
+      closed ? h('span', { class: 'closed' }, d.dayBlock ? 'Closed' : '–') : pips));
+  });
+  const nav = h('div', { class: 'nav' },
+    h('button', { class: 'btn small', disabled: days[0].date <= today, onclick: () => { S.gridFrom = addDays(days[0].date, -28); load(); } }, '← Earlier'),
+    h('b', {}, `${fmt(days[0].date, { day: 'numeric', month: 'short' })} – ${fmt(days[days.length - 1].date, { day: 'numeric', month: 'short' })}`),
+    h('button', { class: 'btn small', disabled: addDays(days[0].date, 28) > maxDate, onclick: () => { S.gridFrom = addDays(days[0].date, 28); load(); } }, 'Later →'));
+  const key = (cls, label) => h('span', {}, h('i', { class: 'pip ' + cls }), label);
+  const detail = days.find(d => d.date === sel);
+  return h('div', {}, nav,
+    h('div', { class: 'cal' },
+      h('div', { class: 'cal-head', 'aria-hidden': 'true' }, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(n => h('span', {}, n))),
+      h('div', { class: 'cal-grid' }, cells),
+      h('div', { class: 'legend' }, key('free', 'Free'), cap > 1 ? key('part', 'Part booked') : null, key('booked', 'Booked'), key('mine', 'Yours'), key('blocked', 'Closed'))),
+    h('div', { class: 'h-section' }, 'Tap a day for its slots'),
+    detail ? dayCard(detail, today, maxDate, false, 0) : null);
+}
+
+function dayCard(day, today, maxDate, admin, i) {
+  const title = h('h2', {}, h('span', {}, dayName(day.date, today), ' ', h('small', {}, fmt(day.date, { day: 'numeric', month: 'short' }))));
+  if (admin) title.append(day.dayBlock
+    ? h('button', { class: 'btn small', onclick: () => unblock(day.dayBlock.id) }, 'Reopen day')
+    : h('button', { class: 'btn small', onclick: () => blockSheet(day.date, null) }, 'Close day'));
+  const card = h('section', { class: 'day' + (day.date === today ? ' today' : ''), style: `--i:${i}` }, title);
+  if (day.dayBlock && !admin) { title.append(h('span', { class: 'chip none' }, 'Closed')); card.append(h('div', { class: 'empty' }, day.dayBlock.reason)); return card; }
+  if (!day.slots.length) { card.append(h('div', { class: 'empty' }, 'No visiting on this day')); return card; }
+  const tooFar = day.date > maxDate;
+  let freeCount = 0;
+  for (const s of day.slots) {
+    const mine = s.bookings.find(b => b.mine);
+    const blocked = !!s.block;
+    const canBook = !s.past && !blocked && !s.full && !mine && !tooFar;
+    if (canBook) freeCount++;
+    const what = h('div', { class: 'what' });
+    for (const b of s.bookings) {
+      what.append(h('span', { class: 'pill ' + (b.mine ? 'mine' : 'taken') }, b.mine ? [ic('check'), `You${b.partySize > 1 ? ' +' + (b.partySize - 1) : ''}`] : b.name + (b.partySize > 1 ? ` +${b.partySize - 1}` : '')));
+      if (b.mine && !s.past && (b.photos?.length || 0) < 4) what.append(h('span', { class: 'pill addpic', role: 'button', tabindex: '0', 'aria-label': 'Add a picture to your visit',
+        onclick: e => { e.stopPropagation(); addPhotoSheet(b); },
+        onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); addPhotoSheet(b); } } }, ic('camera'), 'Add photo'));
+      if (b.photos?.length) what.append(...b.photos.slice(0, 3).map((f, n) => h('img', { class: 'slot-thumb', src: bookingThumbUrl(f), alt: 'View picture', loading: 'lazy', onclick: e => { e.stopPropagation(); bookingLightbox(b, n); } })));
+      if (admin && b.contact) what.append(h('span', { class: 'muted', style: 'font-size:14px;margin-right:6px' }, b.contact));
+    }
+    if (blocked) what.append(h('span', {}, s.block.reason));
+    else if (canBook) what.append(h('span', { class: 'pill' }, s.bookings.length ? 'Join' : 'Free, tap to book'));
+    else if (!s.bookings.length && tooFar) what.append(h('span', { class: 'muted' }, 'Not open yet'));
+    const cls = 'slot' + (canBook ? ' free' : '') + (mine && !s.past ? ' mine-slot' : '') + (blocked ? ' blocked' : '') + (s.past ? ' past' : '');
+    let onclick = null;
+    if (admin && !s.past) onclick = () => adminSlotSheet(day.date, s);
+    else if (mine && !s.past) onclick = () => manageSheet({ ...mine, date: day.date, start: s.start, end: s.end });
+    else if (canBook) onclick = () => bookSheet(day.date, s);
+    card.append(h('button', { class: cls, onclick, disabled: !onclick, 'aria-label': `${dayName(day.date, today)} ${s.start}` },
+      h('time', {}, `${s.start}–${s.end}`), what));
+  }
+  if (!admin && !tooFar && day.date >= today) title.append(h('span', { class: 'chip' + (freeCount ? '' : ' none') }, freeCount ? `${freeCount} free` : 'Full'));
+  return card;
+}
+
+function bookSheet(date, slot, admin) {
+  const c = S.data.config;
+  const name = h('input', { name: 'name', autocomplete: 'name', required: true, value: admin ? '' : (ls.get('vname') || S.user?.name || ''), placeholder: admin ? 'Visitor name' : 'e.g. Auntie Jo' });
+  const contact = h('input', { name: 'contact', autocomplete: 'tel', value: admin ? '' : (ls.get('vcontact') || ''), placeholder: 'Phone or email' });
+  const party = h('select', {}, Array.from({ length: c.maxPartySize }, (_, i) => h('option', { value: i + 1 }, i === 0 ? 'Just me' : `${i + 1} people`)));
+  const repeatOpts = [1, 2, 3, 4, 6, 8, 12].filter(n => n <= c.maxRepeatWeeks);
+  const weekdayName = fmt(date, { weekday: 'long' });
+  const repeat = h('select', {}, repeatOpts.map(n => h('option', { value: n }, n === 1 ? 'Just this once' : `Every ${weekdayName} for ${n} weeks`)));
+  const note = h('textarea', { placeholder: 'Optional, e.g. bringing her a book' });
+  let photo = null;
+  const preview = h('div', { class: 'pics' });
+  const showPhoto = () => {
+    preview.replaceChildren(...(photo ? [h('div', { class: 'pic' }, h('img', { src: photo, alt: '' }),
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Remove picture', onclick: () => { photo = null; showPhoto(); } }, '×'))] : []));
+  };
+  const picker = photoButtons(d => { photo = d; showPhoto(); }, 'Choose picture');
+  const bookLabel = admin ? 'Book for them' : 'Book visit';
+  const go = h('button', { class: 'btn primary', type: 'submit' }, bookLabel);
+  const form = h('form', { onsubmit: async e => {
+    e.preventDefault();
+    go.disabled = true; go.textContent = 'Booking…';
+    if (!admin) { ls.set('vname', name.value.trim()); ls.set('vcontact', contact.value.trim()); }
+    try {
+      const r = await api(admin ? '/api/admin/book' : '/api/book', { date, start: slot.start, name: name.value, contact: contact.value, partySize: party.value, note: note.value, repeatWeeks: repeat.value, photo });
+      await successMorph(go, 'Booked!');
+      close();
+      const n = r.created.length;
+      let msg = n === 1 ? `Booked ${longDate(r.created[0].date)} at ${slot.start} 💛` : `Booked ${n} visits 💛`;
+      if (r.skipped.length) msg += `; skipped ${r.skipped.map(x => `${longDate(x.date)} (${x.reason})`).join(', ')}`;
+      if (!admin && S.user) msg += ` · confirmation emailed to ${S.user.email}`;
+      toast(msg);
+      celebrate();
+      sfx('book');
+      buzz(12);
+      load();
+    } catch (err) { toast(err.message); go.disabled = false; go.textContent = bookLabel; load(); }
+  } },
+    h('h3', {}, `${dayName(date, S.data.today)}, ${fmt(date, { day: 'numeric', month: 'long' })}`),
+    h('p', { class: 'muted', style: 'margin:0' }, `${slot.start} – ${slot.end}`),
+    h('label', {}, admin ? 'Visitor name' : 'Your name', name),
+    h('label', {}, 'Phone or email ', h('span', { class: 'muted' }, '(optional, only the family sees it)'), contact),
+    c.maxPartySize > 1 ? h('label', {}, admin ? 'How many people?' : 'How many of you?', party) : null,
+    h('label', {}, 'Repeat', repeat),
+    h('label', {}, 'Note ', h('span', { class: 'muted' }, '(optional)'), note),
+    h('div', {}, h('span', { class: 'muted' }, 'Picture (optional), e.g. a photo of you together'), preview, picker),
+    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), go));
+  const close = sheet(form);
+}
+
+const bookingPhotoUrl = f => `/booking-photos/${encodeURIComponent(f)}`;
+const bookingThumbUrl = f => `/booking-thumbs/${encodeURIComponent(f)}`;
+// Full-size viewer for a booking's pictures; owner/admin get a Delete button. `after` runs once a picture has been deleted.
+function bookingLightbox(b, index, after) {
+  lightbox([...b.photos], index, { url: bookingPhotoUrl, onDelete: async f => {
+    b.photos = (await api('/api/photo/remove', { id: b.id, file: f })).photos;
+    if (after) after(); else { if (S.tab === 'mine') S.mine = await api('/api/mine'); load(); }
+  } });
+}
+// Quick add-a-picture from the slot pill, without opening the full booking sheet.
+function addPhotoSheet(b) {
+  const close = sheet(
+    h('h3', {}, 'Add a picture'),
+    h('p', { class: 'muted', style: 'margin:4px 0' }, 'e.g. a photo of you together'),
+    photoButtons(async d => {
+      await api('/api/photo/add', { id: b.id, photo: d });
+      close();
+      toast('Picture added 📷'); sfx('photo');
+      if (S.tab === 'mine') S.mine = await api('/api/mine');
+      load();
+    }),
+    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel')));
+}
+function manageSheet(b) {
+  const past = !!b.past;
+  let photos = [...(b.photos || [])];
+  const grid = h('div', { class: 'pics' });
+  const picker = photoButtons(async d => {
+    const r = await api('/api/photo/add', { id: b.id, photo: d });
+    photos = b.photos = r.photos; drawPhotos(); refreshAfterPhotos();
+    toast('Picture added 📷'); sfx('photo');
+  });
+  const drawPhotos = () => {
+    grid.replaceChildren(...photos.map((f, n) => h('div', { class: 'pic' },
+      h('img', { src: bookingThumbUrl(f), alt: 'View picture', onclick: () => { b.photos = photos; bookingLightbox(b, n, () => { photos = b.photos; drawPhotos(); refreshAfterPhotos(); }); } }))));
+    picker.hidden = photos.length >= 4;
+  };
+  const refreshAfterPhotos = async () => { if (S.tab === 'mine') S.mine = await api('/api/mine'); load(); };
+  drawPhotos();
+  const close = sheet(
+    h('h3', {}, past ? 'Past visit' : 'Your visit'),
+    h('p', { style: 'margin:4px 0' }, `${dayName(b.date, S.data.today)}, ${fmt(b.date, { day: 'numeric', month: 'long' })} · ${b.start}–${b.end}`),
+    b.note ? h('p', { class: 'muted', style: 'margin:4px 0' }, b.note) : null,
+    h('div', { style: 'margin:10px 0 4px' }, h('b', {}, 'Pictures'), ' ', h('span', { class: 'muted' }, 'Tap one to view or delete it'), grid, picker),
+    h('div', { class: 'actions', style: 'flex-direction:column' },
+      past ? null : h('button', { class: 'btn danger', onclick: () => confirmCancel(b.id, false, `${dayName(b.date, S.data.today)}, ${fmt(b.date, { day: 'numeric', month: 'long' })} · ${b.start}–${b.end}`, close) }, 'Cancel this visit'),
+      !past && b.seriesId ? h('button', { class: 'btn danger', onclick: () => confirmCancel(b.id, true, `From ${fmt(b.date, { weekday: 'long', day: 'numeric', month: 'long' })} · ${b.start}–${b.end}`, close) }, 'Cancel this and all later repeats') : null,
+      h('button', { class: 'btn', onclick: () => close() }, past ? 'Done' : 'Keep it')));
+}
+async function cancel(id, series, close, admin) {
+  try {
+    const r = await api(admin ? '/api/admin/cancel' : '/api/cancel', { id, series });
+    close?.();
+    sfx('remove');
+    toast(r.cancelled === 1 ? 'Visit cancelled' : `${r.cancelled} visits cancelled`);
+    if (S.tab === 'mine') S.mine = await api('/api/mine');
+    load();
+  } catch (e) { toast(e.message); }
+}
+
+function mineView() {
+  const list = S.mine?.bookings || [];
+  const upcoming = list.filter(b => !b.past), past = list.filter(b => b.past);
+  const link = `${location.origin}/?me=${KEY}`;
+  const cal = `${location.origin}/ics/${KEY}.ics`;
+  const item = (b, i) => h('div', { class: 'item', style: `animation-delay:${Math.min(i, 6) * 55}ms` },
+    h('div', { class: 'row' },
+      h('div', { class: 'datebadge' },
+        h('div', { class: 'd' }, h('i', {}, fmt(b.date, { month: 'short' })), h('b', {}, String(+b.date.slice(8)))),
+        h('div', {}, h('b', {}, b.past ? longDate(b.date) : dayName(b.date, S.data.today)), h('br'),
+          h('span', { class: 'muted' }, `${b.start}–${b.end}${b.partySize > 1 ? ` · ${b.partySize} people` : ''}${b.seriesId ? ' · repeating' : ''}`),
+          b.photos?.length ? h('div', { class: 'mini-pics' }, b.photos.map((f, n) => h('img', { src: bookingThumbUrl(f), alt: 'View picture', loading: 'lazy', onclick: () => bookingLightbox(b, n) }))) : null)),
+      h('button', { class: 'btn small', onclick: () => manageSheet(b) }, b.past ? [ic('camera'), ' Pictures'] : 'Manage…')));
+  return h('div', { class: 'list' },
+    upcoming.length ? upcoming.map(item) : h('div', { class: 'empty-state' }, illus('ticket'), h('b', {}, 'No upcoming visits'), 'Pick a free slot on the Book a visit tab.'),
+    past.length ? [h('div', { class: 'h-section' }, 'Past visits'), past.map((b, i) => item(b, i))] : null,
+    h('div', { class: 'help' },
+      h('label', { class: 'check', style: 'margin:0 0 10px' }, h('input', { type: 'checkbox', checked: soundOn(),
+        onchange: e => { ls.set('vsound', e.target.checked ? 'on' : 'off'); if (e.target.checked) sfx('done'); } }), 'Play sounds'),
+      S.user ? [h('b', {}, `Signed in as ${S.user.name}`), h('div', { class: 'muted' }, `${S.user.email}. Your visits follow you to any phone or computer, and confirmations are emailed here.`),
+        h('div', { class: 'actions', style: 'margin:10px 0 0' }, h('button', { class: 'btn small', onclick: signOut }, 'Sign out'))]
+      : [h('b', {}, 'Using another phone or computer?'),
+        h('div', { class: 'muted' }, 'Open this personal link there to see and cancel your visits:'),
+        h('input', { readonly: true, value: link, onclick: e => e.target.select() })],
+      h('div', { style: 'margin-top:10px' }, h('b', {}, 'Add to your calendar'), ' ', h('a', { href: cal.replace(/^https?:/, 'webcal:') }, 'Subscribe'),
+        h('span', { class: 'muted' }, '. Your visits appear and stay up to date.'))));
+}
+
+// ---------- photos ----------
+function memoryLightbox(m, idx) {
+  bookingLightbox({ id: m.id, photos: [...m.photos] }, idx, async () => { S.memories = (await api('/api/memories')).memories; render(); });
+}
+function photosView() {
+  const pics = S.pictures;
+  if (!pics) return h('p', { class: 'muted loading-pulse' }, 'Loading…');
+  const mem = S.memories || [];
+  const isAdmin = !!S.adminInfo;
+  const out = [];
+  if (isAdmin) {
+    out.push(h('div', { class: 'h-section' }, 'Add to the gallery'),
+      photoButtons(async data => {
+        await api('/api/admin/pictures/add', { photo: data });
+        toast('Picture added 📷'); sfx('photo');
+        await loadPictures(); render();
+      }, 'Choose picture'));
+  }
+  if (!pics.length && !mem.length) return h('div', {}, out, h('div', { class: 'empty-state' }, illus('image'), h('b', {}, 'No photos yet'), isAdmin ? 'Add a picture above, or drop files into the pictures folder.' : 'Photos added to the gallery, and pictures added to visits, will appear here.'));
+  if (mem.length) {
+    out.push(h('div', { class: 'h-section' }, 'Visit memories'));
+    let n = 0;
+    out.push(h('div', { class: 'rail' }, mem.flatMap(m => m.photos.map((f, idx) => {
+      const i = n++;
+      return h('button', { class: 'polaroid', style: `--r:${[-3, 2, -1.5, 3, -2.5][i % 5]}deg;--i:${i}`, 'aria-label': `Picture from ${m.mine ? 'your' : m.name + "'s"} visit on ${longDate(m.date)}`, onclick: () => memoryLightbox(m, idx) },
+        h('img', { src: bookingThumbUrl(f), alt: '', loading: 'lazy' }),
+        h('span', { class: 'cap' }, m.mine ? 'You' : m.name, h('small', {}, longDate(m.date))));
+    }))));
+  }
+  const groups = [];
+  pics.forEach((name, i) => {
+    const t = S.picTimes?.[name];
+    const label = t ? new Date(t).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : 'Photos';
+    let g = groups[groups.length - 1];
+    if (!g || g.label !== label) groups.push(g = { label, items: [] });
+    g.items.push({ name, i });
+  });
+  if (mem.length && groups.length) out.push(h('div', { class: 'h-section' }, 'Gallery'));
+  for (const g of groups) {
+    out.push(h('div', { class: 'month-head' }, g.label, h('small', {}, `${g.items.length} photo${g.items.length === 1 ? '' : 's'}`)));
+    out.push(h('div', { class: 'mosaic' }, g.items.map((it, k) => {
+      const spread = g.items.length >= 5;
+      const btn = h('button', { class: spread ? (k % 7 === 0 ? 'big' : k % 7 === 4 ? 'wide' : '') : '', style: `--i:${k}`, onclick: () => lightbox(pics, it.i, isAdmin ? { deleteText: 'This removes it from the gallery for everyone.', onDelete: async name => { await api('/api/admin/pictures/remove', { name }); await loadPictures(); render(); } } : {}), 'aria-label': 'View photo' });
+      const full = `/pictures/${encodeURIComponent(it.name)}`;
+      const img = h('img', { src: galleryThumb(it.name), loading: 'lazy', decoding: 'async', alt: '',
+        onerror: () => { if (img.src.indexOf('/thumbs/') >= 0) img.src = full; },
+        onload: () => { img.classList.add('loaded'); btn.classList.add('loaded'); } });
+      btn.append(img);
+      return btn;
+    })));
+  }
+  return h('div', {}, out);
+}
+// opts.url(name) -> image URL (default: the gallery folder); opts.onDelete(name) -> adds a Delete button that removes that picture.
+function lightbox(pics, index, opts = {}) {
+  let i = index;
+  const urlOf = opts.url || (n => `/pictures/${encodeURIComponent(n)}`);
+  const img = h('img', { class: 'lb-anim', src: urlOf(pics[i]), alt: '' });
+  const count = h('span', { class: 'lb-count' }, `${i + 1} / ${pics.length}`);
+  const show = () => {
+    if (!reduceMotion()) { img.classList.remove('lb-anim'); void img.offsetWidth; img.classList.add('lb-anim'); }
+    img.src = urlOf(pics[i]);
+    count.textContent = `${i + 1} / ${pics.length}`;
+  };
+  const prev = () => { i = (i - 1 + pics.length) % pics.length; show(); };
+  const next = () => { i = (i + 1) % pics.length; show(); };
+  const box = h('div', { class: 'lightbox', role: 'dialog', 'aria-modal': 'true', onclick: e => { if (e.target === box) closeLb(); } },
+    h('div', { class: 'lb-top' }, count, h('button', { class: 'lb-close', onclick: () => closeLb(), 'aria-label': 'Close' }, '✕')),
+    pics.length > 1 ? h('button', { class: 'lb-nav lb-prev', onclick: prev, 'aria-label': 'Previous photo' }, '‹') : null,
+    img,
+    pics.length > 1 ? h('button', { class: 'lb-nav lb-next', onclick: next, 'aria-label': 'Next photo' }, '›') : null,
+    opts.onDelete ? h('button', { class: 'lb-delete', onclick: () => confirmSheet({
+      title: 'Delete this picture?',
+      preview: h('img', { class: 'confirm-preview', src: urlOf(pics[i]), alt: '' }),
+      body: [opts.deleteText || 'This removes it from the visit for good.', 'It cannot be undone.'],
+      confirmLabel: 'Delete picture', keepLabel: 'Keep it',
+      onConfirm: async () => {
+        await opts.onDelete(pics[i]);
+        sfx('remove');
+        pics.splice(i, 1);
+        if (!pics.length) { closeLb(); return; }
+        i = Math.min(i, pics.length - 1); show();
+        if (pics.length < 2) box.querySelectorAll('.lb-nav').forEach(n => n.remove());
+      } }) }, '🗑 Delete picture') : null);
+  const onkey = e => { if (e.key === 'Escape') closeLb(); else if (e.key === 'ArrowLeft') prev(); else if (e.key === 'ArrowRight') next(); };
+  const closeLb = () => {
+    document.removeEventListener('keydown', onkey);
+    if (reduceMotion()) { box.remove(); return; }
+    box.classList.add('closing');
+    box.addEventListener('animationend', e => { if (e.target === box) box.remove(); });
+    setTimeout(() => box.remove(), 400);
+  };
+  document.addEventListener('keydown', onkey);
+  // swipe left/right to browse, like a carousel
+  let touchX = null;
+  box.addEventListener('pointerdown', e => { touchX = e.clientX; });
+  box.addEventListener('pointerup', e => {
+    if (touchX == null || pics.length < 2) return;
+    const dx = e.clientX - touchX; touchX = null;
+    if (Math.abs(dx) > 40) (dx < 0 ? next : prev)();
+  });
+  document.body.append(box);
+}
+
+// ---------- admin ----------
+function adminView() {
+  if (!S.adminInfo) {
+    // A masked text field rather than type=password: iPhone Chrome's password manager (autofill bar, "save password?" banner) resizes the
+    // visible area and left this screen shifted up with a gap below. Browsers without text-security fall back to a real password field.
+    const masked = CSS.supports('-webkit-text-security', 'disc');
+    const pw = h('input', { type: masked ? 'text' : 'password', class: masked ? 'secret' : null, name: 'admin-key', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', 'data-lpignore': 'true', 'data-1p-ignore': 'true', 'aria-label': 'Admin password', placeholder: 'Admin password' });
+    const tryLogin = async e => {
+      e?.preventDefault();
+      S.adminPw = pw.value || S.adminPw;
+      try { S.adminInfo = await api('/api/admin/check'); ss.set('adminpw', S.adminPw); load(); }
+      catch (err) { S.adminPw = null; ss.set('adminpw', null); toast(err.message); }
+    };
+    if (S.adminPw && !pw.value) setTimeout(tryLogin, 0);
+    return h('form', { onsubmit: tryLogin }, pw, h('div', { class: 'actions' }, h('button', { class: 'btn primary' }, 'Sign in')));
+  }
+  const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Admin section' },
+    h('button', { 'aria-pressed': S.adminTab === 'schedule', onclick: () => { S.adminTab = 'schedule'; load(); } }, ic('cal'), 'Schedule'),
+    h('button', { 'aria-pressed': S.adminTab === 'insights', onclick: () => { S.adminTab = 'insights'; load(); } }, ic('chart'), 'Insights'),
+    S.accounts ? h('button', { 'aria-pressed': S.adminTab === 'users', onclick: () => { S.adminTab = 'users'; load(); } }, ic('users'), 'Users') : null);
+  if (S.adminTab === 'insights') return h('div', {}, seg, insightsView());
+  if (S.adminTab === 'users') return h('div', {}, seg, usersView());
+  return h('div', {}, seg,
+    h('div', { class: 'actions', style: 'margin:0 0 14px' },
+      h('button', { class: 'btn', onclick: settingsSheet }, 'Settings & hours'),
+      h('button', { class: 'btn', onclick: () => sheet(h('h3', {}, 'Calendar feed'),
+        h('p', { class: 'muted' }, 'Subscribe to this in Google/Apple/Outlook calendar to see every visit. Keep it private.'),
+        h('input', { readonly: true, value: location.origin + S.adminInfo.icsPath, onclick: e => e.target.select() })) }, 'Calendar feed'),
+      h('button', { class: 'btn', onclick: adminSignOut }, 'Sign out')),
+    h('p', { class: 'muted', style: 'margin:0 0 8px;font-size:14px' }, 'Tap any slot to block it or cancel a booking. Contact details are only shown here.'),
+    weekView(true));
+}
+// ---------- admin: accounts ----------
+function usersView() {
+  const r = S.users;
+  if (!r) return h('p', { class: 'muted loading-pulse' }, 'Loading…');
+  if (!r.enabled) return h('div', { class: 'empty-state' }, illus('info'), h('b', {}, 'Accounts are switched off'), 'Set RESEND_API_KEY on the server so people sign up with an email and password.');
+  const users = r.users;
+  if (!users.length) return h('div', { class: 'empty-state' }, illus('users'), h('b', {}, 'No accounts yet'), 'People who sign up will appear here.');
+  const day = t => t ? new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : 'never';
+  const count = (n, one) => `${n} ${one}`;
+  const summary = [count(users.length, users.length === 1 ? 'account' : 'accounts'), users.some(u => !u.verified) ? count(users.filter(u => !u.verified).length, 'unconfirmed') : null, users.some(u => u.blocked) ? count(users.filter(u => u.blocked).length, 'blocked') : null].filter(Boolean).join(' · ');
+  const block = u => confirmSheet({
+    title: `Block ${u.name}?`,
+    preview: h('div', { class: 'confirm-card' }, h('b', {}, u.name), h('div', { class: 'muted' }, u.email)),
+    body: ["They'll be signed out straight away and won't be able to sign in again.", 'Their bookings stay as they are. You can unblock them at any time.'],
+    confirmLabel: 'Block account', keepLabel: 'Cancel',
+    onConfirm: async () => { await api('/api/admin/users/block', { id: u.id, blocked: true }); toast(`${u.name} is blocked`); load(); } });
+  const unblock = async u => { try { await api('/api/admin/users/block', { id: u.id, blocked: false }); toast(`${u.name} can sign in again`); load(); } catch (e) { toast(e.message); } };
+  const resend = async (u, btn) => {
+    btn.disabled = true; btn.textContent = 'Sending…';
+    try { await api('/api/admin/users/resend', { id: u.id }); toast(`New confirmation code emailed to ${u.email}`); sfx('done'); }
+    catch (e) { toast(e.message); }
+    btn.disabled = false; btn.textContent = 'Resend code';
+  };
+  return h('div', { class: 'list' }, h('p', { class: 'muted', style: 'margin:0 0 10px;font-size:14px' }, summary),
+    users.map((u, i) => h('div', { class: 'item', style: `animation-delay:${Math.min(i, 6) * 55}ms` },
+      h('div', { class: 'row' },
+        h('div', { style: 'min-width:0' },
+          h('b', {}, u.name), u.blocked ? h('span', { class: 'badge warn' }, 'Blocked') : null, !u.verified ? h('span', { class: 'badge' }, 'Unconfirmed') : null, h('br'),
+          h('span', { class: 'muted', style: 'overflow-wrap:anywhere' }, u.email), h('br'),
+          h('span', { class: 'muted user-meta' }, `Joined ${day(u.createdAt)} · last sign-in ${day(u.lastLogin)} · ${u.visits} ${u.visits === 1 ? 'visit' : 'visits'}`)),
+        h('div', { class: 'user-actions' },
+          !u.verified && !u.blocked ? h('button', { class: 'btn small', title: `Email a new confirmation code to ${u.email}`, onclick: e => resend(u, e.currentTarget) }, 'Resend code') : null,
+          u.blocked ? h('button', { class: 'btn small', onclick: () => unblock(u) }, 'Unblock') : h('button', { class: 'btn small danger', onclick: () => block(u) }, 'Block…'))))));
+}
+// ---------- admin insights ----------
+const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+// Chart width follows the space the Insights view really has (phone column vs desktop right-hand pane).
+function chartW() {
+  const vw = innerWidth >= 900 ? Math.min(innerWidth, 1180) - 56 - 340 - 32 : Math.min(innerWidth, 680) - 28;
+  return Math.max(260, Math.min(640, vw - 40));
+}
+function niceMax(v) {
+  if (v <= 4) return 4;
+  const p = 10 ** Math.floor(Math.log10(v)), m = v / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+}
+// 4px rounded data-end, square at the baseline.
+function barPath(x, yTop, w, yBase, r = 4) {
+  r = Math.min(r, yBase - yTop, w / 2);
+  return `M${x},${yBase}V${yTop + r}Q${x},${yTop} ${x + r},${yTop}H${x + w - r}Q${x + w},${yTop} ${x + w},${yTop + r}V${yBase}Z`;
+}
+function barPathH(x0, y, len, th, r = 4) {
+  r = Math.min(r, len, th / 2);
+  return `M${x0},${y}H${x0 + len - r}Q${x0 + len},${y} ${x0 + len},${y + r}V${y + th - r}Q${x0 + len},${y + th} ${x0 + len - r},${y + th}H${x0}Z`;
+}
+const ellipsis = (t, n) => t.length > n ? t.slice(0, n - 1) + '…' : t;
+// Every chart has a table view so nothing depends on hover or colour.
+function dataTable(heads, rows) {
+  return h('details', {}, h('summary', {}, 'View as table'),
+    h('table', {}, h('thead', {}, h('tr', {}, heads.map(x => h('th', {}, x)))), h('tbody', {}, rows.map(r => h('tr', {}, r.map(c => h('td', {}, String(c))))))));
+}
+function chartCard(i, title, sub, ...kids) {
+  return h('section', { class: 'chart-card', style: `--i:${i}` }, h('h3', {}, title), h('p', { class: 'sub' }, sub), ...kids);
+}
+function spark(vals) {
+  const W = 120, H = 34, max = Math.max(1, ...vals);
+  const pts = vals.map((v, i) => [4 + i * (W - 8) / (vals.length - 1), H - 5 - (v / max) * (H - 12)]);
+  const last = pts[pts.length - 1];
+  return sv('svg', { class: 'spark', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Visits per week, last 8 weeks and next 3' },
+    sv('polyline', { points: pts.map(q => q.join(',')).join(' '), fill: 'none', stroke: 'var(--seq-4)', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+    sv('circle', { cx: last[0], cy: last[1], r: 4, fill: 'var(--accent-2)', stroke: 'var(--card)', 'stroke-width': 2 }));
+}
+function kpiTile(i, cls, label, value, sub, extra, suffix) {
+  return h('div', { class: 'kpi ' + cls, style: `--i:${i}` },
+    h('div', { class: 'lab' }, label),
+    h('div', { class: 'val', 'data-count': value, 'data-suffix': suffix || null }, String(value) + (suffix || '')),
+    sub ? h('div', { class: 'sub' }, sub) : null, extra);
+}
+
+function weeklyChart(st, i) {
+  const W = chartW(), H = 200, m = { l: 26, r: 6, t: 22, b: 30 };
+  const data = st.weekly;
+  const max = niceMax(Math.max(1, ...data.map(d => d.visits)));
+  const iw = W - m.l - m.r, ih = H - m.t - m.b, slot = iw / data.length, bw = Math.min(24, slot - 6);
+  const y = v => m.t + ih - (v / max) * ih;
+  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': 'Visits per week' });
+  const ticks = max % 4 === 0 ? 4 : max % 5 === 0 ? 5 : 2, grid = sv('g', { class: 'grid' }), labs = [];
+  for (let t = 0; t <= ticks; t++) {
+    const v = max / ticks * t;
+    grid.append(sv('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v) }));
+    labs.push(sv('text', { x: m.l - 6, y: y(v) + 4, 'text-anchor': 'end' }, Math.round(v * 10) / 10));
+  }
+  svg.append(grid, ...labs);
+  const peak = data.reduce((a, d) => d.visits > a.visits ? d : a, data[0]);
+  const curIdx = data.findIndex(d => d.current);
+  data.forEach((d, k) => {
+    const x = m.l + slot * k + (slot - bw) / 2, wk = fmt(d.weekStart, { day: 'numeric', month: 'short' });
+    const g = sv('g', { class: 'bar-g', tabindex: 0, role: 'img', 'aria-label': `Week of ${wk}: ${plural(d.visits, 'visit', 'visits')}, ${plural(d.people, 'person', 'people')}` });
+    g.append(sv('rect', { class: 'hit', x: m.l + slot * k, y: m.t, width: slot, height: ih }));
+    if (d.visits) g.append(sv('path', { class: 'bar' + (d.current ? ' cur' : k > curIdx ? ' future' : ''), style: `--i:${k}`, d: barPath(x, y(d.visits), bw, y(0)) }));
+    if ((d.current || d === peak) && d.visits) g.append(sv('text', { class: 'val-lab', x: x + bw / 2, y: y(d.visits) - 6, 'text-anchor': 'middle' }, d.visits));
+    tippable(g, plural(d.visits, 'visit', 'visits'), `Week of ${wk}`, plural(d.people, 'person', 'people'));
+    svg.append(g);
+    if (slot >= 36 || k % 2 === 0) svg.append(sv('text', { x: x + bw / 2, y: H - 10, 'text-anchor': 'middle' }, d.current ? 'This wk' : wk));
+  });
+  svg.append(sv('g', { class: 'axis' }, sv('line', { x1: m.l, x2: W - m.r, y1: y(0), y2: y(0) })));
+  return chartCard(i, 'Visits per week', 'The last 8 weeks, this week, and what is booked for the next 3.', svg,
+    h('div', { class: 'chart-legend' }, h('span', {}, h('i', { class: 'sw-past' }), 'Past'), h('span', {}, h('i', { class: 'sw-cur' }), 'This week'), h('span', {}, h('i', { class: 'sw-future' }), 'Upcoming')),
+    dataTable(['Week of', 'Visits', 'People'], data.map(d => [fmt(d.weekStart, { day: 'numeric', month: 'short', year: 'numeric' }), d.visits, d.people])));
+}
+
+function heatChart(st, i) {
+  const { starts, rows } = st.heat;
+  const W = chartW(), lw = 36, top = 22, ch = 28, gap = 2;
+  const cw = Math.min(120, (W - lw) / Math.max(starts.length, 1));
+  const H = top + ch * 7 + 4, max = Math.max(1, ...rows.flatMap(r => Object.values(r)));
+  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': 'Busiest days and times' });
+  starts.forEach((t, c) => svg.append(sv('text', { x: lw + c * cw + cw / 2, y: 14, 'text-anchor': 'middle' }, t)));
+  rows.forEach((row, r) => {
+    svg.append(sv('text', { class: 'row-lab', x: lw - 8, y: top + r * ch + ch / 2 + 4, 'text-anchor': 'end' }, WD[r]));
+    starts.forEach((t, c) => {
+      const v = row[t] || 0;
+      const cell = sv('rect', { class: 'cell', tabindex: 0, role: 'img', 'aria-label': `${WD[r]} ${t}: ${plural(v, 'visit', 'visits')}`,
+        x: lw + c * cw + gap / 2, y: top + r * ch + gap / 2, width: cw - gap, height: ch - gap, rx: 5,
+        style: `--i:${r * starts.length + c};fill:${v ? `var(--heat-${1 + Math.round(v / max * 4)})` : 'var(--grid)'};${v ? '' : 'opacity:.45'}` });
+      tippable(cell, plural(v, 'visit', 'visits'), `${WD[r]} at ${t}`);
+      svg.append(cell);
+    });
+  });
+  return chartCard(i, 'Busiest days & times', 'Every visit so far, by weekday and slot. The stronger the colour, the busier.', svg,
+    h('div', { class: 'chart-legend' }, 'Fewer', h('span', { class: 'ramp' }), 'More'),
+    dataTable(['Day', ...starts], rows.map((row, r) => [WD[r], ...starts.map(t => row[t] || 0)])));
+}
+
+function visitorsChart(st, i) {
+  const list = st.visitors;
+  const W = chartW(), rh = 30, lw = Math.min(124, W * 0.4), vw = 36, th = 18;
+  const H = list.length * rh + 6, max = Math.max(...list.map(v => v.visits));
+  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': 'Most frequent visitors' });
+  list.forEach((v, k) => {
+    const y = 3 + k * rh, len = Math.max(6, (W - lw - vw) * v.visits / max);
+    const g = sv('g', { class: 'bar-g', tabindex: 0, role: 'img', 'aria-label': `${v.name}: ${plural(v.visits, 'visit', 'visits')}` });
+    g.append(sv('rect', { class: 'hit', x: 0, y, width: W, height: rh }),
+      sv('text', { class: 'row-lab', x: 0, y: y + rh / 2 + 4 }, ellipsis(v.name, 17)),
+      sv('path', { class: 'hbar', style: `--i:${k}`, d: barPathH(lw, y + (rh - th) / 2, len, th) }),
+      sv('text', { class: 'val-lab', x: lw + len + 6, y: y + rh / 2 + 4 }, v.visits));
+    tippable(g, plural(v.visits, 'visit', 'visits'), v.name, `${plural(v.people, 'person', 'people')} in total · last ${fmt(v.last, { day: 'numeric', month: 'short' })}`);
+    svg.append(g);
+  });
+  return chartCard(i, 'Regular visitors', 'Who comes most often.', svg,
+    dataTable(['Visitor', 'Visits', 'People', 'Last visit'], list.map(v => [v.name, v.visits, v.people, v.last])));
+}
+
+function timelineCard(st, i) {
+  const { upcoming, recent } = st.timeline;
+  const item = (b, cls, n) => h('div', { class: 'tl-item ' + cls, style: `--i:${n}` },
+    h('div', { class: 'when' }, `${longDate(b.date)} · ${b.start}`),
+    h('div', { class: 'who' }, b.name, h('small', {}, `${b.partySize > 1 ? ` +${b.partySize - 1}` : ''}${b.repeating ? ' · repeating' : ''}${b.photos ? ` · ${plural(b.photos, 'picture', 'pictures')}` : ''}`)));
+  return chartCard(i, 'Visitor timeline', 'Who is coming up, and who came recently.',
+    h('div', { class: 'tl-label' }, 'Coming up'),
+    upcoming.length ? h('div', { class: 'tl' }, upcoming.slice(0, 7).map((b, n) => item(b, n === 0 ? 'now' : '', n))) : h('p', { class: 'sub' }, 'Nothing booked yet.'),
+    recent.length ? [h('div', { class: 'tl-label' }, 'Recently'), h('div', { class: 'tl' }, recent.slice(0, 4).map((b, n) => item(b, 'past', n)))] : null);
+}
+
+function insightsView() {
+  const st = S.stats;
+  if (!st) return h('p', { class: 'muted loading-pulse' }, 'Loading…');
+  const k = st.kpis;
+  if (!k.total) return h('div', { class: 'empty-state' }, illus('chart'), h('b', {}, 'No bookings yet'), 'Charts appear here as visits are booked.');
+  const pct = Math.round(k.fill * 100);
+  return h('div', {},
+    h('div', { class: 'kpis' },
+      kpiTile(0, 'hero-kpi', 'Upcoming visits', k.upcoming, `${plural(k.upcomingPeople, 'person', 'people')} expected`, spark(st.weekly.map(w => w.visits))),
+      kpiTile(1, '', 'Visits this week', k.thisWeek, 'Monday to Sunday'),
+      kpiTile(2, '', 'Different visitors', k.visitors, `${k.repeatVisitors} come back`),
+      kpiTile(3, '', 'Next 14 days booked', pct, `${k.bookedNext14} of ${k.slotsNext14} slots`, h('div', { class: 'meter', style: `--w:${pct}%` }, h('i')), '%'),
+      kpiTile(4, '', 'Pictures shared', k.pictures, `across ${plural(k.total, 'visit', 'visits')} in all`)),
+    weeklyChart(st, 5), heatChart(st, 6), visitorsChart(st, 7), timelineCard(st, 8));
+}
+
+function adminSignOut() {
+  S.adminPw = null; S.adminInfo = null; ss.set('adminpw', null);
+  if (isAdminPath) { location.href = '/'; return; }
+  S.tab = 'book'; load();
+  toast('Signed out');
+}
+function adminSlotSheet(date, s) {
+  const close = sheet(
+    h('h3', {}, `${longDate(date)} · ${s.start}–${s.end}`),
+    s.bookings.length ? s.bookings.map(b => h('div', { class: 'item', style: 'margin-top:10px' },
+      h('div', { class: 'row' }, h('div', {}, h('b', {}, b.name), ` (${b.partySize})`, b.contact ? h('div', { class: 'muted' }, b.contact) : null, b.note ? h('div', { class: 'muted' }, b.note) : null,
+        b.photos?.length ? h('div', { class: 'mini-pics' }, b.photos.map((f, n) => h('img', { src: bookingThumbUrl(f), alt: 'View picture', onclick: () => bookingLightbox(b, n, () => { close(); load(); }) }))) : null),
+        h('div', {}, h('button', { class: 'btn small danger', onclick: () => confirmCancel(b.id, false, `${longDate(date)} · ${s.start}–${s.end}`, close, true, `${b.name} (${b.partySize})`) }, 'Cancel'),
+          b.seriesId ? h('button', { class: 'btn small danger', style: 'margin-left:6px', onclick: () => confirmCancel(b.id, true, `From ${longDate(date)} · ${s.start}–${s.end}`, close, true, `${b.name} (${b.partySize})`) }, '+ repeats') : null))))
+      : h('p', { class: 'muted' }, 'No bookings.'),
+    h('div', { class: 'actions' },
+      s.block ? h('button', { class: 'btn', onclick: () => { close(); unblock(s.block.id); } }, s.block.wholeDay ? 'Reopen whole day' : 'Reopen slot')
+        : h('button', { class: 'btn', onclick: () => { close(); blockSheet(date, s.start); } }, 'Block this slot'),
+      h('button', { class: 'btn primary', onclick: () => { close(); bookSheet(date, s, true); } }, 'Book for someone')));
+}
+function blockSheet(date, start) {
+  const reason = h('input', { placeholder: 'e.g. Resting after procedure', value: '' });
+  const close = sheet(h('form', { onsubmit: async e => {
+    e.preventDefault();
+    try { await api('/api/admin/block', { date, start, reason: reason.value }); close(); toast('Blocked'); sfx('done'); load(); } catch (err) { toast(err.message); }
+  } }, h('h3', {}, start ? `Block ${longDate(date)} ${start}` : `Close ${longDate(date)}`),
+    h('p', { class: 'muted', style: 'margin:4px 0' }, 'Existing bookings stay. Cancel them separately if needed.'),
+    h('label', {}, 'Reason shown to visitors', reason),
+    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Back'), h('button', { class: 'btn primary' }, 'Block'))));
+}
+async function unblock(id) { try { await api('/api/admin/unblock', { id }); toast('Reopened'); sfx('done'); load(); } catch (e) { toast(e.message); } }
+
+function settingsSheet() {
+  const c = S.data.config;
+  const f = {};
+  const inp = (k, attrs = {}) => (f[k] = h('input', { value: c[k], ...attrs }));
+  const notice = f.notice = h('textarea', { rows: 4 }); notice.value = c.notice;
+  const show = f.showNames = h('input', { type: 'checkbox', checked: c.showNames });
+  const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const hourInputs = [1, 2, 3, 4, 5, 6, 0].map(d => [d, h('input', { value: (c.hours[d] || []).map(w => w.join('-')).join(', '), placeholder: 'closed' })]);
+
+  // Image uploads: resized client-side, held in these vars (not plain input values) until Save.
+  let faviconUrl = c.faviconUrl || '', photoUrl = c.personPhotoUrl || '';
+  const imageRow = (initial, maxDim, quality, cls, onPick) => {
+    const preview = h('img', { class: `img-preview ${cls}`, src: initial, style: initial ? '' : 'visibility:hidden' });
+    const file = h('input', { type: 'file', accept: 'image/*' });
+    const remove = h('button', { class: 'btn small', type: 'button', style: initial ? '' : 'display:none' }, 'Remove');
+    file.addEventListener('change', async () => {
+      const picked = file.files[0];
+      if (!picked) return;
+      try {
+        const url = await resizeImage(picked, maxDim, quality);
+        preview.src = url; preview.style.visibility = ''; remove.style.display = '';
+        onPick(url);
+      } catch (err) { toast(err.message); }
+    });
+    remove.addEventListener('click', () => { preview.src = ''; preview.style.visibility = 'hidden'; remove.style.display = 'none'; file.value = ''; onPick(''); });
+    return h('div', { class: 'img-row' }, preview, file, remove);
+  };
+  const faviconRow = imageRow(faviconUrl, 128, 0.85, 'favicon', url => faviconUrl = url);
+  const photoRow = imageRow(photoUrl, 480, 0.85, 'photo', url => photoUrl = url);
+  const saveBtn = h('button', { class: 'btn primary' }, 'Save');
+
+  const close = sheet(h('form', { onsubmit: async e => {
+    e.preventDefault();
+    const hours = {};
+    for (const [d, el] of hourInputs) hours[d] = el.value.split(',').map(x => x.trim().split(/\s*-\s*/)).filter(w => w.length === 2)
+      .map(w => w.map(t => /^\d{1,2}(:\d{2})?$/.test(t) ? (t.includes(':') ? t : t + ':00').padStart(5, '0') : t));
+    const config = { title: f.title.value, personName: f.personName.value, faviconUrl, personPhotoUrl: photoUrl, location: f.location.value, notice: notice.value, slotMinutes: f.slotMinutes.value, capacity: f.capacity.value,
+      maxPartySize: f.maxPartySize.value, windowDays: f.windowDays.value, maxRepeatWeeks: f.maxRepeatWeeks.value, showNames: show.checked, hours };
+    try {
+      await api('/api/admin/config', { config });
+      await successMorph(saveBtn, 'Saved');
+      close(); toast('Saved'); sfx('done'); load();
+    } catch (err) { toast(err.message); }
+  } },
+    h('h3', {}, 'Settings'),
+    h('label', {}, 'Name of person being visited', inp('personName', { placeholder: 'e.g. Grandma Jane' })),
+    h('label', {}, 'Photo of them ', h('span', { class: 'muted' }, '(shown next to their name)'), photoRow),
+    h('label', {}, 'Title', inp('title')),
+    h('label', {}, 'Location / ward', inp('location')),
+    h('label', {}, 'Notice for visitors', notice),
+    h('label', {}, 'Website icon ', h('span', { class: 'muted' }, '(browser tab favicon)'), faviconRow),
+    h('div', { class: 'grid2' },
+      h('label', {}, 'Slot length (min)', inp('slotMinutes', { type: 'number', min: 15, step: 15 })),
+      h('label', {}, 'Bookings per slot', inp('capacity', { type: 'number', min: 1 })),
+      h('label', {}, 'Max people per booking', inp('maxPartySize', { type: 'number', min: 1 })),
+      h('label', {}, 'Bookable days ahead', inp('windowDays', { type: 'number', min: 1 })),
+      h('label', {}, 'Max repeat weeks', inp('maxRepeatWeeks', { type: 'number', min: 1 }))),
+    h('label', { class: 'check' }, show, 'Show visitor names to everyone'),
+    h('label', {}, 'Visiting hours ', h('span', { class: 'muted' }, '(e.g. 11-13, 15:00-19:00)')),
+    h('div', { class: 'hours' }, hourInputs.map(([d, el]) => h('label', {}, names[d], el))),
+    h('div', { class: 'danger-zone' },
+      h('b', {}, 'Danger zone'),
+      h('p', { class: 'muted', style: 'margin:4px 0 8px' }, 'Delete every booking and its pictures. Settings, hours and blocked slots are kept.'),
+      h('button', { class: 'btn danger', type: 'button', onclick: () => resetBookingsSheet(close) }, 'Reset all bookings…')),
+    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), saveBtn)));
+}
+// Deliberately awkward: the button stays disabled until RESET is typed.
+function resetBookingsSheet(closeSettings) {
+  const word = h('input', { placeholder: 'Type RESET to confirm', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });
+  const go = h('button', { class: 'btn danger', type: 'submit', disabled: true }, 'Delete all bookings');
+  word.addEventListener('input', () => { go.disabled = word.value.trim() !== 'RESET'; });
+  const close = sheet(h('form', { onsubmit: async e => {
+    e.preventDefault();
+    if (word.value.trim() !== 'RESET') return;
+    go.disabled = true; go.textContent = 'Deleting…';
+    try {
+      const r = await api('/api/admin/reset-bookings', { confirm: 'RESET' });
+      close(); closeSettings();
+      S.mine = null;
+      sfx('remove');
+      toast(`${r.removed} booking${r.removed === 1 ? '' : 's'} deleted`);
+      load();
+    } catch (err) { toast(err.message); go.disabled = false; go.textContent = 'Delete all bookings'; }
+  } },
+    h('h3', {}, '⚠️ Reset all bookings?'),
+    h('p', { style: 'margin:6px 0' }, 'This permanently deletes ', h('b', {}, 'every booking'), ', past and upcoming, from every visitor, and all pictures attached to them. It cannot be undone from the app.'),
+    h('p', { class: 'muted', style: 'margin:6px 0' }, 'Settings, hours and blocked slots are kept. A backup copy of the data is saved in the backups folder on the server.'),
+    h('label', {}, 'Type ', h('b', {}, 'RESET'), ' to confirm', word),
+    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), go)));
+}
+
+// ---------- accounts: sign in / sign up / confirm email ----------
+let authInfo = { title: 'Book a visit', personName: '', needsAccessCode: false };
+async function authApi(name, body) {
+  const r = await fetch('/api/auth/' + name, { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && j.error === 'locked') { location.reload(); throw new Error('locked'); }
+  if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong'), { data: j });
+  return j;
+}
+// Forget everything about the signed-in person and show the sign-in screen.
+function signedOut(notice) {
+  S.user = null; S.data = null; S.mine = null; S.pictures = null; S.memories = null; S.picLoading = false; S.users = null; S.grid = null; S.stats = null;
+  S.adminPw = null; S.adminInfo = null; ss.set('adminpw', null); KEY = DEVICE_KEY; render.lastKey = undefined;
+  $('#app').replaceChildren();
+  showAuth('signin', { notice });
+}
+async function signOut() {
+  try { await authApi('logout', {}); } catch {}
+  signedOut();
+}
+function showAuth(mode = 'signin', st = {}) {
+  let el = $('.auth-screen');
+  if (!el) { el = h('div', { class: 'auth-screen' }); document.body.append(el); }
+  document.title = authInfo.title;
+  // Remember that we're waiting for a code, so a reload (e.g. the phone dropping the page while the mail app is open) lands back here.
+  if (mode === 'verify' || mode === 'reset') ls.set('vpending', JSON.stringify({ mode, email: st.email, sentAt: st.sentAt || Date.now() }));
+  else ls.set('vpending', '');
+  const go = (m, s = {}) => showAuth(m, { email: st.email, ...s });
+  const err = h('p', { class: 'auth-err', role: 'alert' });
+  const email = h('input', { type: 'email', name: 'email', autocomplete: 'email', required: true, value: st.email || '', placeholder: 'you@example.com', autocapitalize: 'none', spellcheck: 'false' });
+  const password = (label, auto) => [h('label', {}, label, h('input', { type: 'password', name: 'password', required: true, minlength: auto === 'new-password' ? 8 : null, autocomplete: auto }))];
+  const code = () => h('input', { class: 'code-input', name: 'code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 7, required: true, placeholder: '······', 'aria-label': '6-digit code' });
+  const link = (text, m, s) => h('button', { class: 'linkbtn', type: 'button', onclick: () => go(m, s) }, text);
+  // Runs fn with the submit button disabled; shows any error inline.
+  const form = (fn, ...kids) => {
+    const btn = kids.pop();
+    return h('form', { onsubmit: async e => {
+      e.preventDefault();
+      const label = btn.textContent; btn.disabled = true; btn.textContent = 'One moment…'; err.textContent = '';
+      try { await fn(new FormData(e.target)); } catch (ex) { ls.set('vpending', ''); if (ex.data?.accessDenied) { ss.set('acode', null); go('signin', { notice: ex.message, alert: true }); return; } err.textContent = ex.message; btn.disabled = false; btn.textContent = label; if (ex.data?.needsVerify) go('verify', { email: ex.data.email || email.value.trim(), notice: ex.message, sentAt: Date.now() }); }
+    } }, ...kids, err, btn);
+  };
+  const signedIn = r => {
+    S.user = r.user; KEY = r.user.key; el.remove(); ls.set('vpending', '');
+    sfx('done'); boot();
+  };
+  const submit = text => h('button', { class: 'btn primary', type: 'submit' }, text);
+  const note = st.notice ? h('p', { class: st.alert ? 'auth-err' : 'auth-note', role: st.alert ? 'alert' : 'status' }, st.notice) : null;
+  const who = authInfo.personName || authInfo.title;
+  let head, body;
+
+  if (mode === 'signup') {
+    head = ['Create your account', `So you can book visits${authInfo.personName ? ' with ' + authInfo.personName : ''}. We'll email you a code to confirm it's you.`];
+    const name = h('input', { name: 'name', autocomplete: 'name', required: true, placeholder: 'e.g. Auntie Jo', value: st.name || '' });
+    const access = authInfo.needsAccessCode ? h('input', { name: 'accessCode', required: true, autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', value: ss.get('acode') || '' }) : null;
+    body = [form(async () => {
+      st.name = name.value; st.email = email.value.trim();
+      ls.set('vpending', JSON.stringify({ mode: 'verify', email: st.email.toLowerCase(), sentAt: Date.now() })); // so a reload while the email is slow still lands on the code screen
+      await authApi('signup', { name: name.value, email: email.value, password: $('input[name=password]', el).value, accessCode: access?.value });
+      go('verify', { email: email.value.trim().toLowerCase(), notice: `We've emailed a 6-digit code to ${email.value.trim()}.`, sentAt: Date.now() });
+    }, h('label', {}, 'Your name', name), h('label', {}, 'Email', email), ...password('Choose a password', 'new-password'), h('p', { class: 'muted', style: 'margin:6px 0 0;font-size:13.5px' }, 'At least 8 characters.'),
+      access ? h('label', {}, 'Access code ', h('span', { class: 'muted' }, '(from your invitation)'), access) : null, submit('Create account')),
+      h('div', { class: 'auth-links' }, link('I already have an account', 'signin'))];
+  } else if (mode === 'verify') {
+    head = ['Check your email', `Enter the 6-digit code we sent to ${st.email}.`];
+    const c = code();
+    const again = h('button', { class: 'linkbtn', type: 'button' });
+    let left = Math.max(0, 60 - Math.round((Date.now() - (st.sentAt || 0)) / 1000));
+    const tick = () => { if (!el.contains(again)) return; again.disabled = left > 0; again.textContent = left > 0 ? `Send a new code (${left}s)` : 'Send a new code'; if (left > 0) { left--; setTimeout(tick, 1000); } };
+    again.onclick = async () => {
+      again.disabled = true;
+      try { await authApi('resend', { email: st.email }); err.textContent = ''; left = 60; toast('New code sent'); } catch (ex) { err.textContent = ex.message; }
+      tick();
+    };
+    c.addEventListener('input', () => { c.value = c.value.replace(/\D/g, '').slice(0, 6); if (c.value.length === 6) c.form.requestSubmit(); });
+    body = [form(async () => signedIn(await authApi('verify', { email: st.email, code: c.value, deviceKey: DEVICE_KEY })),
+      h('label', {}, 'Code', c), submit('Confirm email')),
+      h('div', { class: 'auth-links' }, again, link('Use a different email', 'signup', { email: '' }))];
+    tick();
+  } else if (mode === 'forgot') {
+    head = ['Forgot your password?', "Enter your email and we'll send a code to set a new one."];
+    body = [form(async () => {
+      st.email = email.value.trim().toLowerCase();
+      ls.set('vpending', JSON.stringify({ mode: 'reset', email: st.email, sentAt: Date.now() }));
+      await authApi('forgot', { email: st.email });
+      go('reset', { email: st.email, notice: `If ${st.email} has an account, a code is on its way.`, sentAt: Date.now() });
+    }, h('label', {}, 'Email', email), submit('Send code')), h('div', { class: 'auth-links' }, link('Back to sign in', 'signin'))];
+  } else if (mode === 'reset') {
+    head = ['Choose a new password', `Enter the 6-digit code sent to ${st.email}, then your new password.`];
+    const c = code();
+    const pw = h('input', { type: 'password', name: 'password', required: true, minlength: 8, autocomplete: 'new-password' });
+    const again = h('button', { class: 'linkbtn', type: 'button', onclick: async () => { try { await authApi('forgot', { email: st.email }); toast('If that email has an account, a new code is on its way'); } catch (ex) { err.textContent = ex.message; } } }, 'Send a new code');
+    body = [form(async () => signedIn(await authApi('reset', { email: st.email, code: c.value.replace(/\D/g, ''), password: pw.value, deviceKey: DEVICE_KEY })),
+      h('label', {}, 'Code', c), h('label', {}, 'New password', pw), submit('Set new password')), h('div', { class: 'auth-links' }, again, link('Back to sign in', 'signin'))];
+  } else {
+    head = [who, authInfo.personName ? `${authInfo.title}: sign in to book a visit.` : 'Sign in to book a visit.'];
+    body = [form(async () => {
+      st.email = email.value.trim();
+      signedIn(await authApi('login', { email: email.value, password: $('input[name=password]', el).value, deviceKey: DEVICE_KEY }));
+    }, h('label', {}, 'Email', email), ...password('Password', 'current-password'), submit('Sign in')),
+      h('div', { class: 'auth-links' }, link('Create an account', 'signup'), link('Forgot password?', 'forgot'))];
+  }
+  el.replaceChildren(h('div', { class: 'auth-card' }, h('div', { class: 'auth-head' }, h('h1', {}, head[0]), h('p', {}, head[1])), h('div', { class: 'auth-body' }, note, ...body)));
+  setTimeout(() => el.querySelector('input:not([type=hidden])')?.focus(), 60);
+}
+async function boot() {
+  const me = await authApi('me');
+  S.accounts = !!me.enabled;
+  if (me.enabled) {
+    authInfo = { title: me.title || 'Book a visit', personName: me.personName || '', needsAccessCode: !!me.needsAccessCode };
+    if (!me.user) {
+      $('#app').replaceChildren();
+      let pend = null; try { pend = JSON.parse(ls.get('vpending') || 'null'); } catch {}
+      if (pend?.email && Date.now() - pend.sentAt < 35 * 60_000) showAuth(pend.mode, { email: pend.email, sentAt: pend.sentAt, notice: 'Enter the code we emailed you. It can take a minute or two to arrive.' });
+      else showAuth('signin');
+      return;
+    }
+    S.user = me.user; KEY = me.user.key;
+  }
+  await load();
+}
+
+boot().catch(e => { $('#app').replaceChildren(h('p', {}, 'Could not load: ' + e.message)); });
+// iOS Chrome can leave the page panned up after the keyboard closes (e.g. after typing the admin password): put it back.
+const unpan = () => { if (window.scrollY || document.scrollingElement?.scrollTop) scrollTo(0, 0); };
+addEventListener('focusout', () => setTimeout(unpan, 150));
+window.visualViewport?.addEventListener('resize', () => setTimeout(unpan, 80));
+let resizeT; addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (S.data && S.tab === 'admin' && S.adminTab === 'insights' && S.stats) render(); }, 200); });
+// Background refresh: not while a dialog is open, and never on the sign-in / code screens (the "session ended" reply would wipe them).
+setInterval(() => { if (!document.querySelector('.scrim, .auth-screen') && (!S.accounts || S.user) && document.visibilityState === 'visible') load(true).catch(() => {}); }, 60000);
+})();
+</script>
+</body>
+</html>

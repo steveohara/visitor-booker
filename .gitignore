@@ -1,0 +1,12 @@
+# Intellij
+.idea/
+*.iml
+*.iws
+*.ids
+*.ipr
+*.db
+
+/data/
+/pictures/
+/node_modules/
+/ecosystem.config.js
