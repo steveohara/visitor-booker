@@ -122,7 +122,8 @@ function problemWith(date, start, key) {
 
 // bookingKey identifies whose booking this is (lets them manage/cancel it later from "My visits").
 // Admin bookings made on someone else's behalf get a fresh random key, not the admin's own device key,
-// so the booking doesn't show up as the admin's personal visit.
+// so the booking doesn't show up as the admin's personal visit, unless the admin picked an existing account
+// to book against (see /api/admin/book), in which case bookingKey is that account's own key.
 function makeBooking(bookingKey, b) {
   const c = db.config;
   const name = clean(b.name, 60);
@@ -131,12 +132,15 @@ function makeBooking(bookingKey, b) {
   const partySize = Math.min(Math.max(parseInt(b.partySize) || 1, 1), c.maxPartySize);
   const weeks = Math.min(Math.max(parseInt(b.repeatWeeks) || 1, 1), c.maxRepeatWeeks);
   const seriesId = weeks > 1 ? id() : null;
+  // Guest email: only used when the admin typed one for a visitor with no account (no account = no login email to
+  // send confirmations to). It's just contact info, like the phone field -- entering it never creates an account.
+  const guestEmail = EMAIL_RE.test(String(b.email || '').trim()) ? normEmail(b.email) : '';
   const created = [], skipped = [];
   for (let i = 0; i < weeks; i++) {
     const date = addDays(String(b.date), i * 7);
     const why = problemWith(date, String(b.start), bookingKey);
     if (why) { skipped.push({ date, start: b.start, reason: why }); continue; }
-    const row = { id: id(), seriesId, key: bookingKey, name, contact: clean(b.contact, 100), partySize, note: clean(b.note, 300),
+    const row = { id: id(), seriesId, key: bookingKey, name, contact: clean(b.contact, 100), email: guestEmail, partySize, note: clean(b.note, 300),
       date, start: b.start, createdAt: new Date().toISOString() };
     if (b.photo && !created.length) row.photos = [storeBookingPhoto(b.photo)]; // a repeating booking's picture goes on the first visit only
     db.bookings.push(row);
@@ -182,7 +186,7 @@ function publicBooking(b, key, admin) {
   return {
     id: b.id, seriesId: b.seriesId, partySize: b.partySize, mine,
     name: mine || admin || db.config.showNames ? b.name : 'Booked',
-    ...(mine || admin ? { note: b.note, contact: b.contact, photos: b.photos || [] } : {}),
+    ...(mine || admin ? { note: b.note, contact: b.contact, email: b.email || '', photos: b.photos || [] } : {}),
   };
 }
 function week(from, days, key, admin) {
@@ -339,7 +343,7 @@ function icsEvent(b, summary, cancel) {
   return ['BEGIN:VEVENT', `UID:${b.id}@visit-booker`, `DTSTAMP:${icsDate(new Date(b.createdAt))}`,
     `DTSTART:${icsDate(localToUtc(b.date, b.start))}`, `DTEND:${icsDate(localToUtc(b.date, endOf(b.start)))}`,
     `SUMMARY:${icsEsc(summary)}`,
-    `LOCATION:${icsEsc(db.config.location)}`, `DESCRIPTION:${icsEsc([b.note, b.contact].filter(Boolean).join('\n'))}`,
+    `LOCATION:${icsEsc(db.config.location)}`, `DESCRIPTION:${icsEsc([b.note, b.contact, b.email].filter(Boolean).join('\n'))}`,
     ...(cancel ? ['STATUS:CANCELLED', 'SEQUENCE:1'] : []), 'END:VEVENT'];
 }
 function icsDoc(events, method, name) {
@@ -891,7 +895,7 @@ async function route(req, res) {
       const visits = new Map();
       for (const x of db.bookings) visits.set(x.key, (visits.get(x.key) || 0) + 1);
       return send(res, 200, { enabled: ACCOUNTS, users: db.users.slice().sort((a, b) => b.createdAt - a.createdAt)
-        .map(u => ({ id: u.id, email: u.email, name: u.name, verified: !!u.verified, blocked: !!u.blocked, createdAt: u.createdAt, lastLogin: u.lastLogin || 0, visits: visits.get(u.key) || 0 })) });
+        .map(u => ({ id: u.id, key: u.key, email: u.email, name: u.name, verified: !!u.verified, blocked: !!u.blocked, createdAt: u.createdAt, lastLogin: u.lastLogin || 0, visits: visits.get(u.key) || 0 })) });
     }
     const b = await body(req);
     // Gallery pictures (the pictures/ folder): the admin can add and remove them from the Photos tab.
@@ -933,8 +937,20 @@ async function route(req, res) {
       return send(res, 200, { config: publicConfig() });
     }
     if (req.method === 'POST' && p === '/api/admin/book') {
-      const r = makeBooking(id(), b);
+      // Optionally attach the booking to an existing, confirmed account (picked from the Users list) instead of a
+      // throwaway key, so the visitor gets the normal confirmation email and daily reminders like a self-made booking.
+      let targetUser = null;
+      if (b.userId) {
+        targetUser = db.users.find(u => u.id === b.userId);
+        if (!targetUser) return send(res, 400, { error: 'That visitor account was not found' });
+        if (targetUser.blocked) return send(res, 400, { error: 'That account is blocked' });
+      }
+      const r = makeBooking(targetUser ? targetUser.key : id(), b);
       if (r.error) return send(res, 400, { error: r.error });
+      if (targetUser && targetUser.verified && r.created.length) {
+        const made = r.created.map(c => db.bookings.find(x => x.key === targetUser.key && x.date === c.date && x.start === c.start)).filter(Boolean);
+        mailBooking(targetUser, made, req);
+      }
       return send(res, r.created.length ? 200 : 409, { ...r, error: r.created.length ? undefined : `Couldn't book: ${r.skipped[0]?.reason}` });
     }
     if (req.method === 'POST' && p === '/api/admin/reset-bookings') {

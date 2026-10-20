@@ -121,7 +121,7 @@ body::after{width:55vmax;height:55vmax;right:-22vmax;top:-10vmax;background:radi
 .slot:not(:disabled):active{background:rgba(var(--accent-rgb),.14)}
 .slot.free::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--grad);opacity:.8}
 .slot.mine-slot::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--aqua)}
-.slot time{font-variant-numeric:tabular-nums;width:92px;flex:none;color:var(--ink);font-weight:650;font-size:15px;letter-spacing:-.01em}
+.slot time{font-variant-numeric:tabular-nums;width:92px;flex:none;color:var(--ink);font-weight:650;font-size:15px;letter-spacing:-.01em;white-space:nowrap}
 .slot .what{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
 .pill{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;font-size:14px;margin:0;animation:popIn .35s var(--spring) both;max-width:100%}
 .free .pill:not(.taken):not(.mine){background:var(--free);color:var(--free-ink);font-weight:650;position:relative;padding-left:22px}
@@ -892,7 +892,25 @@ function dayCard(day, today, maxDate, admin, i) {
 function bookSheet(date, slot, admin) {
   const c = S.data.config;
   const name = h('input', { name: 'name', autocomplete: 'name', required: true, value: admin ? '' : (ls.get('vname') || S.user?.name || ''), placeholder: admin ? 'Visitor name' : 'e.g. Auntie Jo' });
-  const contact = h('input', { name: 'contact', autocomplete: 'tel', value: admin ? '' : (ls.get('vcontact') || ''), placeholder: 'Phone or email' });
+  const contact = h('input', { name: 'contact', autocomplete: 'tel', type: 'tel', value: admin ? '' : (ls.get('vcontact') || ''), placeholder: 'Phone number' });
+  // Admin only: optionally pick an existing account to book against (so the visitor gets the usual confirmation
+  // email and reminders), or leave it as "New / guest visitor" and optionally type an email for a one-off booking
+  // with no account -- typing an email here never creates an account, it's just contact info like the phone field.
+  const userSelect = admin ? h('select', {}, h('option', { value: '' }, 'New / guest visitor')) : null;
+  const email = admin ? h('input', { name: 'email', autocomplete: 'email', type: 'email', placeholder: 'Email (optional, for a confirmation)' }) : null;
+  const emailLabel = admin ? h('label', {}, 'Email ', h('span', { class: 'muted' }, '(optional, only if they have no account)'), email) : null;
+  if (admin && S.accounts) {
+    userSelect.addEventListener('change', () => {
+      const u = (S.users?.users || []).find(x => x.id === userSelect.value);
+      if (u) { name.value = u.name; emailLabel.style.display = 'none'; }
+      else emailLabel.style.display = '';
+    });
+    (S.users?.users ? Promise.resolve(S.users) : api('/api/admin/users')).then(r => {
+      S.users = r;
+      const usable = r.users.filter(u => !u.blocked);
+      userSelect.append(...usable.map(u => h('option', { value: u.id }, `${u.name} <${u.email}>${u.verified ? '' : ' (unconfirmed)'}`)));
+    }).catch(() => {});
+  }
   const party = h('select', {}, Array.from({ length: c.maxPartySize }, (_, i) => h('option', { value: i + 1 }, i === 0 ? 'Just me' : `${i + 1} people`)));
   const repeatOpts = [1, 2, 3, 4, 6, 8, 12].filter(n => n <= c.maxRepeatWeeks);
   const weekdayName = fmt(date, { weekday: 'long' });
@@ -912,13 +930,15 @@ function bookSheet(date, slot, admin) {
     go.disabled = true; go.textContent = 'Booking…';
     if (!admin) { ls.set('vname', name.value.trim()); ls.set('vcontact', contact.value.trim()); }
     try {
-      const r = await api(admin ? '/api/admin/book' : '/api/book', { date, start: slot.start, name: name.value, contact: contact.value, partySize: party.value, note: note.value, repeatWeeks: repeat.value, photo });
+      const r = await api(admin ? '/api/admin/book' : '/api/book', { date, start: slot.start, name: name.value, contact: contact.value,
+        ...(admin ? { userId: userSelect.value || undefined, email: email.value } : {}), partySize: party.value, note: note.value, repeatWeeks: repeat.value, photo });
       await successMorph(go, 'Booked!');
       close();
       const n = r.created.length;
       let msg = n === 1 ? `Booked ${longDate(r.created[0].date)} at ${slot.start} 💛` : `Booked ${n} visits 💛`;
       if (r.skipped.length) msg += `; skipped ${r.skipped.map(x => `${longDate(x.date)} (${x.reason})`).join(', ')}`;
       if (!admin && S.user) msg += ` · confirmation emailed to ${S.user.email}`;
+      else if (admin && userSelect.value) { const u = (S.users?.users || []).find(x => x.id === userSelect.value); if (u?.verified) msg += ` · confirmation emailed to ${u.email}`; }
       toast(msg);
       celebrate();
       sfx('book');
@@ -928,8 +948,10 @@ function bookSheet(date, slot, admin) {
   } },
     h('h3', {}, `${dayName(date, S.data.today)}, ${fmt(date, { day: 'numeric', month: 'long' })}`),
     h('p', { class: 'muted', style: 'margin:0' }, `${slot.start} – ${slot.end}`),
+    admin && S.accounts ? h('label', {}, 'Book against', userSelect) : null,
     h('label', {}, admin ? 'Visitor name' : 'Your name', name),
-    h('label', {}, 'Phone or email ', h('span', { class: 'muted' }, '(optional, only the family sees it)'), contact),
+    emailLabel,
+    h('label', {}, 'Phone number ', h('span', { class: 'muted' }, '(optional, only the family sees it)'), contact),
     c.maxPartySize > 1 ? h('label', {}, admin ? 'How many people?' : 'How many of you?', party) : null,
     h('label', {}, 'Repeat', repeat),
     h('label', {}, 'Note ', h('span', { class: 'muted' }, '(optional)'), note),
@@ -1353,7 +1375,7 @@ function adminSlotSheet(date, s) {
   const close = sheet(
     h('h3', {}, `${longDate(date)} · ${s.start}–${s.end}`),
     s.bookings.length ? s.bookings.map(b => h('div', { class: 'item', style: 'margin-top:10px' },
-      h('div', { class: 'row' }, h('div', {}, h('b', {}, b.name), ` (${b.partySize})`, b.contact ? h('div', { class: 'muted' }, b.contact) : null, b.note ? h('div', { class: 'muted' }, b.note) : null,
+      h('div', { class: 'row' }, h('div', {}, h('b', {}, b.name), ` (${b.partySize})`, b.contact ? h('div', { class: 'muted' }, b.contact) : null, b.email ? h('div', { class: 'muted' }, b.email) : null, b.note ? h('div', { class: 'muted' }, b.note) : null,
         b.photos?.length ? h('div', { class: 'mini-pics' }, b.photos.map((f, n) => h('img', { src: bookingThumbUrl(f), alt: 'View picture', onclick: () => bookingLightbox(b, n, () => { close(); load(); }) }))) : null),
         h('div', {}, h('button', { class: 'btn small danger', onclick: () => confirmCancel(b.id, false, `${longDate(date)} · ${s.start}–${s.end}`, close, true, `${b.name} (${b.partySize})`) }, 'Cancel'),
           b.seriesId ? h('button', { class: 'btn small danger', style: 'margin-left:6px', onclick: () => confirmCancel(b.id, true, `From ${longDate(date)} · ${s.start}–${s.end}`, close, true, `${b.name} (${b.partySize})`) }, '+ repeats') : null))))
