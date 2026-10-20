@@ -65,7 +65,9 @@ body::after{width:55vmax;height:55vmax;right:-22vmax;top:-10vmax;background:radi
 .hero::before{content:'';position:absolute;inset:-40% -10% auto auto;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.38),transparent 65%);z-index:-1;animation:drift1 14s ease-in-out infinite alternate}
 .hero::after{content:'';position:absolute;inset:auto auto -60% -8%;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(27,175,122,.55),transparent 65%);z-index:-1;animation:drift2 18s ease-in-out infinite alternate}
 .hero-top{display:flex;align-items:center;gap:12px}
-.hero-photo{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 6px 18px rgba(0,0,0,.28);animation:popIn .6s var(--spring) both}
+.hero.signed-in .hero-top{margin-top:30px}
+.hero-photo{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 6px 18px rgba(0,0,0,.28);animation:popIn .6s var(--spring) both;cursor:pointer;transition:transform .25s var(--spring)}
+.hero-photo:hover{transform:scale(1.06)}
 .hero-photo.ph{display:grid;place-items:center;background:rgba(255,255,255,.22);font-size:26px;box-shadow:0 0 0 3px rgba(255,255,255,.5)}
 .hero-text{min-width:0;flex:1}
 .person{font-size:26px;line-height:1.1;font-weight:850;letter-spacing:-.02em;margin:0;text-shadow:0 1px 12px rgba(0,0,0,.18)}
@@ -74,7 +76,7 @@ body::after{width:55vmax;height:55vmax;right:-22vmax;top:-10vmax;background:radi
 .notice{margin:10px 0 0;font-size:13.5px;line-height:1.4;white-space:pre-wrap;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:12px;padding:8px 10px;backdrop-filter:blur(6px);cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .notice.open{-webkit-line-clamp:unset;display:block}
 @media (max-width:899px){.notice:not(.open){-webkit-line-clamp:1}}
-.memory-stack{display:flex;flex:none;padding-right:8px}
+.memory-stack{display:flex;flex:none;padding-right:8px;margin-top:10px}
 .memory-stack img{width:38px;height:38px;border-radius:10px;object-fit:cover;border:2px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.28);margin-right:-10px;transform:rotate(var(--r,0deg));transition:transform .3s var(--spring);cursor:pointer}
 .memory-stack img:hover{transform:rotate(0) translateY(-4px) scale(1.1);z-index:2}
 
@@ -334,15 +336,14 @@ textarea{min-height:70px;resize:vertical}
   .side>.tabs{flex-direction:column;border-radius:24px;margin-bottom:0}
   #app>.view{margin-right:-10px;padding-right:10px;height:calc(100% - 28px)}
   .more{display:inline}
-  .hero-top{flex-direction:column;align-items:flex-start;gap:14px}
-  .hero-photo{width:104px;height:104px}
-  .person{font-size:34px}
+  .hero-photo{width:76px;height:76px}
+  .person{font-size:28px}
   .hero-sub{font-size:15px}
   .notice{display:block;font-size:14.5px}
   .tab-indicator{top:4px;left:4px;right:4px;bottom:auto;width:auto;height:calc((100% - 8px) / var(--tab-count,3));transform:translateY(calc(var(--tab-index,0) * 100%))}
   .tabs button{justify-content:flex-start;padding:13px 18px;font-size:16px}
   .tabs button .lbl{display:inline!important}
-  .memory-stack{padding:6px 0 0}.memory-stack img{width:64px;height:64px;margin-right:-14px}
+  .memory-stack{padding:0}.memory-stack img{width:64px;height:64px;margin-right:-14px}
   .mosaic{grid-template-columns:repeat(4,1fr);grid-auto-rows:150px}
   .kpis{grid-template-columns:repeat(4,1fr)}
   .kpi.hero-kpi{grid-column:span 2}
@@ -478,6 +479,7 @@ const ICONS = {
   check: '<path d="M20 6L9 17l-5-5"/>',
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
   camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
 };
 const SVGNS = 'http://www.w3.org/2000/svg';
 function ic(name) {
@@ -732,7 +734,7 @@ function render() {
   const { config } = S.data;
   const app = $('#app');
   const showAdmin = isAdminPath || S.adminPw;
-  const tabIds = ['book', 'mine', 'photos', ...(showAdmin ? ['admin'] : [])];
+  const tabIds = ['book', 'mine', 'photos', 'settings', ...(showAdmin ? ['admin'] : [])];
   const tabIndex = Math.max(0, tabIds.indexOf(S.tab));
   // Re-rendering rebuilds the scroll area; keep the reader's place unless they've switched tab or week.
   const viewKey = [S.tab, S.from, S.view, S.adminTab].join('|');
@@ -745,20 +747,23 @@ function render() {
   render.lastKey = viewKey;
   const mem = (S.pictures || []).slice(0, 3);
   const heading = config.personName || config.title;
-  const hero = h('header', { class: 'hero' },
+  const hero = h('header', { class: 'hero' + (S.user ? ' signed-in' : '') },
     S.user ? h('button', { class: 'hero-out', title: `Signed in as ${S.user.name} (${S.user.email})`, 'aria-label': `Sign out ${S.user.name}`, onclick: signOut }, ic('logout'), 'Sign out') : null,
     h('div', { class: 'hero-top' },
-      config.personPhotoUrl ? h('img', { class: 'hero-photo', src: config.personPhotoUrl, alt: config.personName || '' }) : h('div', { class: 'hero-photo ph', 'aria-hidden': 'true' }, '💛'),
+      config.personPhotoUrl ? h('img', { class: 'hero-photo', src: config.personPhotoUrl, alt: config.personName || '', role: 'button', tabindex: '0', 'aria-label': `View full picture of ${config.personName || 'this person'}`,
+        onclick: () => lightbox([config.personPhotoUrl], 0, { url: n => n }),
+        onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); lightbox([config.personPhotoUrl], 0, { url: n => n }); } } })
+        : h('div', { class: 'hero-photo ph', 'aria-hidden': 'true' }, '💛'),
       h('div', { class: 'hero-text' },
         h('h1', { class: 'person' }, heading),
-        (config.personName && config.title) || config.location ? h('p', { class: 'hero-sub' }, config.personName ? h('b', {}, config.title) : null, config.personName && config.location ? ' · ' : null, config.location) : null),
-      mem.length ? h('div', { class: 'memory-stack', title: 'Latest photos' }, mem.map((n, i) => h('img', { src: galleryThumb(n), alt: '', style: `--r:${[-7, 4, -3][i]}deg`, onclick: () => selectTab('photos') }))) : null),
+        (config.personName && config.title) || config.location ? h('p', { class: 'hero-sub' }, config.personName ? h('b', {}, config.title) : null, config.personName && config.location ? ' · ' : null, config.location) : null)),
+    mem.length ? h('div', { class: 'memory-stack', title: 'Latest photos' }, mem.map((n, i) => h('img', { src: galleryThumb(n), alt: '', style: `--r:${[-7, 4, -3][i]}deg`, onclick: () => selectTab('photos') }))) : null,
     config.notice ? h('div', { class: 'notice', title: 'Tap to expand', onclick: e => e.currentTarget.classList.toggle('open') }, config.notice) : null);
   const tabs = h('nav', { class: 'tabs', role: 'tablist', style: `--tab-count:${tabIds.length};--tab-index:${tabIndex}` },
     h('span', { class: 'tab-indicator', 'aria-hidden': 'true' }),
-    tab('book', 'Book', 'cal'), tab('mine', 'My visits', 'ticket'), tab('photos', 'Photos', 'image'), showAdmin ? tab('admin', 'Admin', 'sliders') : null);
+    tab('book', 'Book', 'cal'), tab('mine', 'My visits', 'ticket'), tab('photos', 'Photos', 'image'), tab('settings', 'Settings', 'gear'), showAdmin ? tab('admin', 'Admin', 'sliders') : null);
   app.replaceChildren(h('aside', { class: 'side' }, hero, tabs),
-    h('div', { class: 'view' }, S.tab === 'book' ? weekView(false) : S.tab === 'mine' ? mineView() : S.tab === 'photos' ? photosView() : adminView()));
+    h('div', { class: 'view' }, S.tab === 'book' ? weekView(false) : S.tab === 'mine' ? mineView() : S.tab === 'photos' ? photosView() : S.tab === 'settings' ? settingsView() : adminView()));
   app.querySelectorAll('[data-count]').forEach(el => still ? (el.textContent = el.dataset.count + (el.dataset.suffix || '')) : countUp(el, +el.dataset.count));
   const view = app.querySelector('.view');
   if (view && keepScroll) view.scrollTop = keepScroll;
@@ -1037,15 +1042,86 @@ function mineView() {
     upcoming.length ? upcoming.map(item) : h('div', { class: 'empty-state' }, illus('ticket'), h('b', {}, 'No upcoming visits'), 'Pick a free slot on the Book a visit tab.'),
     past.length ? [h('div', { class: 'h-section' }, 'Past visits'), past.map((b, i) => item(b, i))] : null,
     h('div', { class: 'help' },
-      h('label', { class: 'check', style: 'margin:0 0 10px' }, h('input', { type: 'checkbox', checked: soundOn(),
-        onchange: e => { ls.set('vsound', e.target.checked ? 'on' : 'off'); if (e.target.checked) sfx('done'); } }), 'Play sounds'),
-      S.user ? [h('b', {}, `Signed in as ${S.user.name}`), h('div', { class: 'muted' }, `${S.user.email}. Your visits follow you to any phone or computer, and confirmations are emailed here.`),
-        h('div', { class: 'actions', style: 'margin:10px 0 0' }, h('button', { class: 'btn small', onclick: signOut }, 'Sign out'))]
-      : [h('b', {}, 'Using another phone or computer?'),
+      S.user ? null : [h('b', {}, 'Using another phone or computer?'),
         h('div', { class: 'muted' }, 'Open this personal link there to see and cancel your visits:'),
         h('input', { readonly: true, value: link, onclick: e => e.target.select() })],
-      h('div', { style: 'margin-top:10px' }, h('b', {}, 'Add to your calendar'), ' ', h('a', { href: cal.replace(/^https?:/, 'webcal:') }, 'Subscribe'),
+      h('div', { style: S.user ? '' : 'margin-top:10px' }, h('b', {}, 'Add to your calendar'), ' ', h('a', { href: cal.replace(/^https?:/, 'webcal:') }, 'Subscribe'),
         h('span', { class: 'muted' }, '. Your visits appear and stay up to date.'))));
+}
+
+// Name, email and password, all editable while signed in. Changing the password or email needs the current
+// password typed again (so a session left open on a shared device can't be used to take over the account).
+// Changing the email doesn't take effect until the code we send to the *new* address is entered.
+function settingsView() {
+  let accountCard = null;
+  if (S.user) {
+    const name = h('input', { name: 'name', autocomplete: 'name', required: true, value: S.user.name });
+    const email = h('input', { type: 'email', name: 'email', autocomplete: 'email', required: true, value: S.user.email, autocapitalize: 'none', spellcheck: 'false' });
+    const current = h('input', { type: 'password', name: 'current', autocomplete: 'current-password', placeholder: 'Needed to change email or password' });
+    const newPw = h('input', { type: 'password', name: 'newpw', autocomplete: 'new-password', minlength: 8, placeholder: 'Leave blank to keep your password' });
+    const err = h('p', { class: 'auth-err', role: 'alert' });
+    const go = h('button', { class: 'btn primary', type: 'submit' }, 'Save changes');
+    const form = h('form', { onsubmit: async e => {
+      e.preventDefault();
+      err.textContent = '';
+      const changingEmail = email.value.trim().toLowerCase() !== S.user.email.toLowerCase();
+      const changingPw = newPw.value.length > 0;
+      if ((changingEmail || changingPw) && !current.value) { err.textContent = 'Enter your current password to change your email or password.'; return; }
+      go.disabled = true; go.textContent = 'Saving…';
+      try {
+        const payload = {};
+        if (name.value.trim() !== S.user.name) payload.name = name.value;
+        if (changingEmail) payload.email = email.value.trim();
+        if (changingPw) payload.password = newPw.value;
+        if (changingEmail || changingPw) payload.currentPassword = current.value;
+        if (!Object.keys(payload).length) { toast('Nothing to save'); go.disabled = false; go.textContent = 'Save changes'; return; }
+        const r = await authApi('account/update', payload);
+        if (changingEmail) return emailCodeSheet(email.value.trim());
+        S.user = r.user; toast('Saved'); sfx('done'); current.value = ''; newPw.value = ''; go.disabled = false; go.textContent = 'Save changes'; render();
+      } catch (ex) { err.textContent = ex.message; go.disabled = false; go.textContent = 'Save changes'; }
+    } },
+      h('label', {}, 'Your name', name),
+      h('label', {}, 'Email', email),
+      h('label', {}, 'New password ', h('span', { class: 'muted' }, '(optional, 8+ characters)'), newPw),
+      h('label', {}, 'Current password', current),
+      err,
+      h('div', { class: 'actions' }, go));
+    accountCard = h('div', { class: 'help' },
+      h('b', {}, 'Account settings'),
+      h('div', { class: 'muted', style: 'margin:2px 0 14px' }, 'Your visits follow you to any phone or computer, and confirmations are emailed here.'),
+      form);
+  } else if (S.accounts) {
+    accountCard = h('div', { class: 'help' }, h('b', {}, 'Account settings'),
+      h('div', { class: 'muted', style: 'margin:2px 0' }, 'Sign in to change your name, email or password.'));
+  }
+  return h('div', { class: 'list' },
+    accountCard,
+    h('div', { class: 'help' },
+      h('label', { class: 'check', style: 'margin:0' }, h('input', { type: 'checkbox', checked: soundOn(),
+        onchange: e => { ls.set('vsound', e.target.checked ? 'on' : 'off'); if (e.target.checked) sfx('done'); } }), 'Play sounds')));
+}
+// Shown right after requesting an email change: enter the code sent to the *new* address to actually switch over.
+function emailCodeSheet(newEmail) {
+  const c = h('input', { class: 'code-input', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 7, required: true, placeholder: '······', 'aria-label': '6-digit code' });
+  const err = h('p', { class: 'auth-err', role: 'alert' });
+  const go = h('button', { class: 'btn primary', type: 'submit' }, 'Confirm email');
+  c.addEventListener('input', () => { c.value = c.value.replace(/\D/g, '').slice(0, 6); });
+  const form = h('form', { onsubmit: async e => {
+    e.preventDefault();
+    err.textContent = '';
+    go.disabled = true; go.textContent = 'Checking…';
+    try {
+      const r = await authApi('account/confirm-email', { code: c.value });
+      S.user = r.user; toast('Email updated'); sfx('done'); close(); render();
+    } catch (ex) { err.textContent = ex.message; go.disabled = false; go.textContent = 'Confirm email'; }
+  } },
+    h('h3', {}, 'Check your email'),
+    h('p', { class: 'muted', style: 'margin:0 0 10px' }, `Enter the 6-digit code we sent to ${newEmail} to finish changing your email.`),
+    h('label', {}, 'Code', c),
+    err,
+    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), go));
+  const close = sheet(form);
+  setTimeout(() => c.focus(), 60);
 }
 
 // ---------- photos ----------
@@ -1207,6 +1283,12 @@ function usersView() {
     catch (e) { toast(e.message); }
     btn.disabled = false; btn.textContent = 'Resend code';
   };
+  const resetPassword = (u, btn) => confirmSheet({
+    title: `Reset password for ${u.name}?`,
+    preview: h('div', { class: 'confirm-card' }, h('b', {}, u.name), h('div', { class: 'muted' }, u.email)),
+    body: [`We'll email ${u.email} a code to set a new password. Their current password keeps working until they do.`],
+    confirmLabel: 'Email reset code', keepLabel: 'Cancel',
+    onConfirm: async () => { await api('/api/admin/users/reset-password', { id: u.id }); toast(`Reset code emailed to ${u.email}`); sfx('done'); } });
   return h('div', { class: 'list' }, h('p', { class: 'muted', style: 'margin:0 0 10px;font-size:14px' }, summary),
     users.map((u, i) => h('div', { class: 'item', style: `animation-delay:${Math.min(i, 6) * 55}ms` },
       h('div', { class: 'row' },
@@ -1216,6 +1298,7 @@ function usersView() {
           h('span', { class: 'muted user-meta' }, `Joined ${day(u.createdAt)} · last sign-in ${day(u.lastLogin)} · ${u.visits} ${u.visits === 1 ? 'visit' : 'visits'}`)),
         h('div', { class: 'user-actions' },
           !u.verified && !u.blocked ? h('button', { class: 'btn small', title: `Email a new confirmation code to ${u.email}`, onclick: e => resend(u, e.currentTarget) }, 'Resend code') : null,
+          !u.blocked ? h('button', { class: 'btn small', title: `Email ${u.name} a password reset code`, onclick: e => resetPassword(u, e.currentTarget) }, 'Reset password…') : null,
           u.blocked ? h('button', { class: 'btn small', onclick: () => unblock(u) }, 'Unblock') : h('button', { class: 'btn small danger', onclick: () => block(u) }, 'Block…'))))));
 }
 // ---------- admin insights ----------

@@ -705,18 +705,70 @@ async function authRoute(req, res, p) {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': clearCookie });
     return res.end('{"ok":true}');
   }
+  // ---- signed-in account self-service: change name/password instantly, change email via a confirmation code ----
+  if (p === '/api/auth/account/update') {
+    const u = sessionUser(req);
+    if (!u) return send(res, 401, { error: 'login' });
+    if (limited(req, 'account', 20, 3_600_000)) return tooMany();
+    const wantsSecret = 'password' in b || 'email' in b;
+    if (wantsSecret) {
+      const ok = await checkPw(typeof b.currentPassword === 'string' ? b.currentPassword : '', u.hash).catch(() => false);
+      if (!ok) { noteFail(req); return send(res, 403, { error: 'Your current password is wrong.' }); }
+    }
+    if ('name' in b) {
+      const name = clean(b.name, 60);
+      if (!name) return send(res, 400, { error: 'Please enter your name.' });
+      u.name = name;
+    }
+    if ('password' in b) {
+      if (pw.length < 8 || pw.length > 200) return send(res, 400, { error: 'Your new password needs at least 8 characters.' });
+      u.hash = await hashPw(pw); u.tv = (u.tv || 0) + 1; // other devices are signed out; this one gets a fresh cookie below
+    }
+    if ('email' in b) {
+      if (!EMAIL_RE.test(email) || email.length > 254) return send(res, 400, { error: 'Please enter a valid email address.' });
+      if (email !== u.email) {
+        const clash = findUser(email);
+        if (clash && clash.id !== u.id) return send(res, 400, { error: 'Another account already uses that email.' });
+        if (!canSendCode(u)) return send(res, 429, { error: 'A code was just sent. Please wait a minute and try again.' });
+        u.pendingEmail = email;
+        res.setHeader('Set-Cookie', sessionCookie(req, u)); // re-sign now in case the password change above just bumped tv
+        return finishCode(u, 'change-email');
+      }
+    }
+    save();
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Set-Cookie': sessionCookie(req, u) });
+    return res.end(JSON.stringify({ user: publicUser(u) }));
+  }
+  if (p === '/api/auth/account/confirm-email') {
+    if (blocked(req)) return tooMany();
+    const u = sessionUser(req);
+    if (!u) return send(res, 401, { error: 'login' });
+    if (!u.pendingEmail || !u.code || u.code.purpose !== 'change-email') return send(res, 400, { error: "That code isn't right. Ask for a new one." });
+    const codeStr = String(b.code ?? '').replace(/\s/g, '');
+    if (Date.now() > u.code.exp) { u.code = null; u.pendingEmail = null; save(); return send(res, 400, { error: 'That code has expired. Ask for a new one.' }); }
+    if (!/^\d{6}$/.test(codeStr) || !safeEq(codeHash(u, 'change-email', codeStr), u.code.hash)) {
+      noteFail(req);
+      if (++u.code.tries >= CODE_TRIES) { u.code = null; u.pendingEmail = null; save(); return send(res, 400, { error: 'Too many wrong codes. Ask for a new one.' }); }
+      save(); return send(res, 400, { error: "That code isn't right." });
+    }
+    u.email = u.pendingEmail; u.pendingEmail = null; u.code = null; u.tv = (u.tv || 0) + 1;
+    save();
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Set-Cookie': sessionCookie(req, u) });
+    return res.end(JSON.stringify({ user: publicUser(u) }));
+  }
   return send(res, 404, { error: 'not found' });
 
   async function finishCode(u, purpose, extra = {}, status = 200) {
     const code = newCode(u, purpose);
-    try { await sendMail(mailCodeMsg(u, purpose, code, siteUrl(req, false))); }
-    catch (e) { console.warn('email failed:', e.message); u.code = null; save(); return send(res, 502, { error: "We couldn't send the email just now. Please try again in a minute." }); }
-    return send(res, status, { ok: true, email: u.email, ...extra });
+    const to = purpose === 'change-email' ? u.pendingEmail : u.email;
+    try { await sendMail(mailCodeMsg(u, purpose, code, siteUrl(req, false), to)); }
+    catch (e) { console.warn('email failed:', e.message); u.code = null; if (purpose === 'change-email') u.pendingEmail = null; save(); return send(res, 502, { error: "We couldn't send the email just now. Please try again in a minute." }); }
+    return send(res, status, { ok: true, email: to, ...extra });
   }
 }
-function mailCodeMsg(u, purpose, code, base) {
-  const what = purpose === 'reset' ? 'reset your password' : 'confirm your email address';
-  return { to: u.email, subject: `${code} is your ${db.config.title} code`,
+function mailCodeMsg(u, purpose, code, base, to) {
+  const what = purpose === 'reset' ? 'reset your password' : purpose === 'change-email' ? 'confirm your new email address' : 'confirm your email address';
+  return { to: to || u.email, subject: `${code} is your ${db.config.title} code`,
     text: `Hi ${u.name},\n\nYour code to ${what} is ${code}\nIt works for 30 minutes. If you didn't ask for it, you can ignore this email.${textLink(base)}`,
     html: mailShell('Your code', mailP(`Hi ${esc(u.name)}, use this code to ${what}:`)
       + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px"><tr><td align="center" bgcolor="#eaf0ff" style="background-color:#eaf0ff;border:1px solid #c9d6f5;padding:18px 8px;font-family:Consolas,Menlo,monospace;font-size:36px;font-weight:bold;letter-spacing:8px;color:#1d2433">${code}</td></tr></table>`
@@ -993,6 +1045,17 @@ async function route(req, res) {
       u.blocked = !!b.blocked; u.tv = (u.tv || 0) + 1;
       save();
       return send(res, 200, { ok: true, blocked: u.blocked });
+    }
+    // Email a password-reset code, same as "Forgot password" but admin-triggered. The admin never sets or sees the
+    // password itself -- only the account owner, via the emailed code, can actually choose a new one.
+    if (req.method === 'POST' && p === '/api/admin/users/reset-password') {
+      const u = db.users.find(x => x.id === b.id);
+      if (!u) return send(res, 404, { error: 'Account not found' });
+      if (u.blocked) return send(res, 400, { error: 'That account is blocked. Unblock it first.' });
+      const code = newCode(u, 'reset');
+      try { await sendMail(mailCodeMsg(u, 'reset', code, siteUrl(req))); }
+      catch (e) { console.warn('email failed:', e.message); u.code = null; save(); return send(res, 502, { error: "The email couldn't be sent just now. Please try again in a minute." }); }
+      return send(res, 200, { ok: true, email: u.email });
     }
   }
   send(res, 404, { error: 'Not found' });
