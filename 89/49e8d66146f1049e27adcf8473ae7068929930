@@ -1,0 +1,16 @@
+public/index.html
+  h_32373f709924d7 124,895-913,933-934,941,951,953-954,1378
+server.js
+  h_32373f709924d7 125-126,135-137,143,189,346,898,940-948,950-953
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8949e8d66146f1049e27adcf8473ae7068929930",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
