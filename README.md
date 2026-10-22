@@ -10,28 +10,45 @@ ADMIN_PASSWORD='something-long' RESEND_API_KEY='re_…' MAIL_FROM='Visits <visit
 Visitors open `http://localhost:3000/` and sign up; you open `/admin`. (No Resend account yet? Use `ACCESS_CODE='sunflower'` instead of the two mail settings for a simple shared password and share `http://localhost:3000/?code=sunflower`.) The server reads `public/index.html` once at startup, so **restart it after editing the page**.
 
 ## Look & feel
-A bold "aurora" theme: a gradient hero with the person's photo and name, glass cards, spring animations, light and dark modes (follows the device), and sound effects (switch off in **My visits**). On a desktop-width screen the header and tabs become a left-hand panel with the content on the right; on a phone the header stays compact and only the content scrolls. Motion respects "reduce motion".
+A bold "aurora" theme: a gradient hero with the person's photo and name, glass cards, spring animations, light and dark modes (follows the device), and sound effects (switch off in **Settings**). On a desktop-width screen the header and tabs become a left-hand panel with the content on the right; on a phone the header stays compact and only the content scrolls (and hides entirely during a live word game, to leave room for the keyboard). Motion respects "reduce motion".
 
 ## What visitors can do
 - See the week's visiting slots and who's coming (names can be hidden in settings). A one-line summary of the booking rules (slot length, people per booking, bookings per slot, how far ahead) is shown above the slots.
 - **Overview**: a calendar of the next four weeks where every slot is a small pip (free, booked, yours or closed), so availability is clear at a glance. Tap a day to see and book its slots. **List** is the classic day-by-day view.
-- Tap a free slot → name (remembered), optional phone/email, party size, note → **Book**.
+- Tap a free slot → name (remembered), optional phone number, party size, note → **Book**.
 - **Repeat**: "Every Tuesday for N weeks" in the same form. Full or blocked weeks are skipped and reported.
 - **Pictures on a booking**: attach a photo (e.g. one of you together) when booking, or later via the dashed **📷 Add photo** pill beside **You** in the slot, or from **My visits**. On a phone **Take photo** opens the camera. Up to 4 per visit; past visits can still have pictures added. Thumbnails show in the slot. Tap one for the full-size view (swipe to browse) and a **Delete picture** button.
 - **My visits**: upcoming visits (manage pictures, cancel one, or cancel "this and all later repeats") plus **Past visits**, where pictures can still be added.
-- Cancel their own upcoming visits (visits that have already happened can't be cancelled, only given pictures). Every delete or cancel asks for a clear confirmation first, and successful actions play a short sound (mute it in **My visits**).
+- Cancel their own upcoming visits (visits that have already happened can't be cancelled, only given pictures). Every delete or cancel asks for a clear confirmation first, and successful actions play a short sound (mute it in **Settings**).
 - A personal link (`/?me=…`) to manage their bookings from another device, and a calendar subscription (`/ics/<key>.ics`).
 - **Photos**: a mosaic gallery of whatever's dropped into `pictures/`, grouped by month (thumbnails are made automatically); tap one for a full-size view with swipe/arrow-key browsing. Above it, **Visit memories** shows the pictures people attached to their own visits as polaroids (admins see everyone's). The latest gallery photos also peek out of the header.
+- Tap the person's photo in the header for a full-size view.
+- **Settings**: a "Play sounds" toggle (works with or without accounts), and, once signed in, **Account settings** to change your name, email or password — changing the email or password needs your current password typed again, and a changed email only takes effect once you enter the confirmation code sent to the new address.
+- **Play** (once signed in; see **Word game** below): start or join a live word game with other registered visitors, and a league table of points, wins and games played.
 - The header stays put and only the slot list scrolls; the scroll position is kept when things refresh.
 
 Without accounts, identity is a random key in the browser's localStorage, so nobody signs up, and if someone loses it you can cancel for them from admin. With accounts switched on (see **Accounts and email**) people sign in instead.
+
+## Word game
+Once accounts are on (see **Accounts and email**), signed-in visitors can play a live, Wordle-style word game together from the **Play** tab:
+- Anyone signed in — the person being visited or a visitor — can start a game from **Play → Games → New word game**, choosing how long the round runs (in minutes) and who to invite from the other registered, confirmed accounts.
+- Everyone races the same secret 5-letter word against the same deadline. Joining partway through just means less time, since the clock started when the game was created, not when each player joins.
+- Up to 6 guesses each, checked against a bundled list of common English words. Guesses are private: nobody can see anyone else's letters until the round ends (either everyone still playing has finished, or the deadline passes), at which point every player's guesses and the answer are revealed to the whole group.
+- **Scoring**: fewer guesses and a faster finish score more points; not solving it in time (or running out of guesses) scores nothing. Anyone who joined but didn't finish before the deadline is still recorded as a loss, so the league reflects everyone who played, not just whoever happened to finish first.
+- **Play → League** shows a standings table (games played, wins, average guesses, total points) across everyone who's played, ranked by points.
+- **Voice**: works by typing on any device, with two layers of voice support for anyone who can't use their hands — spoken read-back of each guess's result and the final reveal (works everywhere, including iOS Safari, via the browser's built-in text-to-speech), and a microphone button for speech-to-text where the browser supports it (desktop Chrome/Edge, Android Chrome). Where speech-to-text isn't available, the device's own keyboard dictation (e.g. the mic key on the iOS keyboard) still works on the guess field with no extra setup.
+- The live game screen polls every few seconds while open, and hides the page header on phones to leave more room for the on-screen keyboard.
+
+The word list lives in `words/5letter.txt` (one word per line) and ships with the app — no setup needed. If that file is ever missing or unreadable, the server logs a warning at startup and the **Play** tab's game features are disabled; everything else keeps working.
 
 ## What you (admin) can do at `/admin`
 - Settings: the name of the person being visited (shown boldly throughout, with an optional photo), title, ward/location, notice (ward rules, what to bring), a custom browser-tab favicon, slot length, bookings per slot, max people per booking, how far ahead, visiting hours per weekday.
 - Sign in at `/admin` (or the Admin tab) with `ADMIN_PASSWORD`; the browser remembers it for the session.
 - Tap any slot: see contacts/notes and booking pictures (tap to enlarge or delete), cancel bookings (or a whole series), block the slot, or book on someone's behalf.
+- **Book on someone's behalf**: from a slot, **Book for someone** lets you pick an existing, confirmed account to book against (so that visitor gets the normal confirmation email and reminders) or leave it as a new guest visitor, with optional phone and email fields either way. Typing a guest email never creates an account — it's just contact info, same as the phone field.
 - **Reset all bookings** (Settings → Danger zone): deletes every booking and its pictures, keeping settings, hours and blocked slots. You must type `RESET` to confirm, and a copy of the data is saved first as `backups/db-before-reset-<time>.json`.
 - **Sign out** from the Admin tab.
+- **Users** (Admin → Users, with accounts on): see **Accounts and email** below for what you can do here.
 - **Insights** (Admin → Insights): headline numbers (upcoming visits, this week, different visitors, how full the next 14 days are, pictures shared), visits per week, a busiest-days-and-times heat map, regular visitors and a visitor timeline. Charts have hover/keyboard tooltips and a "View as table" fallback.
 - "Close day" for procedures/rest days, with a reason visitors see.
 - A private calendar feed of **all** visits to subscribe to on your phone.
@@ -57,9 +74,10 @@ Pictures attached to bookings are resized in the browser (max 1600px) and stored
 Set `RESEND_API_KEY` (from [Resend](https://resend.com)) and the site asks everyone to **sign up or sign in** before they see anything:
 - **Sign up** with name, email and a password (8+ characters). We email a **6-digit code**; the account only works once the code is entered. Codes last 30 minutes, allow 5 tries, and can be re-sent (once a minute) from the same screen.
 - **Sign in** with email + password. An unconfirmed account can't sign in; it's sent back to the code screen with a fresh code. **Forgot password** emails a code to set a new one (this signs out every other device).
-- **Sessions** last 30 days (signed, HttpOnly cookie). Your visits belong to your account, so they follow you to any phone or computer. **Sign out** is the button at the top right of the header on every tab (also in **My visits**).
+- **Sessions** last 30 days (signed, HttpOnly cookie). Your visits belong to your account, so they follow you to any phone or computer. **Sign out** is the button at the top right of the header on every tab.
 - **Existing visitors keep their bookings:** the first time someone signs in on a browser that was used before accounts, bookings made from that browser are moved onto the account (once per browser).
-- **Block accounts (admin):** Admin → **Users** lists every account (confirmed / unconfirmed / blocked, joined, last sign-in, number of visits). **Resend code** (shown beside Block for anyone who hasn't confirmed yet) emails them a fresh confirmation code. **Block…** signs the person out immediately and stops them signing in again; their bookings stay. **Unblock** reverses it. Unconfirmed sign-ups are cleared after 7 days.
+- **Block accounts (admin):** Admin → **Users** lists every account (confirmed / unconfirmed / blocked, joined, last sign-in, number of visits). **Resend code** (shown beside Block for anyone who hasn't confirmed yet) emails them a fresh confirmation code. **Reset password…** emails them a password-reset code (the same one "Forgot password" sends) — admins never set or see the password itself, only the account owner can actually choose a new one. **Block…** signs the person out immediately and stops them signing in again; their bookings stay. **Unblock** reverses it. Unconfirmed sign-ups are cleared after 7 days.
+- **Change your own details:** signed in, the **Settings** tab lets anyone update their name, email or password. Changing the email or password needs the current password typed again (so a session left open on a shared device can't take over the account), and a changed email needs the confirmation code sent to the new address before it takes effect.
 - **Emails:** a **confirmation** with an `.ics` calendar invitation attached whenever someone books (one invitation covering every visit when they repeat), and a **cancellation** email with a cancel `.ics` that removes the visit from their calendar, whether they cancelled or an admin did. Every email carries the person's photo and name in its header (if you've set a photo in Settings), a button linking back to the site, and a booking confirmation also includes any picture attached to the booking. Email trouble never stops a booking; it's logged on the server.
 - **Daily reminders:** every day at **04:00 UTC** the server emails everyone with a confirmed account who has a visit booked that day (same look as the booking confirmation). "That day" is worked out in the booker's configured timezone, the same as the slot list. Only visits tied to a confirmed, unblocked account can get a reminder — there's no accounts, no reminders (and no other mail).
 
@@ -74,6 +92,7 @@ Up to three layers, all set as environment variables:
 - **`ADMIN_PASSWORD`: the admin password.** Needed for `/admin` and every admin action, including adding and deleting gallery pictures. Sent in a request header, never stored in the page; signing out clears it.
 - **Lockout:** after 8 wrong codes or wrong admin passwords, that address is refused for 15 minutes. Set `TRUST_PROXY=1` behind a proxy so it counts real visitors.
 - **Privacy between visitors:** other people's booking details, contacts, notes and pictures are visible only to the person who made the booking and to admins. Without accounts, visitors are identified by a random key in their browser; with accounts, by their sign-in.
+- **Word game:** only available with accounts on, and only to signed-in, confirmed, unblocked users. A guess is visible only to the player who made it until their round ends, so nobody can see another player's letters mid-game.
 - **Back up `DATA_DIR` carefully:** with accounts on, `db.json` and its daily backups contain email addresses, password hashes and the key that signs sessions.
 - **Calendar feeds** (`/ics/…`) do not need the code. Their addresses contain a long random key (the admin feed's is derived from the admin password), so treat those links as private.
 - **Use HTTPS.** Without it the codes travel in clear text. The hosts listed below, or Caddy, provide it.

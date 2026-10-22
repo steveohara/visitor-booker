@@ -279,6 +279,99 @@ function memories(key, admin) {
     .map(b => ({ id: b.id, name: b.name, date: b.date, start: b.start, photos: b.photos, mine: b.key === key }));
 }
 
+// ---------- word game: a live, timed, Wordle-style round between registered users ----------
+// One secret word per round, drawn from WORDS (also the only dictionary guesses are checked against, to keep this
+// self-contained -- no network word-lookup). The host sets how many minutes the round runs for; everyone (including
+// anyone who joins after the start) races the same wall-clock deadline, so joining late just means less time.
+// Guesses are private to their own player until the round ends, so nobody can piggy-back on another player's letters.
+const WORDS_FILE = path.join(__dirname, 'words', '5letter.txt');
+let WORDS = [];
+try { WORDS = fs.readFileSync(WORDS_FILE, 'utf8').split('\n').map(w => w.trim().toLowerCase()).filter(w => /^[a-z]{5}$/.test(w)); }
+catch (e) { console.warn('word list missing or unreadable (' + WORDS_FILE + '): the word game is disabled', e.message); }
+const WORD_SET = new Set(WORDS);
+const MAX_GUESSES = 6;
+db.games ||= [];
+
+function randomWord() { return WORDS[crypto.randomInt(0, WORDS.length)]; }
+
+// Per-letter result against the secret, Wordle rules (a repeated guessed letter only gets 'hit'/'near' as many times
+// as it actually occurs in the secret -- the leftover copies are 'miss').
+function scoreGuess(secret, guess) {
+  const res = Array(5).fill('miss'), left = secret.split('');
+  for (let i = 0; i < 5; i++) if (guess[i] === secret[i]) { res[i] = 'hit'; left[i] = null; }
+  for (let i = 0; i < 5; i++) {
+    if (res[i] === 'hit') continue;
+    const j = left.indexOf(guess[i]);
+    if (j !== -1) { res[i] = 'near'; left[j] = null; }
+  }
+  return res;
+}
+// Fewer guesses used = more points; a speed bonus rewards finishing well inside the time limit. No win = no points.
+function pointsFor(guessCount, startedAt, finishedAt, deadline, createdAt) {
+  const base = Math.max(20, 100 - (guessCount - 1) * 15);
+  const roundSpan = Math.max(1, deadline - createdAt);
+  const taken = Math.max(0, finishedAt - startedAt);
+  const speedBonus = Math.round(30 * Math.max(0, 1 - taken / roundSpan));
+  return base + speedBonus;
+}
+function gameStatus(g) {
+  if (Date.now() >= g.deadline) return 'ended';
+  const everyoneDone = [g.hostId, ...g.invited].every(uid => {
+    const p = g.players[uid];
+    return p ? p.finishedAt : !db.users.some(u => u.id === uid); // someone who never joined can't block the round ending
+  });
+  return everyoneDone ? 'ended' : 'live';
+}
+// Once a round is over, anyone who joined but never finished (ran out of time rather than guesses) is scored as a
+// 0-point loss, exactly once, so the league table reflects everyone who actually played, not just who finished first.
+function finalizeGame(g) {
+  if (g.finalized || gameStatus(g) !== 'ended') return;
+  for (const [uid, p] of Object.entries(g.players)) {
+    if (p.finishedAt) continue;
+    p.finishedAt = g.deadline; p.won = false; p.points = 0;
+    applyLeagueResult(uid, false, p.guesses.length, 0);
+  }
+  g.finalized = true;
+  save();
+}
+// What a given viewer is allowed to see: their own guesses always; everyone's guesses and the secret once it's over.
+function publicGame(g, viewerId) {
+  finalizeGame(g);
+  const status = gameStatus(g);
+  const ended = status === 'ended';
+  const names = id => (db.users.find(u => u.id === id) || {}).name || 'Someone';
+  const players = Object.fromEntries(Object.entries(g.players).map(([uid, p]) => [uid, {
+    name: names(uid), joinedAt: p.joinedAt, finishedAt: p.finishedAt || null, won: !!p.won,
+    guessCount: p.guesses.length, points: p.points || 0,
+    guesses: (ended || uid === viewerId) ? p.guesses : undefined,
+  }]));
+  return {
+    id: g.id, hostId: g.hostId, hostName: names(g.hostId), createdAt: g.createdAt, deadline: g.deadline,
+    maxGuesses: MAX_GUESSES, status,
+    invited: g.invited.map(uid => ({ id: uid, name: names(uid), joined: !!g.players[uid] })),
+    players, word: ended ? g.word : undefined,
+  };
+}
+function gamesInvolving(userId) {
+  return db.games.filter(g => g.hostId === userId || g.invited.includes(userId));
+}
+// Rolls a finished player's result into their running league totals (called once, right when they finish).
+function applyLeagueResult(userId, won, guessCount, points) {
+  const u = db.users.find(x => x.id === userId);
+  if (!u) return;
+  u.gameStats ||= { played: 0, wins: 0, points: 0, guesses: 0 };
+  u.gameStats.played++;
+  if (won) u.gameStats.wins++;
+  u.gameStats.points += points;
+  u.gameStats.guesses += guessCount;
+}
+function leagueTable() {
+  return db.users.filter(u => u.gameStats?.played).map(u => ({
+    name: u.name, played: u.gameStats.played, wins: u.gameStats.wins, points: u.gameStats.points,
+    avgGuesses: Math.round((u.gameStats.guesses / u.gameStats.played) * 10) / 10,
+  })).sort((a, b) => b.points - a.points || b.wins - a.wins);
+}
+
 // Numbers for the admin Insights tab.
 function stats() {
   const now = nowLocal(), c = db.config;
@@ -422,7 +515,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const normEmail = s => String(s ?? '').trim().toLowerCase();
 const findUser = email => db.users.find(u => u.email === email);
 const userForKey = key => (ACCOUNTS && key) ? db.users.find(u => u.key === key) : null;
-const publicUser = u => ({ email: u.email, name: u.name, key: u.key });
+const publicUser = u => ({ id: u.id, email: u.email, name: u.name, key: u.key });
 
 async function hashPw(pw) {
   const salt = crypto.randomBytes(16);
@@ -933,6 +1026,68 @@ async function route(req, res) {
     }
     save();
     return send(res, 200, { photos: target.photos });
+  }
+
+  // ---------- word game ----------
+  if (p.startsWith('/api/game/')) {
+    if (!ACCOUNTS || !me) return send(res, 403, { error: 'Sign in to play the word game.' });
+    if (!WORDS.length) return send(res, 503, { error: 'The word game is not available right now.' });
+    if (req.method === 'GET' && p === '/api/game/players') {
+      return send(res, 200, { players: db.users.filter(u => u.id !== me.id && u.verified && !u.blocked).map(u => ({ id: u.id, name: u.name })) });
+    }
+    if (req.method === 'GET' && p === '/api/game/league') return send(res, 200, { league: leagueTable() });
+    if (req.method === 'GET' && p === '/api/game/mine') {
+      return send(res, 200, { games: gamesInvolving(me.id).sort((a, b) => b.createdAt - a.createdAt).map(g => publicGame(g, me.id)) });
+    }
+    if (req.method === 'GET' && p === '/api/game/state') {
+      const g = db.games.find(x => x.id === url.searchParams.get('id'));
+      if (!g || (g.hostId !== me.id && !g.invited.includes(me.id))) return send(res, 404, { error: 'Game not found' });
+      return send(res, 200, publicGame(g, me.id));
+    }
+    const b = await body(req);
+    if (req.method === 'POST' && p === '/api/game/create') {
+      const invited = [...new Set((Array.isArray(b.invited) ? b.invited : []).map(String))]
+        .filter(uid => uid !== me.id && db.users.some(u => u.id === uid && u.verified && !u.blocked));
+      const minutes = Math.min(Math.max(parseInt(b.minutes) || 5, 1), 180);
+      const now = Date.now();
+      const g = { id: id(), hostId: me.id, word: randomWord(), createdAt: now, deadline: now + minutes * 60_000,
+        invited, players: { [me.id]: { joinedAt: now, guesses: [] } } };
+      db.games.push(g);
+      save();
+      return send(res, 200, publicGame(g, me.id));
+    }
+    if (req.method === 'POST' && p === '/api/game/join') {
+      const g = db.games.find(x => x.id === b.id);
+      if (!g) return send(res, 404, { error: 'Game not found' });
+      if (g.hostId !== me.id && !g.invited.includes(me.id)) return send(res, 403, { error: "You weren't invited to this game." });
+      if (gameStatus(g) === 'ended') return send(res, 400, { error: 'This game has already ended.' });
+      g.players[me.id] ||= { joinedAt: Date.now(), guesses: [] };
+      save();
+      return send(res, 200, publicGame(g, me.id));
+    }
+    if (req.method === 'POST' && p === '/api/game/guess') {
+      const g = db.games.find(x => x.id === b.id);
+      if (!g) return send(res, 404, { error: 'Game not found' });
+      const player = g.players[me.id];
+      if (!player) return send(res, 403, { error: 'Join the game before guessing.' });
+      if (gameStatus(g) === 'ended' || player.finishedAt) return send(res, 400, { error: 'This game has ended for you.' });
+      const guess = clean(b.word, 5).toLowerCase();
+      if (!/^[a-z]{5}$/.test(guess)) return send(res, 400, { error: 'Guesses must be a 5-letter word.' });
+      if (!WORD_SET.has(guess)) return send(res, 400, { error: `"${guess}" isn't in our word list.` });
+      const result = scoreGuess(g.word, guess);
+      player.guesses.push({ word: guess, result, at: Date.now() });
+      const won = guess === g.word;
+      const outOfGuesses = player.guesses.length >= MAX_GUESSES;
+      if (won || outOfGuesses) {
+        player.finishedAt = Date.now();
+        player.won = won;
+        player.points = won ? pointsFor(player.guesses.length, player.joinedAt, player.finishedAt, g.deadline, g.createdAt) : 0;
+        applyLeagueResult(me.id, won, player.guesses.length, player.points);
+      }
+      save();
+      return send(res, 200, publicGame(g, me.id));
+    }
+    return send(res, 404, { error: 'not found' });
   }
 
   if (p.startsWith('/api/admin/')) {

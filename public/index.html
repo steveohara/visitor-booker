@@ -86,7 +86,7 @@ body::after{width:55vmax;height:55vmax;right:-22vmax;top:-10vmax;background:radi
 .tabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;padding:8px 6px;border-radius:999px;font:inherit;font-size:14.5px;color:var(--muted);cursor:pointer;position:relative;z-index:1;overflow:hidden;white-space:nowrap;transition:color .25s var(--ease),transform .15s var(--ease)}
 .tabs button:active{transform:scale(.94)}
 .tabs button[aria-selected=true]{color:#fff;font-weight:650}
-@media (max-width:400px){.tabs button .lbl{display:none}.tabs button[aria-selected=true] .lbl{display:inline}}
+@media (max-width:640px){.tabs button .lbl{display:none}}
 
 /* ---- generic ---- */
 .rules{display:flex;align-items:flex-start;gap:8px;color:var(--muted);font-size:13px;line-height:1.4;margin:0 0 10px;padding:8px 12px;border-radius:12px;background:var(--glass);border:1px solid var(--line)}
@@ -272,7 +272,7 @@ body::after{width:55vmax;height:55vmax;right:-22vmax;top:-10vmax;background:radi
 /* ---- sheet / forms ---- */
 .scrim{position:fixed;inset:0;background:rgba(6,10,30,.5);display:flex;align-items:flex-end;justify-content:center;z-index:10;animation:scrimIn .25s var(--ease) both;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .scrim.closing{animation:scrimOut .18s var(--ease) forwards}
-.sheet{background:var(--glass-strong);backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);width:100%;max-width:540px;border-radius:28px 28px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;box-shadow:var(--shadow-lg);border:1px solid var(--line);border-bottom:0;animation:sheetIn .4s var(--spring) both;position:relative}
+.sheet{background:var(--glass-strong);backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);width:100%;max-width:540px;border-radius:28px 28px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));max-height:92vh;max-height:92svh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-shadow:var(--shadow-lg);border:1px solid var(--line);border-bottom:0;animation:sheetIn .4s var(--spring) both;position:relative}
 .sheet::before{content:'';display:block;width:40px;height:4px;border-radius:4px;background:var(--line-strong);margin:-10px auto 12px}
 .scrim.closing .sheet{animation:sheetOut .18s var(--ease) forwards}
 @media (min-width:640px){.scrim{align-items:center}.sheet{border-radius:28px;border-bottom:1px solid var(--line)}.sheet::before{display:none}}
@@ -395,6 +395,30 @@ textarea{min-height:70px;resize:vertical}
 .hero-out{position:absolute;top:8px;right:8px;z-index:2;display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:12.5px;font-weight:650;color:#fff;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.34);border-radius:999px;padding:4px 10px 4px 8px;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .hero-out:hover{background:rgba(255,255,255,.3)}
 .hero-out .ic{width:14px;height:14px}
+
+/* ---- word game ---- */
+.wg-head{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.wg-head b{font-size:17px}
+.wg-standings{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin-bottom:10px}
+.wg-standing-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.wg-standing-row:first-child{border-top:0}
+.wg-row{display:flex;gap:6px;margin-bottom:6px}
+.wg-tile{width:42px;height:42px;display:grid;place-items:center;font-weight:800;font-size:19px;border-radius:8px;background:var(--taken);color:var(--ink);border:2px solid var(--line-strong);text-transform:uppercase}
+.wg-tile.hit{background:linear-gradient(135deg,#128a5d,var(--aqua));border-color:transparent;color:#fff}
+.wg-tile.near{background:linear-gradient(135deg,#c79a1f,#e0b93a);border-color:transparent;color:#fff}
+.wg-tile.miss{background:var(--taken);color:var(--muted);border-color:var(--line)}
+.wg-card{margin-bottom:10px}
+.wg-reveal{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.wg-reveal b{display:block;margin-bottom:6px}
+.wg-word{font-size:15px;margin:10px 0}
+.wg-input{font:inherit;font-size:20px;letter-spacing:.3em;text-align:center;text-transform:uppercase;width:100%;flex:1;min-width:0}
+.wg-mic{flex:none;display:grid;place-items:center;padding:9px 13px}
+.wg-mic.on{background:var(--grad);border-color:transparent;color:#fff;animation:ping 1.4s ease-in-out infinite}
+.wg-game form{display:flex;gap:8px;align-items:center;margin-top:10px}
+.wg-league{width:100%;border-collapse:collapse;background:var(--glass);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.wg-league th,.wg-league td{text-align:left;padding:8px 10px;font-size:13.5px;border-bottom:1px solid var(--line)}
+.wg-league th{color:var(--muted);font-weight:650;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.wg-league tr:last-child td{border-bottom:0}
 </style>
 </head>
 <body>
@@ -427,7 +451,8 @@ const DEVICE_KEY = KEY; // this browser's own key; with accounts on, KEY becomes
 const isAdminPath = location.pathname === '/admin';
 const S = { user: null, accounts: false, users: null, tab: isAdminPath ? 'admin' : 'book', from: null, data: null, mine: null, pictures: null, picTimes: {}, memories: null,
   view: ls.get('vview') === 'grid' ? 'grid' : 'list', grid: null, gridFrom: null, selDay: null,
-  adminTab: 'schedule', stats: null, adminPw: ss.get('adminpw'), adminInfo: null };
+  adminTab: 'schedule', stats: null, adminPw: ss.get('adminpw'), adminInfo: null,
+  games: null, league: null, players: null, openGameId: null, game: null, playTab: 'league' };
 const faviconEl = $('#favicon');
 const DEFAULT_FAVICON = faviconEl.href;
 
@@ -480,6 +505,8 @@ const ICONS = {
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
   camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  award: '<circle cx="12" cy="8" r="6"/><path d="M15.5 13.5L17 22l-5-3-5 3 1.5-8.5"/>',
+  mic: '<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>',
 };
 const SVGNS = 'http://www.w3.org/2000/svg';
 function ic(name) {
@@ -734,7 +761,7 @@ function render() {
   const { config } = S.data;
   const app = $('#app');
   const showAdmin = isAdminPath || S.adminPw;
-  const tabIds = ['book', 'mine', 'photos', 'settings', ...(showAdmin ? ['admin'] : [])];
+  const tabIds = ['book', 'mine', 'photos', ...(S.user ? ['play'] : []), 'settings', ...(showAdmin ? ['admin'] : [])];
   const tabIndex = Math.max(0, tabIds.indexOf(S.tab));
   // Re-rendering rebuilds the scroll area; keep the reader's place unless they've switched tab or week.
   const viewKey = [S.tab, S.from, S.view, S.adminTab].join('|');
@@ -747,7 +774,8 @@ function render() {
   render.lastKey = viewKey;
   const mem = (S.pictures || []).slice(0, 3);
   const heading = config.personName || config.title;
-  const hero = h('header', { class: 'hero' + (S.user ? ' signed-in' : '') },
+  const playing = S.tab === 'play' && !!S.openGameId;
+  const hero = playing ? null : h('header', { class: 'hero' + (S.user ? ' signed-in' : '') },
     S.user ? h('button', { class: 'hero-out', title: `Signed in as ${S.user.name} (${S.user.email})`, 'aria-label': `Sign out ${S.user.name}`, onclick: signOut }, ic('logout'), 'Sign out') : null,
     h('div', { class: 'hero-top' },
       config.personPhotoUrl ? h('img', { class: 'hero-photo', src: config.personPhotoUrl, alt: config.personName || '', role: 'button', tabindex: '0', 'aria-label': `View full picture of ${config.personName || 'this person'}`,
@@ -761,23 +789,57 @@ function render() {
     config.notice ? h('div', { class: 'notice', title: 'Tap to expand', onclick: e => e.currentTarget.classList.toggle('open') }, config.notice) : null);
   const tabs = h('nav', { class: 'tabs', role: 'tablist', style: `--tab-count:${tabIds.length};--tab-index:${tabIndex}` },
     h('span', { class: 'tab-indicator', 'aria-hidden': 'true' }),
-    tab('book', 'Book', 'cal'), tab('mine', 'My visits', 'ticket'), tab('photos', 'Photos', 'image'), tab('settings', 'Settings', 'gear'), showAdmin ? tab('admin', 'Admin', 'sliders') : null);
+    tab('book', 'Book', 'cal'), tab('mine', 'My visits', 'ticket'), tab('photos', 'Photos', 'image'), S.user ? tab('play', 'Play', 'award') : null, tab('settings', 'Settings', 'gear'), showAdmin ? tab('admin', 'Admin', 'sliders') : null);
   app.replaceChildren(h('aside', { class: 'side' }, hero, tabs),
-    h('div', { class: 'view' }, S.tab === 'book' ? weekView(false) : S.tab === 'mine' ? mineView() : S.tab === 'photos' ? photosView() : S.tab === 'settings' ? settingsView() : adminView()));
+    h('div', { class: 'view' }, S.tab === 'book' ? weekView(false) : S.tab === 'mine' ? mineView() : S.tab === 'photos' ? photosView() : S.tab === 'play' ? playView() : S.tab === 'settings' ? settingsView() : adminView()));
   app.querySelectorAll('[data-count]').forEach(el => still ? (el.textContent = el.dataset.count + (el.dataset.suffix || '')) : countUp(el, +el.dataset.count));
   const view = app.querySelector('.view');
   if (view && keepScroll) view.scrollTop = keepScroll;
   view?.addEventListener('scroll', () => { if (tipEl?.dataset.mode === 'focus' && document.activeElement?._tip) document.activeElement._tip(); else hideTip(); if (!render.saving) render.saving = requestAnimationFrame(() => { render.saving = 0; ss.set('scroll:' + viewKey, String(view.scrollTop)); }); });
 }
 async function selectTab(id) {
+  if (S.tab === 'play' && id !== 'play') stopGamePoll();
   S.tab = id;
   if (id === 'photos') {
     await Promise.all([loadPictures(), api('/api/memories').then(r => { S.memories = r.memories; })]);
     render();
+  } else if (id === 'play') {
+    await loadGames();
+    render();
   } else await load();
 }
+// While a live game screen is open we poll much faster than the normal 60s background refresh, since guesses from
+// other players need to feel immediate. Stops the moment the player leaves that screen or the game view altogether.
+let gamePoll = null;
+function stopGamePoll() { clearInterval(gamePoll); gamePoll = null; }
+async function openGame(id) {
+  S.openGameId = id;
+  S.game = await api('/api/game/state?id=' + encodeURIComponent(id));
+  render();
+  focusGuessInput();
+  stopGamePoll();
+  gamePoll = setInterval(async () => {
+    if (!S.openGameId) return stopGamePoll();
+    try {
+      const fresh = await api('/api/game/state?id=' + encodeURIComponent(S.openGameId));
+      if (JSON.stringify(fresh) === JSON.stringify(S.game)) return; // nothing changed: don't rebuild the DOM mid-type
+      S.game = fresh;
+      if (document.activeElement?.classList.contains('wg-input')) return; // don't wipe a guess the player is mid-typing
+      render();
+    } catch {}
+  }, 2500);
+}
+function closeGame() { S.openGameId = null; S.game = null; stopGamePoll(); loadGames().then(render); }
+// Focuses the guess box in the freshly-rendered DOM (after render() rebuilds everything, the old element reference
+// is detached) -- a tiny delay lets the new input actually land in the document first, especially on mobile.
+function focusGuessInput() { setTimeout(() => $('.wg-input')?.focus(), 30); }
+async function loadGames() {
+  const [g, l, p] = await Promise.all([api('/api/game/mine'), api('/api/game/league'), api('/api/game/players')]);
+  S.games = g.games; S.league = l.league; S.players = p.players;
+}
 function tab(id, label, icon) {
-  return h('button', { role: 'tab', 'aria-selected': S.tab === id, 'aria-label': id === 'book' ? 'Book a visit' : label, onclick: () => selectTab(id) }, ic(icon), h('span', { class: 'lbl' }, id === 'book' ? ['Book', h('span', { class: 'more' }, ' a visit')] : label));
+  const full = id === 'book' ? 'Book a visit' : label;
+  return h('button', { role: 'tab', 'aria-selected': S.tab === id, 'aria-label': full, title: full, onclick: () => selectTab(id) }, ic(icon), h('span', { class: 'lbl' }, id === 'book' ? ['Book', h('span', { class: 'more' }, ' a visit')] : label));
 }
 
 // One-line summary of the booking rules, built from the admin settings so it can never disagree with what's enforced.
@@ -1124,7 +1186,205 @@ function emailCodeSheet(newEmail) {
   setTimeout(() => c.focus(), 60);
 }
 
-// ---------- photos ----------
+// ---------- word game ----------
+// A live Wordle-style round between registered users: the host picks who to invite and how many minutes the round
+// runs for, everyone races the same secret word against that one deadline, and a league table tracks points over time.
+// Speech-to-text (where the browser supports it) and spoken read-back mean someone with no use of their hands/arms
+// can still play by voice alone; everyone else can just type.
+function timeLeftLabel(deadline) {
+  const s = Math.max(0, Math.round((deadline - Date.now()) / 1000));
+  if (s <= 0) return 'Time up';
+  return s < 90 ? `${s}s left` : `${Math.ceil(s / 60)} min left`;
+}
+// A countdown that keeps itself current every second without going through the app's normal full re-render (which
+// would also rebuild -- and so interrupt -- a guess the player is mid-typing). Ticks itself off once its element
+// is no longer on the page, or once the deadline passes (at which point a real render() picks up the game ending).
+function countdownSpan(deadline, before = '') {
+  const el = h('span', { class: 'muted' }, before + timeLeftLabel(deadline));
+  const tick = () => {
+    if (!el.isConnected) return;
+    if (Date.now() >= deadline) { render(); return; } // the round just ended: a full render reveals results
+    el.textContent = before + timeLeftLabel(deadline);
+    setTimeout(tick, 1000);
+  };
+  setTimeout(tick, 1000);
+  return el;
+}
+function inviteSheet() {
+  const players = S.players || [];
+  const picked = new Set();
+  const minutes = h('input', { type: 'number', min: 1, max: 180, value: 5, inputmode: 'numeric' });
+  const go = h('button', { class: 'btn primary', type: 'submit' }, 'Start game');
+  const err = h('p', { class: 'auth-err', role: 'alert' });
+  const rows = players.length ? players.map(p => h('label', { class: 'check' },
+    h('input', { type: 'checkbox', onchange: e => { if (e.target.checked) picked.add(p.id); else picked.delete(p.id); } }), p.name))
+    : [h('p', { class: 'muted' }, 'No other registered visitors to invite yet.')];
+  const form = h('form', { onsubmit: async e => {
+    e.preventDefault();
+    err.textContent = '';
+    go.disabled = true; go.textContent = 'Starting…';
+    try {
+      const r = await api('/api/game/create', { invited: [...picked], minutes: minutes.value });
+      close(); sfx('done'); toast('Game started 🎮');
+      openGame(r.id);
+    } catch (ex) { err.textContent = ex.message; go.disabled = false; go.textContent = 'Start game'; }
+  } },
+    h('h3', {}, 'Word game'),
+    h('p', { class: 'muted', style: 'margin:0 0 8px;font-size:13.5px' }, 'Everyone guesses the same word before time runs out.'),
+    h('label', { style: 'margin-top:8px' }, 'Round length (minutes)', minutes),
+    h('label', { style: 'margin-top:8px' }, 'Invite', h('div', { style: 'margin-top:4px' }, rows)),
+    err,
+    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), go));
+  const close = sheet(form);
+}
+// A row of 5 letter tiles for one guess, coloured by the per-letter result (or blank/grey while the game is still live
+// and it's not your own guess being shown).
+function guessRow(word, result) {
+  return h('div', { class: 'wg-row' }, [...word.toUpperCase()].map((ch, i) => h('span', { class: 'wg-tile ' + (result ? result[i] : '') }, ch)));
+}
+function gameCard(g) {
+  return h('button', { class: 'item wg-card', style: 'display:block;width:100%;text-align:left;border:0;cursor:pointer;font:inherit', onclick: () => openGame(g.id) },
+    h('div', { class: 'row' },
+      h('div', {}, h('b', {}, g.hostId === S.user.id ? 'Your game' : `${g.hostName}'s game`), h('br'),
+        g.status === 'ended' ? h('span', { class: 'muted' }, `${Object.keys(g.players).length} playing · Ended`)
+          : h('span', { class: 'muted' }, `${Object.keys(g.players).length} playing · `, countdownSpan(g.deadline))),
+      h('span', { class: 'chip' + (g.status === 'ended' ? ' none' : '') }, g.status === 'ended' ? 'Finished' : 'Live')));
+}
+function leagueView() {
+  const rows = S.league || [];
+  if (!rows.length) return h('p', { class: 'muted' }, 'No finished games yet -- play one to appear on the league table!');
+  return h('table', { class: 'wg-league' },
+    h('thead', {}, h('tr', {}, h('th', {}, 'Player'), h('th', {}, 'Played'), h('th', {}, 'Wins'), h('th', {}, 'Avg guesses'), h('th', {}, 'Points'))),
+    h('tbody', {}, rows.map((r, i) => h('tr', {}, h('td', {}, i === 0 ? '🏆 ' : '', r.name), h('td', {}, r.played), h('td', {}, r.wins), h('td', {}, r.avgGuesses), h('td', {}, h('b', {}, r.points))))));
+}
+// Reads game state out loud (TTS works reliably everywhere, unlike speech *input*) -- the point of this is that someone
+// with no use of their hands can still follow along, and optionally play, by ear alone.
+function speak(text) {
+  try {
+    if (!('speechSynthesis' in window) || !text) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.95;
+    speechSynthesis.speak(u);
+  } catch {}
+}
+function describeResult(word, result) {
+  const hits = result.filter(r => r === 'hit').length, near = result.filter(r => r === 'near').length;
+  const said = word.toUpperCase();
+  if (hits === 5) return `${said}. Correct!`;
+  const bits = [];
+  if (hits) bits.push(`${hits} correct`);
+  if (near) bits.push(`${near} in the wrong spot`);
+  return `${said}. ${bits.length ? bits.join(', ') : 'No matching letters'}`;
+}
+// Continuous speech-to-text where the browser supports it (desktop Chrome/Edge, Android Chrome). Not supported on
+// iOS Safari -- there, and anywhere else it's missing, people fall back to typing, or to the iOS keyboard's own
+// dictation mic key on the text field itself, which needs no code here at all.
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+function micButton(onWord) {
+  if (!SpeechRec) return null;
+  const btn = h('button', { class: 'btn wg-mic', type: 'button', title: 'Say a 5-letter word', 'aria-label': 'Voice input' }, ic('mic'));
+  let rec = null, listening = false;
+  const stop = () => { listening = false; btn.classList.remove('on'); try { rec?.stop(); } catch {} };
+  btn.onclick = () => {
+    if (listening) return stop();
+    rec = new SpeechRec();
+    rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 1;
+    rec.onresult = e => {
+      const heard = e.results[e.results.length - 1][0].transcript.trim().toLowerCase().replace(/[^a-z]/g, '');
+      if (heard) onWord(heard);
+    };
+    rec.onerror = () => stop();
+    rec.onend = () => stop();
+    try { rec.start(); listening = true; btn.classList.add('on'); } catch { stop(); }
+  };
+  return btn;
+}
+function liveGameView() {
+  const g = S.game;
+  if (!g) return h('p', { class: 'muted loading-pulse' }, 'Loading…');
+  const back = h('button', { class: 'btn small', onclick: closeGame }, '‹ All games');
+  const ended = g.status === 'ended';
+  const me = g.players[S.user.id];
+  const finished = !!me?.finishedAt;
+  const head = h('div', { class: 'wg-head' },
+    h('b', {}, g.hostId === S.user.id ? 'Your game' : `${g.hostName}'s game`),
+    ended ? h('span', { class: 'muted' }, ' · finished') : countdownSpan(g.deadline, ' · '));
+  const out = [h('div', { class: 'nav' }, back, head)];
+
+  // Live standings: who's finished and how, without revealing anyone's letters until the round is over.
+  const standing = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p }))
+    .sort((a, b) => (b.finishedAt ? 1 : 0) - (a.finishedAt ? 1 : 0) || (b.points || 0) - (a.points || 0));
+  out.push(h('div', { class: 'wg-standings' }, standing.map(p => h('div', { class: 'wg-standing-row' },
+    h('span', {}, p.name, p.uid === S.user.id ? ' (you)' : ''),
+    h('span', { class: 'muted' }, p.finishedAt ? (ended ? `${p.won ? 'Solved' : 'Missed it'} · ${p.guessCount}/${g.maxGuesses} · ${p.points} pts` : 'Finished') : `${p.guessCount || 0}/${g.maxGuesses}`)))));
+  if (!ended) {
+    const waiting = g.invited.filter(p => !p.joined).map(p => p.name);
+    if (waiting.length) out.push(h('p', { class: 'muted', style: 'font-size:13px' }, `Waiting to join: ${waiting.join(', ')}`));
+  }
+
+  if (ended) {
+    out.push(h('div', { class: 'h-section' }, "Everyone's guesses"));
+    out.push(...Object.entries(g.players).map(([uid, p]) => h('div', { class: 'wg-reveal' },
+      h('b', {}, p.name, uid === S.user.id ? ' (you)' : ''),
+      (p.guesses || []).map(gu => guessRow(gu.word, gu.result)),
+      !p.guesses?.length ? h('p', { class: 'muted', style: 'margin:4px 0' }, "Didn't guess") : null)));
+    out.push(h('p', { class: 'wg-word' }, 'The word was ', h('b', {}, g.word.toUpperCase())));
+    out.push(h('button', { class: 'btn small', onclick: () => speak(`The word was ${[...g.word].join(' ')}, ${g.word.toUpperCase()}. ` +
+      standing.map(p => `${p.name}: ${p.won ? `solved it in ${p.guessCount}` : 'did not solve it'}`).join('. ')) }, '🔊 Read results aloud'));
+  } else if (!me) {
+    // invited but hasn't joined yet -- the deadline is already running, so joining late just leaves less time
+    out.push(h('p', { class: 'muted' }, `${g.hostName} invited you to play. The clock is already running: ${timeLeftLabel(g.deadline)}.`));
+    out.push(h('button', { class: 'btn primary', onclick: async () => { S.game = await api('/api/game/join', { id: g.id }); render(); focusGuessInput(); } }, 'Join and start guessing'));
+  } else if (finished) {
+    out.push(h('p', { class: 'muted' }, me.won ? "You solved it! Waiting for the round to end to see everyone's words." : "Out of guesses. Waiting for the round to end."));
+    out.push(me.guesses.map(gu => guessRow(gu.word, gu.result)));
+  } else {
+    // active guessing: your own grid so far, then an input to add the next guess
+    out.push((me?.guesses || []).map(gu => guessRow(gu.word, gu.result)));
+    const input = h('input', { class: 'wg-input', maxlength: 5, autocapitalize: 'characters', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false',
+      placeholder: '5-letter word', 'aria-label': 'Your guess' });
+    const err = h('p', { class: 'auth-err', role: 'alert' });
+    const go = h('button', { class: 'btn primary', type: 'submit' }, 'Guess');
+    const submitGuess = async word => {
+      word = String(word || '').toLowerCase().replace(/[^a-z]/g, '');
+      if (word.length !== 5) { err.textContent = 'Guesses need to be exactly 5 letters.'; return; }
+      err.textContent = ''; go.disabled = true;
+      try {
+        S.game = await api('/api/game/guess', { id: g.id, word });
+        input.value = '';
+        const latest = S.game.players[S.user.id]?.guesses?.slice(-1)[0];
+        if (latest) speak(describeResult(latest.word, latest.result));
+        sfx(latest?.result?.every(r => r === 'hit') ? 'done' : 'book');
+        render();
+        focusGuessInput();
+      } catch (ex) { err.textContent = ex.message; }
+      go.disabled = false;
+    };
+    const form = h('form', { onsubmit: e => { e.preventDefault(); submitGuess(input.value); } }, input, micButton(submitGuess), go);
+    out.push(form, err);
+    out.push(h('p', { class: 'muted', style: 'font-size:13px;margin-top:6px' }, SpeechRec
+      ? 'Tap the mic and say a word, or type it. '
+      : "Voice input isn't supported in this browser -- type, or use your keyboard's own dictation mic. "));
+  }
+  return h('div', { class: 'list wg-game' }, out);
+}
+function playView() {
+  if (S.openGameId) return liveGameView();
+  const games = S.games || [];
+  const live = games.filter(g => g.status !== 'ended'), ended = games.filter(g => g.status === 'ended');
+  const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Word game section' },
+    h('button', { 'aria-pressed': S.playTab === 'league', onclick: () => { S.playTab = 'league'; render(); } }, ic('award'), 'League'),
+    h('button', { 'aria-pressed': S.playTab === 'games', onclick: () => { S.playTab = 'games'; render(); } }, ic('ticket'), 'Games'));
+  const bar = h('div', { class: 'nav' }, seg, h('button', { class: 'btn primary small', onclick: inviteSheet }, ic('award'), ' New word game'));
+  if (S.playTab === 'games') {
+    return h('div', {}, bar, h('div', { class: 'list' },
+      live.length ? [h('div', { class: 'h-section' }, 'Live now'), live.map(gameCard)] : null,
+      ended.length ? [h('div', { class: 'h-section' }, 'Recent games'), ended.slice(0, 8).map(gameCard)] : null,
+      !games.length ? h('div', { class: 'empty-state' }, illus('ticket'), h('b', {}, 'No games yet'), 'Start one above and invite other registered visitors.') : null));
+  }
+  return h('div', {}, bar, h('div', { class: 'list' }, leagueView()));
+}
 function memoryLightbox(m, idx) {
   bookingLightbox({ id: m.id, photos: [...m.photos] }, idx, async () => { S.memories = (await api('/api/memories')).memories; render(); });
 }
