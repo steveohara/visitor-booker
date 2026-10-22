@@ -1,0 +1,20 @@
+README.md
+  h_32373f709924d7 13,18,22,25-27,32-43,48,51,77,79-80,95
+public/index.html
+  h_32373f709924d7 89,275,398-421,454-455,508-509,764,777-778,792,794,801,806-808,811-839,841-842,1189-1387
+server.js
+  h_32373f709924d7 282-374,518,1031-1092
+words/5letter.txt
+  h_32373f709924d7 1-2315
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1a0fcd7cc69e8734804b07061c107dd783ec8e62",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
