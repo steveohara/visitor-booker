@@ -314,8 +314,12 @@ textarea{min-height:70px;resize:vertical}
 .img-preview.photo{width:56px;height:56px;border-radius:50%}
 .lightbox{position:fixed;inset:0;background:rgba(4,6,18,.88);display:flex;align-items:center;justify-content:center;z-index:30;animation:scrimIn .25s var(--ease) both;backdrop-filter:blur(10px)}
 .lightbox.closing{animation:scrimOut .18s var(--ease) forwards}
-.lightbox img{max-width:92vw;max-height:80vh;object-fit:contain;border-radius:12px;box-shadow:0 24px 80px rgba(0,0,0,.6)}
+.lightbox img{max-width:92vw;max-height:80vh;object-fit:contain;border-radius:12px;box-shadow:0 24px 80px rgba(0,0,0,.6);transition:opacity .15s var(--ease)}
+.lightbox img.lb-loading{opacity:.25}
 .lightbox img.lb-anim{animation:lbZoom .35s var(--spring) both}
+.lb-spinner{position:absolute;width:40px;height:40px;border-radius:50%;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;animation:spin .8s linear infinite;opacity:0;transition:opacity .15s var(--ease)}
+.lb-spinner.on{opacity:1}
+@keyframes spin{to{transform:rotate(360deg)}}
 .lb-delete{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#b3261e;color:#fff;border:0;border-radius:999px;padding:11px 20px;font:inherit;cursor:pointer;box-shadow:0 8px 24px rgba(179,38,30,.45)}
 .lb-delete:disabled{opacity:.5}
 .lb-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;color:#fff}
@@ -1470,19 +1474,44 @@ function photosView() {
 function lightbox(pics, index, opts = {}) {
   let i = index;
   const urlOf = opts.url || (n => `/pictures/${encodeURIComponent(n)}`);
-  const img = h('img', { class: 'lb-anim', src: urlOf(pics[i]), alt: '' });
+  const img = h('img', { class: 'lb-anim lb-loading', src: urlOf(pics[i]), alt: '' });
+  const spinner = h('div', { class: 'lb-spinner on', 'aria-hidden': 'true' });
   const count = h('span', { class: 'lb-count' }, `${i + 1} / ${pics.length}`);
+  // The browser's own image cache does the real work here: starting a load for a URL ahead of time means
+  // a later <img src=...> for that same URL resolves instantly instead of waiting on the network again.
+  const warm = new Set(); // URLs already asked for, so repeat visits to the same photo don't re-request it
+  const prefetch = url => { if (warm.has(url)) return; warm.add(url); new Image().src = url; };
+  const prefetchNeighbors = () => {
+    if (pics.length < 2) return;
+    prefetch(urlOf(pics[(i + 1) % pics.length]));
+    prefetch(urlOf(pics[(i - 1 + pics.length) % pics.length]));
+  };
   const show = () => {
     if (!reduceMotion()) { img.classList.remove('lb-anim'); void img.offsetWidth; img.classList.add('lb-anim'); }
-    img.src = urlOf(pics[i]);
+    const url = urlOf(pics[i]);
+    warm.add(url);
+    // Already in the browser's cache (e.g. prefetched, or visited before)? skip the loading state entirely --
+    // complete/naturalWidth is true for a cached image the instant its src is (re)assigned, with no flash of a spinner.
+    const cached = img.src === url && img.complete && img.naturalWidth > 0;
+    img.classList.toggle('lb-loading', !cached);
+    spinner.classList.toggle('on', !cached);
+    img.src = url;
     count.textContent = `${i + 1} / ${pics.length}`;
+    prefetchNeighbors();
   };
+  img.addEventListener('load', () => { img.classList.remove('lb-loading'); spinner.classList.remove('on'); });
+  img.addEventListener('error', () => { img.classList.remove('lb-loading'); spinner.classList.remove('on'); });
+  // If the initial image was already fully loaded (e.g. served from cache) before these listeners were attached,
+  // 'load' will never fire for it -- check directly so the spinner doesn't get stuck on.
+  if (img.complete && img.naturalWidth > 0) { img.classList.remove('lb-loading'); spinner.classList.remove('on'); }
+  warm.add(urlOf(pics[i])); // the initial image is already loading via its src attribute above
+  prefetchNeighbors();
   const prev = () => { i = (i - 1 + pics.length) % pics.length; show(); };
   const next = () => { i = (i + 1) % pics.length; show(); };
   const box = h('div', { class: 'lightbox', role: 'dialog', 'aria-modal': 'true', onclick: e => { if (e.target === box) closeLb(); } },
     h('div', { class: 'lb-top' }, count, h('button', { class: 'lb-close', onclick: () => closeLb(), 'aria-label': 'Close' }, '✕')),
     pics.length > 1 ? h('button', { class: 'lb-nav lb-prev', onclick: prev, 'aria-label': 'Previous photo' }, '‹') : null,
-    img,
+    img, spinner,
     pics.length > 1 ? h('button', { class: 'lb-nav lb-next', onclick: next, 'aria-label': 'Next photo' }, '›') : null,
     opts.onDelete ? h('button', { class: 'lb-delete', onclick: () => confirmSheet({
       title: 'Delete this picture?',
