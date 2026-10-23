@@ -87,6 +87,10 @@ body::after{width:55vmax;height:55vmax;right:-22vmax;top:-10vmax;background:radi
 .tabs button:active{transform:scale(.94)}
 .tabs button[aria-selected=true]{color:#fff;font-weight:650}
 @media (max-width:640px){.tabs button .lbl{display:none}}
+.help-nav-link{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--muted);font-size:13.5px;font-weight:600;text-decoration:none;padding:8px 6px;margin:2px 0 10px;border-radius:999px;transition:color .2s var(--ease),background-color .2s var(--ease)}
+.help-nav-link:hover{color:var(--accent);background:var(--glass)}
+.help-nav-link .lbl{display:none}
+@media (min-width:900px){.help-nav-link{justify-content:flex-start;padding:10px 18px;margin:8px 0 0}.help-nav-link .lbl{display:inline}}
 
 /* ---- generic ---- */
 .rules{display:flex;align-items:flex-start;gap:8px;color:var(--muted);font-size:13px;line-height:1.4;margin:0 0 10px;padding:8px 12px;border-radius:12px;background:var(--glass);border:1px solid var(--line)}
@@ -384,6 +388,8 @@ textarea{min-height:70px;resize:vertical}
 .auth-err{color:var(--danger);font-weight:600;margin:12px 0 0;font-size:14.5px}
 .auth-err:empty{display:none}
 .auth-note{margin:14px 0 0;font-size:14.5px;color:var(--muted)}
+.auth-help-link{display:block;text-align:center;font-size:13.5px;color:var(--muted);text-decoration:none;padding:12px 22px 18px;border-top:1px solid var(--line);margin-top:4px}
+.auth-help-link:hover{color:var(--accent);text-decoration:underline}
 .auth-links{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin-top:16px;font-size:14.5px}
 .linkbtn{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
 .linkbtn:disabled{color:var(--muted);cursor:default;text-decoration:none}
@@ -504,8 +510,10 @@ const ICONS = {
   check: '<path d="M20 6L9 17l-5-5"/>',
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
   camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+  message: '<path d="M4 4h16v12H7l-3 3z"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
   award: '<circle cx="12" cy="8" r="6"/><path d="M15.5 13.5L17 22l-5-3-5 3 1.5-8.5"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 2-3 4"/><path d="M12 17h.01"/>',
   mic: '<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>',
 };
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -790,7 +798,8 @@ function render() {
   const tabs = h('nav', { class: 'tabs', role: 'tablist', style: `--tab-count:${tabIds.length};--tab-index:${tabIndex}` },
     h('span', { class: 'tab-indicator', 'aria-hidden': 'true' }),
     tab('book', 'Book', 'cal'), tab('mine', 'My visits', 'ticket'), tab('photos', 'Photos', 'image'), S.user ? tab('play', 'Play', 'award') : null, tab('settings', 'Settings', 'gear'), showAdmin ? tab('admin', 'Admin', 'sliders') : null);
-  app.replaceChildren(h('aside', { class: 'side' }, hero, tabs),
+  const helpLink = h('a', { class: 'help-nav-link', href: '/help/', target: '_blank', rel: 'noopener', title: 'Open help in a new tab' }, ic('help'), h('span', { class: 'lbl' }, 'Help'));
+  app.replaceChildren(h('aside', { class: 'side' }, hero, tabs, helpLink),
     h('div', { class: 'view' }, S.tab === 'book' ? weekView(false) : S.tab === 'mine' ? mineView() : S.tab === 'photos' ? photosView() : S.tab === 'play' ? playView() : S.tab === 'settings' ? settingsView() : adminView()));
   app.querySelectorAll('[data-count]').forEach(el => still ? (el.textContent = el.dataset.count + (el.dataset.suffix || '')) : countUp(el, +el.dataset.count));
   const view = app.querySelector('.view');
@@ -939,7 +948,8 @@ function dayCard(day, today, maxDate, admin, i) {
         onclick: e => { e.stopPropagation(); addPhotoSheet(b); },
         onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); addPhotoSheet(b); } } }, ic('camera'), 'Add photo'));
       if (b.photos?.length) what.append(...b.photos.slice(0, 3).map((f, n) => h('img', { class: 'slot-thumb', src: bookingThumbUrl(f), alt: 'View picture', loading: 'lazy', onclick: e => { e.stopPropagation(); bookingLightbox(b, n); } })));
-      if (admin && b.contact) what.append(h('span', { class: 'muted', style: 'font-size:14px;margin-right:6px' }, b.contact));
+      if (admin && b.contact) what.append(h('span', { class: 'muted', style: 'font-size:14px;margin-right:6px' }, b.contact,
+        b.smsOptIn ? h('span', { title: 'Gets SMS reminders', style: 'display:inline-flex;vertical-align:-.15em;margin-left:4px' }, ic('message')) : null));
     }
     if (blocked) what.append(h('span', {}, s.block.reason));
     else if (canBook) what.append(h('span', { class: 'pill' }, s.bookings.length ? 'Join' : 'Free, tap to book'));
@@ -960,6 +970,23 @@ function bookSheet(date, slot, admin) {
   const c = S.data.config;
   const name = h('input', { name: 'name', autocomplete: 'name', required: true, value: admin ? '' : (ls.get('vname') || S.user?.name || ''), placeholder: admin ? 'Visitor name' : 'e.g. Auntie Jo' });
   const contact = h('input', { name: 'contact', autocomplete: 'tel', type: 'tel', value: admin ? '' : (ls.get('vcontact') || ''), placeholder: 'Phone number' });
+  // SMS reminders: only offered when the server has a working provider key, and only usable with a UK mobile
+  // number (that's all either provider is set up to send to here). The checkbox enables/disables itself as the
+  // phone field is typed into, so it's never possible to tick it against a number that won't actually work.
+  const UK_MOBILE_RE = /^(?:\+?44|0)7\d{9}$/;
+  const smsOptIn = c.smsReminders ? h('input', { type: 'checkbox', name: 'smsOptIn', disabled: true,
+    checked: !admin && ls.get('vsmsoptin') === '1' }) : null;
+  const smsRow = c.smsReminders ? h('label', { class: 'check', style: 'margin-top:10px' }, smsOptIn,
+    ' Text me a reminder on the morning of the visit ', h('span', { class: 'muted' }, '(UK mobiles only)')) : null;
+  const smsHint = c.smsReminders ? h('div', { class: 'muted', style: 'font-size:12.5px;margin-top:-6px' }, 'Enter a UK mobile number above to turn this on.') : null;
+  const refreshSmsAvailability = () => {
+    if (!c.smsReminders) return;
+    const ok = UK_MOBILE_RE.test(contact.value.replace(/[\s-]/g, ''));
+    smsOptIn.disabled = !ok;
+    if (!ok) smsOptIn.checked = false;
+    smsHint.style.display = ok ? 'none' : '';
+  };
+  if (c.smsReminders) { contact.addEventListener('input', refreshSmsAvailability); refreshSmsAvailability(); }
   // Admin only: optionally pick an existing account to book against (so the visitor gets the usual confirmation
   // email and reminders), or leave it as "New / guest visitor" and optionally type an email for a one-off booking
   // with no account -- typing an email here never creates an account, it's just contact info like the phone field.
@@ -995,9 +1022,10 @@ function bookSheet(date, slot, admin) {
   const form = h('form', { onsubmit: async e => {
     e.preventDefault();
     go.disabled = true; go.textContent = 'Booking…';
-    if (!admin) { ls.set('vname', name.value.trim()); ls.set('vcontact', contact.value.trim()); }
+    if (!admin) { ls.set('vname', name.value.trim()); ls.set('vcontact', contact.value.trim()); if (c.smsReminders) ls.set('vsmsoptin', smsOptIn.checked ? '1' : '0'); }
     try {
       const r = await api(admin ? '/api/admin/book' : '/api/book', { date, start: slot.start, name: name.value, contact: contact.value,
+        smsOptIn: c.smsReminders ? !!smsOptIn.checked : undefined,
         ...(admin ? { userId: userSelect.value || undefined, email: email.value } : {}), partySize: party.value, note: note.value, repeatWeeks: repeat.value, photo });
       await successMorph(go, 'Booked!');
       close();
@@ -1018,7 +1046,8 @@ function bookSheet(date, slot, admin) {
     admin && S.accounts ? h('label', {}, 'Book against', userSelect) : null,
     h('label', {}, admin ? 'Visitor name' : 'Your name', name),
     emailLabel,
-    h('label', {}, 'Phone number ', h('span', { class: 'muted' }, '(optional, only the family sees it)'), contact),
+    h('label', {}, 'Phone number ', h('span', { class: 'muted' }, c.smsReminders ? '(optional, only the family sees it — add a UK mobile for a reminder text)' : '(optional, only the family sees it)'), contact),
+    smsRow, smsHint,
     c.maxPartySize > 1 ? h('label', {}, admin ? 'How many people?' : 'How many of you?', party) : null,
     h('label', {}, 'Repeat', repeat),
     h('label', {}, 'Note ', h('span', { class: 'muted' }, '(optional)'), note),
@@ -1933,7 +1962,8 @@ function showAuth(mode = 'signin', st = {}) {
     }, h('label', {}, 'Email', email), ...password('Password', 'current-password'), submit('Sign in')),
       h('div', { class: 'auth-links' }, link('Create an account', 'signup'), link('Forgot password?', 'forgot'))];
   }
-  el.replaceChildren(h('div', { class: 'auth-card' }, h('div', { class: 'auth-head' }, authInfo.personPhotoUrl ? h('img', { class: 'auth-photo', src: authInfo.personPhotoUrl, alt: authInfo.personName || '' }) : null, h('h1', {}, head[0]), h('p', {}, head[1])), h('div', { class: 'auth-body' }, note, ...body)));
+  el.replaceChildren(h('div', { class: 'auth-card' }, h('div', { class: 'auth-head' }, authInfo.personPhotoUrl ? h('img', { class: 'auth-photo', src: authInfo.personPhotoUrl, alt: authInfo.personName || '' }) : null, h('h1', {}, head[0]), h('p', {}, head[1])), h('div', { class: 'auth-body' }, note, ...body),
+    h('a', { class: 'auth-help-link', href: '/help/', target: '_blank', rel: 'noopener' }, 'Need help?')));
   setTimeout(() => el.querySelector('input:not([type=hidden])')?.focus(), 60);
 }
 async function boot() {

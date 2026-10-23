@@ -10,10 +10,95 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const ACCESS_CODE = (process.env.ACCESS_CODE || '').trim();
+
+// ---------- SMS visit reminders (optional) ----------
+// UK mobiles only. Vonage is tried first; Twilio is only used as a fallback when there's no Vonage key, so
+// a Twilio key left set "just in case" after switching to Vonage doesn't quietly take over.
+const VONAGE_API_KEY = process.env.VONAGE_API_KEY || '';
+const VONAGE_API_SECRET = process.env.VONAGE_API_SECRET || '';
+const VONAGE_SMS_FROM = process.env.VONAGE_SMS_FROM || 'VisitBooker';
+const TWILIO_ACCOUNT_SID = process.env.TWILIO_ACCOUNT_SID || '';
+const TWILIO_AUTH_TOKEN = process.env.TWILIO_AUTH_TOKEN || '';
+const TWILIO_FROM_NUMBER = process.env.TWILIO_FROM_NUMBER || '';
+const SMS_PROVIDER = (VONAGE_API_KEY && VONAGE_API_SECRET) ? 'vonage'
+  : (TWILIO_ACCOUNT_SID && TWILIO_AUTH_TOKEN && TWILIO_FROM_NUMBER) ? 'twilio' : null;
+const SMS_REMINDERS = !!SMS_PROVIDER;
+// Accepts 07xxxxxxxx, +447xxxxxxxx or 447xxxxxxxx (UK mobiles start 7 after the country/trunk prefix) and
+// normalises to E.164 (+447xxxxxxxx) for sending. Landlines and non-UK numbers are rejected, not guessed at.
+const UK_MOBILE_RE = /^(?:\+?44|0)7\d{9}$/;
+function normalizeUkMobile(raw) {
+  const digits = String(raw || '').replace(/[^\d+]/g, '');
+  if (!UK_MOBILE_RE.test(digits)) return null;
+  const national = digits.replace(/^\+?44/, '').replace(/^0/, '');
+  return '+44' + national;
+}
+// Sends one SMS via whichever provider has a usable key; resolves true/false and never throws (reminders are
+// best-effort, same philosophy as email reminders elsewhere in this file).
+async function sendSms(toE164, text) {
+  if (!SMS_PROVIDER) return false;
+  try {
+    if (SMS_PROVIDER === 'vonage') {
+      const r = await fetch('https://rest.nexmo.com/sms/json', {
+        method: 'POST', signal: AbortSignal.timeout(15000), headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ api_key: VONAGE_API_KEY, api_secret: VONAGE_API_SECRET, from: VONAGE_SMS_FROM, to: toE164.replace(/^\+/, ''), text }),
+      });
+      const j = await r.json().catch(() => null);
+      const status = j?.messages?.[0]?.status;
+      if (status !== '0') { console.warn('Vonage SMS failed:', j?.messages?.[0]?.['error-text'] || r.status); return false; }
+      return true;
+    }
+    // twilio
+    const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${TWILIO_ACCOUNT_SID}/Messages.json`, {
+      method: 'POST', signal: AbortSignal.timeout(15000),
+      headers: { Authorization: 'Basic ' + Buffer.from(`${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ From: TWILIO_FROM_NUMBER, To: toE164, Body: text }),
+    });
+    if (!r.ok) { console.warn('Twilio SMS failed:', r.status, (await r.text().catch(() => '')).slice(0, 300)); return false; }
+    return true;
+  } catch (e) { console.warn('SMS send failed:', e.message); return false; }
+}
 const INDEX_HTML = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
 const PICTURES_DIR = process.env.PICTURES_DIR || path.join(__dirname, 'pictures');
 const PICTURE_MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp' };
 const isPictureFile = name => Object.prototype.hasOwnProperty.call(PICTURE_MIME, path.extname(name).toLowerCase());
+
+// ---------- Help site (optional) ----------
+// A separate static site built with Astro/Starlight under help/ (its own package.json, its own
+// node_modules -- see help/README.md). It's not part of this zero-dependency server's own build: we just
+// serve whatever's in help/dist at /help, same as any other static host would. help/dist isn't committed
+// to git, so a fresh checkout needs `cd help && npm install && npm run build` before /help has anything to serve.
+const HELP_DIR = path.join(__dirname, 'help', 'dist');
+const STATIC_MIME = { ...PICTURE_MIME, '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.xml': 'application/xml; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
+  '.woff': 'font/woff', '.woff2': 'font/woff2', '.map': 'application/json; charset=utf-8' };
+const HELP_MISSING_PAGE = `<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>Help not built</title>
+<body style="font:16px/1.5 system-ui;max-width:640px;margin:48px auto;padding:0 20px;color:#1d2433">
+<h1>Help site isn't built yet</h1><p>The help site's source is committed to git, but the compiled version isn't. Build it with:</p>
+<pre style="background:#f1f3f9;padding:14px 16px;border-radius:10px;overflow:auto">cd help &amp;&amp; npm install &amp;&amp; npm run build</pre>
+<p>Then reload this page. See <code>help/README.md</code> for details.</p></body>`;
+// Serves help/dist/<rest> for a request under /help/, with directory-style URLs falling back to that
+// directory's index.html (e.g. /help/booking-a-visit/ -> .../booking-a-visit/index.html), same as any
+// static host serving an Astro build. Rejects path traversal; 404s fall back to help/dist/404.html if present.
+function serveHelp(req, res, reqPath) {
+  if (!fs.existsSync(HELP_DIR)) return html(res, HELP_MISSING_PAGE);
+  // /help with no trailing slash -> /help/, matching the site's own base path (every internal link has the slash).
+  if (reqPath === '/help') { res.writeHead(302, { Location: '/help/' }); return res.end(); }
+  const rel = decodeURIComponent(reqPath.slice('/help/'.length));
+  if (rel.includes('..')) return send(res, 400, { error: 'bad path' });
+  const serve = (file, status) => {
+    let stat;
+    try { stat = fs.statSync(file); } catch { return false; }
+    if (stat.isDirectory()) { file = path.join(file, 'index.html'); try { stat = fs.statSync(file); } catch { return false; } }
+    res.writeHead(status || 200, { 'Content-Type': STATIC_MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
+      'Content-Length': stat.size, 'Cache-Control': file.endsWith('.html') ? 'no-cache' : 'public, max-age=31536000, immutable' });
+    fs.createReadStream(file).pipe(res);
+    return true;
+  };
+  if (serve(path.join(HELP_DIR, rel || '.'))) return;
+  if (serve(path.join(HELP_DIR, '404.html'), 404)) return;
+  return send(res, 404, { error: 'not found' });
+}
 
 // Thumbnails live under DATA_DIR/thumbs (one <name>.jpg per picture) so the pictures folder stays untouched.
 // Needs `sharp`; without it the gallery just falls back to the full-size images.
@@ -135,12 +220,15 @@ function makeBooking(bookingKey, b) {
   // Guest email: only used when the admin typed one for a visitor with no account (no account = no login email to
   // send confirmations to). It's just contact info, like the phone field -- entering it never creates an account.
   const guestEmail = EMAIL_RE.test(String(b.email || '').trim()) ? normEmail(b.email) : '';
+  // SMS reminder opt-in: only stored as a usable phone number when it's a UK mobile (reminders only ever cover
+  // those) and the box was ticked. An invalid/non-UK number just means no reminder, not a booking error.
+  const smsPhone = SMS_REMINDERS && b.smsOptIn ? normalizeUkMobile(b.contact) : null;
   const created = [], skipped = [];
   for (let i = 0; i < weeks; i++) {
     const date = addDays(String(b.date), i * 7);
     const why = problemWith(date, String(b.start), bookingKey);
     if (why) { skipped.push({ date, start: b.start, reason: why }); continue; }
-    const row = { id: id(), seriesId, key: bookingKey, name, contact: clean(b.contact, 100), email: guestEmail, partySize, note: clean(b.note, 300),
+    const row = { id: id(), seriesId, key: bookingKey, name, contact: clean(b.contact, 100), email: guestEmail, smsPhone, partySize, note: clean(b.note, 300),
       date, start: b.start, createdAt: new Date().toISOString() };
     if (b.photo && !created.length) row.photos = [storeBookingPhoto(b.photo)]; // a repeating booking's picture goes on the first visit only
     db.bookings.push(row);
@@ -186,7 +274,7 @@ function publicBooking(b, key, admin) {
   return {
     id: b.id, seriesId: b.seriesId, partySize: b.partySize, mine,
     name: mine || admin || db.config.showNames ? b.name : 'Booked',
-    ...(mine || admin ? { note: b.note, contact: b.contact, email: b.email || '', photos: b.photos || [] } : {}),
+    ...(mine || admin ? { note: b.note, contact: b.contact, email: b.email || '', smsOptIn: !!b.smsPhone, photos: b.photos || [] } : {}),
   };
 }
 function week(from, days, key, admin) {
@@ -212,7 +300,7 @@ function week(from, days, key, admin) {
 }
 function publicConfig() {
   const { title, personName, faviconUrl, personPhotoUrl, location, notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone } = db.config;
-  return { title, personName, faviconUrl, personPhotoUrl, location, notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone };
+  return { title, personName, faviconUrl, personPhotoUrl, location, notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone, smsReminders: SMS_REMINDERS };
 }
 
 const thumbJobs = new Map(); // picture name -> in-flight promise, so a thumbnail is never built twice at once
@@ -487,10 +575,12 @@ function noteFail(req) {
 const lockPage = (wrong, me) => `<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>Visits</title>
 <style>body{font:17px system-ui;background:linear-gradient(135deg,#2a78d6,#6250d6);color:#1d2433;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px;box-sizing:border-box}
 form{background:#fff;padding:28px;border-radius:20px;box-shadow:0 12px 40px #0004;width:100%;max-width:340px}input,button{font:inherit;padding:12px;border-radius:12px;width:100%;box-sizing:border-box;margin-top:10px}
-input{border:1px solid #ccd;background:#fff;color:#1d2433}button{background:#2a78d6;color:#fff;border:0;font-weight:600}.err{color:#b3261e}</style>
+input{border:1px solid #ccd;background:#fff;color:#1d2433}button{background:#2a78d6;color:#fff;border:0;font-weight:600}.err{color:#b3261e}
+.help-link{display:block;text-align:center;margin-top:16px;color:#fff;opacity:.85;font-size:14.5px;text-decoration:underline}</style>
 <form><b>Please enter the access code</b><p style="margin:6px 0 0;color:#555">It was in the message with this link.</p>
 ${wrong === 429 ? '<p class=err>Too many wrong attempts. Please try again in a few minutes.</p>' : wrong ? '<p class=err>That code didn\'t match.</p>' : ''}<input name=code type=password autofocus autocomplete=off>
-${me ? `<input type=hidden name=me value="${me.replace(/[^A-Za-z0-9_-]/g, '')}">` : ''}<button>Continue</button></form>`;
+${me ? `<input type=hidden name=me value="${me.replace(/[^A-Za-z0-9_-]/g, '')}">` : ''}<button>Continue</button></form>
+<a class=help-link href="/help/" target=_blank rel=noopener>Need help?</a>`;
 
 // ---------- accounts (on when RESEND_API_KEY is set) ----------
 // Sign up with email + password, confirm the email with a 6-digit code, then sign in. A signed cookie holds the session.
@@ -671,6 +761,28 @@ function sendDailyReminders() {
   }
 }
 
+// Same idea as sendDailyReminders, but for SMS: works for any booking with a validated UK mobile and a tick in the
+// box, whether or not accounts/email are on. Grouped per phone number so one person with several visits today (e.g.
+// a repeating booking, or more than one slot) gets a single text rather than one per visit.
+function sendDailySmsReminders() {
+  if (!SMS_REMINDERS) return;
+  const who = db.config.personName || db.config.title;
+  const today = nowLocal().date;
+  const todays = db.bookings.filter(b => b.date === today && b.smsPhone);
+  if (!todays.length) return;
+  const byPhone = new Map();
+  for (const b of todays) (byPhone.get(b.smsPhone) || byPhone.set(b.smsPhone, []).get(b.smsPhone)).push(b);
+  for (const [phone, bookings] of byPhone) {
+    bookings.sort((a, b) => a.start.localeCompare(b.start));
+    const whenText = bookings.map(b => `${b.start}–${endOf(b.start)}`).join(', ');
+    const where = db.config.location ? ` at ${db.config.location}` : '';
+    const text = bookings.length === 1
+      ? `Reminder: you're visiting ${who} today${where}, ${whenText}.`
+      : `Reminder: you have ${bookings.length} visits to ${who} today${where}: ${whenText}.`;
+    sendSms(phone, text);
+  }
+}
+
 // Runs sendDailyReminders once every day at 04:00 UTC. Scheduled with setTimeout (re-armed after each run, and after any
 // date/time change) rather than setInterval, since a fixed interval would drift and wouldn't realign after a clock change.
 function scheduleDailyReminders() {
@@ -682,6 +794,7 @@ function scheduleDailyReminders() {
   };
   const run = () => {
     try { sendDailyReminders(); } catch (e) { console.warn('daily reminder run failed:', e.message); }
+    try { sendDailySmsReminders(); } catch (e) { console.warn('daily SMS reminder run failed:', e.message); }
     setTimeout(run, msUntilNext4amUtc());
   };
   setTimeout(run, msUntilNext4amUtc());
@@ -885,6 +998,9 @@ async function route(req, res) {
     res.writeHead(200, { 'Content-Type': 'text/calendar; charset=utf-8' });
     return res.end(feed);
   }
+
+  // Help site: reachable before any login/access gate, same as it needs to be linkable from the sign-in screen.
+  if (req.method === 'GET' && (p === '/help' || p.startsWith('/help/'))) return serveHelp(req, res, p);
 
   // With accounts on, ACCESS_CODE guards sign-up instead (see authRoute); this site-wide gate is for the no-accounts setup.
   if (ACCESS_CODE && !ACCOUNTS && !hasAccess(req)) {
@@ -1225,6 +1341,7 @@ http.createServer((req, res) => route(req, res).catch(e => { console.error(e); s
     console.log(ACCOUNTS ? `Accounts on: sign-up with email confirmation, mail from ${MAIL_FROM}` :'Accounts off (set RESEND_API_KEY to require sign-up with email confirmation)');
     if (ACCOUNTS && /onboarding@resend\.dev/.test(MAIL_FROM)) console.warn('WARNING: MAIL_FROM is Resend\'s test sender, which can only email your own Resend account address. Verify a domain in Resend and set MAIL_FROM.');
     if (!ACCESS_CODE && !ACCOUNTS) console.warn('WARNING: ACCESS_CODE is not set, so anyone with the link can use the site. Set ACCESS_CODE to require a password.');
+    console.log(SMS_PROVIDER ? `SMS reminders on via ${SMS_PROVIDER === 'vonage' ? 'Vonage' : 'Twilio'} (UK mobiles only)` : 'SMS reminders off (set VONAGE_API_KEY/VONAGE_API_SECRET, or TWILIO_ACCOUNT_SID/TWILIO_AUTH_TOKEN/TWILIO_FROM_NUMBER, to enable)');
     watchPictures();
     syncThumbs();
     scheduleDailyReminders();

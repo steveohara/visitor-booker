@@ -1,0 +1,43 @@
+---
+title: SMS reminders
+description: Getting a text message reminder on the morning of your visit.
+---
+
+
+import {Aside} from '@astrojs/starlight/components';
+
+{/*
+  Add a screenshot of the booking form's SMS tick-box once the app is running, e.g.:
+  import { Image } from 'astro:assets';
+  import optIn from '../../assets/screenshots/book-sheet-sms-optin.png';
+  <Image src={optIn} alt="The booking form's phone number field with the SMS reminder tick-box enabled" />
+*/}
+
+As well as (or instead of) email reminders, you can ask for a text message on the morning of your visit.
+
+<Aside type="note">
+  This only appears as an option when the site has text messaging switched on, and only works with a
+  **UK mobile number**. If you don't see it, either the site hasn't turned this on, or the number you've
+  typed isn't recognised as a UK mobile.
+</Aside>
+
+## Turning it on
+
+1. On the booking form, enter your phone number as a UK mobile, e.g. `07911 123456`.
+2. A **"Text me a reminder on the morning of the visit"** tick-box appears underneath once the number
+   looks right.
+3. Tick it, then finish booking as normal.
+
+You'll get one text per day you're visiting, at the same time the site sends out email reminders. If
+you've got more than one visit on the same day, you'll get a single text covering all of them rather
+than one each.
+
+## Turning it off
+
+Untick the box next time you book, or just leave the phone number blank or off a UK mobile format -- no
+number, no text.
+
+## Privacy
+
+Your phone number is only ever visible to you and to the admin, never to other visitors. It's only used
+to send the reminder text for that specific booking.

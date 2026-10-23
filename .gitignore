@@ -9,4 +9,12 @@
 /data/
 /pictures/
 /node_modules/
-/ecosystem.config.js
+# .env for the generic ecosystem config normally lives outside the repo (see ecosystem.config.js),
+# but is still ignored here in case it's ever placed inside this folder during testing.
+.env
+
+# Help site (Astro/Starlight, see help/README.md): source MDX, screenshots and config are committed;
+# the compiled site and its own dependencies are not.
+/help/dist/
+/help/node_modules/
+/help/.astro/

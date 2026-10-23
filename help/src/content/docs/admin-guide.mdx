@@ -1,0 +1,77 @@
+---
+title: Admin guide
+description: Settings, blocking slots, booking on someone's behalf, and everything else at /admin.
+---
+
+
+import {Aside, Steps} from '@astrojs/starlight/components';
+
+{/*
+  Add a screenshot of the admin schedule/slot sheet once the app is running, e.g.:
+  import { Image } from 'astro:assets';
+  import adminSlot from '../../assets/screenshots/admin-slot-detail.png';
+  <Image src={adminSlot} alt="The admin view of a slot, showing a visitor's contact details and a Block button" />
+*/}
+
+Sign in at `/admin` (or the **Admin** tab) with the admin password to manage the schedule, visitors and
+site settings. The browser remembers the password for the session; **Sign out** clears it.
+
+## Settings
+
+Under **Admin → Settings** you can set:
+
+- the name of the person being visited (shown throughout the site, with an optional photo),
+- the site title, ward/location and a notice (ward rules, what to bring),
+- a custom browser-tab favicon,
+- slot length, bookings allowed per slot, max people per booking, and how far ahead people can book, and
+- visiting hours for each day of the week.
+
+## Managing a slot
+
+Tap any slot to:
+
+- see who's booked it, their contact details, notes and any pictures,
+- cancel a booking (or a whole repeating series),
+- **block** the slot (or the whole day) with a reason visitors will see, or
+- book it on someone's behalf -- see below.
+
+## Book on someone's behalf
+
+<Steps>
+
+1. Open a free slot and choose **Book for someone**.
+2. If accounts are switched on, you can pick an existing, confirmed account to book against, so that
+   visitor gets the normal confirmation email and reminders just as if they'd booked it themselves.
+3. Otherwise (or if you leave it as a guest), fill in their name and, optionally, a phone number and
+   email -- typing a guest email here never creates an account, it's just contact information.
+
+</Steps>
+
+## Users
+
+With accounts switched on, **Admin → Users** lists every account: confirmed, unconfirmed or blocked,
+when they joined, when they last signed in, and how many visits they've made. From here you can:
+
+- **Resend code** -- email a fresh confirmation code to someone who hasn't confirmed yet.
+- **Reset password…** -- email a password-reset code (you never set or see the password itself).
+- **Block…** / **Unblock** -- immediately sign someone out and stop them signing back in, or reverse
+  that. Their bookings are kept either way.
+
+## Insights
+
+**Admin → Insights** gives you headline numbers (upcoming visits, visits this week, distinct visitors,
+how full the next two weeks are, pictures shared), a chart of visits per week, a busiest-times heat map,
+your most frequent visitors, and a recent/upcoming timeline.
+
+## Resetting all bookings
+
+<Aside type="danger">
+  Under **Settings → Danger zone**, **Reset all bookings** deletes every booking and its pictures (but
+  keeps your settings, hours and blocked slots). You must type `RESET` to confirm, and a backup is saved
+  automatically first.
+</Aside>
+
+## Calendar feed
+
+A private calendar feed under **Admin** lets you subscribe, on your own phone, to every visit on the
+schedule -- not just your own.

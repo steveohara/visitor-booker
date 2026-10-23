@@ -1,0 +1,14 @@
+node_modules
+data
+pictures
+.git
+.idea
+.run
+*.iml
+*.iws
+*.ids
+*.ipr
+npm-debug.log
+help/node_modules
+help/dist
+help/.astro

@@ -1,0 +1,55 @@
+// Help site for Visit booker, built with Astro + Starlight.
+// Served by the main app at /help/ (see server.js), so `base` must match that mount point.
+// The compiled output (dist/) is not committed to git -- see README.md in this folder.
+import {defineConfig} from 'astro/config';
+import starlight from '@astrojs/starlight';
+
+export default defineConfig({
+  base: '/help',
+  trailingSlash: 'always',
+  integrations: [
+    starlight({
+      title: 'Visit booker Help',
+      description: 'How to book, manage and get reminders for your visits.',
+      favicon: '/favicon.svg',
+      social: [],
+      // No "Edit this page" links -- this isn't a public open-source docs site.
+      editLink: { baseUrl: undefined },
+      sidebar: [
+        {
+          label: 'Getting started',
+          items: [
+            { label: 'Welcome', slug: 'index' },
+            { label: 'Booking a visit', slug: 'booking-a-visit' },
+            { label: 'Managing your visits', slug: 'managing-your-visits' },
+          ],
+        },
+        {
+          label: 'Accounts & notifications',
+          items: [
+            { label: 'Accounts and email', slug: 'accounts-and-email' },
+            { label: 'SMS reminders', slug: 'sms-reminders' },
+          ],
+        },
+        {
+          label: 'Photos',
+          items: [
+            { label: 'Pictures and memories', slug: 'photos' },
+          ],
+        },
+        {
+          label: 'Word game',
+          items: [
+            { label: 'Word game', slug: 'word-game' },
+          ],
+        },
+        {
+          label: 'For the admin',
+          items: [
+            { label: 'Admin guide', slug: 'admin-guide' },
+          ],
+        },
+      ],
+    }),
+  ],
+});

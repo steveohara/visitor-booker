@@ -1,0 +1,32 @@
+---
+title: Welcome
+description: What Visit booker is for and how this help site is organised.
+---
+
+
+import {Card, CardGrid, LinkCard} from '@astrojs/starlight/components';
+
+Visit booker is a simple way to arrange visits without calling back and forth to find a free time: see
+which slots are free, book one in a few taps, and (optionally) get an email or text reminder on the
+morning of the visit.
+
+This help site covers both sides of the app: booking a visit as a friend or family member, and running
+things as the admin (the person managing the schedule).
+
+<CardGrid>
+  <LinkCard title="Booking a visit" href="/help/booking-a-visit/" description="Find a free slot and book it." />
+  <LinkCard title="Managing your visits" href="/help/managing-your-visits/" description="Change, repeat or cancel a booking." />
+  <LinkCard title="SMS reminders" href="/help/sms-reminders/" description="Get a text on the morning of your visit." />
+  <LinkCard title="Admin guide" href="/help/admin-guide/" description="Settings, blocking slots, and booking for someone else." />
+</CardGrid>
+
+## Use the search
+
+Press <kbd>/</kbd> or click the search box at the top of this page to search every help page at once --
+useful if you're not sure which section covers what you're after.
+
+<Card title="Can't find what you need?" icon="information">
+  This help site covers the app itself. If something looks broken or a booking won't go through, the
+  quickest fix is usually to ask whoever manages the visits (the admin) -- they can see and fix bookings
+  that you can't.
+</Card>

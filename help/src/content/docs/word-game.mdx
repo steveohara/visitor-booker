@@ -1,0 +1,36 @@
+---
+title: Word game
+description: A quick, live, Wordle-style game between signed-in visitors.
+---
+
+
+import {Steps} from '@astrojs/starlight/components';
+
+Once you're signed in to an account (see [Accounts and email](/help/accounts-and-email/)), the **Play**
+tab lets you start or join a quick word-guessing game with other signed-in visitors.
+
+## How a round works
+
+<Steps>
+
+1. Start a game from **Play → Games → New word game**, pick how many minutes the round runs for, and
+   invite whoever else you want to play against.
+2. Everyone races the same secret 5-letter word against the same deadline -- joining partway through
+   just means less time, since the clock starts when the game is created, not when each player joins.
+3. You get up to 6 guesses, each checked against a bundled word list.
+4. Your guesses are private until the round ends -- either everyone still playing has finished, or time
+   runs out. Then everyone's guesses and the answer are revealed.
+
+</Steps>
+
+## Scoring
+
+Fewer guesses and a faster finish score more points. Not solving it in time, or running out of guesses,
+scores nothing -- but you're still recorded as having played, so the league table reflects everyone who
+took part. **Play → League** shows the standings: games played, wins, average guesses, and total points.
+
+## Voice support
+
+The word game works by typing on any device. For anyone who'd rather not type, there's spoken read-back
+of each guess's result (works everywhere, including iOS Safari) and a microphone button for
+speech-to-text where the browser supports it.

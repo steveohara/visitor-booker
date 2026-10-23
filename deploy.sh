@@ -1,0 +1,51 @@
+#!/bin/sh
+# Copies the files Visit booker needs to run to the host, via scp.
+#
+# What gets sent:
+#   - the app itself: server.js, package.json, package-lock.json, public/, words/
+#   - the Help site, pre-built locally (help/dist/) -- the host only needs the compiled
+#     output, never help/src, help/node_modules or Astro's own package.json.
+#
+# After copying, this script also runs on the host:
+#   - `npm install --omit=dev` in the app folder, to pick up any dependency changes
+#   - `pm2 restart ecosystem.config.js`, to pick up the new code
+#
+# What does NOT get sent (deliberately):
+#   - node_modules/        -- installed fresh on the host by the npm install step above
+#   - data/                -- live booking data; this script must never overwrite it
+#   - help/ source, help/node_modules, help/.astro -- only help/dist is needed on the host
+#   - ecosystem.config.js, .env -- host-specific pm2 config and secrets; set up once on the
+#     host itself (see ecosystem.config.js). The .env file belongs outside this app
+#     folder (one level up by default, or wherever ENV_FILE points), never inside it.
+#   - .git, .idea, .run, Dockerfile, deploy.sh itself
+#
+# Usage: ./deploy.sh
+set -eu
+
+HOST='fourng@amie.4ng.co.uk'
+REMOTE_DIR='app'
+KEY="$HOME/.ssh/steve.pk"
+SCP="scp -i $KEY -r"
+
+cd "$(dirname "$0")"
+
+echo "==> Checking ssh-agent for $KEY"
+ssh-add -l 2>/dev/null | grep -q steve.pk || ssh-add "$KEY"
+
+echo '==> Building the Help site (help/dist/) before sending it...'
+( cd help && npm install && npm run build )
+
+echo "==> Copying app files to $HOST:$REMOTE_DIR"
+$SCP server.js package.json package-lock.json ecosystem.config.js public words "$HOST:$REMOTE_DIR/"
+
+echo "==> Copying the built Help site to $HOST:$REMOTE_DIR/help/dist"
+ssh -i "$KEY" "$HOST" "mkdir -p '$REMOTE_DIR/help'"
+$SCP help/dist "$HOST:$REMOTE_DIR/help/"
+
+echo "==> Installing production dependencies on $HOST"
+ssh -i "$KEY" "$HOST" "cd '$REMOTE_DIR' && npm install --omit=dev"
+
+echo "==> Restarting the app on $HOST (pm2 restart ecosystem.config.js)"
+ssh -i "$KEY" "$HOST" "cd '$REMOTE_DIR' && pm2 restart ecosystem.config.js"
+
+echo '==> Done.'
