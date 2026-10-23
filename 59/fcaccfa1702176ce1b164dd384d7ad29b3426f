@@ -1,0 +1,67 @@
+help/src/content/docs/word-game.mdx
+  h_32373f709924d7 1-36
+deploy.sh
+  h_32373f709924d7 1-31,35-51
+  h_32373f709924d7 32-34
+.gitignore
+  h_32373f709924d7 12-20
+.dockerignore
+  h_32373f709924d7 1-14
+".run/Build Help.run.xml"
+  h_32373f709924d7 1-12
+".run/Help Dev Server.run.xml"
+  h_32373f709924d7 1-12
+".run/Install Help deps.run.xml"
+  h_32373f709924d7 1-9
+Dockerfile
+  h_32373f709924d7 1-39
+README.md
+  h_32373f709924d7 12-50,57,127-141,149,153,174-176,181,184
+ecosystem.config.js
+  h_32373f709924d7 1-59
+help/README.md
+  h_32373f709924d7 1-42
+help/astro.config.mjs
+  h_32373f709924d7 1-55
+help/package-lock.json
+  h_32373f709924d7 1-7505
+help/package.json
+  h_32373f709924d7 1-18
+help/public/favicon.svg
+  h_32373f709924d7 1
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 1-26
+help/src/content.config.ts
+  h_32373f709924d7 1-7
+help/src/content/docs/accounts-and-email.mdx
+  h_32373f709924d7 1-46
+help/src/content/docs/admin-guide.mdx
+  h_32373f709924d7 1-77
+help/src/content/docs/booking-a-visit.mdx
+  h_32373f709924d7 1-58
+help/src/content/docs/index.mdx
+  h_32373f709924d7 1-32
+help/src/content/docs/managing-your-visits.mdx
+  h_32373f709924d7 1-45
+help/src/content/docs/photos.mdx
+  h_32373f709924d7 1-17
+help/src/content/docs/sms-reminders.mdx
+  h_32373f709924d7 1-43
+help/tsconfig.json
+  h_32373f709924d7 1-5
+public/index.html
+  h_32373f709924d7 90-93,391-392,513,516,801-802,951-952,973-989,1025,1028,1049-1050,1965-1966
+server.js
+  h_32373f709924d7 13-59,65-102,223-225,231,277,303,578-579,582-583,764-785,797,1002-1004,1344
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "59fcaccfa1702176ce1b164dd384d7ad29b3426f",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
