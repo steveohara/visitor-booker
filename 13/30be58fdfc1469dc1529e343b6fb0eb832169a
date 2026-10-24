@@ -1,0 +1,52 @@
+.dockerignore
+  h_32373f709924d7 15
+.gitignore
+  h_32373f709924d7 21-23
+".run/Fetch Talk camera files.run.xml"
+  h_32373f709924d7 1-12
+Dockerfile
+  h_32373f709924d7 13-21,35
+README.md
+  h_32373f709924d7 8,20,45,69,84-85,88-118,187-188,198,216,219,222-224
+deploy.sh
+  h_32373f709924d7 6-7,40-42
+help/astro.config.mjs
+  h_32373f709924d7 13,46-51
+help/src/content/docs/accounts-and-email.mdx
+  h_32373f709924d7 7,16-17
+help/src/content/docs/admin-guide.mdx
+  h_32373f709924d7 7,59-60
+help/src/content/docs/index.mdx
+  h_32373f709924d7 7,20
+help/src/content/docs/talk-board.mdx
+  h_32373f709924d7 1-258
+help/src/content/docs/word-game.mdx
+  h_32373f709924d7 7-8,33-74,77
+package-lock.json
+  h_32373f709924d7 10-12,576-582
+package.json
+  h_32373f709924d7 7-8,12-14
+public/index.html
+  h_32373f709924d7 432-617,651,962,990,993,1008-1010,1021,1029-1030,1036-1038,1042-1050,1538-1540,1571,1577,1581,1606,1629-2833,3316
+scripts/vendor.js
+  h_32373f709924d7 1-33
+server.js
+  h_32373f709924d7 7,985-1347,1395-1396,1513-1514,1703-1705
+words/README.md
+  h_32373f709924d7 1-30
+words/build-common.js
+  h_32373f709924d7 1-63
+words/common-words.txt
+  h_32373f709924d7 1-20000
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1330be58fdfc1469dc1529e343b6fb0eb832169a",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
