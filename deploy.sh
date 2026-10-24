@@ -3,6 +3,8 @@
 #
 # What gets sent:
 #   - the app itself: server.js, package.json, package-lock.json, public/, words/
+#     (public/ includes public/vendor/, the Talk board's face-tracking files, which
+#     `npm run vendor` fetches locally just before the copy -- it is not committed to git)
 #   - the Help site, pre-built locally (help/dist/) -- the host only needs the compiled
 #     output, never help/src, help/node_modules or Astro's own package.json.
 #
@@ -34,6 +36,9 @@ ssh-add -l 2>/dev/null | grep -q steve.pk || ssh-add "$KEY"
 
 echo '==> Building the Help site (help/dist/) before sending it...'
 ( cd help && npm install && npm run build )
+
+echo '==> Fetching the face-tracking files for the Talk board gestures (public/vendor/)...'
+npm install && npm run vendor
 
 echo "==> Copying app files to $HOST:$REMOTE_DIR"
 $SCP server.js package.json package-lock.json ecosystem.config.js public words "$HOST:$REMOTE_DIR/"

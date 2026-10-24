@@ -4,6 +4,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -981,6 +982,369 @@ function mailCodeMsg(u, purpose, code, base, to) {
       + mailP("It works for 30 minutes. If you didn't ask for it, you can ignore this email."), base) };
 }
 
+// ---------- Talk board: a shared, live alphabet board for people who can't speak or type ----------
+// One board belongs to one person (the owner, usually the patient). Helpers can type and correct from their own
+// device, viewers just watch. Everyone connected sees the same sentence being built, in real time (Server-Sent Events,
+// so no extra dependency), and every spoken sentence is kept in a history they can all scroll back through.
+//
+// The server owns the draft sentence and applies every edit itself (talkApply), instead of trusting a client to send
+// the whole text. That is what makes correction safe with several people attached: "delete" always means "delete
+// the last thing", whoever pressed it, and "undo" always puts back exactly what was there before.
+//
+// Which device actually speaks is decided per device, not here: the server only announces what was said (a 'speak'
+// event) and each connected device chooses whether to say it out loud.
+const COMMON_FILE = path.join(__dirname, 'words', 'common-words.txt');
+let COMMON = [];
+try { COMMON = fs.readFileSync(COMMON_FILE, 'utf8').split('\n').map(w => w.trim()).filter(w => /^[a-z']{1,30}$/.test(w)); }
+catch (e) { console.warn('word list missing or unreadable (' + COMMON_FILE + '): the Talk board will only suggest words it has learned', e.message); }
+db.talk ||= [];
+const TALK_MAX_WORDS = 60, TALK_PART_MAX = 40, TALK_HISTORY_MAX = 1000, TALK_HISTORY_SENT = 200, TALK_UNDO_MAX = 40, TALK_BOARDS_PER_USER = 5;
+// Only gestures the camera model really measures. It returns no score for "tongue out" at all and always returns 0 for "nose wrinkle",
+// even on photos of a clear nose wrinkle, so those two could never fire and were replaced (see the Help page for the iPad's own option).
+const TALK_GESTURES = ['blink', 'brow', 'smile', 'pucker', 'frown', 'mouth'];
+const TALK_GESTURE_ACTIONS = ['none', 'select', 'accept', 'speak', 'undo', 'back', 'space'];
+const TALK_STARTERS = ['i', 'yes', 'no', 'please', 'thank', 'can', 'could', 'where'];
+const talkDefaults = () => ({
+  mode: 'grid',            // 'grid' = look at or touch a key (eye tracking + dwell); 'scan' = the board steps through rows then keys
+  layout: 'abc',           // 'abc' | 'freq' (commonest letters first, quicker to scan) | 'qwerty'
+  scanMs: 1200,            // scan step time
+  speakWords: true,        // say each word as it is finished
+  rate: 0.9,               // speech speed
+  suggest: 5,              // how many word suggestions to show
+  gestures: {              // camera face gestures (on-device only): what each one does, how hard to pull it, how long to hold it
+    hold: 450,
+    map: { blink: 'select', brow: 'accept', smile: 'speak', pucker: 'undo', frown: 'back', mouth: 'none' },
+    thr: { blink: 0.6, brow: 0.5, smile: 0.6, pucker: 0.6, frown: 0.3, mouth: 0.5 },
+  },
+});
+function cleanTalkSettings(cur, n) {
+  const s = JSON.parse(JSON.stringify(cur));
+  if (!n || typeof n !== 'object') return s;
+  const num = (v, lo, hi, d) => Math.min(Math.max(Number.isFinite(+v) ? +v : d, lo), hi);
+  if (['grid', 'scan'].includes(n.mode)) s.mode = n.mode;
+  if (['abc', 'freq', 'qwerty'].includes(n.layout)) s.layout = n.layout;
+  if ('scanMs' in n) s.scanMs = Math.round(num(n.scanMs, 400, 5000, s.scanMs));
+  if ('speakWords' in n) s.speakWords = !!n.speakWords;
+  if ('rate' in n) s.rate = Math.round(num(n.rate, 0.5, 1.5, s.rate) * 100) / 100;
+  if ('suggest' in n) s.suggest = Math.round(num(n.suggest, 2, 6, s.suggest));
+  const g = n.gestures;
+  if (g && typeof g === 'object') {
+    if ('hold' in g) s.gestures.hold = Math.round(num(g.hold, 150, 2000, s.gestures.hold));
+    for (const k of TALK_GESTURES) {
+      if (g.map && TALK_GESTURE_ACTIONS.includes(g.map[k])) s.gestures.map[k] = g.map[k];
+      if (g.thr && k in g.thr) s.gestures.thr[k] = Math.round(num(g.thr[k], 0.1, 0.95, s.gestures.thr[k]) * 100) / 100;
+    }
+  }
+  return s;
+}
+
+// Boards saved with the old gesture list (tongue, nose) are brought up to date: those two are dropped, and the new ones start from the defaults.
+function migrateTalkSettings(b) {
+  const d = talkDefaults().gestures, g = (b.settings.gestures ||= { hold: d.hold, map: {}, thr: {} });
+  g.map ||= {}; g.thr ||= {};
+  for (const k of TALK_GESTURES) {
+    if (!TALK_GESTURE_ACTIONS.includes(g.map[k])) g.map[k] = d.map[k];
+    if (!Number.isFinite(g.thr[k])) g.thr[k] = d.thr[k];
+  }
+  for (const o of [g.map, g.thr]) for (const k of Object.keys(o)) if (!TALK_GESTURES.includes(k)) delete o[k];
+  if (!Number.isFinite(g.hold)) g.hold = d.hold;
+}
+for (const b of db.talk) migrateTalkSettings(b);
+
+let saveTimer = null;
+// Typing changes the draft many times a second; writing the whole database each time would be wasteful, so those
+// writes are batched. Anything that matters more (a spoken sentence, settings, members) calls save() straight away.
+function saveSoon() { if (!saveTimer) saveTimer = setTimeout(() => { saveTimer = null; save(); }, 1500); }
+function flushSave() { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; save(); } }
+
+const userName = uid => (db.users.find(u => u.id === uid) || {}).name || 'Someone';
+const talkRole = (b, uid) => b.ownerId === uid ? 'owner' : (b.members[uid] || null);
+const talkCanType = role => role === 'owner' || role === 'edit';
+const stripPunct = w => String(w || '').toLowerCase().replace(/^[^a-z']+|[^a-z']+$/g, '');
+const sameDraft = (x, y) => x.part === y.part && x.edit === y.edit && x.words.length === y.words.length && x.words.every((w, i) => w === y.words[i]);
+const cloneDraft = d => ({ words: d.words.slice(), part: d.part, edit: d.edit });
+// "i" and "i'm" read better as "I" and "I'm", and a sentence starts with a capital.
+function sentenceText(words) {
+  const t = words.map(w => /^i('|$)/.test(w) ? 'I' + w.slice(1) : w).join(' ');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+// Commits the word being spelled (back into its own place if it was an earlier word being fixed). Returns that word.
+function talkFlush(d) {
+  const w = d.part;
+  if (d.edit != null) { if (w) d.words[d.edit] = w; else d.words.splice(d.edit, 1); }
+  else if (w) d.words.push(w);
+  d.part = ''; d.edit = null;
+  return w;
+}
+
+// Suggestions: what this board's owner has said after the previous word, then words they use, then common English.
+function talkPredict(b) {
+  const d = b.draft, n = b.settings.suggest, out = [], seen = new Set();
+  const prefix = d.part.toLowerCase();
+  if (prefix && !/^[a-z']+$/.test(prefix)) return [];
+  const at = d.edit != null ? d.edit : d.words.length;
+  const prev = at > 0 ? stripPunct(d.words[at - 1]) : '^';
+  const add = w => { if (out.length < n && !seen.has(w)) { seen.add(w); out.push(w); } };
+  const ranked = obj => Object.entries(obj || {}).sort((x, y) => y[1] - x[1]).map(e => e[0]);
+  for (const w of ranked(b.next[prev])) if (w.startsWith(prefix)) add(w);
+  for (const w of ranked(b.vocab)) if (w.startsWith(prefix)) add(w);
+  if (!prefix && prev === '^') TALK_STARTERS.forEach(add);
+  for (let i = 0; i < COMMON.length && out.length < n; i++) if (COMMON[i].startsWith(prefix)) add(COMMON[i]);
+  return out;
+}
+function talkLearn(b, words) {
+  const ws = words.map(stripPunct).filter(w => /^[a-z']{1,30}$/.test(w));
+  const bump = (o, k) => { o[k] = (o[k] || 0) + 1; };
+  ws.forEach((w, i) => { bump(b.vocab, w); bump(b.next[i ? ws[i - 1] : '^'] ||= {}, w); });
+  const keep = (o, max, to) => { const ks = Object.keys(o); if (ks.length > max) for (const k of ks.sort((x, y) => o[y] - o[x]).slice(to)) delete o[k]; };
+  keep(b.vocab, 2000, 1500); keep(b.next, 1500, 1000);
+}
+
+// Applies one action to the draft. Returns { error } for a refused action, otherwise { changed, speak?, sentence? }.
+function talkApply(b, a, p, uid) {
+  const d = b.draft, s = b.settings, before = cloneDraft(d);
+  let speak = null, sentence = null;
+  const full = () => d.edit == null && d.words.length >= TALK_MAX_WORDS;
+  const finish = () => { const w = talkFlush(d); if (w && s.speakWords) speak = { kind: 'word', text: w }; };
+  switch (a) {
+    case 'letter': {
+      const ch = String(p.ch || '').toLowerCase();
+      if (!/^[a-z0-9'.,?!:#-]$/.test(ch) || d.part.length >= TALK_PART_MAX) return { changed: false };
+      d.part += ch; break;
+    }
+    case 'back':   // one step back: a letter, then (nothing left to spell) the previous word is reopened to fix
+      if (d.part) d.part = d.part.slice(0, -1);
+      else if (d.edit != null) talkFlush(d);
+      else if (d.words.length) d.part = d.words.pop();
+      break;
+    case 'clearWord':
+      if (d.edit != null) { d.part = ''; talkFlush(d); }
+      else if (d.part) d.part = '';
+      else d.words.pop();
+      break;
+    case 'clearAll': d.words = []; d.part = ''; d.edit = null; break;
+    case 'space': if (d.part && full()) return { error: 'That sentence is full. Say it first.' }; finish(); break;
+    case 'pick': {   // choose a suggested word: replaces whatever has been spelled so far and finishes the word
+      const w = String(p.word || '').toLowerCase();
+      if (!/^[a-z']{1,30}$/.test(w)) return { error: 'Not a word' };
+      if (full()) return { error: 'That sentence is full. Say it first.' }; 
+      d.part = w; finish(); break;
+    }
+    case 'accept': {   // the first suggestion, for a gesture that can't aim at a particular key
+      const w = talkPredict(b)[0];
+      if (!w) return { changed: false };
+      if (full()) return { error: 'That sentence is full. Say it first.' };
+      d.part = w; finish(); break;
+    }
+    case 'edit': {   // pull an earlier word back into the spelling area; the rest of the sentence stays where it is
+      let i = parseInt(p.index, 10);
+      if (!Number.isInteger(i) || i < 0 || i >= d.words.length) return { error: 'No such word' };
+      const prevEdit = d.edit, n0 = d.words.length;
+      if (d.part || d.edit != null) talkFlush(d);
+      if (d.words.length < n0 && prevEdit != null && i > prevEdit) i--;   // the word being fixed was emptied away, so later words moved up one
+      if (i >= d.words.length) return { changed: false };
+      d.edit = i; d.part = d.words[i]; break;
+    }
+    case 'reuse': {   // bring an earlier spoken sentence back into the draft to say again or change
+      const h = b.history.find(x => x.id === p.hid);
+      if (!h) return { error: 'Sentence not found' };
+      talkFlush(d);
+      d.words = d.words.concat(h.words).slice(0, TALK_MAX_WORDS); break;
+    }
+    case 'undo': case 'redo': {
+      const from = a === 'undo' ? b.undo : b.redo, to = a === 'undo' ? b.redo : b.undo;
+      const prev = from.pop();
+      if (!prev) return { changed: false };
+      to.push(before); if (to.length > TALK_UNDO_MAX) to.shift();
+      b.draft = { words: prev.words, part: prev.part, edit: prev.edit };
+      return { changed: true };
+    }
+    case 'say': {   // say an earlier sentence again, without changing anything
+      const h = b.history.find(x => x.id === p.hid);
+      if (!h) return { error: 'Sentence not found' };
+      return { changed: false, speak: { kind: 'sentence', text: h.text } };
+    }
+    case 'speak': {
+      talkFlush(d);
+      if (!d.words.length) return { changed: false };
+      const words = d.words.slice(), text = sentenceText(words);
+      const item = { id: id(), text, words, by: uid, at: Date.now() };
+      b.history.push(item); if (b.history.length > TALK_HISTORY_MAX) b.history.shift();
+      talkLearn(b, words);
+      b.draft = { words: [], part: '', edit: null }; b.undo = []; b.redo = [];
+      return { changed: true, speak: { kind: 'sentence', text }, sentence: item };
+    }
+    default: return { error: 'Unknown action' };
+  }
+  if (sameDraft(before, d)) return { changed: false };
+  b.undo.push(before); if (b.undo.length > TALK_UNDO_MAX) b.undo.shift();
+  b.redo = [];
+  return { changed: true, speak, sentence };
+}
+
+const talkClients = new Set();   // open event streams: { res, uid, boardId }
+let talkSeq = 0;                 // numbers each spoken event, so a device that hears it twice (stream and reply) only says it once
+const TALK_EPOCH = Date.now();   // ...and tells events apart across a server restart, when the numbering starts again
+const sse = (res, event, data) => { try { res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); } catch {} };
+function talkSend(b, event, data) { for (const c of talkClients) if (c.boardId === b.id) sse(c.res, event, data); }
+const watching = b => [...new Set([...talkClients].filter(c => c.boardId === b.id).map(c => userName(c.uid)))];
+const draftPayload = b => ({ rev: b.rev, draft: b.draft, predictions: talkPredict(b), canUndo: b.undo.length > 0, canRedo: b.redo.length > 0, by: b.lastBy ? userName(b.lastBy) : null });
+const historyItem = h => ({ id: h.id, text: h.text, by: userName(h.by), byId: h.by, at: h.at });
+function boardState(b, uid) {
+  return { id: b.id, ownerId: b.ownerId, ownerName: userName(b.ownerId), role: talkRole(b, uid), settings: b.settings,
+    ...draftPayload(b), history: b.history.slice(-TALK_HISTORY_SENT).map(historyItem),
+    members: [{ id: b.ownerId, name: userName(b.ownerId), role: 'owner' }, ...Object.entries(b.members).map(([id, role]) => ({ id, name: userName(id), role }))],
+    watching: watching(b) };
+}
+function talkSummary(b, uid) {
+  const last = b.history[b.history.length - 1];
+  return { id: b.id, ownerName: userName(b.ownerId), role: talkRole(b, uid), updatedAt: b.updatedAt, last: last ? last.text : '', live: watching(b).length };
+}
+// Everyone attached gets a fresh view (after a settings or membership change); anyone no longer allowed in is let go.
+function talkRefresh(b) {
+  for (const c of [...talkClients]) {
+    if (c.boardId !== b.id) continue;
+    const u = db.users.find(x => x.id === c.uid);
+    if (!u || u.blocked || !talkRole(b, c.uid)) { sse(c.res, 'gone', {}); try { c.res.end(); } catch {} talkClients.delete(c); }
+    else sse(c.res, 'snapshot', boardState(b, c.uid));
+  }
+}
+function talkStream(req, res, b, me) {
+  for (const old of [...talkClients].filter(c => c.uid === me.id).slice(0, -5)) { try { old.res.end(); } catch {} talkClients.delete(old); }   // at most 6 per person
+  res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+  req.socket.setNoDelay(true); req.socket.setTimeout(0);
+  res.write('retry: 2000\n\n');
+  const c = { res, uid: me.id, boardId: b.id };
+  talkClients.add(c);
+  sse(res, 'snapshot', boardState(b, me.id));
+  talkSend(b, 'presence', { watching: watching(b) });
+  const beat = setInterval(() => {   // keeps proxies from closing a quiet connection, and notices a blocked or removed person
+    const u = db.users.find(x => x.id === me.id);
+    if (!u || u.blocked || !talkRole(b, me.id) || !db.talk.includes(b)) { sse(res, 'gone', {}); res.end(); return; }
+    try { res.write(': keep-alive\n\n'); } catch {}
+  }, 20_000);
+  req.on('close', () => { clearInterval(beat); talkClients.delete(c); talkSend(b, 'presence', { watching: watching(b) }); });
+}
+
+// Tell someone they have been added to a board, so an invitation is more than a silent change. At most one email per person
+// per board per hour, so adding and removing someone repeatedly cannot be used to flood their inbox.
+const talkMailed = new Map();
+function mailTalkInvite(u, b, inviter, role, req) {
+  if (!u.email) return;
+  const key = b.id + ":" + u.id, now = Date.now();
+  if (now - (talkMailed.get(key) || 0) < 3_600_000) return;
+  talkMailed.set(key, now);
+  const owner = userName(b.ownerId), base = siteUrl(req);
+  const what = inviter.id === b.ownerId ? `${owner} has added you to their Talk board` : `${inviter.name} has added you to ${owner}'s Talk board`;
+  const can = role === "edit" ? "You can help by spelling, correcting and saying sentences, and you can follow the whole conversation." : "You can follow the conversation as it happens.";
+  mailLater({ to: u.email, subject: inviter.id === b.ownerId ? `${owner} added you to their Talk board` : `${inviter.name} added you to ${owner}'s Talk board`,
+    text: `Hi ${u.name},\n\n${what}. ${can}\n\nSign in and open the Talk tab to see it.${textLink(base)}`,
+    html: mailShell("You've been added to a Talk board", mailP(`Hi ${esc(u.name)}, ${esc(what)}.`)
+      + mailCard([mailRow("Board", esc(owner) + "'s Talk board"), mailRow("You can", role === "edit" ? "Help type and correct, and follow the conversation" : "Follow the conversation")])
+      + mailP("Sign in and open the <b>Talk</b> tab to see it."), base) });
+}
+
+async function talkRoute(req, res, p, url, me) {
+  if (!ACCOUNTS || !me) return send(res, 403, { error: 'Sign in to use the Talk board.' });
+  const find = bid => db.talk.find(x => x.id === bid && talkRole(x, me.id));
+  if (req.method === 'GET' && p === '/api/talk/mine') {
+    return send(res, 200, { boards: db.talk.filter(x => talkRole(x, me.id)).sort((x, y) => y.updatedAt - x.updatedAt).map(x => talkSummary(x, me.id)) });
+  }
+  if (req.method === 'GET' && p === '/api/talk/people') {
+    return send(res, 200, { people: db.users.filter(u => u.id !== me.id && u.verified && !u.blocked).map(u => ({ id: u.id, name: u.name })) });
+  }
+  if (req.method === 'GET' && (p === '/api/talk/state' || p === '/api/talk/stream')) {
+    const b = find(url.searchParams.get('id'));
+    if (!b) return send(res, 404, { error: 'Board not found' });
+    return p === '/api/talk/stream' ? talkStream(req, res, b, me) : send(res, 200, boardState(b, me.id));
+  }
+  if (req.method !== 'POST') return send(res, 404, { error: 'not found' });
+  const q = await body(req);
+  if (p === '/api/talk/create') {
+    if (db.talk.filter(x => x.ownerId === me.id).length >= TALK_BOARDS_PER_USER) return send(res, 400, { error: `You can have up to ${TALK_BOARDS_PER_USER} boards.` });
+    const now = Date.now();
+    const b = { id: id(), ownerId: me.id, createdAt: now, updatedAt: now, rev: 1, lastBy: null, members: {}, settings: talkDefaults(),
+      draft: { words: [], part: '', edit: null }, undo: [], redo: [], history: [], vocab: {}, next: {} };
+    db.talk.push(b); save();
+    return send(res, 200, boardState(b, me.id));
+  }
+  const b = find(q.id);
+  if (!b) return send(res, 404, { error: 'Board not found' });
+  const role = talkRole(b, me.id);
+
+  if (p === '/api/talk/act') {
+    if (!talkCanType(role)) return send(res, 403, { error: 'You can watch this board but not change it.' });
+    const r = talkApply(b, String(q.a || ''), q, me.id);
+    if (r.error) return send(res, 400, { error: r.error });
+    if (r.changed) {
+      b.rev++; b.updatedAt = Date.now(); b.lastBy = me.id;
+      if (r.sentence) { save(); talkSend(b, 'history', { item: historyItem(r.sentence) }); } else saveSoon();
+      talkSend(b, 'draft', draftPayload(b));
+    }
+    if (r.speak) {
+      const spoken = { ...r.speak, rate: b.settings.rate, seq: ++talkSeq, epoch: TALK_EPOCH };
+      talkSend(b, 'speak', spoken);
+      return send(res, 200, { ...draftPayload(b), speak: spoken });   // also returned directly, so a device whose stream dropped still speaks
+    }
+    return send(res, 200, draftPayload(b));
+  }
+  if (p === '/api/talk/settings') {
+    if (!talkCanType(role)) return send(res, 403, { error: 'Only people who can type on this board can change its settings.' });
+    b.settings = cleanTalkSettings(b.settings, q.settings); b.rev++; save(); talkRefresh(b);
+    return send(res, 200, boardState(b, me.id));
+  }
+  if (p === '/api/talk/invite') {
+    if (!talkCanType(role)) return send(res, 403, { error: 'Only people who can type on this board can add others.' });
+    const u = db.users.find(x => x.id === q.userId && x.verified && !x.blocked);
+    if (!u || u.id === b.ownerId) return send(res, 400, { error: 'That person cannot be added.' });
+    const had = b.members[u.id], newRole = q.role === 'view' ? 'view' : 'edit';
+    b.members[u.id] = newRole; save(); talkRefresh(b);
+    if (had !== newRole) mailTalkInvite(u, b, me, newRole, req);   // best effort: an email problem never stops someone being added
+    return send(res, 200, boardState(b, me.id));
+  }
+  if (p === '/api/talk/remove') {
+    if (!talkCanType(role) && q.userId !== me.id) return send(res, 403, { error: 'Only people who can type on this board can remove others.' });
+    delete b.members[q.userId]; save(); talkRefresh(b);
+    return send(res, 200, { ok: true });
+  }
+  if (p === '/api/talk/delete') {
+    if (role !== 'owner') return send(res, 403, { error: 'Only the board owner can delete it.' });
+    db.talk = db.talk.filter(x => x !== b); save();
+    for (const c of [...talkClients]) if (c.boardId === b.id) { sse(c.res, 'gone', {}); try { c.res.end(); } catch {} talkClients.delete(c); }
+    return send(res, 200, { ok: true });
+  }
+  return send(res, 404, { error: 'not found' });
+}
+
+// ---------- vendored browser libraries (public/vendor, fetched by `npm run vendor`) ----------
+// Holds the face-tracking runtime (WebAssembly) and model the Talk board uses for camera gestures. Served from this
+// server rather than a CDN so it works on a hospital network and no page load depends on a third party.
+const VENDOR_DIR = path.join(__dirname, 'public', 'vendor');
+const VENDOR_MIME = { '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm', '.task': 'application/octet-stream', '.txt': 'text/plain; charset=utf-8' };
+const vendorGz = new Map();   // compressed copies are made once and kept: the runtime is 13 MB, about a quarter of that gzipped
+async function serveVendor(req, res, reqPath) {
+  let rel;
+  try { rel = decodeURIComponent(reqPath.slice('/vendor/'.length)); } catch { return send(res, 400, { error: 'bad path' }); }
+  const file = path.join(VENDOR_DIR, rel), ext = path.extname(file).toLowerCase();
+  if (rel.includes('\0') || !file.startsWith(VENDOR_DIR + path.sep) || !VENDOR_MIME[ext]) return send(res, 404, { error: 'not found' });
+  let stat;
+  try { stat = fs.statSync(file); } catch { return send(res, 404, { error: 'not found' }); }
+  if (!stat.isFile()) return send(res, 404, { error: 'not found' });
+  const headers = { 'Content-Type': VENDOR_MIME[ext], 'Cache-Control': 'public, max-age=86400', Vary: 'Accept-Encoding' };
+  if (['.wasm', '.mjs', '.js'].includes(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+    let gz = vendorGz.get(file);
+    if (!gz || gz.mtime !== stat.mtimeMs) {
+      gz = { mtime: stat.mtimeMs, buf: await new Promise((ok, no) => zlib.gzip(fs.readFileSync(file), { level: 6 }, (e, b) => e ? no(e) : ok(b))) };
+      vendorGz.set(file, gz);
+    }
+    res.writeHead(200, { ...headers, 'Content-Encoding': 'gzip', 'Content-Length': gz.buf.length });
+    return res.end(gz.buf);
+  }
+  res.writeHead(200, { ...headers, 'Content-Length': stat.size });
+  fs.createReadStream(file).pipe(res);
+}
+
 async function route(req, res) {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
@@ -1027,6 +1391,8 @@ async function route(req, res) {
     if (!me) return send(res, 401, { error: 'login' });
     key = me.key;
   }
+
+  if (req.method === 'GET' && p.startsWith('/vendor/')) return serveVendor(req, res, p);
 
   if (req.method === 'GET' && p === '/api/pictures') {
     return syncThumbs().then(() => { const items = listPictureItems(); send(res, 200, { pictures: items.map(e => e.name), times: Object.fromEntries(items.map(e => [e.name, e.t])), thumbs: !!sharp }); });
@@ -1143,6 +1509,8 @@ async function route(req, res) {
     save();
     return send(res, 200, { photos: target.photos });
   }
+
+  if (p.startsWith('/api/talk/')) return talkRoute(req, res, p, url, me);
 
   // ---------- word game ----------
   if (p.startsWith('/api/game/')) {
@@ -1331,6 +1699,9 @@ async function route(req, res) {
   }
   send(res, 404, { error: 'Not found' });
 }
+
+// A restart (pm2, Docker) should not lose the last second or two of a sentence being spelled out.
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { flushSave(); process.exit(0); });
 
 http.createServer((req, res) => route(req, res).catch(e => { console.error(e); send(res, 500, { error: 'Something went wrong' }); }))
   .listen(PORT, () => {

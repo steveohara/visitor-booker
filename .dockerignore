@@ -12,3 +12,4 @@ npm-debug.log
 help/node_modules
 help/dist
 help/.astro
+public/vendor

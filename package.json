@@ -4,9 +4,13 @@
   "version": "1.0.0",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "vendor": "node scripts/vendor.js"
   },
   "optionalDependencies": {
     "sharp": "^0.35.5"
+  },
+  "devDependencies": {
+    "@mediapipe/tasks-vision": "1.1.1"
   }
 }

@@ -10,7 +10,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Visit booker Help',
-      description: 'How to book, manage and get reminders for your visits.',
+      description: 'How to book, manage and get reminders for your visits, play word games, and use the Talk board.',
       favicon: '/favicon.svg',
       social: [],
       // No "Edit this page" links -- this isn't a public open-source docs site.
@@ -41,6 +41,12 @@ export default defineConfig({
           label: 'Word game',
           items: [
             { label: 'Word game', slug: 'word-game' },
+          ],
+        },
+        {
+          label: 'Talk board',
+          items: [
+            { label: 'Talk board', slug: 'talk-board' },
           ],
         },
         {

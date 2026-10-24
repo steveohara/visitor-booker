@@ -10,6 +10,15 @@ RUN npm install
 COPY help/ ./
 RUN npm run build
 
+# ---- fetch the face-tracking files for the Talk board's camera gestures (public/vendor, not committed to git) ----
+# The runtime is a devDependency, so the final image's `npm install --omit=dev` would never get it; this stage runs the
+# same `npm run vendor` step as deploy.sh and the final image just copies the result. Needs network access during the build.
+FROM node:20-slim AS vendor-build
+WORKDIR /v
+COPY package.json package-lock.json ./
+COPY scripts/ ./scripts/
+RUN npm install --omit=optional && node scripts/vendor.js
+
 # ---- the app itself ----
 # node:slim (Debian/glibc) rather than alpine: sharp ships prebuilt binaries for glibc, so thumbnails
 # just work without pulling in a compiler toolchain for a musl build.
@@ -23,6 +32,7 @@ RUN npm install --omit=dev && npm cache clean --force
 
 COPY . .
 COPY --from=help-build /help/dist ./help/dist
+COPY --from=vendor-build /v/public/vendor ./public/vendor
 
 # DATA_DIR and PICTURES_DIR point at the two volumes from the README's `docker run` example
 # (-v visits:/data -v visit-photos:/pictures), independent of WORKDIR above.

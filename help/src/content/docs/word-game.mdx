@@ -4,7 +4,8 @@ description: A quick, live, Wordle-style game between signed-in visitors.
 ---
 
 
-import {Steps} from '@astrojs/starlight/components';
+
+import {Aside, Steps} from '@astrojs/starlight/components';
 
 Once you're signed in to an account (see [Accounts and email](/help/accounts-and-email/)), the **Play**
 tab lets you start or join a quick word-guessing game with other signed-in visitors.
@@ -29,8 +30,50 @@ Fewer guesses and a faster finish score more points. Not solving it in time, or 
 scores nothing -- but you're still recorded as having played, so the league table reflects everyone who
 took part. **Play → League** shows the standings: games played, wins, average guesses, and total points.
 
+## The alphabet board
+
+When you open a game, it opens on a big-key alphabet board, the same kind as the **Talk** tab, instead of the device’s own
+keyboard. It fills the screen with your guesses on one side and the keys on the other. If you close it, **Open the alphabet
+board** on the game screen brings it back.
+
+- **How to play, at the top.** On a wide screen (about 960 pixels or more, such as an iPad on its side) a short reminder sits
+  beside the title: find the secret 5-letter word in 6 guesses, what green, yellow and grey mean, and that fewer guesses and a
+  faster finish score more. It is only shown when all of it fits next to the title and the status chips, so with the camera
+  chip showing on a narrower screen it is left out, and it is never shown on a phone or a tall, narrow screen.
+- **Only what the game needs.** The letters A to Z, plus **Delete**, **Clear** and **Guess**. There are no word suggestions,
+  numbers or punctuation. Your earlier guesses stay on screen, coloured as in the game, and a word that isn’t in the list is
+  refused with a message while keeping your letters, so one **Delete** fixes it.
+- **The keys show what you have learned.** After each guess every letter key takes the best result that letter has had so far:
+  **green** (right place), **yellow** (in the word, but somewhere else) or **grey** (not in the word). Green beats yellow, so a key
+  never goes backwards, and a letter that has only ever been grey is not in the word. Keys you haven’t tried stay white, and grey
+  keys can still be pressed. The colours are also spoken to screen readers and Switch Control (for example “Letter s, not in
+  the word”), so they don’t rely on colour alone.
+- **Choosing keys, the same two ways as Talk.** Look at or touch a key (for Eye Tracking, Dwell Control, Switch Control or a
+  finger), or let the board scan by itself and pick with a single switch (touch anywhere, <kbd>Space</kbd> or <kbd>Enter</kbd>).
+  There are three key orders: A to Z, commonest first, or keyboard.
+- **Gestures.** In **Menu → Camera gestures**, turn the camera on and give each face gesture an action: **Guess**, **Delete**,
+  **Clear**, **Select**, **New game** (see below), or nothing. A gesture must be held for a moment, and has a live bar and a level you can adjust, exactly as
+  on the Talk board. They start as: smile guesses, pursed lips delete, a frown clears, and blink selects.
+- **Remembered on this device.** The board, its settings and the camera choice are kept on the device you set them up on, and
+  are separate from any Talk board’s. **Menu → Use the device keyboard instead** turns the board off, and games then open on
+  the normal screen with the device keyboard. **Open the alphabet board** turns it back on.
+- **New game.** When your round is over (solved, out of guesses, or out of time), the **Delete**, **Guess** and **Clear** keys
+  are replaced by one big **New game** key. It starts another game with the same players and the same time limit, and the board
+  stays open, so the camera and scanning carry on. The key ignores presses for about a second and a half after it appears, so a
+  press that was meant for **Guess** can’t start a game. The other players find the new game in their **Play** list; they are
+  not sent a message. The **New game** gesture does the same, but only when the round is over. It is off until you choose it in
+  **Menu → Camera gestures**, so a natural smile at the end of a game doesn’t start one.
+- **Closing** takes two presses (it says **Tap again to close**), so a stray glance can’t shut it. It keeps the screen awake, and
+  the time left is shown at the top. When time runs out it says so and reveals the word.
+
+<Aside type="note">
+  The alphabet board only replaces the typing. Joining a game, starting the first one and the standings are still on the normal
+  game screen, so someone may need to help with those the first time. When a game has ended, the normal game screen also has
+  **New game with the same players**.
+</Aside>
+
 ## Voice support
 
-The word game works by typing on any device. For anyone who'd rather not type, there's spoken read-back
+The word game works by typing on any device, or with the alphabet board above. For anyone who'd rather not type, there's spoken read-back
 of each guess's result (works everywhere, including iOS Safari) and a microphone button for
 speech-to-text where the browser supports it.

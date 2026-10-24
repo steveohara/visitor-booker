@@ -429,6 +429,192 @@ textarea{min-height:70px;resize:vertical}
 .wg-league th,.wg-league td{text-align:left;padding:8px 10px;font-size:13.5px;border-bottom:1px solid var(--line)}
 .wg-league th{color:var(--muted);font-weight:650;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
 .wg-league tr:last-child td{border-bottom:0}
+/* ---- Talk board ---- */
+.tk{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:var(--bg);color:var(--ink);touch-action:manipulation;-webkit-user-select:none;user-select:none;overscroll-behavior:none;-webkit-touch-callout:none}
+.tk button{font-family:inherit;-webkit-tap-highlight-color:transparent}
+.tk [hidden]{display:none!important}
+.tk-top{flex:none;display:flex;align-items:center;gap:10px}
+.tk-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.tk-title{font-size:20px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk-chips{display:flex;flex-wrap:wrap;gap:6px}
+.tk-chip{font-size:14px;line-height:1.2;padding:3px 11px;border-radius:999px;background:var(--glass-strong);border:1px solid var(--line);color:var(--muted)}
+.tk-chip.live{color:var(--aqua-ink);border-color:var(--aqua)}
+.tk-chip.live::before{content:'●';margin-right:6px;color:var(--aqua)}
+.tk-chip.warn{color:#8a5a00;background:rgba(237,161,0,.18);border-color:rgba(237,161,0,.6)}
+@media (prefers-color-scheme:dark){.tk-chip.warn{color:#ffd37a}}
+.tk-btn{flex:none;min-height:56px;padding:0 20px;font-size:18px;font-weight:650;border-radius:16px;border:2px solid var(--line-strong);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.tk-btn[aria-pressed=true]{background:var(--grad);color:#fff;border-color:transparent}
+.tk-actions{flex:none;display:flex;align-items:center;gap:10px;border-radius:18px}
+.tk-invitebtn{border-color:var(--accent);color:var(--accent)}
+.tk-close{margin-left:12px}
+.tk-close.armed{background:var(--danger);color:#fff;border-color:transparent}
+@media (max-width:420px){.tk-top{gap:6px}.tk-actions{gap:6px}.tk-top .tk-btn{padding:0 10px;gap:6px}}
+@media (max-width:600px){.tk-close:not(.armed) .tk-close-label{display:none}.tk-close{margin-left:0}.tk-invite-label{display:none}.tk-actions{gap:8px}.tk-top>.tk-actions{margin-left:auto}}
+.tk-main{flex:1;min-height:0;display:flex;gap:12px}
+.tk-boardwrap{position:relative;flex:1;min-width:0;display:flex}
+.tk-board{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+.tk-last{flex:none;display:block;width:100%;text-align:left;font:inherit;font-size:clamp(13px,1.7vmin,15px);line-height:1.3;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:2px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.tk-last[hidden]{display:none}
+.tk-last b{color:var(--accent);margin-right:2px}
+.tk-last.fresh{background:rgba(var(--accent-rgb),.2);border-color:var(--accent)}
+.tk-badge{min-width:24px;height:24px;border-radius:12px;padding:0 7px;background:var(--danger);color:#fff;font-size:14px;line-height:24px;text-align:center}
+.tk-badge[hidden]{display:none}
+.tk-sentence{flex:none;min-height:clamp(64px,10vh,110px);max-height:24vh;overflow-y:auto;display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px 10px;padding:12px 16px;border-radius:22px;background:var(--card);border:3px solid var(--line-strong);font-size:clamp(28px,5.4vmin,58px);line-height:1.2;font-weight:700;letter-spacing:-.01em}
+.tk-sentence.empty::before{content:attr(data-ph);color:var(--muted);font-weight:500}
+.tk-word{font:inherit;color:inherit;background:var(--free);border:2px solid transparent;border-radius:14px;padding:0 12px;cursor:pointer}
+.tk-part{border-radius:14px;padding:0 12px;background:var(--grad);color:#fff;min-width:.9em}
+.tk-part::after{content:'';display:inline-block;width:.09em;height:.95em;margin-left:.06em;vertical-align:-.1em;background:currentColor;animation:tkcaret 1.1s steps(2,start) infinite}
+@keyframes tkcaret{to{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){.tk-part::after{animation:none}}
+.tk-row{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:12px;border-radius:22px}
+.tk-sugg{flex:none;min-height:clamp(56px,8.5vh,92px)}
+.tk-sugg[hidden]{display:none}
+.tk-keys{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.tk-row.letters{flex:1 1 0;min-height:0}
+.tk-row.main,.tk-row.extra{flex:0 0 clamp(60px,9vh,100px)}
+.tk-row.extra{flex-basis:clamp(50px,7vh,76px)}
+.tk-key{font:inherit;font-size:clamp(22px,5.2vmin,56px);font-weight:750;border:3px solid var(--line-strong);background:var(--card);color:var(--ink);border-radius:20px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:0;min-height:0;overflow:hidden;padding:0 6px;line-height:1.05;touch-action:manipulation;transition:background-color .12s,transform .12s}
+.tk-key.letter{text-transform:uppercase}
+.tk-key .g{font-size:1em;line-height:1}
+.tk-key small{font-size:clamp(12px,2.1vmin,22px);font-weight:650;color:var(--muted);line-height:1.1}
+.tk-key.act{font-size:clamp(24px,5vmin,52px)}
+.tk-key.sugg{font-size:clamp(20px,4.4vmin,46px);text-transform:none}
+.tk-key.sugg.first{border-color:var(--accent);background:var(--free)}
+.tk-key.say{background:linear-gradient(135deg,#128a5d,var(--aqua));border-color:transparent;color:#fff}
+.tk-key.say small{color:rgba(255,255,255,.85)}
+.tk-key.space{background:var(--free);border-color:var(--accent)}
+.tk-key.del{background:rgba(237,161,0,.2);border-color:#d9961a}
+.tk-key:disabled{opacity:.34;cursor:default}
+.tk-key.hit{background:var(--aqua)!important;color:#fff!important;border-color:transparent!important;transform:scale(.97)}
+.tk-key.hit small{color:#fff}
+.tk-key:focus-visible,.tk-word:focus-visible,.tk-btn:focus-visible{outline:5px solid var(--accent);outline-offset:3px}
+/* scanning: the row, then the key. High contrast, and not colour alone (thick outline and a size change as well). */
+.scan-row{outline:8px solid #ffb300;outline-offset:4px;background:rgba(255,179,0,.16)}
+.scan-row.scan-back{outline-style:dashed}
+.scan-item{background:#ffd23f!important;color:#1a1500!important;border-color:#8a6500!important;transform:scale(1.04);z-index:1}
+.scan-item small{color:#3a2d00!important}
+.tk-select{position:absolute;inset:0;z-index:3;display:none;border:0;background:transparent;cursor:pointer;border-radius:22px}
+.tk--scan .tk-select{display:block}
+.tk--scan .tk-board{pointer-events:none}
+/* history */
+.tk-hist{display:none;flex:0 0 min(26%,300px);flex-direction:column;gap:3px;overflow-y:auto;padding:0 2px 4px 4px;-webkit-overflow-scrolling:touch;-webkit-user-select:text;user-select:text}
+.tk--hist .tk-hist{display:flex}
+.tk-day{position:sticky;top:0;background:var(--bg);font-size:10.5px;font-weight:650;color:var(--muted);padding:2px 4px 0;text-transform:uppercase;letter-spacing:.04em}
+.tk-hi{align-self:flex-start;max-width:92%;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px 12px 12px 3px;padding:2px 8px 2px 9px}
+.tk-hi.mine{align-self:flex-end;background:var(--grad);color:#fff;border-color:transparent;border-radius:12px 12px 3px 12px}
+.tk-hi.mine .tk-hi-meta{color:rgba(255,255,255,.85)}
+.tk-hi-who{flex:none;font-size:12px;font-weight:700;color:var(--accent)}
+.tk-newmsg{position:sticky;bottom:6px;align-self:center;flex:none;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--grad);color:#fff;font-size:16px;font-weight:650;box-shadow:var(--shadow-md);cursor:pointer}
+.tk-newmsg[hidden]{display:none}
+.tk-hi-text{flex:1 1 auto;min-width:0;font-size:14.5px;font-weight:500;line-height:1.3;overflow-wrap:anywhere}
+.tk-hi-meta{flex:none;margin-left:auto;display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--muted)}
+.tk-hi-act{display:flex;gap:6px}
+.tk-hi-btn{position:relative;width:22px;height:22px;padding:0;border:1px solid var(--line-strong);border-radius:7px;background:transparent;color:inherit;font-size:11px;line-height:1;cursor:pointer}
+.tk-hi-btn::after{content:'';position:absolute;inset:-3px}   /* a bigger touch area than it looks */
+.tk-hi.mine .tk-hi-btn{border-color:rgba(255,255,255,.55);color:#fff}
+.tk--view .tk-sentence{flex:none;min-height:clamp(84px,14vh,130px);max-height:34vh;font-size:clamp(28px,6vmin,56px)}
+.tk--view .tk-hist{flex:1 1 0}
+.tk--view .tk-main{flex-direction:column}
+.tk--view .tk-boardwrap{flex:0 0 auto}
+@media (max-width:600px){.tk-sugg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:820px){.tk-main{flex-direction:column}.tk--hist .tk-hist{flex:1 1 0}.tk-btn{padding:0 14px;min-height:50px}
+  .tk--hist:not(.tk--view) .tk-boardwrap{display:none}}   /* on a narrow screen History takes the place of the keys; press it again to get them back */
+/* a phone on its side: not enough height for every row at full size, so the rows are compacted and the board scrolls if it must */
+@media (max-height:520px){.tk-board{overflow-y:auto;-webkit-overflow-scrolling:touch}.tk-sentence{min-height:50px;max-height:none;font-size:26px;padding:6px 12px}.tk-sugg{min-height:44px}.tk-keys{flex:none;overflow:visible;gap:6px}.tk-row{gap:6px}.tk-row.letters{flex:0 0 44px}.tk-row.main,.tk-row.extra{flex:0 0 46px}.tk-btn{min-height:44px}.tk-last{font-size:14px;padding:2px 10px}}
+@media (max-width:600px){.tk-top{flex-wrap:wrap;row-gap:6px}.tk-top>.tk-btn:first-child{margin-right:auto}.tk-who{order:5;flex:1 0 100%}.tk-chips{flex-wrap:wrap}.tk-chip{white-space:nowrap}.tk-keys,.tk-row{gap:6px}.tk-row.main,.tk-row.extra{flex-basis:clamp(48px,8vh,64px)}}
+.tk-hidden{position:fixed;left:-9999px;top:0;width:2px;height:2px;overflow:hidden}
+/* menu */
+.tk-menu{position:absolute;inset:0;z-index:5;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;-webkit-user-select:text;user-select:text;padding:0 16px 40px}
+.tk-invite{position:absolute;inset:0;z-index:6;background:var(--bg);display:flex;flex-direction:column;gap:12px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));overflow-y:auto}
+.tk-inv-head{flex:none;display:flex;align-items:center;gap:16px;border-radius:20px}
+.tk-inv-head h2{margin:0;font-size:clamp(22px,4vmin,38px);letter-spacing:-.02em;line-height:1.15}
+.tk-inv-here{flex:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--muted);font-size:16px}
+.tk-inv-msg{margin:6px 2px;font-size:clamp(18px,3vmin,26px);line-height:1.4}
+.tk-inv-grid{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+.tk-inv-row{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));gap:12px;border-radius:22px}
+.tk-inv-grid .tk-inv-row{flex:none;height:var(--rowh,96px)}
+.tk-inv-row.foot{flex:none;align-items:center;height:auto;margin-top:auto}
+.tk-inv-page{text-align:center;font-size:18px;font-weight:650;color:var(--muted)}
+.tk-invite .tk-key.big{font-size:clamp(22px,4.4vmin,42px);min-height:72px;padding:0 14px;border-radius:22px;text-transform:none}
+.tk-invite .tk-key.back{flex:none;min-width:170px;min-height:72px;font-size:clamp(20px,3.6vmin,32px);flex-direction:row;gap:6px}
+.tk-invite .tk-key.inv-person .nm{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk-invite .tk-key.page{min-height:72px;font-size:clamp(18px,3.2vmin,28px)}
+.tk-inv-roles{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:16px;border-radius:22px;padding:2px}
+.tk-invite .tk-key.role{align-items:center;justify-content:center;text-align:center;gap:10px;padding:18px;min-height:140px}
+.tk-invite .tk-key.role .nm{font-size:clamp(26px,5.6vmin,56px);font-weight:800;line-height:1.1}
+.tk-invite .tk-key.role small{font-size:clamp(15px,2.6vmin,24px);font-weight:600;line-height:1.3;color:var(--muted);white-space:normal}
+.tk-invite .tk-key.role.inv-help{background:linear-gradient(135deg,#128a5d,var(--aqua));border-color:transparent;color:#fff}
+.tk-invite .tk-key.role.inv-help small{color:rgba(255,255,255,.9)}
+.tk-invite .tk-key.role.inv-watch{background:var(--free);border-color:var(--accent)}
+.tk-invite .tk-key:disabled{opacity:.3}
+.tk-inv-select{position:absolute;inset:0;z-index:3;border:0;background:transparent;cursor:pointer}
+.tk-invite.scanning>*:not(.tk-inv-select){pointer-events:none}
+@media (max-width:640px){.tk-inv-roles{grid-template-columns:1fr;grid-auto-rows:minmax(110px,1fr)}.tk-invite .tk-key.back{min-width:120px}}
+/* word game board */
+.gk-main{gap:14px}
+.gk-about{display:none;flex:1;min-width:0;margin:0 0 0 8px;font-size:clamp(14px,1.9vmin,17px);line-height:1.35;color:var(--muted);overflow:hidden;max-height:4.2em}
+.gk-about b{color:var(--ink)}
+.gk-leg{display:inline-block;padding:0 7px;border-radius:6px;font-weight:700;color:#fff;line-height:1.3}
+.gk-leg.hit{background:linear-gradient(135deg,#128a5d,var(--aqua))}
+.gk-leg.near{background:linear-gradient(135deg,#c79a1f,#e0b93a)}
+.gk-leg.miss{background:var(--taken);color:var(--muted);border:1px solid var(--line)}
+@media (min-width:960px){.gk-about{display:block}.gk-about.nofit{visibility:hidden;max-height:0}.gk .tk-who{flex:0 0 auto}}
+.gk-grid{flex:0 0 min(34%,360px);display:flex;flex-direction:column;justify-content:center;gap:8px}
+.gk-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.gk-tile{aspect-ratio:1;display:grid;place-items:center;border-radius:14px;border:3px solid var(--line-strong);background:var(--card);font-weight:850;font-size:clamp(24px,5vmin,46px);line-height:1;text-transform:uppercase}
+.gk-tile.typing{border-color:var(--accent)}
+.gk-tile.hit{background:linear-gradient(135deg,#128a5d,var(--aqua));border-color:transparent;color:#fff}
+.gk-tile.near{background:linear-gradient(135deg,#c79a1f,#e0b93a);border-color:transparent;color:#fff}
+.gk-tile.miss{background:var(--taken);color:var(--muted);border-color:var(--line)}
+/* key colours: the same three as the tiles. Separate class names from the tiles' (and from the key's brief pressed flash, .hit) on purpose. */
+.gk .tk-key.kc-hit{background:linear-gradient(135deg,#128a5d,var(--aqua));border-color:transparent;color:#fff}
+.gk .tk-key.kc-near{background:linear-gradient(135deg,#c79a1f,#e0b93a);border-color:transparent;color:#fff}
+.gk .tk-key.kc-miss{background:var(--taken);color:var(--muted);border-color:var(--line)}
+.gk .tk-key.kc-hit:disabled,.gk .tk-key.kc-near:disabled,.gk .tk-key.kc-miss:disabled{opacity:.8}   /* once the game is over the colours should still be readable */
+/* the round is over: New game is the one thing to do, so it is the biggest thing on the board (the letter keys below are switched off) */
+.gk .tk-row.main.over{flex:0 0 clamp(110px,19vh,170px)}
+.gk .tk-row.over .tk-key .g{font-size:1.5em}
+.gk .tk-row.over .tk-key small{font-size:clamp(18px,3vmin,30px);color:rgba(255,255,255,.95)}
+@media (max-height:520px){.gk .tk-row.main.over{flex-basis:64px}}
+.gk-msg{flex:none;min-height:1.5em;font-size:clamp(16px,2.5vmin,24px);font-weight:650}
+.gk-msg.err{color:var(--danger)}
+@media (max-width:820px){.gk-main{flex-direction:column}.gk-grid{flex:0 0 auto;gap:4px}.gk-row{gap:5px}.gk-tile{aspect-ratio:auto;height:clamp(28px,4.8vh,46px);border-width:2px;border-radius:9px}.gk .tk-board{gap:6px}.gk .tk-who{flex-direction:row;align-items:center;flex-wrap:wrap;gap:4px 10px}.gk .tk-title{font-size:17px}.gk .tk-who{order:0;flex:1 1 0}.gk-msg{min-height:1.2em;font-size:15px}}
+/* a phone on its side: the six guess rows must all fit beside the keys */
+@media (max-height:520px){.gk-main{flex-direction:row}.gk-grid{flex:0 0 min(34%,300px);gap:4px;justify-content:flex-start}.gk-tile{aspect-ratio:auto;height:min(44px,calc((100vh - 78px) / 6 - 5px));border-width:2px;border-radius:9px}.gk .tk-who{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:10px}.gk .tk-title{font-size:17px}}
+.tk-menu-in{max-width:760px;margin:0 auto}
+.tk-menu{overflow-anchor:none}
+.tk-menu-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px;position:sticky;top:0;background:var(--bg);padding:max(14px,env(safe-area-inset-top)) 0 8px;z-index:2}
+.tk-menu-head h2{margin:0;font-size:24px;letter-spacing:-.02em}
+.tk-menu-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.tk-sec{background:var(--glass-strong);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:12px 0}
+.tk-sec h3{margin:0 0 6px;font-size:18px}
+.tk-set{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+.tk-set:first-of-type{border-top:0}
+.tk-set>label{font-weight:600}
+.tk-set .seg{margin:0}
+.tk-set select{font:inherit;padding:8px 10px;border-radius:10px;max-width:100%}
+.tk-range{display:flex;align-items:center;gap:10px;min-width:220px}
+.tk-range input{flex:1;min-width:120px}
+.tk-range output{min-width:92px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px}
+.tk-note{margin:2px 0 8px;font-size:13.5px}
+.tk-fault{color:#b3261e;font-weight:650}
+@media (prefers-color-scheme:dark){.tk-fault{color:#ff9d96}}
+.tk-person{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.tk-person:first-child{border-top:0}
+.tk-add{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tk-add select{font:inherit;padding:8px 10px;border-radius:10px;flex:1;min-width:150px}
+.tk-previewbox{display:flex;justify-content:center;margin:6px 0}
+.tk-cam{width:220px;height:165px;object-fit:cover;border-radius:14px;transform:scaleX(-1);background:#000;border:2px solid var(--line-strong)}
+.tk-hidden .tk-cam{width:2px;height:2px}
+.tk-gests{display:grid;gap:10px;margin-top:8px}
+.tk-gest{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.tk-gest>select,.tk-gest>.tk-range{grid-column:2}
+.tk-meter{position:relative;height:16px;border-radius:999px;background:var(--taken);overflow:hidden}
+.tk-meter i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--accent);transition:width .08s linear}
+.tk-meter i.over{background:var(--aqua)}
+.tk-meter i.hold{top:auto;height:4px;background:#ffb300}
+.tk-meter b{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--ink)}
+@media (max-width:560px){.tk-gest{grid-template-columns:1fr}.tk-gest>select,.tk-gest>.tk-range{grid-column:1}}
 </style>
 </head>
 <body>
@@ -462,7 +648,7 @@ const isAdminPath = location.pathname === '/admin';
 const S = { user: null, accounts: false, users: null, tab: isAdminPath ? 'admin' : 'book', from: null, data: null, mine: null, pictures: null, picTimes: {}, memories: null,
   view: ls.get('vview') === 'grid' ? 'grid' : 'list', grid: null, gridFrom: null, selDay: null,
   adminTab: 'schedule', stats: null, adminPw: ss.get('adminpw'), adminInfo: null,
-  games: null, league: null, players: null, openGameId: null, game: null, playTab: 'league' };
+  games: null, league: null, players: null, openGameId: null, game: null, playTab: 'league', talks: null };
 const faviconEl = $('#favicon');
 const DEFAULT_FAVICON = faviconEl.href;
 
@@ -773,7 +959,7 @@ function render() {
   const { config } = S.data;
   const app = $('#app');
   const showAdmin = isAdminPath || S.adminPw;
-  const tabIds = ['book', 'mine', 'photos', ...(S.user ? ['play'] : []), 'settings', ...(showAdmin ? ['admin'] : [])];
+  const tabIds = ['book', 'mine', 'photos', ...(S.user ? ['play', 'talk'] : []), 'settings', ...(showAdmin ? ['admin'] : [])];
   const tabIndex = Math.max(0, tabIds.indexOf(S.tab));
   // Re-rendering rebuilds the scroll area; keep the reader's place unless they've switched tab or week.
   const viewKey = [S.tab, S.from, S.view, S.adminTab].join('|');
@@ -801,10 +987,10 @@ function render() {
     config.notice ? h('div', { class: 'notice', title: 'Tap to expand', onclick: e => e.currentTarget.classList.toggle('open') }, config.notice) : null);
   const tabs = h('nav', { class: 'tabs', role: 'tablist', style: `--tab-count:${tabIds.length};--tab-index:${tabIndex}` },
     h('span', { class: 'tab-indicator', 'aria-hidden': 'true' }),
-    tab('book', 'Book', 'cal'), tab('mine', 'My visits', 'ticket'), tab('photos', 'Photos', 'image'), S.user ? tab('play', 'Play', 'award') : null, tab('settings', 'Settings', 'gear'), showAdmin ? tab('admin', 'Admin', 'sliders') : null);
+    tab('book', 'Book', 'cal'), tab('mine', 'My visits', 'ticket'), tab('photos', 'Photos', 'image'), S.user ? tab('play', 'Play', 'award') : null, S.user ? tab('talk', 'Talk', 'message') : null, tab('settings', 'Settings', 'gear'), showAdmin ? tab('admin', 'Admin', 'sliders') : null);
   const helpLink = h('a', { class: 'help-nav-link', href: '/help/', target: '_blank', rel: 'noopener', title: 'Open help in a new tab' }, ic('help'), h('span', { class: 'lbl' }, 'Help'));
   app.replaceChildren(h('aside', { class: 'side' }, hero, tabs, helpLink),
-    h('div', { class: 'view' }, S.tab === 'book' ? weekView(false) : S.tab === 'mine' ? mineView() : S.tab === 'photos' ? photosView() : S.tab === 'play' ? playView() : S.tab === 'settings' ? settingsView() : adminView()));
+    h('div', { class: 'view' }, S.tab === 'book' ? weekView(false) : S.tab === 'mine' ? mineView() : S.tab === 'photos' ? photosView() : S.tab === 'play' ? playView() : S.tab === 'talk' ? talkView() : S.tab === 'settings' ? settingsView() : adminView()));
   app.querySelectorAll('[data-count]').forEach(el => still ? (el.textContent = el.dataset.count + (el.dataset.suffix || '')) : countUp(el, +el.dataset.count));
   const view = app.querySelector('.view');
   if (view && keepScroll) view.scrollTop = keepScroll;
@@ -819,6 +1005,9 @@ async function selectTab(id) {
   } else if (id === 'play') {
     await loadGames();
     render();
+  } else if (id === 'talk') {
+    await loadTalks();
+    render();
   } else await load();
 }
 // While a live game screen is open we poll much faster than the normal 60s background refresh, since guesses from
@@ -829,7 +1018,7 @@ async function openGame(id) {
   S.openGameId = id;
   S.game = await api('/api/game/state?id=' + encodeURIComponent(id));
   render();
-  focusGuessInput();
+  if (G.open) gameBoardSwitch(); else if (gameBoardWanted()) openGameBoard(); else focusGuessInput();
   stopGamePoll();
   gamePoll = setInterval(async () => {
     if (!S.openGameId) return stopGamePoll();
@@ -837,15 +1026,28 @@ async function openGame(id) {
       const fresh = await api('/api/game/state?id=' + encodeURIComponent(S.openGameId));
       if (JSON.stringify(fresh) === JSON.stringify(S.game)) return; // nothing changed: don't rebuild the DOM mid-type
       S.game = fresh;
+      gameBoardSync();
+      if (G.open) return;   // the alphabet board is showing: nothing underneath needs redrawing
       if (document.activeElement?.classList.contains('wg-input')) return; // don't wipe a guess the player is mid-typing
       render();
     } catch {}
   }, 2500);
 }
-function closeGame() { S.openGameId = null; S.game = null; stopGamePoll(); loadGames().then(render); }
+// The alphabet board is the default; the only way off it is the explicit "Use the device keyboard instead" in its menu.
+const gameBoardWanted = () => ls.get('vgameboard') !== 'off' && gActive();
+function closeGame() { closeGameBoard(true); S.openGameId = null; S.game = null; stopGamePoll(); loadGames().then(render); }
 // Focuses the guess box in the freshly-rendered DOM (after render() rebuilds everything, the old element reference
 // is detached) -- a tiny delay lets the new input actually land in the document first, especially on mobile.
 function focusGuessInput() { setTimeout(() => $('.wg-input')?.focus(), 30); }
+async function gamePlayAgain() {
+  const g = S.game;
+  if (!g) return;
+  const others = [...new Set([g.hostId, ...g.invited.map(p => p.id)])].filter(uid => uid && uid !== S.user.id);
+  const minutes = Math.min(180, Math.max(1, Math.round((g.deadline - g.createdAt) / 60000)));
+  const r = await api('/api/game/create', { invited: others, minutes });
+  sfx('done'); toast('New game started 🎮');
+  await openGame(r.id);
+}
 async function loadGames() {
   const [g, l, p] = await Promise.all([api('/api/game/mine'), api('/api/game/league'), api('/api/game/players')]);
   S.games = g.games; S.league = l.league; S.players = p.players;
@@ -1333,6 +1535,9 @@ function micButton(onWord) {
   };
   return btn;
 }
+function newGameButton() {
+  return h('button', { class: 'btn primary', style: 'margin:10px 0', onclick: async e => { const b = e.currentTarget; b.disabled = true; try { await gamePlayAgain(); } catch (ex) { toast(ex.message); b.disabled = false; } } }, '▶ New game with the same players');
+}
 function liveGameView() {
   const g = S.game;
   if (!g) return h('p', { class: 'muted loading-pulse' }, 'Loading…');
@@ -1363,15 +1568,17 @@ function liveGameView() {
       (p.guesses || []).map(gu => guessRow(gu.word, gu.result)),
       !p.guesses?.length ? h('p', { class: 'muted', style: 'margin:4px 0' }, "Didn't guess") : null)));
     out.push(h('p', { class: 'wg-word' }, 'The word was ', h('b', {}, g.word.toUpperCase())));
+    out.push(newGameButton());
     out.push(h('button', { class: 'btn small', onclick: () => speak(`The word was ${[...g.word].join(' ')}, ${g.word.toUpperCase()}. ` +
       standing.map(p => `${p.name}: ${p.won ? `solved it in ${p.guessCount}` : 'did not solve it'}`).join('. ')) }, '🔊 Read results aloud'));
   } else if (!me) {
     // invited but hasn't joined yet -- the deadline is already running, so joining late just leaves less time
     out.push(h('p', { class: 'muted' }, `${g.hostName} invited you to play. The clock is already running: ${timeLeftLabel(g.deadline)}.`));
-    out.push(h('button', { class: 'btn primary', onclick: async () => { S.game = await api('/api/game/join', { id: g.id }); render(); focusGuessInput(); } }, 'Join and start guessing'));
+    out.push(h('button', { class: 'btn primary', onclick: async () => { S.game = await api('/api/game/join', { id: g.id }); render(); if (gameBoardWanted()) openGameBoard(); else focusGuessInput(); } }, 'Join and start guessing'));
   } else if (finished) {
     out.push(h('p', { class: 'muted' }, me.won ? "You solved it! Waiting for the round to end to see everyone's words." : "Out of guesses. Waiting for the round to end."));
     out.push(me.guesses.map(gu => guessRow(gu.word, gu.result)));
+    out.push(newGameButton());
   } else {
     // active guessing: your own grid so far, then an input to add the next guess
     out.push((me?.guesses || []).map(gu => guessRow(gu.word, gu.result)));
@@ -1396,6 +1603,7 @@ function liveGameView() {
     };
     const form = h('form', { onsubmit: e => { e.preventDefault(); submitGuess(input.value); } }, input, micButton(submitGuess), go);
     out.push(form, err);
+    out.push(h('button', { class: 'btn', type: 'button', style: 'margin-top:6px', onclick: () => { ls.set('vgameboard', 'on'); openGameBoard(); } }, '⌨ Open the alphabet board'));
     out.push(h('p', { class: 'muted', style: 'font-size:13px;margin-top:6px' }, SpeechRec
       ? 'Tap the mic and say a word, or type it. '
       : "Voice input isn't supported in this browser -- type, or use your keyboard's own dictation mic. "));
@@ -1418,6 +1626,1211 @@ function playView() {
   }
   return h('div', {}, bar, h('div', { class: 'list' }, leagueView()));
 }
+// ---------- Talk board ----------
+// A full-screen alphabet board for someone who can't speak or type. The same board is mirrored live to everyone attached
+// to it (see server.js). It is built to be used without fine motor control:
+//   - big keys with generous gaps (eye tracking is coarse, and a stray glance must not hit the neighbouring key),
+//   - two ways of choosing a key: look at / touch it (iPadOS Dwell Control, Switch Control, or a finger), or let the board
+//     step through rows and then keys by itself and pick with any single switch (tap anywhere, Space/Enter, or a face gesture),
+//   - one-step correction everywhere (delete, undo, redo, tap any earlier word to fix just that word),
+//   - optional camera gestures, tracked on this device with a WebAssembly face model. Video never leaves the device.
+// The board's DOM lives outside #app and is updated in place, so a render() elsewhere can never reset a scan or a dwell.
+const T = { id: null, st: null, root: null, ui: null, page: 'abc', es: null, poll: null, online: false, q: Promise.resolve(),
+  seen: new Set(), saying: null, voiceOk: false, silent: false, talking: false, voiceFault: '', sayId: 0, startedId: 0, watch: null, closeArmedAt: 0, closeTimer: null, unread: 0, freshUntil: 0, invite: null, quietUntil: 0, wake: null, menu: false, ptr: null };
+// The word-game board (see "word game: the alphabet board as the keyboard"). Declared early because the shared scan and camera code checks G.open.
+const G = { over: null, readyAt: 0, open: false, id: null, el: null, ui: null, set: null, menu: false, word: '', msg: '', msgErr: false, busy: false, timer: null, wake: null, closeArmedAt: 0, closeTimer: null, ptr: null, refreshedAtEnd: false };
+const TALK_FREQ = 'etaoinshrdlcumwfgypbvkjxqz';
+const TALK_NAMES = { "'": 'apostrophe', '.': 'full stop', ',': 'comma', '?': 'question mark', '!': 'exclamation mark', ':': 'colon', '-': 'hyphen', '#': 'hash' };
+const GESTURE_LABELS = { blink: 'Blink (both eyes)', brow: 'Eyebrows up', smile: 'Smile', pucker: 'Lips pursed (kiss)', frown: 'Frown (brows down)', mouth: 'Mouth open' };
+const GESTURE_ACTIONS = { none: 'Do nothing', select: 'Select (scan, or click what the pointer is on)', accept: 'Take the first suggested word', speak: 'Say the sentence',
+  undo: 'Undo', back: 'Delete (one step back)', space: 'Finish the word' };
+const canType = () => !!T.st && (T.st.role === 'owner' || T.st.role === 'edit');
+const pref = (k, d) => { const v = ls.get(`vtalk${k}:${T.id}`); return v == null ? d : v; };
+
+async function loadTalks() { S.talks = (await api('/api/talk/mine')).boards; }
+async function createTalk() {
+  try { const r = await api('/api/talk/create', {}); openTalk(r.id, r); } catch (ex) { toast(ex.message); }
+}
+function talkView() {
+  const boards = S.talks;
+  if (!boards) return h('p', { class: 'muted loading-pulse' }, 'Loading…');
+  return h('div', {},
+    h('div', { class: 'nav' }, h('b', {}, 'Talk boards'), h('button', { class: 'btn primary small', onclick: createTalk }, ic('message'), ' New board')),
+    h('p', { class: 'muted', style: 'margin:0 0 10px;font-size:14px' }, 'An alphabet board for someone who cannot speak. Everyone on a board sees the sentence being spelled out, live, and can help.'),
+    h('div', { class: 'list' }, boards.length ? boards.map(b => h('button', { class: 'item wg-card', style: 'display:block;width:100%;text-align:left;border:0;cursor:pointer;font:inherit', onclick: () => openTalk(b.id) },
+      h('div', { class: 'row' },
+        h('div', {}, h('b', {}, b.role === 'owner' ? 'Your board' : `${b.ownerName}'s board`), h('br'),
+          h('span', { class: 'muted' }, b.last ? `Last said: ${b.last}` : 'Nothing said yet')),
+        h('span', { class: 'chip' + (b.live ? '' : ' none') }, b.live ? `${b.live} here now` : b.role === 'view' ? 'Watching' : 'Can type'))))
+      : h('div', { class: 'empty-state' }, illus('message'), h('b', {}, 'No boards yet'), 'Start one, then add the people who should be able to see it and help.')));
+}
+
+// ----- open / close -----
+async function openTalk(id, first) {
+  closeTalk(true);
+  T.id = id; T.page = 'abc'; T.st = first ? { ...first, history: first.history || [] } : null; T.seen.clear(); T.menu = false;
+  buildTalk();
+  if (T.st) renderAll();
+  talkConnect();
+  talkWake();
+  if (pref('cam', 'off') === 'on') camStart();
+}
+function closeTalk(quiet) {
+  if (!T.id) return;
+  stopScan(); camStop(); stopTalkPoll(); clearTimeout(T.closeTimer); T.closeArmedAt = 0;
+  try { T.es?.close(); } catch {}
+  try { T.wake?.release(); } catch {}
+  try { speechSynthesis.cancel(); } catch {}
+  T.root?.remove();
+  clearTimeout(T.watch);
+  Object.assign(T, { id: null, st: null, root: null, ui: null, es: null, wake: null, menu: false, saying: null, voiceOk: false, silent: false, talking: false, voiceFault: '', unread: 0, freshUntil: 0, invite: null });
+  if (!quiet && S.tab === 'talk') loadTalks().then(render).catch(() => {});
+}
+async function talkWake() { try { T.wake = await navigator.wakeLock?.request('screen'); } catch {} }   // a screen that sleeps is a person who can't wake it
+document.addEventListener('visibilitychange', () => { if (T.id && document.visibilityState === 'visible') { talkWake(); if (!T.online) startTalkPoll(); } });
+
+// ----- live connection -----
+function talkConnect() {
+  const id = T.id;
+  if (!id) return;
+  const es = T.es = new EventSource('/api/talk/stream?id=' + encodeURIComponent(id));
+  const on = (ev, fn) => es.addEventListener(ev, e => { if (T.es !== es) return; try { fn(JSON.parse(e.data)); } catch (x) { console.warn(x); } });
+  es.onopen = () => { T.online = true; stopTalkPoll(); T.ui && renderChrome(); };
+  es.onerror = () => { if (T.es !== es) return; T.online = false; T.ui && renderChrome(); startTalkPoll(); };   // EventSource retries by itself; polling covers the gap
+  on('snapshot', applySnapshot);
+  on('draft', applyDraft);
+  on('history', d => addHistory(d.item));
+  on('speak', onSpeak);
+  on('presence', d => { if (T.st) { T.st.watching = d.watching; renderChrome(); } });
+  on('gone', () => { toast('You no longer have access to that board.'); closeTalk(); });
+}
+function startTalkPoll() {
+  if (T.poll || !T.id) return;
+  const run = async () => {
+    try {
+      const s = await api('/api/talk/state?id=' + encodeURIComponent(T.id));
+      applySnapshot(s);
+      if (T.es && T.es.readyState === 2) { T.es = null; talkConnect(); }
+    } catch (ex) { if (/not found/i.test(ex.message)) { toast('That board is no longer available.'); closeTalk(); } }
+  };
+  run();
+  T.poll = setInterval(run, 3000);
+}
+function stopTalkPoll() { clearInterval(T.poll); T.poll = null; }
+
+function applySnapshot(s) {
+  const prev = T.st;
+  if (prev && prev.rev && s.rev < prev.rev) return;
+  const known = new Set(prev && prev.history ? prev.history.map(x => x.id) : []);
+  const missed = prev && prev.history ? s.history.filter(x => !known.has(x.id) && x.byId !== S.user.id) : [];   // said while this device was away
+  const following = !T.ui || T.ui.hist._stick !== false;
+  T.st = s;
+  if (!T.ui) return;
+  const rebuild = !prev || !prev.settings || prev.role !== s.role || prev.settings.layout !== s.settings.layout || prev.settings.mode !== s.settings.mode;
+  renderChrome(); renderDraft(); renderHist();
+  if (missed.length) {
+    T.freshUntil = Date.now() + 8000;
+    if (!histShown() || !following) { T.unread += missed.length; renderBadge(); }
+    chime(); renderLast(); setTimeout(() => { if (T.ui) renderLast(); }, 8100);
+  }
+  if (rebuild) { renderKeys(); renderDraft(); }
+  if (T.invite && T.invite.scanning !== scanOn()) renderInvite();
+  else scanRefresh();
+  if (T.menu) { if (menuShape(s) !== T.menuShape) openTalkMenu(true); else syncMenu(); }   // only rebuild the menu if its shape changed
+}
+function applyDraft(d) {
+  const st = T.st;
+  if (!st || d.rev < st.rev || (d.rev === st.rev && JSON.stringify(d.draft) === JSON.stringify(st.draft))) return;
+  Object.assign(st, { rev: d.rev, draft: d.draft, predictions: d.predictions, canUndo: d.canUndo, canRedo: d.canRedo, by: d.by });
+  renderDraft();
+}
+function addHistory(item) {
+  const st = T.st;
+  if (!st || st.history.some(x => x.id === item.id)) return;
+  st.history.push(item);
+  if (st.history.length > 300) st.history.shift();
+  const mine = item.byId === S.user.id, following = !T.ui || T.ui.hist._stick !== false;
+  if (!mine) T.freshUntil = Date.now() + 8000;
+  renderHist();
+  if (!mine) {
+    if (!histShown() || !following) { T.unread++; renderBadge(); }   // not on screen, or the reader is further up: count it instead
+    chime();
+    setTimeout(() => { if (T.ui) renderLast(); }, 8100);
+  }
+  renderChrome(); renderDraft();
+}
+
+// Every edit goes to the server one at a time, in order. Two quick selections must never arrive swapped ("he" -> "eh").
+function talkAct(a, extra = {}) {
+  const id = T.id;
+  if (!id) return Promise.resolve();
+  T.q = T.q.then(async () => {
+    if (T.id !== id) return;
+    try {
+      const r = await api('/api/talk/act', { id, a, ...extra });
+      if (T.id !== id) return;
+      applyDraft(r);
+      if (r.speak) onSpeak(r.speak);
+    } catch (ex) { toast(ex.message); }
+  });
+  return T.q;
+}
+
+// ----- speech (decided per device: the server only says what was said) -----
+const voiceOn = () => pref('speak', T.st && T.st.role === 'owner' ? 'on' : 'off') === 'on';
+function pickVoice() {
+  const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [], want = ls.get('vtalkvoice');
+  return vs.find(v => v.voiceURI === want) || vs.find(v => v.lang === 'en-GB') || vs.find(v => /^en/i.test(v.lang)) || null;
+}
+// Speaks, and reports what the speech engine really does. A voice that fails quietly is the worst failure this board can have,
+// so the header always says whether the device is speaking, and says so if it was asked to and did not start.
+// cb: optional { start, end, fail(message) } for a caller that wants to show the outcome itself (the "Try the voice" button).
+function say(text, rate, kind, cb = {}) {
+  const synth = window.speechSynthesis;
+  if (!synth || typeof SpeechSynthesisUtterance === "undefined") { voiceFault("This browser cannot speak aloud.", cb); return; }
+  if (!text) return;
+  try {
+    const busy = (synth.speaking || synth.pending) && !T.silent;   // the silent warm-up from unlockVoice does not count
+    if (kind !== "sentence" && busy && T.saying === "sentence") return;   // a word never cuts a sentence off
+    if (busy) synth.cancel();   // only when something is queued: some iOS versions swallow speak() straight after cancel()
+    if (synth.paused) synth.resume();
+    const voice = pickVoice(), mine = ++T.sayId;
+    const parts = kind === "sentence" ? (text.match(/[^.!?]+[.!?]*/g) || [text]) : [text];   // long utterances stall in some browsers
+    clearTimeout(T.watch);
+    T.watch = setTimeout(() => { if (T.startedId !== mine) voiceFault("The voice did not start. Check the volume, and on an iPad the silent switch.", cb); }, 3000);
+    parts.forEach((part, i) => {
+      const u = new SpeechSynthesisUtterance(part.trim());
+      u.rate = rate || 0.9;
+      if (voice) { u.voice = voice; u.lang = voice.lang; }   // with no voice loaded yet, leave the language to the browser
+      if (i === 0) u.onstart = () => { clearTimeout(T.watch); T.startedId = mine; T.voiceFault = ""; T.talking = true; T.ui && renderChrome(); cb.start && cb.start(); };
+      u.onerror = e => { if (e && /interrupted|canceled|cancelled/.test(e.error || "")) return; clearTimeout(T.watch); voiceFault("The voice stopped with an error (" + ((e && e.error) || "unknown") + ").", cb); };
+      if (i === parts.length - 1) u.onend = () => { if (T.sayId === mine) { T.talking = false; if (T.saying === kind) T.saying = null; T.ui && renderChrome(); } cb.end && cb.end(); };
+      synth.speak(u);
+    });
+    T.saying = kind;
+  } catch (ex) { voiceFault("The voice could not start (" + ex.message + ").", cb); }
+}
+function voiceFault(msg, cb) {
+  T.voiceFault = msg; T.talking = false;
+  T.ui && renderChrome();
+  cb && cb.fail && cb.fail(msg);
+}
+function onSpeak(ev) {
+  const key = `${ev.epoch}:${ev.seq}`;
+  if (T.seen.has(key)) return;   // the same event can arrive on the stream and in the reply to the key press
+  T.seen.add(key); if (T.seen.size > 40) T.seen.delete(T.seen.values().next().value);
+  if (!voiceOn() || !T.voiceOk) return;
+  say(ev.text, ev.rate, ev.kind);
+}
+// Browsers only let a page speak after the person has touched it once. Any touch, click or key on the board counts.
+function unlockVoice() {
+  if (T.voiceOk) return;
+  T.voiceOk = true;
+  try {
+    const u = new SpeechSynthesisUtterance(' '); u.volume = 0;
+    T.silent = true; u.onend = u.onerror = () => { T.silent = false; };
+    setTimeout(() => { T.silent = false; }, 600);
+    speechSynthesis.speak(u);
+  } catch {}
+  try { audioCtx ||= new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch {}
+  T.ui && renderChrome();
+}
+function tick() {   // a quiet click so someone who can't feel a key press still hears that it registered
+  if (ls.get('vtalktick') === 'off') return;
+  try { audioCtx ||= new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); tone(900, 0, 0.05, { type: 'triangle', gain: 0.05 }); } catch {}
+}
+
+// ----- building the board -----
+function buildTalk() {
+  const ui = T.ui = {};
+  ui.title = h('b', { class: 'tk-title' }, 'Talk');
+  ui.chip = h('span', { class: 'tk-chip', role: 'status' }, 'Connecting…');
+  ui.voice = h('span', { class: 'tk-chip' });
+  ui.cam = h('span', { class: 'tk-chip', hidden: true, role: 'status' });
+  ui.histBadge = h('span', { class: 'tk-badge', hidden: true }, '0');
+  ui.histBtn = h('button', { class: 'tk-btn', type: 'button', onclick: () => { if (Date.now() < T.quietUntil) return; const on = pref('hist', histDefault()) === 'on'; ls.set(`vtalkhist:${T.id}`, on ? 'off' : 'on'); renderChrome(); if (!on) histBottom(); } }, ic('list'), ' History ', ui.histBadge);
+  ui.inviteBtn = h('button', { class: 'tk-btn tk-invitebtn', type: 'button', 'aria-label': 'Invite someone to this board', onclick: () => { if (Date.now() >= T.quietUntil) openInvite(); } }, ic('users'), h('span', { class: 'tk-invite-label' }, ' Invite'));
+  // Closing is two taps: the first arms the button, the second (a moment later, within a few seconds) closes. A dwell or a
+  // stray touch on someone who relies on this board must not be able to shut it by accident, but a deliberate close is quick.
+  ui.closeLabel = h('span', { class: 'tk-close-label' }, 'Close board');
+  ui.closeBtn = h('button', { class: 'tk-btn tk-close', type: 'button', 'aria-label': 'Close the board and go back to the app', onclick: () => closeArm() }, '✕ ', ui.closeLabel);
+  const top = h('div', { class: 'tk-top' },
+    h('button', { class: 'tk-btn', type: 'button', onclick: () => { if (Date.now() >= T.quietUntil) openTalkMenu(); } }, ic('gear'), ' Menu'),
+    h('div', { class: 'tk-who' }, ui.title, h('div', { class: 'tk-chips' }, ui.chip, ui.voice, ui.cam)),
+    ui.actions = h('div', { class: 'tk-actions', 'data-row': '', 'data-order': '70', role: 'group', 'aria-label': 'Invite and history' }, ui.inviteBtn, ui.histBtn, ui.closeBtn));
+  // Reachable by the board's own scanning too. Close is left out on purpose: it takes two presses within a few seconds, which a scan cannot do.
+  for (const b of [ui.inviteBtn, ui.histBtn]) { b.setAttribute('data-item', ''); b._fn = () => b.click(); }
+  ui.last = h('button', { class: 'tk-last', type: 'button', hidden: true, onclick: () => showHistory() });
+  ui.sentence = h('div', { class: 'tk-sentence', 'data-row': '', 'data-order': '60', role: 'group', 'aria-label': 'Sentence so far. Choose a word to change it.' });
+  ui.sugg = h('div', { class: 'tk-row tk-sugg', 'data-row': '', 'data-order': '1', role: 'group', 'aria-label': 'Suggested words' });
+  ui.keys = h('div', { class: 'tk-keys' });
+  ui.board = h('div', { class: 'tk-board' }, ui.last, ui.sentence, ui.sugg, ui.keys);
+  ui.select = h('button', { class: 'tk-select', type: 'button', 'aria-label': 'Select the highlighted item', onclick: () => scanSelect() });
+  ui.hist = h('aside', { class: 'tk-hist', 'aria-label': 'Sentences said so far' });
+  ui.pill = h('button', { class: 'tk-newmsg', type: 'button', hidden: true, onclick: () => histBottom() }, '↓ Latest');
+  ui.hist._stick = true;
+  ui.hist.addEventListener('scroll', () => {   // following the newest message, or reading further back?
+    const near = nearEnd(ui.hist);
+    ui.hist._stick = near; ui.pill.hidden = near;
+    if (near && histShown() && T.unread) { T.unread = 0; renderBadge(); }
+  }, { passive: true });
+  // The list also has to stay on the newest message when its box changes: being opened, a rotation, a resize.
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => { if (ui.hist._stick !== false && histShown()) ui.hist.scrollTop = ui.hist.scrollHeight; }).observe(ui.hist);
+    let fitting = 0;
+    new ResizeObserver(() => { cancelAnimationFrame(fitting); fitting = requestAnimationFrame(() => { if (T.ui) fitSuggestions(); }); }).observe(ui.sugg);   // a word must never be cut off, however wide the row is
+  }
+  ui.hidden = h('div', { class: 'tk-hidden' });
+  ui.main = h('div', { class: 'tk-main' }, h('div', { class: 'tk-boardwrap' }, ui.board, ui.select), ui.hist);
+  T.root = h('div', { class: 'tk', role: 'region', 'aria-label': 'Talk board' }, top, ui.main, ui.hidden);
+  // Same-origin pointer position (iPadOS draws the eye-tracking pointer as a real pointer), so a blink can click what is being looked at.
+  T.root.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') T.ptr = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
+  for (const ev of ['pointerdown', 'click', 'keydown']) T.root.addEventListener(ev, unlockVoice, true);
+  document.body.append(T.root);
+}
+function closeArm() {
+  const { ui } = T;
+  if (!ui) return;
+  const now = Date.now();
+  if (T.closeArmedAt && now - T.closeArmedAt > 600) { closeTalk(); return; }   // armed, and this is a separate, deliberate tap
+  if (T.closeArmedAt) return;                                                   // the same tap arriving twice (a double dwell/click): ignore
+  T.closeArmedAt = now;
+  ui.closeBtn.classList.add('armed');
+  ui.closeBtn.setAttribute('aria-label', 'Tap again to close the board');
+  ui.closeLabel.textContent = 'Tap again to close';
+  clearTimeout(T.closeTimer);
+  T.closeTimer = setTimeout(closeDisarm, 4000);
+}
+function closeDisarm() {
+  clearTimeout(T.closeTimer); T.closeArmedAt = 0;
+  const { ui } = T;
+  if (!ui || !ui.closeBtn) return;
+  ui.closeBtn.classList.remove('armed');
+  ui.closeBtn.setAttribute('aria-label', 'Close the board and go back to the app');
+  ui.closeLabel.textContent = 'Close board';
+}
+// Docked beside the keys only where there is room for both: on a phone it would squash the keyboard to nothing.
+const histDefault = () => (innerWidth <= 820 || innerHeight <= 520 || (T.st && T.st.role === 'owner' && innerWidth < 1300)) ? 'off' : 'on';
+
+function renderAll() { renderChrome(); renderKeys(); renderDraft(); renderHist(); scanRefresh(); }
+function renderChrome() {
+  const { ui, st } = T;
+  if (!ui || !st) return;
+  ui.title.textContent = st.role === 'owner' ? 'Your board' : `${st.ownerName}'s board`;
+  const others = (st.watching || []);
+  ui.chip.textContent = T.online ? (others.length > 1 ? `Live · ${others.length} here` : 'Live') : 'Reconnecting…';
+  ui.chip.title = others.join(', ');
+  ui.chip.className = 'tk-chip ' + (T.online ? 'live' : 'warn');
+  const speaking = voiceOn();
+  ui.voice.textContent = !speaking ? 'Voice off on this device' : T.voiceFault ? T.voiceFault : T.talking ? 'Speaking…' : T.voiceOk ? 'Voice on' : 'Voice on · touch the screen once';
+  ui.voice.className = 'tk-chip ' + (speaking ? (T.voiceFault || !T.voiceOk ? 'warn' : 'live') : '');
+  const scanning = st.settings.mode === 'scan' && canType();
+  T.root.classList.toggle('tk--scan', scanning);
+  T.root.classList.toggle('tk--view', !canType());
+  const hist = pref('hist', histDefault()) === 'on';
+  T.root.classList.toggle('tk--hist', hist || !canType());
+  ui.histBtn.setAttribute('aria-pressed', String(hist));
+  ui.histBtn.hidden = !canType();
+  ui.inviteBtn.hidden = !canType();
+  renderLast();
+  ui.select.setAttribute('aria-label', scanning ? 'Select the highlighted item' : '');
+}
+
+const KEY_LABEL = { space: ['␣', 'Next word'], back: ['⌫', 'Delete'], undo: ['↶', 'Undo'], speak: ['🔊', 'Say it'], redo: ['↷', 'Redo'],
+  clearWord: ['✕', 'Clear word'], clearAll: ['🗑', 'Clear all'], again: ['⟲', 'Say last again'] };
+function talkRows(layout, page) {
+  const chunk = (a, n) => { const r = []; for (let i = 0; i < a.length; i += n) r.push(a.slice(i, i + n)); return r; };
+  if (page === 'num') return chunk([...'1234567890', '.', ',', '?', '!', "'", ':', '-', '#'], 6);
+  if (layout === 'qwerty') return [[...'qwertyuiop'], [...'asdfghjkl'], [...'zxcvbnm', "'"], ['.', ',', '?', '!', '#']];
+  return chunk([...(layout === 'freq' ? TALK_FREQ : 'abcdefghijklmnopqrstuvwxyz'), "'", '.', ',', '?', '!', '#'], 8);
+}
+// One press of a key: ignore an immediate repeat of the same key (a dwell that fires twice), show and sound it, then act.
+let lastKeyEl = null, lastKeyAt = 0;
+function press(el, fn) {
+  const now = Date.now();
+  if (el === lastKeyEl && now - lastKeyAt < 250) return;
+  lastKeyEl = el; lastKeyAt = now;
+  el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 240);
+  tick(); buzz(12);
+  fn();
+}
+function key(cls, kids, aria, fn, extra = {}) {
+  const el = h('button', { class: 'tk-key ' + cls, type: 'button', 'data-item': '', 'aria-label': aria, ...extra }, kids);
+  el._fn = fn;
+  el.addEventListener('click', () => press(el, fn));
+  return el;
+}
+function renderKeys() {
+  const { ui, st } = T;
+  if (!ui || !st) return;
+  ui.keys.replaceChildren();
+  if (!canType()) return;
+  const act = (name, a, aria, cls, extra) => key('act ' + (cls || ''), [h('span', { class: 'g' }, KEY_LABEL[name][0]), h('small', {}, KEY_LABEL[name][1])], aria, () => talkAct(a || name), { 'data-act': name, ...extra });
+  const row = (cls, order, cols, kids, label) => h('div', { class: 'tk-row ' + cls, 'data-row': '', 'data-order': String(order), style: `--cols:${cols}`, role: 'group', 'aria-label': label }, kids);
+  ui.keys.append(row('main', 2, 4, [
+    act('space', 'space', 'Finish this word and start the next', 'space'),
+    act('back', 'back', 'Delete the last letter, or reopen the last word', 'del'),
+    act('undo', 'undo', 'Undo the last change', ''),
+    act('speak', 'speak', 'Say the whole sentence out loud', 'say')], 'Main controls'));
+  talkRows(st.settings.layout, T.page).forEach((r, i) => ui.keys.append(row('letters', 3 + i, Math.max(...talkRows(st.settings.layout, T.page).map(x => x.length)),
+    r.map(ch => key('ch' + (/[a-z]/.test(ch) ? ' letter' : ''), ch, (/[a-z]/.test(ch) ? 'Letter ' : /\d/.test(ch) ? 'Number ' : '') + (TALK_NAMES[ch] || ch), () => talkAct('letter', { ch }), { 'data-ch': ch })),
+    'Letters, row ' + (i + 1))));
+  ui.keys.append(row('extra', 50, 5, [
+    act('redo', 'redo', 'Put back the change you just undid', ''),
+    act('clearWord', 'clearWord', 'Clear the word being spelled', ''),
+    act('clearAll', 'clearAll', 'Clear the whole sentence. You can undo this.', ''),
+    act('again', null, 'Say the last sentence again', '', {}),
+    key('act page', [h('span', { class: 'g' }, T.page === 'num' ? 'ABC' : '123'), h('small', {}, T.page === 'num' ? 'Letters' : 'Numbers')], T.page === 'num' ? 'Show letters' : 'Show numbers and punctuation',
+      () => { T.page = T.page === 'num' ? 'abc' : 'num'; renderKeys(); renderDraft(); scanRefresh(); })], 'More controls'));
+  ui.keys.querySelector('[data-act=again]')._fn = () => { const l = T.st.history[T.st.history.length - 1]; if (l) talkAct('say', { hid: l.id }); };
+}
+function renderDraft() {
+  const { ui, st } = T;
+  if (!ui || !st || !st.draft) return;
+  const d = st.draft, can = canType();
+  renderLast();
+  const pill = () => h('span', { class: 'tk-part' }, d.part);
+  const kids = [];
+  d.words.forEach((w, i) => {
+    if (d.edit === i) kids.push(pill());
+    else if (can) kids.push(Object.assign(h('button', { class: 'tk-word', type: 'button', 'data-item': '', 'aria-label': `Change the word ${w}` }, w), {}));
+    else kids.push(h('span', { class: 'tk-word' }, w));
+  });
+  if (d.edit == null) kids.push(pill());
+  ui.sentence.replaceChildren(...kids);
+  ui.sentence.querySelectorAll('button.tk-word').forEach((b, n) => {
+    const idx = d.words.map((_, i) => i).filter(i => i !== d.edit)[n];
+    b._fn = () => talkAct('edit', { index: idx });
+    b.addEventListener('click', () => press(b, b._fn));
+  });
+  ui.sentence.classList.toggle('empty', !d.words.length && !d.part);
+  ui.sentence.dataset.ph = can ? 'Spell a word…' : 'Nothing yet…';
+  const preds = can ? (st.predictions || []).slice(0, st.settings.suggest) : [];   // a watcher has nothing to press
+  ui.sugg.hidden = !can || !preds.length;
+  ui.sugg.replaceChildren(...preds.map((w, i) => key('sugg' + (i === 0 ? ' first' : ''), [w, i === 0 ? h('small', {}, 'first') : null], `Use the word ${w}`, () => talkAct('pick', { word: w }))));
+  ui.sugg.style.setProperty('--cols', String(preds.length || 1));
+  fitSuggestions();
+  const set = (n, off) => { const b = ui.keys.querySelector(`[data-act=${n}]`); if (b) b.disabled = off; };
+  set('undo', !st.canUndo); set('redo', !st.canRedo);
+  set('speak', !d.words.length && !d.part); set('clearWord', !d.words.length && !d.part); set('clearAll', !d.words.length && !d.part);
+  set('back', !d.words.length && !d.part); set('space', !d.part); set('again', !st.history.length);
+  if (can && st.settings.mode === 'scan') scanPaint();
+}
+// A long suggestion ('everything') must never be cut off: the patient could be choosing between words they cannot read in full.
+function fitSuggestions() {
+  for (const k of T.ui.sugg.querySelectorAll('.tk-key')) {
+    k.style.fontSize = '';
+    let size = parseFloat(getComputedStyle(k).fontSize);
+    while (k.scrollWidth > k.clientWidth && size > 14) { size -= 1; k.style.fontSize = size + 'px'; }
+  }
+}
+addEventListener('resize', () => { if (T.ui) fitSuggestions(); });
+// ----- history: a chat. Newest at the bottom, your own messages on the right, everyone else's on the left with their name -----
+const histShown = () => !!T.ui && !!T.ui.hist.offsetParent;
+const nearEnd = el => el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+// Show the newest message. Chat apps open at the bottom and stay there, and so does this.
+function histBottom() {
+  const { ui } = T;
+  if (!ui) return;
+  ui.hist.scrollTop = ui.hist.scrollHeight;
+  ui.hist._stick = true;
+  ui.pill.hidden = true;
+  if (histShown()) { T.unread = 0; renderBadge(); }
+}
+function renderBadge() {
+  const { ui } = T;
+  if (!ui) return;
+  ui.histBadge.textContent = String(T.unread);
+  ui.histBadge.hidden = !T.unread;
+  ui.histBtn.setAttribute('aria-label', T.unread ? `History, ${T.unread} new` : 'History');
+  ui.pill.textContent = T.unread ? `↓ ${T.unread} new` : '↓ Latest';
+}
+function showHistory() {
+  ls.set(`vtalkhist:${T.id}`, 'on');
+  renderChrome(); histBottom();
+}
+// The newest message, always on the board while the full history is closed, so nobody has to go looking for a reply.
+function renderLast() {
+  const { ui, st } = T;
+  if (!ui || !st) return;
+  const last = st.history[st.history.length - 1];
+  ui.last.hidden = !last || histShown();
+  if (!last) return;
+  const mine = last.byId === S.user.id;
+  ui.last.replaceChildren(h('b', {}, mine ? 'You' : last.by), ' ', last.text);
+  ui.last.setAttribute('aria-label', `${mine ? 'You' : last.by} said: ${last.text}. Open the conversation.`);
+  ui.last.classList.toggle('fresh', !mine && Date.now() < T.freshUntil);
+}
+function chime() {   // a soft two-note ping for a message from someone else, when this device is not about to read it out loud anyway
+  if (ls.get('vtalktick') === 'off' || voiceOn()) return;
+  try { if (!audioCtx || audioCtx.state === 'suspended') return; tone(660, 0, 0.14, { type: 'triangle', gain: 0.07 }); tone(880, 0.12, 0.2, { type: 'triangle', gain: 0.07 }); } catch {}
+}
+function renderHist() {
+  const { ui, st } = T;
+  if (!ui || !st) return;
+  const can = canType(), sig = st.history.map(x => x.id).join(',') + '|' + can;
+  if (ui.hist._sig === sig) return;   // nothing new: leave the list (and where the reader has scrolled to) alone
+  ui.hist._sig = sig;
+  const stick = ui.hist._stick !== false, keep = ui.hist.scrollTop;
+  const fmtTime = at => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  let day = '';
+  const kids = [];
+  if (!st.history.length) kids.push(h('p', { class: 'muted', style: 'margin:8px' }, 'Sentences that are said will appear here.'));
+  st.history.forEach(x => {
+    const dd = new Date(x.at).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
+    if (dd !== day) { day = dd; kids.push(h('div', { class: 'tk-day' }, dd)); }
+    const mine = x.byId === S.user.id;
+    kids.push(h('div', { class: 'tk-hi ' + (mine ? 'mine' : 'theirs') },
+      mine ? null : h('span', { class: 'tk-hi-who' }, x.by),
+      h('span', { class: 'tk-hi-text' }, x.text),
+      h('span', { class: 'tk-hi-meta' }, h('time', {}, fmtTime(x.at)), can ? h('span', { class: 'tk-hi-act' },
+        h('button', { class: 'tk-hi-btn', type: 'button', title: 'Say again', 'aria-label': `Say again: ${x.text}`, onclick: () => talkAct('say', { hid: x.id }) }, '🔊'),
+        h('button', { class: 'tk-hi-btn', type: 'button', title: 'Use again: put it back on the board to change or say again', 'aria-label': `Use again: ${x.text}`, onclick: () => talkAct('reuse', { hid: x.id }) }, '↺')) : null)));
+  });
+  ui.hist.replaceChildren(...kids, ui.pill);
+  if (stick) { histBottom(); requestAnimationFrame(() => { if (T.ui && ui.hist._stick !== false) ui.hist.scrollTop = ui.hist.scrollHeight; }); }
+  else { ui.hist.scrollTop = keep; ui.pill.hidden = false; }
+  renderBadge();
+}
+
+// ----- scanning: the board steps through rows, then through the keys in the chosen row -----
+const scan = { level: 'row', r: 0, i: 0, pass: 0, timer: null, lastSel: 0 };
+const scanOn = () => G.open ? (G.set.mode === 'scan' && !G.menu) : (!!T.st && T.st.settings.mode === 'scan' && canType() && !T.menu);
+const ITEMS = '[data-item]:not(:disabled):not([hidden])';
+const scanRows = () => (G.open ? [...G.el.querySelectorAll('[data-row]')] : T.ui ? [...(T.invite ? T.invite.el.querySelectorAll('[data-row]') : [...T.ui.board.querySelectorAll('[data-row]'), T.ui.actions])] : [])
+  .filter(r => !r.hidden && r.querySelector(ITEMS)).sort((a, b) => (+a.dataset.order || 0) - (+b.dataset.order || 0));
+const rowItems = r => r ? [...r.querySelectorAll(ITEMS)] : [];
+const scanSelectEl = () => G.open ? G.ui.select : ((T.invite && T.invite.select) || (T.ui && T.ui.select));
+function stopScan() { clearTimeout(scan.timer); scan.timer = null; document.querySelectorAll('.scan-row,.scan-item,.scan-back').forEach(e => e.classList.remove('scan-row', 'scan-item', 'scan-back')); }
+function scanRefresh() {   // after anything that changes the board or its settings: start again from the first row
+  stopScan();
+  if (!scanOn()) return;
+  Object.assign(scan, { level: 'row', r: 0, i: 0, pass: 0 });
+  scanPaint(); scanSchedule(1.5);
+}
+function scanSchedule(mult) { clearTimeout(scan.timer); scan.timer = setTimeout(scanStep, (G.open ? G.set.scanMs : (T.st ? T.st.settings.scanMs : 1200)) * mult); }
+function scanStep() {
+  if (!scanOn()) return stopScan();
+  if (document.hidden) return scanSchedule(1);
+  const rows = scanRows();
+  if (!rows.length) return scanSchedule(1);
+  if (scan.level === 'row') scan.r = (scan.r + 1) % rows.length;
+  else {
+    const n = rowItems(rows[Math.min(scan.r, rows.length - 1)]).length;
+    scan.i++;
+    if (scan.i > n) { scan.i = 0; if (++scan.pass >= 2) { Object.assign(scan, { level: 'row', pass: 0, r: 0 }); } }   // item n is the "go back up" step
+  }
+  scanPaint(); scanSchedule(1);
+}
+function scanPaint() {
+  const scope = G.open ? G.el : T.root;
+  if (!scope) return;
+  scope.querySelectorAll('.scan-row,.scan-item,.scan-back').forEach(e => e.classList.remove('scan-row', 'scan-item', 'scan-back'));
+  if (!scanOn()) return;
+  const rows = scanRows();
+  if (!rows.length) return;
+  scan.r = Math.min(scan.r, rows.length - 1);
+  const row = rows[scan.r];
+  let label;
+  if (scan.level === 'row') { row.classList.add('scan-row'); label = row.getAttribute('aria-label') || 'row'; }
+  else {
+    const items = rowItems(row);
+    if (scan.i >= items.length) { row.classList.add('scan-row', 'scan-back'); label = 'Go back to the rows'; }
+    else { row.classList.add('scan-row'); items[scan.i].classList.add('scan-item'); label = items[scan.i].getAttribute('aria-label') || items[scan.i].textContent; }
+  }
+  const sel = scanSelectEl();
+  if (sel) sel.setAttribute('aria-label', 'Select: ' + label);
+}
+function scanSelect() {
+  if (!scanOn()) return false;
+  const now = Date.now();
+  if (now - scan.lastSel < 300) return true;   // one switch press must not count twice
+  scan.lastSel = now;
+  const rows = scanRows();
+  if (!rows.length) return true;
+  tick();
+  if (scan.level === 'row') { Object.assign(scan, { level: 'item', i: 0, pass: 0 }); scanPaint(); scanSchedule(1.6); return true; }
+  const items = rowItems(rows[Math.min(scan.r, rows.length - 1)]);
+  if (scan.i >= items.length) { scan.level = 'row'; scanPaint(); scanSchedule(1.6); return true; }
+  const el = items[scan.i];
+  Object.assign(scan, { level: 'row', r: 0, i: 0, pass: 0 });
+  press(el, el._fn);
+  scanPaint(); scanSchedule(1.8);   // a longer first pause, so the person can see what was typed before the highlight moves on
+  return true;
+}
+// A hardware keyboard or a Bluetooth switch (they send Space/Enter): picks in scan mode, types for a helper otherwise.
+document.addEventListener('keydown', e => {
+  if (G.open) return gameKeydown(e);
+  if (!T.id || T.menu || !canType() || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (T.invite) {
+    if (e.key === 'Escape') { e.preventDefault(); closeInvite(); }
+    else if (T.st.settings.mode === 'scan' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); scanSelect(); }
+    return;
+  }
+  if (T.st.settings.mode === 'scan') { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); scanSelect(); } return; }
+  if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;   // let a focused key work normally
+  let a = null, extra = {};
+  if (/^[a-z0-9'.,?!:#-]$/i.test(e.key)) { a = 'letter'; extra = { ch: e.key.toLowerCase() }; }
+  else if (e.key === 'Backspace') a = 'back';
+  else if (e.key === ' ') a = 'space';
+  else if (e.key === 'Enter') a = 'speak';
+  if (a) { e.preventDefault(); talkAct(a, extra); }
+});
+
+// ----- camera gestures (WebAssembly face model, runs on this device only) -----
+// MediaPipe's Face Landmarker turns each camera frame into 52 expression scores. A gesture counts only when its score stays
+// above the threshold for the "hold" time (a natural blink lasts ~150ms; a deliberate one is longer), and it cannot fire
+// again until the face has relaxed. Only the strongest gesture at any moment can count, so a smile that lifts the brows
+// doesn't also trigger the brow action.
+const GEST = {
+  blink: b => Math.min(b.eyeBlinkLeft || 0, b.eyeBlinkRight || 0),
+  brow: b => Math.max(b.browInnerUp || 0, ((b.browOuterUpLeft || 0) + (b.browOuterUpRight || 0)) / 2),
+  smile: b => ((b.mouthSmileLeft || 0) + (b.mouthSmileRight || 0)) / 2,
+  pucker: b => b.mouthPucker || 0,
+  // A broad smile squints the eyes and the model reads that as brows pulled down (0.84 on a smiling test photo), so a frown only counts when the person is not smiling.
+  frown: b => ((b.mouthSmileLeft || 0) + (b.mouthSmileRight || 0)) / 2 >= 0.3 ? 0 : ((b.browDownLeft || 0) + (b.browDownRight || 0)) / 2,
+  mouth: b => b.jawOpen || 0,
+};
+function makeGestureEngine(fire) {
+  const st = {};
+  return {
+    st,
+    reset() { for (const k of Object.keys(st)) Object.assign(st[k], { since: 0, p: 0, v: 0 }); },
+    feed(vals, cfg, now) {
+      const names = Object.keys(vals);
+      let lead = null, best = 0;
+      for (const g of names) { if (cfg.map[g] === 'none') continue; const r = vals[g] / cfg.thr[g]; if (r >= 1 && r > best) { best = r; lead = g; } }
+      for (const g of names) {
+        const s = st[g] ||= { since: 0, armed: true, below: 0, p: 0, v: 0 }, v = vals[g], thr = cfg.thr[g];
+        s.v = v;
+        if (cfg.map[g] === 'none' || g !== lead) {
+          s.since = 0; s.p = 0;
+          if (v < thr * 0.6) { s.below ||= now; if (now - s.below >= 150) s.armed = true; } else s.below = 0;
+          continue;
+        }
+        s.below = 0;
+        s.since ||= now;
+        s.p = Math.min(1, (now - s.since) / cfg.hold);
+        if (s.armed && now - s.since >= cfg.hold) { s.armed = false; s.p = 1; fire(g); }
+      }
+    },
+  };
+}
+const CAM = { on: false, lm: null, stream: null, video: null, engine: null, faceAt: 0, vals: {}, lastT: 0, lastVT: -1, note: '', flash: '' };
+const camUrl = '/vendor/mediapipe/';
+// Which screen the camera is serving: the word-game board (G) or the Talk board (T). Each remembers on its own whether the camera was on.
+const camKey = () => G.open ? 'vgamecam' : T.id ? `vtalkcam:${T.id}` : null;
+const camCfg = () => G.open ? G.set.gestures : (T.st && T.st.settings.gestures);
+const camHost = () => G.open ? (G.menu && G.ui.camBox ? G.ui.camBox : G.ui.hidden) : (T.menu && T.ui.camBox ? T.ui.camBox : T.ui.hidden);
+async function camStart() {
+  if (CAM.on || !camKey()) return;
+  CAM.on = true; ls.set(camKey(), 'on'); camNote('Starting the camera…');
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('The camera needs a secure (https) connection.');
+    const vision = await import(camUrl + 'vision_bundle.mjs');
+    const files = await vision.FilesetResolver.forVisionTasks(camUrl + 'wasm');
+    const make = delegate => vision.FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: camUrl + 'face_landmarker.task', delegate },
+      runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true });
+    try { CAM.lm = await make('GPU'); } catch { CAM.lm = await make('CPU'); }
+    if (!CAM.on) { CAM.lm.close(); CAM.lm = null; return; }
+    CAM.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    CAM.stream.getVideoTracks()[0].addEventListener('ended', () => { camStop(); camNote('The camera stopped.'); });
+    CAM.video = h('video', { playsinline: true, muted: true, autoplay: true, class: 'tk-cam' });
+    CAM.video.muted = true; CAM.video.srcObject = CAM.stream;
+    camHost().append(CAM.video);
+    await CAM.video.play();
+    CAM.engine = makeGestureEngine(camFire);
+    CAM.faceAt = 0; camNote('Looking for your face…');
+    camLoop();
+  } catch (ex) {
+    console.warn('camera gestures:', ex);
+    const denied = ex && (ex.name === 'NotAllowedError' || ex.name === 'SecurityError');
+    camStop(true);
+    camNote(denied ? 'Camera permission was refused.' : ex && ex.name === 'NotFoundError' ? 'No camera found.' : /Failed to fetch|dynamically imported|404|load/i.test(String(ex && ex.message)) ? 'The face-tracking files are missing on the server (run npm run vendor).' : 'The camera could not start: ' + ((ex && ex.message) || ex));
+  }
+}
+function camStop(keepPref) {
+  CAM.on = false;
+  if (!keepPref && camKey()) ls.set(camKey(), 'off');
+  try { CAM.stream?.getTracks().forEach(t => t.stop()); } catch {}
+  try { CAM.lm?.close(); } catch {}
+  CAM.video?.remove();
+  Object.assign(CAM, { lm: null, stream: null, video: null, engine: null, vals: {}, faceAt: 0, lastVT: -1 });
+  if (!keepPref) camNote('');
+  camPaint();
+}
+function camNote(t) {
+  CAM.note = t; camPaint();
+  const ui = G.open ? G.ui : T.ui, menu = G.open ? G.menu : T.menu;
+  if (ui && menu && ui.camStatus) ui.camStatus.textContent = t || (CAM.on ? '' : 'Off');
+}
+function camLoop() {
+  const step = () => {
+    if (!CAM.on || !CAM.video) return;
+    const now = performance.now(), v = CAM.video;
+    if (!document.hidden && v.readyState >= 2 && v.currentTime !== CAM.lastVT && now - CAM.lastT >= 40) {
+      CAM.lastVT = v.currentTime; CAM.lastT = now;
+      let res = null;
+      try { res = CAM.lm.detectForVideo(v, now); } catch (x) { console.warn(x); }
+      const cats = res && res.faceBlendshapes && res.faceBlendshapes[0] && res.faceBlendshapes[0].categories;
+      if (cats && cats.length) {
+        const b = {}; for (const c of cats) b[c.categoryName] = c.score;
+        CAM.faceAt = now; CAM.vals = Object.fromEntries(Object.entries(GEST).map(([g, f]) => [g, f(b)]));
+        if (camCfg()) CAM.engine.feed(CAM.vals, camCfg(), now);
+      } else if (now - CAM.faceAt > 1200) { CAM.vals = {}; CAM.engine.reset(); }
+      camPaint();
+    }
+    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(step); else requestAnimationFrame(step);
+  };
+  step();
+}
+function camFire(g) {
+  if (G.open) return gameGesture(g);
+  const a = T.st && T.st.settings.gestures.map[g];
+  if (!a || a === 'none') return;
+  CAM.flash = `${GESTURE_LABELS[g]} → ${GESTURE_ACTIONS[a].split(' (')[0]}`; setTimeout(() => { CAM.flash = ''; camPaint(); }, 1400);
+  if (a === 'select') {
+    if (scanOn()) { scanSelect(); return; }
+    const p = T.ptr, el = p && Date.now() - p.t < 20000 ? document.elementFromPoint(p.x, p.y) : null, k = el && el.closest('.tk-key,.tk-word');
+    if (k && !k.disabled) k.click();
+    return;
+  }
+  if (canType()) { tick(); talkAct(a); }
+}
+function camPaint() {
+  const ui = G.open ? G.ui : T.ui;
+  if (!ui) return;
+  const seen = CAM.on && performance.now() - CAM.faceAt < 1500;
+  ui.cam.hidden = !CAM.on && !CAM.note;
+  ui.cam.textContent = CAM.flash || (CAM.on ? (seen ? 'Gestures ready' : CAM.note || 'Face not seen') : CAM.note);
+  ui.cam.className = 'tk-chip ' + (CAM.flash ? 'live' : CAM.on && seen ? 'live' : 'warn');
+  if (ui.meters) for (const [g, m] of Object.entries(ui.meters)) {
+    const s = CAM.engine && CAM.engine.st[g], v = CAM.vals[g] || 0;
+    m.fill.style.width = Math.round(v * 100) + '%';
+    m.fill.classList.toggle('over', !!s && v >= ((camCfg() || { thr: {} }).thr[g] || 1));
+    m.hold.style.width = s ? Math.round(s.p * 100) + '%' : '0';
+  }
+}
+
+// ----- inviting people: a first-class button on the board, with big targets and nothing to type -----
+// For a patient who only has their eyes: choose a person, choose what they can do, done. Every step is a few very large
+// targets, a long list is paged with big buttons (no scrolling to aim for), and nothing here needs the keyboard.
+const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+function openInvite() {
+  if (!T.st || !canType() || T.invite || T.menu) return;
+  stopScan();
+  const el = h('div', { class: 'tk-invite', role: 'dialog', 'aria-label': 'Invite someone to this board' });
+  T.invite = { el, view: 'list', people: null, page: 0, pick: null, added: null, error: '', readyAt: 0, scanning: false, select: null };
+  T.root.append(el);
+  renderInvite();
+  api('/api/talk/people').then(r => { if (T.invite && T.invite.el === el) { T.invite.people = r.people; renderInvite(); } })
+    .catch(ex => { if (T.invite && T.invite.el === el) { T.invite.people = []; T.invite.error = ex.message; renderInvite(); } });
+}
+function closeInvite() {
+  if (!T.invite) return;
+  T.invite.el.remove(); T.invite = null;
+  T.quietUntil = Date.now() + 600;
+  scanRefresh();
+}
+async function inviteAdd(person, role) {
+  const inv = T.invite;
+  if (!inv) return;
+  try {
+    applySnapshot(await api('/api/talk/invite', { id: T.id, userId: person.id, role }));
+    inv.added = { name: person.name, role }; inv.view = 'done'; inv.error = '';
+  } catch (ex) { inv.error = ex.message; inv.view = 'list'; }
+  renderInvite();
+}
+function renderInvite() {
+  const inv = T.invite, st = T.st;
+  if (!inv || !st) return;
+  const scanning = inv.scanning = scanOn();
+  inv.el.classList.toggle('scanning', scanning);
+  inv.readyAt = scanning ? 0 : Date.now() + 600;   // a press that is really the end of the last one (a dwell still resting on the same spot) must not count. Scanning has its own pacing.
+  const go = fn => () => { if (Date.now() >= inv.readyAt) fn(); };
+  const big = (cls, kids, aria, fn) => key('big ' + cls, kids, aria, go(fn));
+  const rowOf = (kids, order, cols, label, cls = '') => h('div', { class: 'tk-inv-row ' + cls, 'data-row': '', 'data-order': String(order), role: 'group', 'aria-label': label, style: `--cols:${cols}` }, kids);
+  const head = (title, backLabel, backFn) => h('div', { class: 'tk-inv-head', 'data-row': '', 'data-order': '1', role: 'group', 'aria-label': 'Go back' },
+    backFn ? key('big back', ['‹ ', backLabel], backLabel === 'Back' ? 'Go back' : backLabel, backFn) : null, h('h2', {}, title));
+  const kids = [];
+  if (inv.view === 'list') {
+    kids.push(head('Invite someone to this board', 'Back', closeInvite));
+    const here = st.members.map(m => h('span', { class: 'tk-chip' }, m.id === S.user.id ? 'You' : m.name, m.role === 'owner' ? '' : m.role === 'edit' ? ' · can type' : ' · watching'));
+    kids.push(h('div', { class: 'tk-inv-here' }, 'Already here: ', ...here));
+    if (inv.error) kids.push(h('p', { class: 'tk-fault tk-inv-msg', role: 'alert' }, inv.error));
+    const have = new Set(st.members.map(m => m.id)), people = (inv.people || []).filter(p => !have.has(p.id)).sort(byName);
+    const cols = innerWidth >= 900 ? 3 : innerWidth >= 560 ? 2 : 1;
+    const rowH = Math.max(84, Math.min(120, Math.round(innerHeight * 0.12)));
+    const rowsPer = Math.max(1, Math.min(5, Math.floor((innerHeight - 340) / (rowH + 12))));
+    const per = cols * rowsPer, pages = Math.max(1, Math.ceil(people.length / per));
+    inv.page = Math.min(inv.page, pages - 1);
+    const grid = h('div', { class: 'tk-inv-grid', style: `--rowh:${rowH}px` });
+    if (inv.people == null) grid.append(h('p', { class: 'muted tk-inv-msg' }, 'Loading…'));
+    else if (!people.length) grid.append(h('p', { class: 'tk-inv-msg' }, 'There is nobody else to add yet. Anyone you want to invite needs to create an account first at ', h('b', {}, location.host), '.'));
+    else {
+      const slice = people.slice(inv.page * per, inv.page * per + per);
+      for (let i = 0; i < slice.length; i += cols) grid.append(rowOf(slice.slice(i, i + cols).map(p => big('inv-person', [h('span', { class: 'nm' }, p.name)], `Add ${p.name}`,
+        () => { inv.pick = p; inv.view = 'role'; renderInvite(); })), 10 + i / cols, cols, 'People'));
+    }
+    kids.push(grid);
+    if (pages > 1) kids.push(rowOf([
+      big('page', ['‹ Earlier names'], 'Earlier names', () => { inv.page--; renderInvite(); }),
+      h('span', { class: 'tk-inv-page' }, `Page ${inv.page + 1} of ${pages}`),
+      big('page', ['More names ›'], 'More names', () => { inv.page++; renderInvite(); })], 90, 3, 'More names', 'foot'));
+    if (inv.page === 0 && pages > 1) kids[kids.length - 1].querySelector('.tk-key').disabled = true;
+    if (inv.page === pages - 1 && pages > 1) kids[kids.length - 1].querySelectorAll('.tk-key')[1].disabled = true;
+  } else if (inv.view === 'role') {
+    const p = inv.pick;
+    kids.push(head(`Add ${p.name}?`, 'Back', () => { inv.view = 'list'; renderInvite(); }));
+    kids.push(h('div', { class: 'tk-inv-roles', 'data-row': '', 'data-order': '10', role: 'group', 'aria-label': `What can ${p.name} do?` },
+      big('role inv-watch', [h('span', { class: 'nm' }, 'Just watch'), h('small', {}, 'Sees the conversation. Cannot type.')], `Add ${p.name}. They can only watch.`, () => inviteAdd(p, 'view')),
+      big('role inv-help', [h('span', { class: 'nm' }, 'Can type and help'), h('small', {}, 'Spells, corrects and says sentences. Sees everything.')], `Add ${p.name}. They can type and help.`, () => inviteAdd(p, 'edit'))));
+  } else {
+    const a = inv.added;
+    kids.push(h('div', { class: 'tk-inv-head' }, h('h2', {}, `✓ ${a.name} has been added`)));
+    kids.push(h('p', { class: 'tk-inv-msg' }, a.role === 'edit' ? `${a.name} can now see this board, type and help.` : `${a.name} can now watch this board.`, ' The board is in their Talk tab, and they are sent an email.'));
+    kids.push(h('div', { class: 'tk-inv-roles', 'data-row': '', 'data-order': '10', role: 'group', 'aria-label': 'What next?' },
+      big('role inv-again', [h('span', { class: 'nm' }, 'Invite someone else')], 'Invite someone else', () => { inv.view = 'list'; inv.page = 0; renderInvite(); }),
+      big('role inv-done', [h('span', { class: 'nm' }, 'Done')], 'Done, back to the board', closeInvite)));
+  }
+  inv.select = null;
+  if (scanning) { inv.select = h('button', { class: 'tk-inv-select', type: 'button', 'aria-label': 'Select the highlighted item', onclick: () => scanSelect() }); kids.push(inv.select); }
+  inv.el.replaceChildren(...kids);
+  scanRefresh();
+  if (!scanning && inv.view === 'list') inv.el.querySelector('.tk-key')?.focus({ preventScroll: true });
+}
+
+// ----- menu: for helpers and carers (ordinary-sized controls; the patient never needs to open it) -----
+async function talkSettings(patch) {
+  try { applySnapshot(await api('/api/talk/settings', { id: T.id, settings: patch })); } catch (ex) { toast(ex.message); syncMenu(); }   // a refused change puts the controls back
+}
+// The menu is built once and then kept in step with the board's state in place (syncMenu). Rebuilding it on every change
+// threw away the scroll position, keyboard focus and the live camera preview, so it now only happens when its shape changes:
+// a different role, mode, owner or list of people (menuShape), or a different set of installed voices.
+const menuShape = st => JSON.stringify([st.role, st.settings.mode, st.ownerName, st.members.map(m => m.id + m.role)]);
+const englishVoices = () => (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => /^en/i.test(v.lang));
+function syncMenu() { if (T.ui && T.ui.sync) T.ui.sync.forEach(f => f()); }
+function menuFocusKey() {
+  const a = document.activeElement, m = T.ui && T.ui.menu;
+  if (!a || !m || !m.contains(a)) return null;
+  const secs = [...m.querySelectorAll('.tk-sec')], sec = a.closest('.tk-sec');
+  return { sec: sec ? secs.indexOf(sec) : -1, tag: a.tagName, label: a.getAttribute('aria-label') || a.textContent };
+}
+function openTalkMenu(refresh) {
+  const { ui, st } = T;
+  if (!st) return;
+  const wasScroll = ui.menu ? ui.menu.scrollTop : 0, wasFocus = refresh ? menuFocusKey() : null;
+  ui.menu?.remove();
+  T.menu = true; stopScan();
+  T.menuShape = menuShape(st);
+  const can = canType(), s = st.settings, g = s.gestures;
+  const live = () => T.st.settings;   // controls read the current settings, never the ones from when the menu was built
+  const sync = ui.sync = [];
+  // A choice of buttons. It updates itself the moment it is pressed, then again from whatever the server confirms.
+  const seg = (opts, get, set) => {
+    const el = h('div', { class: 'seg', role: 'group' }, opts.map(([v, label]) => h('button', { type: 'button', 'data-v': v, 'aria-pressed': get() === v, onclick: () => { paint(v); set(v); } }, label)));
+    const paint = cur => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(cur))));
+    sync.push(() => paint(get()));
+    return el;
+  };
+  const range = (min, max, step, get, fmt, set, label) => {
+    const out = h('output', {}, fmt(get()));
+    const input = h('input', { type: 'range', min, max, step, value: get(), 'aria-label': label, oninput: () => { out.textContent = fmt(+input.value); }, onchange: () => set(+input.value) });
+    sync.push(() => { if (document.activeElement === input) return; input.value = get(); out.textContent = fmt(get()); });   // never fight the hand that is on the slider
+    return h('div', { class: 'tk-range' }, input, out);
+  };
+  const sec = (title, ...kids) => h('section', { class: 'tk-sec' }, h('h3', {}, title), ...kids);
+  const row = (label, ctl) => h('div', { class: 'tk-set' }, h('label', {}, label), ctl);
+  const voices = englishVoices();
+  ui.menuVoices = voices.length;
+  const people = h('div', { class: 'tk-people' }, st.members.map(m => h('div', { class: 'tk-person' },
+    h('span', {}, h('b', {}, m.name), h('span', { class: 'muted' }, m.role === 'owner' ? ' · owner' : m.role === 'edit' ? ' · can type' : ' · watching')),
+    m.role !== 'owner' && (can || m.id === S.user.id) ? h('button', { class: 'btn small', type: 'button', onclick: async () => {
+      try { await api('/api/talk/remove', { id: T.id, userId: m.id }); if (m.id === S.user.id) closeTalk(); else applySnapshot(await api('/api/talk/state?id=' + encodeURIComponent(T.id))); } catch (ex) { toast(ex.message); }
+    } }, m.id === S.user.id ? 'Leave' : 'Remove') : null)));
+  const adder = h('div', { class: 'tk-add' });
+  if (can) {
+    const who = h('select', { 'aria-label': 'Person to add' }, h('option', { value: '' }, 'Add someone…')), role = h('select', { 'aria-label': 'What they can do' },
+      h('option', { value: 'edit' }, 'Can type and correct'), h('option', { value: 'view' }, 'Watch only'));
+    api('/api/talk/people').then(r => { const have = new Set(st.members.map(m => m.id)); r.people.filter(p => !have.has(p.id)).forEach(p => who.append(h('option', { value: p.id }, p.name))); }).catch(() => {});
+    adder.append(who, role, h('button', { class: 'btn primary small', type: 'button', onclick: async () => {
+      if (!who.value) return;
+      try { applySnapshot(await api('/api/talk/invite', { id: T.id, userId: who.value, role: role.value })); toast('Added'); } catch (ex) { toast(ex.message); }
+    } }, 'Add'));
+  }
+  const meters = ui.meters = {};
+  const gestureRows = Object.keys(GESTURE_LABELS).map(k => {
+    const fill = h('i', {}), hold = h('i', { class: 'hold' }), mark = h('b', { style: `left:${g.thr[k] * 100}%` });
+    meters[k] = { fill, hold, mark };
+    const pick = h('select', { 'aria-label': `${GESTURE_LABELS[k]} does`, onchange: e => talkSettings({ gestures: { map: { [k]: e.target.value } } }) },
+      Object.entries(GESTURE_ACTIONS).map(([v, l]) => h('option', { value: v, selected: g.map[k] === v }, l)));
+    sync.push(() => { if (document.activeElement !== pick) pick.value = live().gestures.map[k]; mark.style.left = live().gestures.thr[k] * 100 + '%'; });
+    return h('div', { class: 'tk-gest' }, h('b', {}, GESTURE_LABELS[k]), h('div', { class: 'tk-meter' }, fill, hold, mark), pick,
+      range(10, 95, 5, () => Math.round(live().gestures.thr[k] * 100), v => `Needs ${v}%`, v => talkSettings({ gestures: { thr: { [k]: v / 100 } } }), `${GESTURE_LABELS[k]}: how hard it must be pulled`));
+  });
+  ui.camStatus = h('p', { class: 'muted', style: 'margin:6px 0' }, CAM.note || (CAM.on ? '' : 'Off'));
+  ui.camBox = h('div', { class: 'tk-previewbox' });
+  const onOff = v => v ? 'on' : 'off';
+  ui.menu = h('div', { class: 'tk-menu', role: 'dialog', 'aria-label': 'Board menu' },
+    h('div', { class: 'tk-menu-in' },
+      h('div', { class: 'tk-menu-head' }, h('h2', {}, st.role === 'owner' ? 'Your board' : `${st.ownerName}'s board`), h('div', { class: 'tk-menu-btns' },
+        h('button', { class: 'btn', type: 'button', onclick: () => closeTalk() }, 'Close board'),
+        h('button', { class: 'btn primary', type: 'button', onclick: closeTalkMenu }, 'Back to the board'))),
+      can ? sec('How keys are chosen',
+        row('Choosing a key', seg([['grid', 'Look at or touch a key'], ['scan', 'Board scans by itself']], () => live().mode, v => talkSettings({ mode: v }))),
+        s.mode === 'scan' ? row('Scan speed', range(400, 3000, 100, () => live().scanMs, v => `${(v / 1000).toFixed(1)} s per step`, v => talkSettings({ scanMs: v }), 'Scan speed')) : null,
+        s.mode === 'scan' ? h('p', { class: 'muted tk-note' }, 'The board highlights a row, then each key in it. Touch anywhere on the board, press Space or Enter, or use a gesture below to pick the highlighted row or key.') : h('p', { class: 'muted tk-note' }, 'Works with iPadOS Dwell Control and Switch Control, or just a finger. Keys are large and spaced apart so a stray glance does not hit the next one.'),
+        row('Key order', seg([['abc', 'A to Z'], ['freq', 'Commonest first'], ['qwerty', 'Keyboard']], () => live().layout, v => talkSettings({ layout: v }))),
+        row('Suggested words', range(2, 6, 1, () => live().suggest, v => `${v} shown`, v => talkSettings({ suggest: v }), 'Number of suggested words'))) : null,
+      sec('Voice',
+        row('Speak on this device', seg([['on', 'On'], ['off', 'Off']], () => onOff(voiceOn()), v => { ls.set(`vtalkspeak:${T.id}`, v); if (v === 'on') unlockVoice(); renderChrome(); })),
+        h('p', { class: 'muted tk-note' }, 'Turn this on for the device next to the patient. Other devices can stay quiet and just show the words.'),
+        voices.length ? row('Voice', h('select', { 'aria-label': 'Voice', onchange: e => { ls.set('vtalkvoice', e.target.value); } },
+          voices.map(v => h('option', { value: v.voiceURI, selected: (pickVoice() || {}).voiceURI === v.voiceURI }, `${v.name} (${v.lang})`)))) : null,
+        can ? row('Say each word as it is finished', seg([['on', 'On'], ['off', 'Off']], () => onOff(live().speakWords), v => talkSettings({ speakWords: v === 'on' }))) : null,
+        can ? row('Speed', range(50, 150, 5, () => Math.round(live().rate * 100), v => `${v}%`, v => talkSettings({ rate: v / 100 }), 'Speaking speed')) : null,
+        row('Key clicks and message chime', seg([['on', 'On'], ['off', 'Off']], () => ls.get('vtalktick') === 'off' ? 'off' : 'on', v => { ls.set('vtalktick', v); })),
+        h('button', { class: 'btn', type: 'button', onclick: () => {
+          unlockVoice();
+          const out = ui.voiceTest; out.className = 'muted tk-note'; out.textContent = 'Trying the voice…';
+          const voiceCount = window.speechSynthesis ? speechSynthesis.getVoices().length : 0;
+          say('This is how the board will sound.', live().rate, 'sentence', {
+            start: () => { out.textContent = 'Speaking now. If you cannot hear it, turn the volume up' + (/iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? ' and check the silent switch.' : '.'); },
+            end: () => { if (out.isConnected) out.textContent = 'Finished. If you heard it, the voice is working on this device.'; },
+            fail: msg => { if (out.isConnected) { out.className = 'tk-note tk-fault'; out.textContent = msg + (voiceCount ? '' : ' This device reports no voices.'); } } });
+        } }, '🔊 Try the voice'),
+        ui.voiceTest = h('p', { class: 'muted tk-note', role: 'status', style: 'margin-top:8px' }, '')),
+      can ? sec('Camera gestures',
+        h('p', { class: 'muted tk-note' }, 'Uses this device’s front camera to notice a deliberate blink, eyebrow raise, smile, pursed lips, frown or open mouth. The pictures are processed on this device and never sent anywhere. Each gesture must be held for a moment, so ordinary blinking is ignored.'),
+        row('Camera on this device', seg([['on', 'On'], ['off', 'Off']], () => onOff(CAM.on), v => { if (v === 'on') camStart().then(syncMenu); else { camStop(); syncMenu(); } })),
+        ui.camStatus, ui.camBox,
+        row('Hold a gesture for', range(150, 2000, 50, () => live().gestures.hold, v => `${(v / 1000).toFixed(2)} s`, v => talkSettings({ gestures: { hold: v } }), 'How long a gesture must be held')),
+        h('div', { class: 'tk-gests' }, gestureRows),
+        h('p', { class: 'muted tk-note' }, 'Tongue out and nose wrinkle are not offered: the face model used here cannot see either of them. On iPadOS 26 the iPad can do both itself, under Settings → Accessibility → Head Tracking (on supported iPads).'),
+        h('p', { class: 'muted tk-note' }, 'Try each gesture and watch its bar. The marker is the level it must reach. Raise it if it fires by accident, lower it if it is hard to trigger.')) : null,
+      sec('People on this board', people, adder),
+      sec('Leave', st.role === 'owner'
+        ? h('button', { class: 'btn danger', type: 'button', onclick: () => { if (confirm('Delete this board and everything said on it for everyone?')) api('/api/talk/delete', { id: T.id }).then(() => { closeTalk(); toast('Board deleted'); }).catch(ex => toast(ex.message)); } }, 'Delete this board')
+        : h('p', { class: 'muted' }, 'Use “Leave” beside your name above to stop seeing this board.'),
+        h('button', { class: 'btn', type: 'button', onclick: () => closeTalk() }, 'Close the board and go back to the app'))));
+  T.root.append(ui.menu);
+  if (CAM.on && CAM.video) ui.camBox.append(CAM.video);   // the preview goes in before the scroll position is put back, so the page cannot shift under it
+  ui.menu.scrollTop = wasScroll;
+  if (wasFocus) {
+    const secs = [...ui.menu.querySelectorAll('.tk-sec')], scope = wasFocus.sec >= 0 ? secs[wasFocus.sec] : ui.menu;
+    const again = scope && [...scope.querySelectorAll(wasFocus.tag.toLowerCase())].find(e => (e.getAttribute('aria-label') || e.textContent) === wasFocus.label);
+    if (again) again.focus({ preventScroll: true });
+  } else if (!refresh) ui.menu.querySelector('button')?.focus();
+  syncMenu();
+  camPaint();
+}
+function closeTalkMenu() {
+  const { ui } = T;
+  if (!ui) return;
+  ui.menu?.remove(); ui.menu = null; ui.meters = null; ui.camBox = null; ui.camStatus = null; ui.voiceTest = null; ui.sync = null;
+  T.menu = false;
+  if (CAM.video) ui.hidden.append(CAM.video);
+  scanRefresh();
+}
+if (window.speechSynthesis) speechSynthesis.addEventListener?.('voiceschanged', () => { if (T.menu && T.ui && englishVoices().length !== T.ui.menuVoices) openTalkMenu(true); });
+// ---------- word game: the alphabet board as the keyboard ----------
+// The word game normally asks for the device's own keyboard. This is the same kind of board the Talk tab uses, for someone who
+// can't use one: big keys, looked at / touched or scanned, optionally driven by camera gestures. It is cut down to what the game
+// needs: the letters A to Z, Delete, Clear and Guess. No suggestions, no numbers, no punctuation.
+// It lives outside #app, so the game screen refreshing underneath can never reset a scan or a dwell. Its settings are kept on
+// this device (the camera and how someone selects keys belong to the device), separately from any Talk board's.
+const GK_ACTIONS = { none: 'Do nothing', select: 'Select (scan, or click what the pointer is on)', enter: 'Guess (send the word)', delete: 'Delete the last letter', clear: 'Clear the word', newgame: 'New game (only when the round is over)' };
+const gkDefaults = () => ({ mode: 'grid', layout: 'abc', scanMs: 1200, gestures: { hold: 450,
+  map: { blink: 'select', brow: 'none', smile: 'enter', pucker: 'delete', frown: 'clear', mouth: 'none' },
+  thr: { blink: 0.6, brow: 0.5, smile: 0.6, pucker: 0.6, frown: 0.3, mouth: 0.5 } } });
+function gkLoad() {
+  const d = gkDefaults();
+  let n = {}; try { n = JSON.parse(ls.get('vgamekeys') || '{}') || {}; } catch {}
+  const num = (v, lo, hi, def) => Math.min(Math.max(Number.isFinite(+v) ? +v : def, lo), hi);
+  if (['grid', 'scan'].includes(n.mode)) d.mode = n.mode;
+  if (['abc', 'freq', 'qwerty'].includes(n.layout)) d.layout = n.layout;
+  d.scanMs = Math.round(num(n.scanMs, 400, 5000, d.scanMs));
+  const g = n.gestures || {};
+  d.gestures.hold = Math.round(num(g.hold, 150, 2000, d.gestures.hold));
+  for (const k of Object.keys(d.gestures.map)) {
+    if (g.map && GK_ACTIONS[g.map[k]]) d.gestures.map[k] = g.map[k];
+    if (g.thr && k in g.thr) d.gestures.thr[k] = Math.round(num(g.thr[k], 0.1, 0.95, d.gestures.thr[k]) * 100) / 100;
+  }
+  return d;
+}
+const gkSave = () => ls.set('vgamekeys', JSON.stringify(G.set));
+function gkRows(layout) {
+  if (layout === 'qwerty') return [[...'qwertyuiop'], [...'asdfghjkl'], [...'zxcvbnm']];
+  const letters = [...(layout === 'freq' ? TALK_FREQ : 'abcdefghijklmnopqrstuvwxyz')], rows = [];
+  for (let i = 0; i < letters.length; i += 7) rows.push(letters.slice(i, i + 7));
+  return rows;
+}
+const gMe = () => S.game && S.user ? S.game.players[S.user.id] : null;
+// Can this person still guess right now? (joined, not finished, round not over)
+const gActive = () => { const g = S.game, me = gMe(); return !!g && !!me && !me.finishedAt && g.status !== 'ended' && Date.now() < g.deadline; };
+
+function openGameBoard() {
+  if (G.open || !S.game || !S.openGameId || T.id) return;
+  Object.assign(G, { open: true, id: S.openGameId, set: gkLoad(), word: '', msg: '', msgErr: false, menu: false, busy: false, ui: {}, closeArmedAt: 0, ptr: null, refreshedAtEnd: false, over: null, readyAt: 0 });
+  buildGameBoard();
+  renderGameKeys(); renderGameBoard();
+  clearInterval(G.timer); G.timer = setInterval(gameClock, 1000); gameClock();
+  try { navigator.wakeLock?.request('screen').then(w => { G.wake = w; }).catch(() => {}); } catch {}   // a screen that sleeps is a person who can't wake it
+  scanRefresh();
+  if (ls.get('vgamecam') === 'on') camStart();
+}
+function closeGameBoard(quiet) {
+  if (!G.open) return;
+  clearInterval(G.timer); clearTimeout(G.closeTimer); stopScan(); camStop();   // camStop needs G.open still set, to know whose camera preference to clear
+  try { G.wake?.release(); } catch {}
+  G.fit?.disconnect(); G.fit = null;
+  G.el?.remove();
+  Object.assign(G, { open: false, el: null, ui: null, menu: false, word: '', msg: '', wake: null, closeArmedAt: 0 });
+  if (!quiet && S.openGameId) render();
+}
+function gameAboutFit() {
+  const a = G.ui && G.ui.about; if (!a) return;
+  a.classList.remove('nofit');
+  if (a.offsetParent !== null && a.scrollHeight > a.clientHeight + 1) a.classList.add('nofit');
+}
+function buildGameBoard() {
+  const ui = G.ui;
+  ui.title = h('b', { class: 'tk-title' }, 'Word game');
+  ui.time = h('span', { class: 'tk-chip', role: 'timer' });
+  ui.cam = h('span', { class: 'tk-chip', hidden: true, role: 'status' });
+  ui.closeLabel = h('span', { class: 'tk-close-label' }, 'Close board');
+  ui.closeBtn = h('button', { class: 'tk-btn tk-close', type: 'button', 'aria-label': 'Close the alphabet board and go back to the game', onclick: () => gameCloseArm() }, '✕ ', ui.closeLabel);
+  const top = h('div', { class: 'tk-top' },
+    h('button', { class: 'tk-btn', type: 'button', onclick: () => gameMenu() }, ic('gear'), ' Menu'),
+    h('div', { class: 'tk-who' }, ui.title, h('div', { class: 'tk-chips' }, ui.time, ui.cam)),
+    ui.about = h('p', { class: 'gk-about' },
+      h('b', {}, 'Find the secret 5-letter word in 6 guesses. '),
+      h('span', { class: 'gk-leg hit' }, 'Green'), ' right letter, right place. ',
+      h('span', { class: 'gk-leg near' }, 'Yellow'), ' right letter, wrong place. ',
+      h('span', { class: 'gk-leg miss' }, 'Grey'), ' not in the word. Everyone playing has the same word, and fewer guesses and a faster finish score more.'),
+    ui.closeBtn);
+  ui.top = top;
+  ui.grid = h('div', { class: 'gk-grid', role: 'group', 'aria-label': 'Your guesses' });
+  ui.msg = h('div', { class: 'gk-msg', role: 'status' });
+  ui.keys = h('div', { class: 'tk-keys' });
+  ui.board = h('div', { class: 'tk-board' }, ui.msg, ui.keys);
+  ui.select = h('button', { class: 'tk-select', type: 'button', 'aria-label': 'Select the highlighted item', onclick: () => scanSelect() });
+  ui.hidden = h('div', { class: 'tk-hidden' });
+  ui.main = h('div', { class: 'tk-main gk-main' }, ui.grid, h('div', { class: 'tk-boardwrap' }, ui.board, ui.select));
+  G.el = h('div', { class: 'tk gk', role: 'region', 'aria-label': 'Word game alphabet board' }, top, ui.main, ui.hidden);
+  // The how-to-play text is only shown when all of it fits beside the title and chips; a sentence cut off mid-way is worse than none.
+  if (window.ResizeObserver) { G.fit = new ResizeObserver(gameAboutFit); G.fit.observe(G.el); G.fit.observe(ui.title.parentNode); }
+  G.el.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') G.ptr = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
+  document.body.append(G.el);
+}
+
+// ----- the keys -----
+function renderGameKeys() {
+  const { ui } = G;
+  if (!ui) return;
+  ui.keys.replaceChildren();
+  const act = (cls, glyph, label, aria, fn, name) => key('act ' + cls, [h('span', { class: 'g' }, glyph), h('small', {}, label)], aria, fn, { 'data-act': name });
+  const row = (cls, order, cols, kids, label) => h('div', { class: 'tk-row ' + cls, 'data-row': '', 'data-order': String(order), style: `--cols:${cols}`, role: 'group', 'aria-label': label }, kids);
+  if (G.over) ui.keys.append(row('main over', 2, 1, [act('say', '▶', 'New game', 'Start a new game with the same players and the same time', gameNewGame, 'newgame')], 'Next game'));
+  else ui.keys.append(row('main', 2, 3, [
+    act('del', '⌫', 'Delete', 'Delete the last letter', gameDelete, 'delete'),
+    act('say', '↵', 'Guess', 'Send this word as your guess', gameEnter, 'enter'),
+    act('', '✕', 'Clear', 'Clear the word', gameClear, 'clear')], 'Main controls'));
+  const rows = gkRows(G.set.layout), cols = Math.max(...rows.map(r => r.length));
+  rows.forEach((r, i) => ui.keys.append(row('letters', 3 + i, cols, r.map(ch => key('ch letter', ch, 'Letter ' + ch, () => gameLetter(ch), { 'data-ch': ch })), 'Letters, row ' + (i + 1))));
+}
+async function gameNewGame() {
+  if (!G.open || !G.over || G.busy || Date.now() < G.readyAt) return;
+  G.busy = true;
+  const small = G.ui.keys.querySelector('[data-act=newgame] small'); if (small) small.textContent = 'Starting…';
+  try { await gamePlayAgain(); } catch (ex) { toast(ex.message); if (small) small.textContent = 'New game'; }
+  G.busy = false;
+  if (G.open) renderGameBoard();
+}
+// A new game was opened while the board is showing: carry on in the same overlay, so a running camera and the scan are not interrupted.
+function gameBoardSwitch() {
+  Object.assign(G, { id: S.openGameId, word: '', msg: '', msgErr: false, busy: false, refreshedAtEnd: false, over: null, readyAt: 0 });
+  renderGameBoard(); gameClock(); scanRefresh();
+}
+function gameLetter(ch) {
+  if (!G.open || !gActive() || G.busy || G.word.length >= 5) return;
+  G.word += ch; G.msg = ''; renderGameBoard();
+}
+function gameDelete() { if (!G.open || G.busy || !G.word) return; G.word = G.word.slice(0, -1); G.msg = ''; renderGameBoard(); }
+function gameClear() { if (!G.open || G.busy || !G.word) return; G.word = ''; G.msg = ''; renderGameBoard(); }
+async function gameEnter() {
+  if (!G.open || G.busy || !gActive()) return;
+  if (G.word.length !== 5) { G.msg = 'A guess needs 5 letters.'; G.msgErr = true; renderGameBoard(); return; }
+  G.busy = true; G.msg = ''; renderGameBoard();
+  const gid = G.id;
+  try {
+    const fresh = await api('/api/game/guess', { id: gid, word: G.word });
+    if (!G.open || G.id !== gid) return;
+    S.game = fresh; G.word = '';
+    const latest = fresh.players[S.user.id]?.guesses?.slice(-1)[0];
+    if (latest) speak(describeResult(latest.word, latest.result));
+    sfx(latest?.result?.every(r => r === 'hit') ? 'done' : 'book');
+  } catch (ex) { if (G.open) { G.msg = ex.message; G.msgErr = true; } }   // e.g. "isn't in our word list": the letters stay, so one Delete or Clear fixes it
+  G.busy = false;
+  if (G.open) { renderGameBoard(); scanRefresh(); }
+}
+// What is on screen: six rows of five tiles (the guesses so far, the word being typed, then empty rows) and which keys can be used.
+function renderGameBoard() {
+  const { ui } = G, g = S.game;
+  if (!G.open || !ui || !g) return;
+  const me = gMe(), done = g.players ? (me ? me.guesses : []) : [], active = gActive(), cur = done.length;
+  // The round is over for this player (won, out of guesses, or time up): the main row becomes one big New game key. It is where Guess was, so a
+  // gaze still resting on Guess must not start a game by accident: it ignores presses for a moment.
+  const over = me ? !active : (g.status === 'ended' || Date.now() >= g.deadline);
+  if (over !== G.over) { G.over = over; G.readyAt = over ? Date.now() + 1500 : 0; renderGameKeys(); scanRefresh(); }
+  const spell = w => [...w.toUpperCase()].join(' ');
+  ui.grid.replaceChildren(...Array.from({ length: g.maxGuesses }, (_, r) => {
+    const gu = done[r], typing = r === cur && active, letters = gu ? [...gu.word] : typing ? [...G.word] : [];
+    return h('div', { class: 'gk-row', role: 'img', 'aria-label': gu ? `Guess ${r + 1}: ${spell(gu.word)}. ${describeResult(gu.word, gu.result).split('. ').slice(1).join('. ')}` : typing ? `Guess ${r + 1}: ${G.word ? spell(G.word) : 'empty'}` : `Guess ${r + 1}: empty` },
+      Array.from({ length: 5 }, (_, i) => h('span', { class: 'gk-tile ' + (gu ? gu.result[i] : '') + (typing && letters[i] ? ' typing' : ''), 'aria-hidden': 'true' }, letters[i] ? letters[i].toUpperCase() : '')));
+  }));
+  let msg = G.msg, err = G.msgErr;
+  if (!me) { msg = 'Join the game from the game screen first.'; err = false; }
+  else if (me.finishedAt) {
+    msg = me.won ? 'You solved it! 🎉' : me.guesses.length >= g.maxGuesses ? 'Out of guesses.' : 'Time is up.';   // the server also marks a player finished when the clock runs out
+    err = false; if (!me.won && g.word) msg += ` The word was ${g.word.toUpperCase()}.`;
+  }
+  else if (g.status === 'ended' || Date.now() >= g.deadline) { msg = 'Time is up.' + (g.word ? ` The word was ${g.word.toUpperCase()}.` : ''); err = false; }
+  ui.msg.textContent = msg; ui.msg.classList.toggle('err', !!err && !!msg);
+  const set = (n, off) => { const b = ui.keys.querySelector(`[data-act=${n}]`); if (b) b.disabled = off; };
+  set('delete', !active || !G.word || G.busy); set('clear', !active || !G.word || G.busy); set('enter', !active || G.word.length !== 5 || G.busy);
+  ui.keys.querySelectorAll('.tk-key.letter').forEach(k => { k.disabled = !active || G.busy || G.word.length >= 5; });
+  // Colour each key by the best result that letter has had in any guess so far, as Wordle does: green (right place) beats
+  // yellow (in the word, elsewhere) beats grey. A letter that has only ever been grey is not in the word. Keys stay pressable.
+  const rank = { miss: 1, near: 2, hit: 3 }, best = {};
+  for (const gu of done) [...gu.word].forEach((ch, i) => { const r = gu.result[i]; if (!best[ch] || rank[r] > rank[best[ch]]) best[ch] = r; });
+  const say = { hit: 'in the right place', near: 'in the word, in a different place', miss: 'not in the word' };
+  ui.keys.querySelectorAll('.tk-key.letter').forEach(k => {
+    const st = best[k.dataset.ch];
+    k.classList.remove('kc-hit', 'kc-near', 'kc-miss'); if (st) k.classList.add('kc-' + st);
+    k.setAttribute('aria-label', 'Letter ' + k.dataset.ch + (st ? ', ' + say[st] : ''));   // not by colour alone, for screen readers and Switch Control
+  });
+  G.el.classList.toggle('tk--scan', G.set.mode === 'scan');
+  if (scanOn()) scanPaint();
+}
+function gameClock() {
+  const { ui } = G, g = S.game;
+  if (!G.open || !ui || !g) return;
+  const over = g.status === 'ended' || Date.now() >= g.deadline;
+  ui.time.textContent = over ? 'Time up' : timeLeftLabel(g.deadline);
+  ui.time.className = 'tk-chip ' + (over ? 'warn' : 'live');
+  if (over && !G.refreshedAtEnd) {   // the round has just ended: fetch the final state (the word is revealed)
+    G.refreshedAtEnd = true;
+    api('/api/game/state?id=' + encodeURIComponent(G.id)).then(f => { if (G.open) { S.game = f; renderGameBoard(); } }).catch(() => {});
+    renderGameBoard();
+  }
+}
+// The game screen's own refresh calls this when another player's progress changes the state.
+function gameBoardSync() { if (G.open) { G.refreshedAtEnd = S.game && S.game.status === 'ended'; renderGameBoard(); gameClock(); } }
+
+// ----- hardware keyboard and gestures -----
+function gameKeydown(e) {
+  if (G.menu || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (G.set.mode === 'scan') { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); scanSelect(); } return; }
+  if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;   // let a focused key work normally
+  if (/^[a-z]$/i.test(e.key)) { e.preventDefault(); gameLetter(e.key.toLowerCase()); }
+  else if (e.key === 'Backspace') { e.preventDefault(); gameDelete(); }
+  else if (e.key === 'Enter') { e.preventDefault(); gameEnter(); }
+}
+function gameGesture(g) {
+  const a = G.set.gestures.map[g];
+  if (!a || a === 'none') return;
+  CAM.flash = `${GESTURE_LABELS[g]} → ${GK_ACTIONS[a].split(' (')[0]}`; setTimeout(() => { CAM.flash = ''; camPaint(); }, 1400);
+  if (a === 'select') {
+    if (scanOn()) { scanSelect(); return; }
+    const p = G.ptr, el = p && Date.now() - p.t < 20000 ? document.elementFromPoint(p.x, p.y) : null, k = el && el.closest('.tk-key');
+    if (k && !k.disabled) k.click();
+    return;
+  }
+  tick();
+  ({ enter: gameEnter, delete: gameDelete, clear: gameClear, newgame: gameNewGame })[a]();
+}
+
+// ----- closing takes two presses, like the Talk board's: a stray glance must not shut the board on the person using it -----
+function gameCloseArm() {
+  const { ui } = G, now = Date.now();
+  if (!ui) return;
+  if (G.closeArmedAt && now - G.closeArmedAt > 600) { closeGameBoard(); return; }
+  if (G.closeArmedAt) return;
+  G.closeArmedAt = now;
+  ui.closeBtn.classList.add('armed'); ui.closeBtn.setAttribute('aria-label', 'Tap again to close the alphabet board'); ui.closeLabel.textContent = 'Tap again to close';
+  clearTimeout(G.closeTimer); G.closeTimer = setTimeout(() => {
+    G.closeArmedAt = 0;
+    if (G.ui && G.ui.closeBtn) { G.ui.closeBtn.classList.remove('armed'); G.ui.closeBtn.setAttribute('aria-label', 'Close the alphabet board and go back to the game'); G.ui.closeLabel.textContent = 'Close board'; }
+  }, 4000);
+}
+
+// ----- the menu: for whoever sets the board up (ordinary-sized controls) -----
+function gameMenu(refresh) {
+  const { ui } = G;
+  if (!G.open) return;
+  const wasScroll = ui.menu ? ui.menu.scrollTop : 0;
+  ui.menu?.remove();
+  G.menu = true; stopScan();
+  const s = G.set, g = s.gestures;
+  const seg = (opts, cur, set) => h('div', { class: 'seg', role: 'group' }, opts.map(([v, label]) => h('button', { type: 'button', 'aria-pressed': cur === v, onclick: () => set(v) }, label)));
+  const range = (min, max, step, val, fmt, set, label) => {
+    const out = h('output', {}, fmt(val));
+    const input = h('input', { type: 'range', min, max, step, value: val, 'aria-label': label, oninput: () => { out.textContent = fmt(+input.value); }, onchange: () => set(+input.value) });
+    return h('div', { class: 'tk-range' }, input, out);
+  };
+  const sec = (title, ...kids) => h('section', { class: 'tk-sec' }, h('h3', {}, title), ...kids);
+  const row = (label, ctl) => h('div', { class: 'tk-set' }, h('label', {}, label), ctl);
+  const meters = ui.meters = {};
+  const gestureRows = Object.keys(GESTURE_LABELS).map(k => {
+    const fill = h('i', {}), hold = h('i', { class: 'hold' }), mark = h('b', { style: `left:${g.thr[k] * 100}%` });
+    meters[k] = { fill, hold, mark };
+    return h('div', { class: 'tk-gest' }, h('b', {}, GESTURE_LABELS[k]), h('div', { class: 'tk-meter' }, fill, hold, mark),
+      h('select', { 'aria-label': `${GESTURE_LABELS[k]} does`, onchange: e => { g.map[k] = e.target.value; gkSave(); } },
+        Object.entries(GK_ACTIONS).map(([v, l]) => h('option', { value: v, selected: g.map[k] === v }, l))),
+      range(10, 95, 5, Math.round(g.thr[k] * 100), v => `Needs ${v}%`, v => { g.thr[k] = v / 100; mark.style.left = v + '%'; gkSave(); }, `${GESTURE_LABELS[k]}: how hard it must be pulled`));
+  });
+  ui.camStatus = h('p', { class: 'muted', style: 'margin:6px 0' }, CAM.note || (CAM.on ? '' : 'Off'));
+  ui.camBox = h('div', { class: 'tk-previewbox' });
+  ui.menu = h('div', { class: 'tk-menu', role: 'dialog', 'aria-label': 'Alphabet board settings' },
+    h('div', { class: 'tk-menu-in' },
+      h('div', { class: 'tk-menu-head' }, h('h2', {}, 'Alphabet board'), h('div', { class: 'tk-menu-btns' },
+        h('button', { class: 'btn', type: 'button', onclick: () => closeGameBoard() }, 'Close board'),
+        h('button', { class: 'btn primary', type: 'button', onclick: gameMenuClose }, 'Back to the board'))),
+      h('p', { class: 'muted tk-note' }, 'These settings are kept on this device. The board has the letters A to Z, Delete, Clear and Guess, and nothing else.'),
+      sec('How keys are chosen',
+        row('Choosing a key', seg([['grid', 'Look at or touch a key'], ['scan', 'Board scans by itself']], s.mode, v => { s.mode = v; gkSave(); gameMenu(true); renderGameBoard(); })),
+        s.mode === 'scan' ? row('Scan speed', range(400, 3000, 100, s.scanMs, v => `${(v / 1000).toFixed(1)} s per step`, v => { s.scanMs = v; gkSave(); }, 'Scan speed')) : null,
+        s.mode === 'scan' ? h('p', { class: 'muted tk-note' }, 'The board highlights a row, then each key in it. Touch anywhere on the board, press Space or Enter, or use a gesture below to pick the highlighted row or key.')
+          : h('p', { class: 'muted tk-note' }, 'Works with iPadOS Dwell Control and Switch Control, or just a finger. Keys are large and spaced apart so a stray glance does not hit the next one.'),
+        row('Key order', seg([['abc', 'A to Z'], ['freq', 'Commonest first'], ['qwerty', 'Keyboard']], s.layout, v => { s.layout = v; gkSave(); gameMenu(true); renderGameKeys(); renderGameBoard(); }))),
+      sec('Camera gestures',
+        h('p', { class: 'muted tk-note' }, 'Uses this device’s front camera to notice a deliberate blink, eyebrow raise, smile, pursed lips, frown or open mouth, and turns each into an action such as Guess. The pictures are processed on this device and never sent anywhere. Each gesture must be held for a moment, so ordinary blinking is ignored.'),
+        row('Camera on this device', seg([['on', 'On'], ['off', 'Off']], CAM.on ? 'on' : 'off', v => { if (v === 'on') camStart().then(() => gameMenu(true)); else { camStop(); gameMenu(true); } })),
+        ui.camStatus, ui.camBox,
+        row('Hold a gesture for', range(150, 2000, 50, g.hold, v => `${(v / 1000).toFixed(2)} s`, v => { g.hold = v; gkSave(); }, 'How long a gesture must be held')),
+        h('div', { class: 'tk-gests' }, gestureRows),
+        h('p', { class: 'muted tk-note' }, 'Try each gesture and watch its bar. The marker is the level it must reach. Raise it if it fires by accident, lower it if it is hard to trigger.')),
+      sec('Keyboard',
+        h('p', { class: 'muted tk-note' }, 'The game opens on this board next time. To go back to typing with the device’s own keyboard, use the button below.'),
+        h('button', { class: 'btn', type: 'button', onclick: () => { ls.set('vgameboard', 'off'); closeGameBoard(); } }, 'Use the device keyboard instead'))));
+  G.el.append(ui.menu);
+  if (CAM.on && CAM.video) ui.camBox.append(CAM.video);
+  ui.menu.scrollTop = wasScroll;
+  if (!refresh) ui.menu.querySelector('button')?.focus();
+  camPaint();
+}
+function gameMenuClose() {
+  const { ui } = G;
+  if (!ui) return;
+  ui.menu?.remove(); ui.menu = null; ui.meters = null; ui.camBox = null; ui.camStatus = null;
+  G.menu = false;
+  if (CAM.video) ui.hidden.append(CAM.video);
+  scanRefresh();
+}
+
 function memoryLightbox(m, idx) {
   bookingLightbox({ id: m.id, photos: [...m.photos] }, idx, async () => { S.memories = (await api('/api/memories')).memories; render(); });
 }
@@ -1900,6 +3313,7 @@ async function authApi(name, body) {
 }
 // Forget everything about the signed-in person and show the sign-in screen.
 function signedOut(notice) {
+  closeTalk(true); closeGameBoard(true); S.talks = null;
   S.user = null; S.data = null; S.mine = null; S.pictures = null; S.memories = null; S.picLoading = false; S.users = null; S.grid = null; S.stats = null;
   S.adminPw = null; S.adminInfo = null; ss.set('adminpw', null); KEY = DEVICE_KEY; render.lastKey = undefined;
   $('#app').replaceChildren();

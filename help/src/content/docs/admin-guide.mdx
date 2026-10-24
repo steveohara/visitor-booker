@@ -4,6 +4,7 @@ description: Settings, blocking slots, booking on someone's behalf, and everythi
 ---
 
 
+
 import {Aside, Steps} from '@astrojs/starlight/components';
 
 {/*
@@ -55,7 +56,8 @@ when they joined, when they last signed in, and how many visits they've made. Fr
 - **Resend code** -- email a fresh confirmation code to someone who hasn't confirmed yet.
 - **Reset password…** -- email a password-reset code (you never set or see the password itself).
 - **Block…** / **Unblock** -- immediately sign someone out and stop them signing back in, or reverse
-  that. Their bookings are kept either way.
+  that. Their bookings are kept either way. A blocked person also loses access to any
+  [Talk board](/help/talk-board/) they were on, and a board they have open closes within about twenty seconds.
 
 ## Insights
 

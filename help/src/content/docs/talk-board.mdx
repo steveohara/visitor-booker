@@ -1,0 +1,258 @@
+---
+title: Talk board
+description: A shared alphabet board for someone who can't speak, with word suggestions, spoken words and sentences, camera gestures and a history everyone can see.
+---
+
+
+
+import {Aside, Steps} from '@astrojs/starlight/components';
+
+The **Talk** tab is an alphabet board for someone who can't speak or use their hands. They spell what they
+want to say by looking at, touching or scanning to the letters. The board suggests words as they go, says
+each word, and says the whole sentence on request. Everyone who is signed in and added to the board sees the
+sentence appear **live** on their own phone, tablet or computer, can help by typing or correcting, and can
+scroll back through everything that has been said.
+
+<Aside type="note">
+  You need to be signed in, so this is available only when accounts are switched on (see
+  [Accounts and email](/help/accounts-and-email/)).
+</Aside>
+
+## Setting up a board
+
+<Steps>
+
+1. On the device the patient will use, sign in and open **Talk → New board**. (If the patient has their own
+   account, sign in as them; otherwise use your own.) The person who creates a board is its **owner**.
+2. Choose **Invite** at the top of the board and add everyone who should see it (see **Inviting people** below).
+   This is a main button on the board, so the patient can do it with their eyes.
+3. On the patient's device, open **Menu → Voice** and make sure **Speak on this device** is on. On everyone else's
+   device, leave it off, so only the patient's device talks. (A device starts with the voice on only for the
+   board's owner, so if you created the board for someone else, switch it on for their device.)
+4. Touch the screen once. Phones and tablets only allow speech after the screen has been touched, so the
+   board shows **Voice on · touch the screen once** until you do.
+
+</Steps>
+
+While a board is open it asks the device to keep the screen awake, so it doesn't lock on someone who can't wake it. (Some browsers don't allow this, so it's worth also setting **Settings → Display & Brightness → Auto-Lock** to **Never** on the patient's iPad.)
+
+## Inviting people
+
+**Invite** sits at the top of the board beside **History** and **Close board**, so the patient can invite someone
+themselves, using only their eyes, without going into the menu. Every step is a few very large targets and
+nothing needs typing.
+
+<Steps>
+
+1. Choose **Invite**. The names of everyone with an account who isn't on the board yet appear as big tiles,
+   in alphabetical order. A long list is split into pages: use **More names ›** and **‹ Earlier names**.
+2. Choose a name. The board asks **Add [name]?** with two big choices. **Just watch** (on the left) lets them
+   see the conversation but not type. **Can type and help** lets them spell, correct and say sentences too.
+3. The board confirms **✓ [name] has been added**. Choose **Invite someone else** or **Done**.
+
+</Steps>
+
+- **Back** is always one big button at the top left, and `Esc` goes back on a computer keyboard.
+- Moments after the screen changes, a press is ignored. This stops a gaze that is still resting on the previous
+  button from choosing the next one by accident.
+- **The person is told.** They are sent an email saying who added them and what they can do, and the board
+  appears in their **Talk** tab. (At most one email an hour per person per board.)
+- **They need an account first.** Only people who have already created an account can be added. If nobody
+  appears, the screen says so and shows the address to create one at.
+- **Scanning.** If the board is set to scan by itself, **Invite** and **History** are part of the scan, and the
+  whole invite screen can be scanned and picked with a single switch.
+- Anyone who can type on the board can invite. Watch-only people don't see the button. To remove someone, use
+  **Menu → People on this board**.
+
+## Spelling a sentence
+
+Each key is large and spaced apart so that a stray glance or a shaky touch doesn't land on its neighbour.
+
+- **Letters, numbers and punctuation.** Every keyboard has the apostrophe, full stop, comma, question mark,
+  exclamation mark and **#**. Choose **123** for numbers (useful for a pain score or a time) and **ABC** to come back.
+- **Suggestions.** As letters go in, the row above the keys offers likely words. The first one is outlined.
+  Choosing a suggestion finishes the word. Before any letter is typed it offers words that often follow the
+  last one, learned from what has been said on this board, and common starters like *I*, *yes* and *no*.
+- **Next word** finishes the word without choosing a suggestion.
+- **Say it** says the whole sentence aloud, adds it to the history and clears the board for the next one.
+
+## Correcting mistakes
+
+Getting the wrong letter must never be a dead end, so there are several ways back.
+
+| Key | What it does |
+|---|---|
+| **Delete** | Removes the last letter. With nothing left to delete, it reopens the previous word so you can fix it. |
+| **Undo** / **Redo** | Steps back (or forward) through every change, including a wrongly chosen suggestion or an accidental *Clear all*. |
+| **Clear word** | Throws away the word being spelled. |
+| **Clear all** | Clears the whole sentence. Undo brings it back. |
+| Tap a **word in the sentence** | Reopens just that word for fixing. The words after it stay where they are. |
+
+Past sentences can be brought back too: open **History** and choose **Use** to put one back on the board to
+say again or change, or the speaker button to hear it again without changing anything. **Say last again**
+repeats the most recent sentence.
+
+## Choosing keys: two ways, set for each board
+
+Open **Menu → How keys are chosen**.
+
+**Look at or touch a key** (the default) is for eye tracking, Dwell Control, Switch Control, or just a finger.
+It works with the iPad's own accessibility features, which do the actual detecting:
+
+- **Eye Tracking** and **Dwell Control** are under **Settings → Accessibility**. The pointer follows the
+  eyes and holding the gaze on a key presses it.
+- **Switch Control** is under **Settings → Accessibility → Switch Control**.
+
+**Board scans by itself** is for someone who can only make one movement. The board highlights a row, then each
+key in that row. Touch anywhere on the board, press <kbd>Space</kbd> or <kbd>Enter</kbd> (a Bluetooth switch
+sends these), or use a camera gesture, to pick the highlighted row and then the key. After a key is chosen,
+scanning starts again from the top. Set the speed under **Scan speed**; slower is easier to catch.
+
+<Aside type="tip">
+  Use one method at a time. If the iPad's own Switch Control is scanning, leave the board on **Look at or touch
+  a key**, so two scanners aren't fighting.
+</Aside>
+
+You can also change **Key order**: **A to Z**, **Commonest first** (quicker when scanning) or **Keyboard**
+(QWERTY).
+
+## Camera gestures
+
+The board can watch for deliberate face movements through the front camera and turn them into actions, which
+is useful when the person can't reach the screen, or needs to pick a suggestion without moving their gaze off
+the keys. It recognises a **blink** (both eyes), **eyebrows up**, a **smile**, **pursed lips** (as if blowing a
+kiss), a **frown** (brows pulled down) and an **open mouth**.
+
+Open **Menu → Camera gestures** and turn **Camera on this device** on. The first time, the browser asks
+permission to use the camera.
+
+- **Everything stays on the device.** The pictures are analysed on the device itself and are never sent to
+  the server or to anyone else.
+- **Each gesture must be held** for a moment (0.45 seconds to begin with), so ordinary blinking is ignored.
+  After it fires, the face has to relax before the gesture can fire again, so holding a smile doesn't repeat.
+- **Only one gesture counts at a time.** If a smile also lifts the eyebrows, only the stronger one acts.
+- Choose what each gesture does: pick the highlighted key, take the first suggestion, say the sentence, undo,
+  delete, or finish the word. They start as: blink picks, eyebrows take the first suggestion, smile says the
+  sentence, pursed lips undo, and a frown deletes. Open mouth starts as **Do nothing**.
+- **A frown does not count while smiling.** A broad smile squints the eyes, which the camera can mistake for
+  pulled-down brows, so the two never get mixed up.
+- **Tune it.** Each gesture has a live bar and a marker for the level it must reach. Try the gesture, watch
+  the bar, then lower the level if it's hard to trigger or raise it if it fires by accident. If someone
+  can't make a particular movement, set it to **Do nothing**.
+
+Gesture settings belong to the board and are shared by every device, but the camera itself is switched on
+separately on each device, so normally only the patient's device uses it. A small note at the top of the board
+shows **Gestures ready** when the face is seen, or **Face not seen** if it isn't.
+
+### Tongue out and nose wrinkle
+
+These two are **not available in the board's camera**. The face-tracking model it uses can't see them: it
+gives no reading at all for a tongue, and always reads zero for a wrinkled nose, even in clear photos of one.
+That is a limit of the model, not something a setting can fix, so the board no longer offers them.
+
+If those are the gestures that work best for the patient, the iPad can do them itself. On iPadOS 26, **Settings →
+Accessibility → Head Tracking → Actions** can map expressions such as **Stick Out Tongue** and **Scrunch Nose** to a
+tap or other actions. Whether this works on a particular iPad, and alongside Eye Tracking, needs trying on that
+iPad. Apple's feature works at the system level, so it taps whatever the pointer is on (for example a key on the
+board), not a board-specific action like “take the first suggestion”.
+
+**What the board can and can’t do with the iPad’s own gestures.** A web page is not told that a gesture happened.
+The iPad turns the expression into an ordinary action, and the board only ever sees the result, usually a tap. That is
+enough to work with, because the board already accepts taps:
+
+- With the board set to **scan by itself**, one tap anywhere on the board picks the highlighted row or key. A single
+  expression mapped to **Single-Tap** is therefore a complete one-switch control, with no aiming.
+- With the board set to **look at or touch a key**, an expression mapped to **Single-Tap** presses whatever the pointer
+  is on, in place of waiting for a dwell.
+- The board’s own camera is off by default and is switched on separately on each device, so it never gets in the way
+  of the iPad’s features. Leave it off if you use the iPad’s own gestures.
+
+<Aside type="caution">
+  Two things here are not confirmed. One hands-on report says that turning on Head Tracking turns off Eye Tracking, so
+  a patient who points with their eyes may not be able to use the iPad’s expression actions at the same time. And
+  we couldn’t confirm that every iPad Air offers the expression actions. Check both in **Settings → Accessibility** on the
+  patient’s iPad before relying on this.
+</Aside>
+
+<Aside type="caution">
+  Camera gestures need a secure (https) connection and a working front camera. Having the iPad's own Eye
+  Tracking or Head Tracking on at the same time may stop the camera being available to the web page. If the
+  board says the camera could not start, turn the camera gestures off here and use the iPad's own
+  features instead. Please test this on the actual iPad before relying on it.
+</Aside>
+
+## Watching and helping from another device
+
+Anyone added to the board can open it from **Talk** on their own device and see the sentence being spelled
+live, with a small note showing who is connected. **Can type and correct** people get the same keys as the
+patient and can spell, fix and say sentences on their behalf. **Watch only** people see the sentence and the
+history, and no keys. If a device loses its connection the board shows **Reconnecting…** and catches up by
+itself.
+
+On a computer with a keyboard, helpers can simply type: letters spell, <kbd>Backspace</kbd> deletes,
+<kbd>Space</kbd> finishes the word and <kbd>Enter</kbd> says the sentence.
+
+## The conversation
+
+Everything that is said on a board is kept and shown like a chat. Your own sentences are on the right and everyone
+else's are on the left with their name, with the time, newest at the bottom. That means the patient, the carers and
+visitors all see each other's messages.
+
+- **Nobody has to go looking.** Even with the history closed, the newest message is shown above the sentence with
+  the name of whoever said it, and it is highlighted for a few seconds when it came from someone else. The
+  **History** button shows a red count of messages you haven't seen yet.
+- **It opens on the newest message** and stays there as new ones arrive. Scroll up to read back and it won't jump
+  away from where you are. A **↓ Latest** button (or **↓ 2 new**) appears, and pressing it takes you back down.
+  Messages that arrive while a device is offline are counted too, and shown when it reconnects.
+- **A soft chime** plays on a device when a message arrives from someone else, unless that device is about to
+  read it aloud anyway. It follows the **Key clicks and message chime** setting under **Menu → Voice**.
+- **On the patient's iPad** the history starts closed so the keys stay as large as possible. Open it with
+  **History**. On a wide screen (about 1300 pixels and up) it starts open beside the keys.
+- **Watch-only people** see the sentence being spelled and the conversation, with the conversation taking most
+  of the screen.
+- **On a phone** the history takes the place of the keys while it is open (press **History** again to get the keys
+  back), so the keys always stay large enough to press.
+
+Each message has two small buttons: 🔊 says it again, and ↺ brings it back onto the board so you can change it or say
+it again. Hover over a button, or hold it, for its name. Boards keep up to 1,000 messages.
+
+<Aside type="note">
+  A board has one sentence that everyone builds together. When a carer types a sentence and presses **Say it**,
+  it is said on the patient's behalf (the patient's device speaks it aloud) and it appears under the carer's
+  name. There is not yet a separate way for a visitor to send the patient a private written message.
+</Aside>
+
+## Voice and sound
+
+Under **Menu → Voice** you can change the voice, the speed, whether each word is said as it is finished, and the
+small key-click sound (which lets someone who can't feel a key hear that it registered, and also controls the chime for new messages). **Try the voice**
+plays a sample.
+
+### If you can't hear anything
+
+Open **Menu → Voice** and choose **Try the voice**. The board tells you what happened: it is speaking, it
+finished, or why it could not. The small note at the top of the board shows the same thing whenever the voice
+is switched on, so a voice that isn't working is never silent without saying so.
+
+- **“Touch the screen once”**: phones and tablets only allow speech after the screen has been touched.
+- **“The voice did not start”**: turn the volume up and check the device isn't muted. On an iPad that can be
+  the side switch or the mute button in Control Center, depending on the model.
+- **“This browser cannot speak aloud”** or **“reports no voices”**: that browser has no speech built in. Try
+  Safari on an iPad or iPhone, or Chrome or Edge on a computer.
+- **“Voice off on this device”**: switch **Speak on this device** on in the same menu. It starts off for
+  everyone except the board's owner.
+
+## Going back to the main app
+
+Choose **Close board** at the top right of the board (a ✕ on a phone). Closing takes two taps: the first turns the
+button red and says **Tap again to close**, and a second tap a moment later closes it. If you leave it, it goes back
+to normal after a few seconds. The two taps are there so a stray glance or touch can't close the board on the person
+using it. You can also choose **Menu → Close board**.
+
+Closing only leaves your screen: the board and its history stay as they were, and other people still see it.
+
+## Leaving or deleting a board
+
+Open **Menu**. Anyone but the owner can choose **Leave** beside their own name. The owner can **Delete this
+board**, which removes it and its history for everyone. Admins can block an account in **Admin → Users**; a blocked
+person loses access to every board, and any board they have open closes within about twenty seconds.

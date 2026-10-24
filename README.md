@@ -5,6 +5,7 @@ A tiny visiting-slot booker for friends and family. No accounts, no app to insta
 ## Quick start
 ```bash
 npm install
+npm run vendor     # optional: fetches the face-tracking files for the Talk board's camera gestures
 ADMIN_PASSWORD='something-long' RESEND_API_KEY='re_…' MAIL_FROM='Visits <visits@yourdomain.com>' node server.js
 ```
 Visitors open `http://localhost:3000/` and sign up; you open `/admin`. (No Resend account yet? Use `ACCESS_CODE='sunflower'` instead of the two mail settings for a simple shared password and share `http://localhost:3000/?code=sunflower`.) The server reads `public/index.html` once at startup, so **restart it after editing the page**.
@@ -16,7 +17,7 @@ one-off build step and isn't required to run the booker itself.
 ## Help site
 A full help site lives in `help/`, built separately with [Astro](https://astro.build) and
 [Starlight](https://starlight.astro.build). It covers booking, managing visits, accounts/email, SMS
-reminders, photos, the word game, and an admin guide, with full-text search built in (via Starlight's
+reminders, photos, the word game, the Talk board, and an admin guide, with full-text search built in (via Starlight's
 bundled [Pagefind](https://pagefind.app)).
 
 It's a deliberately separate project (its own `package.json`, its own `node_modules`) so the main server
@@ -41,6 +42,7 @@ open the project (requires the bundled **Node.js** plugin to be enabled: *Settin
 - **Install Help deps** -- runs `npm install` inside `help/`; use this once (or after changing
   `help/package.json`) before **Build Help** will work.
 - **Help Dev Server** -- runs `npm run dev` for a live-reloading preview while editing help pages.
+- **Fetch Talk camera files** -- runs `npm run vendor` in the project root (see **Talk board → Camera gestures**).
 - **Visit booker** -- runs `server.js` and, as a "before launch" step, runs **Build Help** first, so the
   help site is always present when you start the app from the IDE.
 
@@ -64,6 +66,7 @@ A bold "aurora" theme: a gradient hero with the person's photo and name, glass c
 - Tap the person's photo in the header for a full-size view.
 - **Settings**: a "Play sounds" toggle (works with or without accounts), and, once signed in, **Account settings** to change your name, email or password — changing the email or password needs your current password typed again, and a changed email only takes effect once you enter the confirmation code sent to the new address.
 - **Play** (once signed in; see **Word game** below): start or join a live word game with other registered visitors, and a league table of points, wins and games played.
+- **Talk** (once signed in; see **Talk board** below): a shared alphabet board for someone who can't speak, mirrored live to everyone added to it.
 - The header stays put and only the slot list scrolls; the scroll position is kept when things refresh.
 
 Without accounts, identity is a random key in the browser's localStorage, so nobody signs up, and if someone loses it you can cancel for them from admin. With accounts switched on (see **Accounts and email**) people sign in instead.
@@ -78,7 +81,40 @@ Once accounts are on (see **Accounts and email**), signed-in visitors can play a
 - **Voice**: works by typing on any device, with two layers of voice support for anyone who can't use their hands — spoken read-back of each guess's result and the final reveal (works everywhere, including iOS Safari, via the browser's built-in text-to-speech), and a microphone button for speech-to-text where the browser supports it (desktop Chrome/Edge, Android Chrome). Where speech-to-text isn't available, the device's own keyboard dictation (e.g. the mic key on the iOS keyboard) still works on the guess field with no extra setup.
 - The live game screen polls every few seconds while open, and hides the page header on phones to leave more room for the on-screen keyboard.
 
+- **Alphabet board by default.** Opening a game opens a full-screen board unless the player chose *Use the device keyboard instead* in its menu (`localStorage.vgameboard = 'off'`; *Open the alphabet board* on the game screen turns it back on). It is the same style as the Talk tab (outside `#app` so the game's refresh can't disturb a scan or dwell): the guess grid with the game's colours on one side, and on the other only A to Z, Delete, Clear and Guess, with no suggestions, numbers or punctuation. Keys are chosen by looking/touching or by the board scanning (one-switch), in A-Z, commonest-first or keyboard order, and the letter keys are coloured after each guess by the best result that letter has had (green beats yellow beats grey, so a key never goes backwards; a letter only ever grey is absent), with the result also in each key's accessible name; camera gestures can be assigned to Guess, Delete, Clear, Select or New game using the same face model, hold time and thresholds as the Talk board. Settings and the camera choice are stored on the device (`localStorage`), not on the server, and are separate from any Talk board's. The top bar shows a how-to-play blurb (`.gk-about`) at 960 px wide or more; a `ResizeObserver` (`gameAboutFit`) hides it, keeping its space, whenever it would not fit in full beside the title and chips. It shares the Talk board's scanning and camera code; Closing takes two presses; a hardware keyboard also works. When the player's round is over, one big **New game** key replaces Delete/Guess/Clear (ignored for 1.5 s after it appears). It calls the existing `POST /api/game/create` with the same invited players (the host included, the player excluded) and the same length in minutes, then switches the open overlay to the new game (`gameBoardSwitch`) so the camera and scan keep running. The `newgame` gesture action does the same and is off by default. The normal game screen has a *New game with the same players* button once a game has ended.
+
 The word list lives in `words/5letter.txt` (one word per line) and ships with the app — no setup needed. If that file is ever missing or unreadable, the server logs a warning at startup and the **Play** tab's game features are disabled; everything else keeps working.
+
+## Talk board
+An alphabet board for someone who is paralysed and non-verbal, used by looking at, touching or scanning to letters. It is a real-time chat feature with accessibility built in. Everyone added to a board sees the sentence being spelled out live and can help; every sentence that is said is kept in a history they can scroll back through. Only with accounts on (see **Accounts and email**), and only for signed-in, confirmed, unblocked users. Full instructions for carers are in the Help site (**Talk board**).
+
+- **Boards.** **Talk → New board** creates one; its creator is the **owner**. The owner and anyone with **Can type and correct** can edit it, spell for the patient, change settings and add people; **Watch only** people see the sentence and history but get no keys. Up to 5 boards per person. Only the owner can delete a board.
+- **Spelling and correction.** Large, well-spaced keys (letters, numbers, punctuation), word suggestions, a key to finish the word and one to say the whole sentence. Every edit is applied by the server in order, so correction is always safe with several people attached: **Delete** (a letter, then reopen the previous word), **Undo** and **Redo** (every change, including a wrong suggestion or *Clear all*), **Clear word**, **Clear all**, and tapping any word in the sentence to fix just that word. Past sentences can be said again or brought back to change.
+- **Inviting.** An **Invite** button sits in the board's top bar beside History and Close, shown to the owner and to anyone who can type. It opens a full-screen invite flow built for eye tracking and dwell: large name tiles (paged with big buttons rather than scrolled), then two very large choices, **Just watch** and **Can type and help**, then a confirmation. Only existing, confirmed, unblocked accounts can be added. The person is emailed (best effort, at most one an hour per person per board) and the board appears in their Talk tab. A short quiet period after each screen change ignores a press that is really a dwell still resting on the previous button. The flow is also scannable with a single switch. Removing people stays in **Menu → People on this board**.
+- **Gesture limits (measured).** The bundled face model returns no score at all for tongue out, and always returns 0 for nose wrinkle even on clear photos of one, so neither is offered (they were in an earlier version and could never fire). Pursed lips (0.83 to 1.0 against about 0 at rest) and frown replace them. A frown is ignored while smiling, because a broad smile reads as pulled-down brows (0.84 on a smiling test photo). Boards saved with the old gestures are migrated on startup. For tongue and nose, iPadOS 26 Head Tracking can map them at system level (unverified on a given iPad). A web page cannot be told that a native gesture happened: the system turns it into an ordinary action and the page only sees the result (typically a tap), which the board already accepts (in scan mode a tap anywhere is a one-switch select). One source reports that Head Tracking turns Eye Tracking off; not confirmed against Apple's documentation.
+- **Conversation.** What is said is kept as a chat history (up to 1,000 messages per board), shown as bubbles: your own on the right, everyone else's on the left with their name. Every device sees every message live, and a message from someone else is also shown above the sentence, highlighted for a few seconds, counted on the History button while History is closed, and announced by a soft chime on devices that do not speak it aloud. The list opens on the newest message and stays there as messages arrive, like a messaging app; scrolling back to read is never interrupted, and a **↓ Latest** button returns to the end. On the patient's iPad the list starts closed so the keys stay large (open beside the keys from about 1300px wide); on a phone it replaces the keys while open. A board has a single shared sentence, so a helper's message is spoken on the patient's behalf and attributed to the helper; there is not yet a separate channel for a visitor to write to the patient.
+- **Suggestions.** From a bundled list of the 20,000 commonest English words, plus words and word pairs learned from what has been said on that board, which are offered first. Care words (pain, nurse, thirsty…) are lifted so they appear early.
+- **Speech.** The server announces what was said; each *device* decides whether to speak it, using the browser's text-to-speech. A board's owner's device speaks by default, others stay quiet unless turned on (**Menu → Voice**). A word is said as it is finished (optional) and the sentence on request. Browsers only allow speech after a first touch, so the board asks for one. The header always says whether the voice is on, speaking or has failed (and why), and **Menu → Voice → Try the voice** reports the real outcome, because a talking device that goes silent without saying so is the worst failure this feature can have. Speech is untested on a real iPad; see **Notes for iPads**.
+- **Choosing keys.** Two modes, set per board: **Look at or touch a key** (iPadOS Eye Tracking, Dwell Control, Switch Control or a finger do the detecting; the page just supplies big, accessible buttons), and **Board scans by itself** (highlights rows, then keys; any tap, Space/Enter or a gesture picks). Three key orders: A to Z, commonest first, keyboard. A hardware keyboard also types for a helper.
+- **Camera gestures (optional).** Blink, eyebrows up, smile, pursed lips, frown and open mouth, recognised on the device with Google's MediaPipe Face Landmarker running as **WebAssembly**, mapped per board to actions (pick, take first suggestion, say sentence, undo, delete, finish word). Each gesture has to be held for a set time and then released before it can fire again, with live meters to tune thresholds. Camera frames are processed in the browser and never sent anywhere.
+- **Live updates.** Server-Sent Events (`/api/talk/stream`, no extra dependency) with a polling fallback, so a dropped connection or a server restart catches up by itself. The open connections are held in the server process's memory, so this needs the single-process setup described under **Run**.
+- **Data.** Boards (the sentence being built, undo steps, history of up to 1,000 sentences, learned words, settings and members) are stored under `talk` in `db.json`, written a moment after typing and straight away for anything that matters; a shutdown flushes pending changes. The history is private to the board's members, but it is a record of what a patient has said, so treat `DATA_DIR` backups accordingly.
+
+### Camera gestures: build step
+The face-tracking runtime is **not committed to git** (about 30 MB) and the camera feature shows "files are missing" without it. Fetch it once:
+```bash
+npm install
+npm run vendor
+```
+This copies the WebAssembly runtime from the `@mediapipe/tasks-vision` dev dependency (Apache-2.0) into `public/vendor/mediapipe/` and downloads Google's `face_landmarker.task` model (Apache-2.0) once. `server.js` serves it from there (gzipped and cached), so it works without internet access at runtime and nothing loads from a third-party CDN. The Dockerfile does this in its own build stage (it needs network access while building) and `deploy.sh` does it before copying files, so the step is only something to remember when running `node server.js` directly. Camera access needs **HTTPS** (or `localhost`).
+
+Everything else on the Talk board works without this step.
+
+### Word list
+`words/common-words.txt` is derived from the OpenSubtitles-based [FrequencyWords](https://github.com/hermitdave/FrequencyWords) list (**CC BY-SA 4.0**, so the adapted list is shared under the same licence). `words/README.md` records what was changed, and `node words/build-common.js` rebuilds it. If the file is missing, the server logs a warning and the board only suggests words it has learned.
+
+### Notes for iPads
+Eye Tracking, Dwell Control and Switch Control are iPadOS features and are set up in the iPad's own **Settings → Accessibility**. On an iPad every browser, including Chrome, uses Apple's WebKit engine, so use Safari-compatible features only; WebAssembly is supported. **Not yet tested on a real iPad:** spoken output (it is verified in desktop Chrome and in WebKit, the engine iPad Safari uses, but not on the device), and whether the browser can use the front camera while iPadOS Eye Tracking or Head Tracking is also using it. If it cannot, the board still works fully with the iPad's own features and the camera gestures can be left off.
 
 ## What you (admin) can do at `/admin`
 - Settings: the name of the person being visited (shown boldly throughout, with an optional photo), title, ward/location, notice (ward rules, what to bring), a custom browser-tab favicon, slot length, bookings per slot, max people per booking, how far ahead, visiting hours per weekday.
@@ -148,7 +184,8 @@ Up to three layers, all set as environment variables:
 - **Privacy between visitors:** other people's booking details, contacts, notes and pictures are visible only to the person who made the booking and to admins. Without accounts, visitors are identified by a random key in their browser; with accounts, by their sign-in.
 - **SMS reminders:** only sent when the visitor ticked "Text me a reminder" on that booking and their phone number validated as a UK mobile; an untracked or non-UK number in the plain phone field is never texted. Vonage/Twilio credentials are only ever used server-side.
 - **Word game:** only available with accounts on, and only to signed-in, confirmed, unblocked users. A guess is visible only to the player who made it until their round ends, so nobody can see another player's letters mid-game.
-- **Back up `DATA_DIR` carefully:** with accounts on, `db.json` and its daily backups contain email addresses, password hashes and the key that signs sessions.
+- **Talk board:** only available with accounts on, and only to people the board's owner (or a helper) has added; everyone else gets "not found". Every action is checked on the server against the person's role, so a watch-only person cannot type even by calling the API directly. Blocking an account closes its open boards within about 20 seconds. The camera is only ever read in the browser.
+- **Back up `DATA_DIR` carefully:** with accounts on, `db.json` and its daily backups contain email addresses, password hashes and the key that signs sessions, and with the Talk board in use they also hold what patients have said.
 - **Calendar feeds** (`/ics/…`) do not need the code. Their addresses contain a long random key (the admin feed's is derived from the admin password), so treat those links as private.
 - **Help site** (`/help/…`) is intentionally reachable without the access code or an account, same as the sign-in screen itself -- it's general usage help, not visitor data, so there's nothing there to protect.
 - **Use HTTPS.** Without it the codes travel in clear text. The hosts listed below, or Caddy, provide it.
@@ -158,6 +195,7 @@ Up to three layers, all set as environment variables:
 ## Run
 ```bash
 npm install   # optional: adds sharp for thumbnails
+npm run vendor   # optional: the Talk board's camera-gesture files (see Talk board)
 ADMIN_PASSWORD='something-long' ACCESS_CODE='sunflower' node server.js   # Node 18+
 ```
 | env | purpose |
@@ -175,13 +213,15 @@ ADMIN_PASSWORD='something-long' ACCESS_CODE='sunflower' node server.js   # Node 
 | `VONAGE_SMS_FROM` | sender name/number for Vonage texts (default `VisitBooker`). |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` | SMS reminders via Twilio, used only if the Vonage variables above aren't set. |
 
-Booking data is one JSON file written atomically; a dated copy goes to `data/backups/` once per day. Single process only (writes are synchronous, so no booking races).
+Booking data is one JSON file written atomically; a dated copy goes to `data/backups/` once per day. Single process only (writes are synchronous, so no booking races, and the Talk board's live connections are held in that one process's memory).
 
 ## Hosting options
-- **Docker anywhere**: `docker build -t visits . && docker run -d -p 3000:3000 -v visits:/data -v visit-photos:/pictures -e ADMIN_PASSWORD=… -e RESEND_API_KEY=… -e MAIL_FROM=… visits` (add `-e ACCESS_CODE=…` for an extra shared password). This builds the help site automatically (see **Help site**).
+- **Docker anywhere**: `docker build -t visits . && docker run -d -p 3000:3000 -v visits:/data -v visit-photos:/pictures -e ADMIN_PASSWORD=… -e RESEND_API_KEY=… -e MAIL_FROM=… visits` (add `-e ACCESS_CODE=…` for an extra shared password). This builds the help site and fetches the Talk board's camera files automatically (see **Help site** and **Talk board**; the build needs network access).
 - **Fly.io / Railway / Render**: deploy the Dockerfile and attach small persistent volumes at `/data` and `/pictures`.
 - **Home box / Raspberry Pi**: run it and expose with a Cloudflare Tunnel or Tailscale Funnel, which gives you HTTPS with no port-forwarding.
-- **Running `node server.js` directly, without Docker:** build the help site yourself first (`cd help && npm install && npm run build`) -- the Dockerfile does this step for you, a bare `node server.js` doesn't.
+- **Running `node server.js` directly, without Docker:** build the help site yourself first (`cd help && npm install && npm run build`) and, if you want camera gestures on the Talk board, run `npm install && npm run vendor` in the project root -- the Dockerfile does both steps for you, a bare `node server.js` doesn't.
+- **`deploy.sh`** (copies to a host over `scp` and restarts it with pm2) builds the help site, runs `npm run vendor`, then sends the app, `public/` (including `public/vendor/`), `words/` and `help/dist`.
+- **Behind a proxy:** the Talk board uses Server-Sent Events, so the proxy must not buffer responses (the server sends `X-Accel-Buffering: no`, which nginx honours; other proxies stream these by default but this hasn't been tried on each, so check that a second device sees letters appear as they are typed). If streaming is blocked the board falls back to checking every 3 seconds, so it still works, just less smoothly. The camera also needs HTTPS (or `localhost`).
 - Put it behind HTTPS (the platforms above or Caddy do this), since the admin password travels in a header.
 
 ## Ideas if you want to extend
