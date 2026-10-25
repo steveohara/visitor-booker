@@ -428,7 +428,7 @@ function publicGame(g, viewerId) {
   finalizeGame(g);
   const status = gameStatus(g);
   const ended = status === 'ended';
-  const names = id => (db.users.find(u => u.id === id) || {}).name || 'Someone';
+  const names = id => (db.users.find(u => u.id === id) || {}).name || 'Former member';
   const players = Object.fromEntries(Object.entries(g.players).map(([uid, p]) => [uid, {
     name: names(uid), joinedAt: p.joinedAt, finishedAt: p.finishedAt || null, won: !!p.won,
     guessCount: p.guesses.length, points: p.points || 0,
@@ -1057,7 +1057,7 @@ let saveTimer = null;
 function saveSoon() { if (!saveTimer) saveTimer = setTimeout(() => { saveTimer = null; save(); }, 1500); }
 function flushSave() { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; save(); } }
 
-const userName = uid => (db.users.find(u => u.id === uid) || {}).name || 'Someone';
+const userName = uid => (db.users.find(u => u.id === uid) || {}).name || 'Former member';
 const talkRole = (b, uid) => b.ownerId === uid ? 'owner' : (b.members[uid] || null);
 const talkCanType = role => role === 'owner' || role === 'edit';
 const stripPunct = w => String(w || '').toLowerCase().replace(/^[^a-z']+|[^a-z']+$/g, '');
@@ -1315,6 +1315,88 @@ async function talkRoute(req, res, p, url, me) {
     return send(res, 200, { ok: true });
   }
   return send(res, 404, { error: 'not found' });
+}
+
+// ---------- accounts: what each one has contributed, and deleting one ----------
+// Everything an account has put into the site, for the admin's Users list. The same numbers tell the admin what a deletion removes.
+function userMetrics() {
+  const now = nowLocal(), nowKey = now.date + fromMin(now.min);
+  const byKey = new Map(db.users.map(u => [u.key, u.id]));
+  const M = new Map(db.users.map(u => [u.id, { visits: 0, upcoming: 0, pictures: 0, phone: '', phoneAt: '', gamesHosted: 0, gamesPlayed: 0, gamesInOthers: 0,
+    leagueGames: u.gameStats?.played || 0, wins: u.gameStats?.wins || 0, points: u.gameStats?.points || 0,
+    boardsOwned: 0, boardsOn: 0, messages: 0, messagesElsewhere: 0, ownedBoardMessages: 0 }]));
+  for (const b of db.bookings) {
+    const m = M.get(byKey.get(b.key)); if (!m) continue;
+    m.visits++; if (b.date + b.start > nowKey) m.upcoming++;
+    m.pictures += (b.photos || []).length;
+    if (b.contact && String(b.createdAt || '') >= m.phoneAt) { m.phone = b.contact; m.phoneAt = String(b.createdAt || ''); }   // the number from their most recent booking
+  }
+  for (const g of db.games) {
+    if (M.has(g.hostId)) M.get(g.hostId).gamesHosted++;
+    for (const uid of Object.keys(g.players)) if (M.has(uid)) M.get(uid).gamesPlayed++;
+    for (const uid of new Set([...g.invited, ...Object.keys(g.players)])) if (uid !== g.hostId && M.has(uid)) M.get(uid).gamesInOthers++;   // games somebody else started that they are in
+  }
+  for (const t of db.talk) {
+    const owner = M.get(t.ownerId);
+    if (owner) { owner.boardsOwned++; owner.ownedBoardMessages += t.history.length; }
+    for (const uid of Object.keys(t.members)) if (M.has(uid)) M.get(uid).boardsOn++;
+    for (const h of t.history) if (M.has(h.by)) { M.get(h.by).messages++; if (h.by !== t.ownerId) M.get(h.by).messagesElsewhere++; }   // elsewhere = on a board someone else owns
+  }
+  for (const m of M.values()) delete m.phoneAt;
+  return M;
+}
+// Removes one account and everything that belongs to it from a database object: the live one, or a parsed backup.
+//  - Its visits (and the pictures on them), the games it started, and the Talk boards it owns, with their whole history, are deleted.
+//  - On games and boards that belong to other people it is only taken off, so their record stays whole. Its messages on someone
+//    else's board stay in that conversation with no name ("Former member"), because they are also part of what that board's owner said and heard.
+function purgeUser(d, uid) {
+  const out = { found: false, visits: 0, pictures: 0, gamesHosted: 0, gamesLeft: 0, boardsOwned: 0, boardMessages: 0, boardsLeft: 0, messagesKept: 0, removedBookings: [], droppedBoards: [], touchedBoards: [] };
+  const u = (d.users || []).find(x => x.id === uid);
+  if (!u) return out;
+  out.found = true;
+  out.removedBookings = (d.bookings || []).filter(b => b.key === u.key);
+  out.visits = out.removedBookings.length;
+  out.pictures = out.removedBookings.reduce((n, b) => n + (b.photos || []).length, 0);
+  if (out.visits) d.bookings = d.bookings.filter(b => b.key !== u.key);
+  if (d.games) d.games = d.games.filter(g => {
+    if (g.hostId === uid) { out.gamesHosted++; return false; }
+    let touched = false;
+    if (g.invited.includes(uid)) { g.invited = g.invited.filter(x => x !== uid); touched = true; }
+    if (g.players[uid]) { delete g.players[uid]; touched = true; }
+    if (touched) out.gamesLeft++;
+    return true;
+  });
+  if (d.talk) d.talk = d.talk.filter(t => {
+    if (t.ownerId === uid) { out.boardsOwned++; out.boardMessages += t.history.length; out.droppedBoards.push(t); return false; }
+    let touched = false;
+    if (t.members[uid]) { delete t.members[uid]; out.boardsLeft++; touched = true; }
+    for (const h of t.history) if (h.by === uid) { h.by = ''; out.messagesKept++; touched = true; }
+    if (t.lastBy === uid) { t.lastBy = null; touched = true; }
+    if (touched) out.touchedBoards.push(t);
+    return true;
+  });
+  d.users = d.users.filter(x => x.id !== uid);
+  return out;
+}
+// The saved daily copies of the database (data/backups) hold the account too, so an erasure has to clear them as well.
+// Files that don't mention the account are left untouched.
+async function scrubBackups(uid, key) {
+  const dir = path.join(DATA_DIR, 'backups');
+  let cleaned = 0;
+  for (const f of await fs.promises.readdir(dir).catch(() => [])) {
+    if (!f.endsWith('.json')) continue;
+    const file = path.join(dir, f);
+    try {
+      const txt = await fs.promises.readFile(file, 'utf8');
+      if (!txt.includes(uid) && !txt.includes(key)) continue;
+      const d = JSON.parse(txt);
+      if (!purgeUser(d, uid).found) continue;
+      await fs.promises.writeFile(file + '.tmp', JSON.stringify(d, null, 1));
+      await fs.promises.rename(file + '.tmp', file);
+      cleaned++;
+    } catch (e) { console.warn('could not clean backup', f, e.message); }
+  }
+  return cleaned;
 }
 
 // ---------- vendored browser libraries (public/vendor, fetched by `npm run vendor`) ----------
@@ -1583,10 +1665,9 @@ async function route(req, res) {
     if (req.method === 'GET' && p === '/api/admin/check') return send(res, 200, { ok: true, icsPath: `/ics/all-${icsToken()}.ics` });
     if (req.method === 'GET' && p === '/api/admin/stats') return send(res, 200, stats());
     if (req.method === 'GET' && p === '/api/admin/users') {
-      const visits = new Map();
-      for (const x of db.bookings) visits.set(x.key, (visits.get(x.key) || 0) + 1);
-      return send(res, 200, { enabled: ACCOUNTS, users: db.users.slice().sort((a, b) => b.createdAt - a.createdAt)
-        .map(u => ({ id: u.id, key: u.key, email: u.email, name: u.name, verified: !!u.verified, blocked: !!u.blocked, createdAt: u.createdAt, lastLogin: u.lastLogin || 0, visits: visits.get(u.key) || 0 })) });
+      const metrics = userMetrics();
+      return send(res, 200, { enabled: ACCOUNTS, users: db.users.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.createdAt - b.createdAt)
+        .map(u => ({ id: u.id, key: u.key, email: u.email, name: u.name, verified: !!u.verified, blocked: !!u.blocked, createdAt: u.createdAt, lastLogin: u.lastLogin || 0, ...metrics.get(u.id) })) });
     }
     const b = await body(req);
     // Gallery pictures (the pictures/ folder): the admin can add and remove them from the Photos tab.
@@ -1684,6 +1765,25 @@ async function route(req, res) {
       u.blocked = !!b.blocked; u.tv = (u.tv || 0) + 1;
       save();
       return send(res, 200, { ok: true, blocked: u.blocked });
+    }
+    // Delete an account for good, with everything it owns (see purgeUser). `eraseBackups` (on unless explicitly false) also clears it from the
+    // saved daily copies; if it is switched off, a copy of the database as it was is kept so the deletion can be undone by restoring it.
+    if (req.method === 'POST' && p === '/api/admin/users/delete') {
+      const u = db.users.find(x => x.id === b.id);
+      if (!u) return send(res, 404, { error: 'Account not found' });
+      if (b.confirm !== 'DELETE') return send(res, 400, { error: 'Confirmation missing' });
+      const eraseBackups = b.eraseBackups !== false, key = u.key;
+      save();
+      if (!eraseBackups) fs.copyFileSync(DB_FILE, path.join(DATA_DIR, 'backups', `db-before-delete-user-${new Date().toISOString().replace(/[:.]/g, '-')}.json`));
+      const r = purgeUser(db, u.id);
+      deleteBookingPhotos(r.removedBookings);
+      save();
+      for (const t of r.droppedBoards) for (const c of [...talkClients]) if (c.boardId === t.id) { sse(c.res, 'gone', {}); try { c.res.end(); } catch {} talkClients.delete(c); }
+      for (const t of r.touchedBoards) talkRefresh(t);
+      for (const c of [...talkClients]) if (c.uid === u.id) { try { c.res.end(); } catch {} talkClients.delete(c); }
+      const backupsCleaned = eraseBackups ? await scrubBackups(u.id, key) : 0;
+      const { removedBookings, droppedBoards, touchedBoards, found, ...counts } = r;
+      return send(res, 200, { ok: true, name: u.name, ...counts, backupsCleaned, backupKept: !eraseBackups });
     }
     // Email a password-reset code, same as "Forgot password" but admin-triggered. The admin never sets or sees the
     // password itself -- only the account owner, via the emailed code, can actually choose a new one.

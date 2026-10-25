@@ -4,11 +4,13 @@ description: Settings, blocking slots, booking on someone's behalf, and everythi
 ---
 
 
+
 import Screenshot from '../../components/Screenshot.astro';
 import adminSchedule from '../../assets/screenshots/admin-schedule.png';
 import adminSlot from '../../assets/screenshots/admin-slot-detail.png';
 import adminSettings from '../../assets/screenshots/admin-settings.png';
 import adminUsers from '../../assets/screenshots/admin-users.png';
+import deleteUser from '../../assets/screenshots/admin-delete-user.png';
 import adminInsights from '../../assets/screenshots/admin-insights.png';
 import {Aside, Steps} from '@astrojs/starlight/components';
 
@@ -54,16 +56,63 @@ Tap any slot to:
 
 ## Users
 
-<Screenshot src={adminUsers} alt="The Users list with unconfirmed and confirmed accounts and their action buttons" caption="Admin → Users." />
+<Screenshot src={adminUsers} alt="The Users list with unconfirmed and confirmed accounts and their action buttons" caption="Admin → Users, here sorted by visits. Each card shows the email, the phone number from their latest booking, and what they have contributed." />
 
-With accounts switched on, **Admin → Users** lists every account: confirmed, unconfirmed or blocked,
-when they joined, when they last signed in, and how many visits they've made. From here you can:
+With accounts switched on, **Admin → Users** lists every account. Each one shows:
+
+- their **name and email**, and whether the account is unconfirmed or blocked,
+- their **phone number**, taken from the most recent booking where they gave one (accounts don't have a phone
+  number of their own, so it says *No phone number given* if they never entered one),
+- when they **joined** and when they **last signed in**, and
+- **what they have contributed**: their visits (how many are still coming up, and how many pictures), their word games
+  (played, won, points, and games they started) and their Talk activity (boards they own, other boards they are on, and
+  messages they have sent).
+
+The list is sorted by **name**, A to Z, ignoring capital letters. Use **Sort by** to order it by name, email, when they
+joined, last sign-in, visits, games played or Talk messages, and the **↕** button to reverse the order.
+
+From a card you can:
 
 - **Resend code** -- email a fresh confirmation code to someone who hasn't confirmed yet.
 - **Reset password…** -- email a password-reset code (you never set or see the password itself).
 - **Block…** / **Unblock** -- immediately sign someone out and stop them signing back in, or reverse
   that. Their bookings are kept either way. A blocked person also loses access to any
   [Talk board](/help/talk-board/) they were on, and a board they have open closes within about twenty seconds.
+- **Delete…** -- remove the account for good, with everything it owns. See below.
+
+### Deleting an account
+
+Blocking keeps everything. **Delete…** is for when an account, and what it has put into the site, must really go.
+The sheet that opens lists exactly what will be removed for that person, using the numbers from their card, and the
+**Delete for good** button stays disabled until you type `DELETE`.
+
+<Screenshot src={deleteUser} alt="The Delete for good sheet: what is deleted, what stays, the tick-box for erasing the saved backups and the box to type DELETE" caption="The delete sheet for an account with visits, a game and a Talk board." />
+
+**What is deleted**
+
+- the account and its sign-in (the person is signed out straight away),
+- all of their visits, and the pictures attached to them,
+- their word-game league record,
+- the word games they started, including every player's guesses in them, and
+- the Talk boards they own, with their whole history. Everyone on those boards loses them, including the patient.
+
+**What stays, because it belongs to other people**
+
+- In word games that someone else started, they are only taken out of the player list.
+- On Talk boards that someone else owns, they are taken off the board. The messages they sent there stay in the
+  conversation, shown as **Former member**, because they are also part of what that board's owner said and heard.
+
+**Backups.** The server keeps a dated copy of its data every day, and those copies contain the account too. The tick-box
+**Also erase them from the saved daily backups** is on by default and removes the account from every saved copy, so no
+trace is left on the server. That means the deletion can't be undone. If you untick it, a copy of the data as it was is
+saved first (in the `backups` folder on the server, named `db-before-delete-user-…`), so you can restore it if you
+deleted the wrong person, but the account then also stays in the older backups. Copies of the data that you have made
+yourself, elsewhere, are not touched.
+
+<Aside type="caution">
+  If you are not sure, **Block** instead. A blocked account can be unblocked at any time; a deleted one can't be brought back
+  from the app.
+</Aside>
 
 ## Insights
 

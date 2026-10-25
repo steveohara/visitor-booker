@@ -401,7 +401,14 @@ textarea{min-height:70px;resize:vertical}
 .badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;margin-left:6px;vertical-align:middle;background:rgba(var(--accent-rgb),.14);color:var(--accent)}
 .badge.warn{background:color-mix(in srgb,var(--danger) 16%,transparent);color:var(--danger)}
 .user-meta{font-size:13.5px}
-.user-actions{display:flex;gap:8px;flex:none;flex-wrap:wrap;justify-content:flex-end;align-items:flex-start}
+.user-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.user-stats{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0 0;font-size:13.5px;color:var(--muted)}
+.user-stats dt{font-weight:700;color:var(--ink)}
+.user-stats dd{margin:0}
+.sort-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px;font-size:14px}
+.sort-bar select{width:auto;min-width:0;flex:0 1 auto}
+.erase-list{margin:6px 0 10px;padding-left:20px}
+.erase-list li{margin:3px 0}
 .hero-out{position:absolute;top:8px;right:8px;z-index:2;display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:12.5px;font-weight:650;color:#fff;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.34);border-radius:999px;padding:4px 10px 4px 8px;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .hero-out:hover{background:rgba(255,255,255,.3)}
 .hero-out .ic{width:14px;height:14px}
@@ -647,7 +654,7 @@ const DEVICE_KEY = KEY; // this browser's own key; with accounts on, KEY becomes
 const isAdminPath = location.pathname === '/admin';
 const S = { user: null, accounts: false, users: null, tab: isAdminPath ? 'admin' : 'book', from: null, data: null, mine: null, pictures: null, picTimes: {}, memories: null,
   view: ls.get('vview') === 'grid' ? 'grid' : 'list', grid: null, gridFrom: null, selDay: null,
-  adminTab: 'schedule', stats: null, adminPw: ss.get('adminpw'), adminInfo: null,
+  adminTab: 'schedule', userSort: { by: 'name', dir: 1 }, stats: null, adminPw: ss.get('adminpw'), adminInfo: null,
   games: null, league: null, players: null, openGameId: null, game: null, playTab: 'league', talks: null };
 const faviconEl = $('#favicon');
 const DEFAULT_FAVICON = faviconEl.href;
@@ -3020,17 +3027,84 @@ function usersView() {
     body: [`We'll email ${u.email} a code to set a new password. Their current password keeps working until they do.`],
     confirmLabel: 'Email reset code', keepLabel: 'Cancel',
     onConfirm: async () => { await api('/api/admin/users/reset-password', { id: u.id }); toast(`Reset code emailed to ${u.email}`); sfx('done'); } });
-  return h('div', { class: 'list' }, h('p', { class: 'muted', style: 'margin:0 0 10px;font-size:14px' }, summary),
-    users.map((u, i) => h('div', { class: 'item', style: `animation-delay:${Math.min(i, 6) * 55}ms` },
-      h('div', { class: 'row' },
-        h('div', { style: 'min-width:0' },
-          h('b', {}, u.name), u.blocked ? h('span', { class: 'badge warn' }, 'Blocked') : null, !u.verified ? h('span', { class: 'badge' }, 'Unconfirmed') : null, h('br'),
-          h('span', { class: 'muted', style: 'overflow-wrap:anywhere' }, u.email), h('br'),
-          h('span', { class: 'muted user-meta' }, `Joined ${day(u.createdAt)} · last sign-in ${day(u.lastLogin)} · ${u.visits} ${u.visits === 1 ? 'visit' : 'visits'}`)),
-        h('div', { class: 'user-actions' },
-          !u.verified && !u.blocked ? h('button', { class: 'btn small', title: `Email a new confirmation code to ${u.email}`, onclick: e => resend(u, e.currentTarget) }, 'Resend code') : null,
-          !u.blocked ? h('button', { class: 'btn small', title: `Email ${u.name} a password reset code`, onclick: e => resetPassword(u, e.currentTarget) }, 'Reset password…') : null,
-          u.blocked ? h('button', { class: 'btn small', onclick: () => unblock(u) }, 'Unblock') : h('button', { class: 'btn small danger', onclick: () => block(u) }, 'Block…'))))));
+
+  // Sorting: by name (ignoring capitals) unless the admin picks something else. It only reorders the cards, so the list is rebuilt in place.
+  const SORTS = { name: ['Name', 'text'], email: ['Email', 'text'], createdAt: ['Joined', 'num'], lastLogin: ['Last sign-in', 'num'], visits: ['Visits', 'num'], leagueGames: ['Games played', 'num'], messages: ['Talk messages', 'num'] };
+  const sorted = () => {
+    const { by, dir } = S.userSort, text = SORTS[by][1] === 'text';
+    return users.slice().sort((a, b) => dir * (text ? String(a[by]).localeCompare(String(b[by]), undefined, { sensitivity: 'base' }) : a[by] - b[by])
+      || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  };
+  const dirLabel = () => SORTS[S.userSort.by][1] === 'text' ? (S.userSort.dir === 1 ? 'A to Z' : 'Z to A') : (S.userSort.dir === 1 ? 'Lowest first' : 'Highest first');
+  const pick = h('select', { 'aria-label': 'Sort accounts by', onchange: () => { S.userSort = { by: pick.value, dir: SORTS[pick.value][1] === 'text' ? 1 : -1 }; dirBtn.textContent = '↕ ' + dirLabel(); fill(); } },
+    Object.entries(SORTS).map(([k, [label]]) => h('option', { value: k, selected: S.userSort.by === k }, label)));
+  const dirBtn = h('button', { class: 'btn small', type: 'button', 'aria-label': 'Reverse the order', onclick: () => { S.userSort.dir *= -1; dirBtn.textContent = '↕ ' + dirLabel(); fill(); } }, '↕ ' + dirLabel());
+
+  const stat = (label, text) => text ? [h('dt', {}, label), h('dd', {}, text)] : [];
+  const card = (u, i) => {
+    const gamesText = [u.leagueGames ? `${u.leagueGames} played` : '', u.leagueGames ? `${u.wins} won` : '', u.points ? `${u.points} points` : '', u.gamesHosted ? `started ${u.gamesHosted}` : ''].filter(Boolean).join(' · ');
+    const talkText = [u.boardsOwned ? `owns ${plural(u.boardsOwned, 'board', 'boards')}` : '', u.boardsOn ? `on ${plural(u.boardsOn, 'other board', 'other boards')}` : '', u.messages ? plural(u.messages, 'message', 'messages') : ''].filter(Boolean).join(' · ');
+    const visitsText = u.visits ? [plural(u.visits, 'visit', 'visits'), u.upcoming ? `${u.upcoming} coming up` : '', u.pictures ? plural(u.pictures, 'picture', 'pictures') : ''].filter(Boolean).join(' · ') : '';
+    return h('div', { class: 'item', style: `animation-delay:${Math.min(i, 6) * 55}ms` },
+      h('b', {}, u.name), u.blocked ? h('span', { class: 'badge warn' }, 'Blocked') : null, !u.verified ? h('span', { class: 'badge' }, 'Unconfirmed') : null, h('br'),
+      h('span', { class: 'muted', style: 'overflow-wrap:anywhere' }, u.email), h('br'),
+      h('span', { class: 'muted', title: 'The number from their most recent booking' }, u.phone ? `Phone ${u.phone}` : 'No phone number given'), h('br'),
+      h('span', { class: 'muted user-meta' }, `Joined ${day(u.createdAt)} · last sign-in ${day(u.lastLogin)}`),
+      h('dl', { class: 'user-stats' }, stat('Visits', visitsText), stat('Games', gamesText), stat('Talk', talkText),
+        visitsText || gamesText || talkText ? [] : [h('dt', {}, 'Activity'), h('dd', {}, 'None yet')]),
+      h('div', { class: 'user-actions' },
+        !u.verified && !u.blocked ? h('button', { class: 'btn small', title: `Email a new confirmation code to ${u.email}`, onclick: e => resend(u, e.currentTarget) }, 'Resend code') : null,
+        !u.blocked ? h('button', { class: 'btn small', title: `Email ${u.name} a password reset code`, onclick: e => resetPassword(u, e.currentTarget) }, 'Reset password…') : null,
+        u.blocked ? h('button', { class: 'btn small', onclick: () => unblock(u) }, 'Unblock') : h('button', { class: 'btn small danger', onclick: () => block(u) }, 'Block…'),
+        h('button', { class: 'btn small danger', title: `Delete ${u.name} and everything they have added`, onclick: () => deleteUserSheet(u) }, 'Delete…')));
+  };
+  const list = h('div', { class: 'list' });
+  const fill = () => list.replaceChildren(...sorted().map(card));
+  fill();
+  return h('div', {}, h('p', { class: 'muted', style: 'margin:0 0 10px;font-size:14px' }, summary),
+    h('div', { class: 'sort-bar' }, h('label', { for: 'user-sort', style: 'margin:0' }, 'Sort by'), Object.assign(pick, { id: 'user-sort' }), dirBtn), list);
+}
+// Deleting an account removes everything it owns, so the sheet says exactly what goes and what stays, and the button stays
+// disabled until DELETE is typed.
+function deleteUserSheet(u) {
+  const word = h('input', { placeholder: 'Type DELETE to confirm', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });
+  const erase = h('input', { type: 'checkbox', checked: true });
+  const go = h('button', { class: 'btn danger', type: 'submit', disabled: true }, 'Delete for good');
+  word.addEventListener('input', () => { go.disabled = word.value.trim() !== 'DELETE'; });
+  const goes = [
+    h('li', {}, 'Their account and sign-in'),
+    u.visits ? h('li', {}, `${plural(u.visits, 'visit', 'visits')}${u.pictures ? `, and the ${plural(u.pictures, 'picture', 'pictures')} on them` : ''}`) : null,
+    u.leagueGames ? h('li', {}, `Their word-game league record (${plural(u.leagueGames, 'game', 'games')}, ${u.points} points)`) : null,
+    u.gamesHosted ? h('li', {}, `${plural(u.gamesHosted, 'word game', 'word games')} they started, with every player's guesses in them`) : null,
+    u.boardsOwned ? h('li', {}, `${plural(u.boardsOwned, 'Talk board', 'Talk boards')} they own, with all ${plural(u.ownedBoardMessages, 'message', 'messages')} in ${u.boardsOwned === 1 ? 'it' : 'them'}, including what other people said. Everyone on ${u.boardsOwned === 1 ? 'it' : 'them'} loses ${u.boardsOwned === 1 ? 'it' : 'them'}`) : null,
+  ].filter(Boolean);
+  const stays = [
+    u.gamesInOthers ? h('li', {}, `${plural(u.gamesInOthers, 'word game', 'word games')} started by other people: they are just taken out of the player list`) : null,
+    u.boardsOn ? h('li', {}, `${plural(u.boardsOn, 'board', 'boards')} owned by other people: they are taken off ${u.boardsOn === 1 ? 'it' : 'them'}`) : null,
+    u.messagesElsewhere ? h('li', {}, `Their ${plural(u.messagesElsewhere, 'message', 'messages')} on other people's boards ${u.messagesElsewhere === 1 ? 'stays' : 'stay'} in ${u.messagesElsewhere === 1 ? 'that conversation' : 'those conversations'}, shown as “Former member”`) : null,
+  ].filter(Boolean);
+  const close = sheet(h('form', { onsubmit: async e => {
+    e.preventDefault();
+    if (word.value.trim() !== 'DELETE') return;
+    go.disabled = true; go.textContent = 'Deleting…';
+    try {
+      const r = await api('/api/admin/users/delete', { id: u.id, confirm: 'DELETE', eraseBackups: erase.checked });
+      close(); sfx('remove');
+      toast(`${r.name} deleted${r.backupsCleaned ? `, and removed from ${plural(r.backupsCleaned, 'saved backup', 'saved backups')}` : ''}${r.backupKept ? '. A copy of the data from before is in the backups folder' : ''}`);
+      S.mine = null; load();
+    } catch (err) { toast(err.message); go.disabled = false; go.textContent = 'Delete for good'; }
+  } },
+    h('h3', {}, '⚠ ', `Delete ${u.name} for good?`),
+    h('div', { class: 'confirm-card' }, h('b', {}, u.name), h('div', { class: 'muted' }, u.email)),
+    h('p', { style: 'margin:8px 0 2px' }, h('b', {}, 'This permanently deletes:')),
+    h('ul', { class: 'erase-list' }, goes),
+    stays.length ? [h('p', { class: 'muted', style: 'margin:6px 0 2px' }, 'These stay, because they belong to other people:'), h('ul', { class: 'erase-list muted' }, stays)] : null,
+    h('p', { class: 'muted', style: 'margin:6px 0' }, 'It cannot be undone from the app. To stop someone signing in without losing anything, use Block instead.'),
+    h('label', { class: 'check', style: 'margin:10px 0' }, erase,
+      h('span', {}, 'Also erase them from the saved daily backups ',
+        h('span', { class: 'muted' }, '(recommended if this is a request to be forgotten). Untick to keep a copy of the data as it is now, which you could restore.'))),
+    h('label', {}, 'Type ', h('b', {}, 'DELETE'), ' to confirm', word),
+    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), go)));
 }
 // ---------- admin insights ----------
 const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

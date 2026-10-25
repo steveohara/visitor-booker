@@ -4,6 +4,7 @@ description: A shared alphabet board for someone who can't speak, with word sugg
 ---
 
 
+
 import Screenshot from '../../components/Screenshot.astro';
 import tab from '../../assets/screenshots/talk-tab.png';
 import boardShot from '../../assets/screenshots/talk-board.png';
@@ -277,3 +278,7 @@ Closing only leaves your screen: the board and its history stay as they were, an
 Open **Menu**. Anyone but the owner can choose **Leave** beside their own name. The owner can **Delete this
 board**, which removes it and its history for everyone. Admins can block an account in **Admin → Users**; a blocked
 person loses access to every board, and any board they have open closes within about twenty seconds.
+
+If an admin deletes someone's account, every board that person owned is deleted with its history, and they are taken
+off the boards they were only on. What they said on someone else's board stays there, shown as **Former member**.
+See the [Admin guide](/help/admin-guide/#deleting-an-account).

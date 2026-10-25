@@ -28,7 +28,7 @@ Put the `import` lines directly under the page's front matter, with a blank line
 | Pictures and memories | `photos-tab` |
 | SMS reminders | `book-sheet-sms-optin` |
 | Accounts and email | `sign-in`, `create-account`, `confirm-code`, `account-settings` |
-| Admin guide | `admin-schedule`, `admin-slot-detail`, `admin-settings`, `admin-users`, `admin-insights` |
+| Admin guide | `admin-schedule`, `admin-slot-detail`, `admin-settings`, `admin-users`, `admin-delete-user`, `admin-insights` |
 | Word game | `play-games`, `league`, `new-game-sheet`, `game-screen`, `game-board`, `game-board-menu`, `game-board-newgame`, `game-finished` |
 | Talk board | `talk-tab`, `talk-board`, `talk-history`, `talk-invite`, `talk-invite-role`, `talk-menu`, `talk-helper-phone` |
 
