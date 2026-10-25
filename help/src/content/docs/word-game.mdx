@@ -4,6 +4,7 @@ description: A quick, live, Wordle-style game between signed-in visitors.
 ---
 
 
+
 import Screenshot from '../../components/Screenshot.astro';
 import league from '../../assets/screenshots/league.png';
 import games from '../../assets/screenshots/play-games.png';
@@ -40,11 +41,28 @@ tab lets you start or join a quick word-guessing game with other signed-in visit
 
 ## Scoring
 
-Fewer guesses and a faster finish score more points. Not solving it in time, or running out of guesses,
-scores nothing -- but you're still recorded as having played, so the league table reflects everyone who
-took part. **Play → League** shows the standings: games played, wins, average guesses, and total points.
+**Play → League** shows the standings: games played, wins, average guesses, and total points. Under the table,
+**How the league is scored** explains the scoring in the app itself. It is open when nobody has scored yet.
 
-<Screenshot src={league} alt="The League table with each player's games played, wins, average guesses and points" caption="Play → League." />
+Every round you finish earns points, and the league adds them up.
+
+- **Solving the word earns points for the guesses you used.** The fewer, the better:
+
+  | Guesses used | 1 | 2 | 3 | 4 | 5 | 6 |
+  |---|---|---|---|---|---|---|
+  | Points | 100 | 85 | 70 | 55 | 40 | 25 |
+
+- **A speed bonus of up to 30 points** is added when you solve it. It is 30 the moment you join and shrinks steadily to 0
+  at the deadline, measured against the whole length of the round. In a 10-minute round, solving it after 2 minutes adds 24.
+- **No solve, no points.** If you run out of guesses or out of time you score 0, but you're still recorded as having
+  played, so the league table reflects everyone who took part.
+- **The most a round can earn is 130 points:** solving it on the first guess, straight away. So 3 guesses, 2 minutes
+  into a 10-minute round, is 70 + 24 = 94.
+
+The columns are: **Played** (rounds you finished or ran out of time in), **Wins** (rounds you solved), **Avg guesses**
+(guesses used per round played, counting rounds you missed) and **Points** (the total). Players are ranked by points, then by wins.
+
+<Screenshot src={league} alt="The League table with each player's games played, wins, average guesses and points" caption="Play → League, with the How the league is scored panel open." />
 
 ## The alphabet board
 

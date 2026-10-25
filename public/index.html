@@ -436,6 +436,11 @@ textarea{min-height:70px;resize:vertical}
 .wg-league th,.wg-league td{text-align:left;padding:8px 10px;font-size:13.5px;border-bottom:1px solid var(--line)}
 .wg-league th{color:var(--muted);font-weight:650;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
 .wg-league tr:last-child td{border-bottom:0}
+.wg-league.pts{width:auto;margin:6px 0}
+.wg-league.pts th,.wg-league.pts td{padding:8px 11px}
+.wg-score{margin-top:14px;padding:10px 14px;background:var(--glass);border:1px solid var(--line);border-radius:14px;font-size:14px}
+.wg-score summary{cursor:pointer;font-weight:650}
+.wg-score p{margin:8px 0}
 /* ---- Talk board ---- */
 .tk{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:var(--bg);color:var(--ink);touch-action:manipulation;-webkit-user-select:none;user-select:none;overscroll-behavior:none;-webkit-touch-callout:none}
 .tk button{font-family:inherit;-webkit-tap-highlight-color:transparent}
@@ -1057,7 +1062,7 @@ async function gamePlayAgain() {
 }
 async function loadGames() {
   const [g, l, p] = await Promise.all([api('/api/game/mine'), api('/api/game/league'), api('/api/game/players')]);
-  S.games = g.games; S.league = l.league; S.players = p.players;
+  S.games = g.games; S.league = l.league; S.leagueSince = l.since; S.scoring = l.scoring; S.players = p.players;
 }
 function tab(id, label, icon) {
   const full = id === 'book' ? 'Book a visit' : label;
@@ -1494,10 +1499,46 @@ function gameCard(g) {
 }
 function leagueView() {
   const rows = S.league || [];
-  if (!rows.length) return h('p', { class: 'muted' }, 'No finished games yet -- play one to appear on the league table!');
-  return h('table', { class: 'wg-league' },
-    h('thead', {}, h('tr', {}, h('th', {}, 'Player'), h('th', {}, 'Played'), h('th', {}, 'Wins'), h('th', {}, 'Avg guesses'), h('th', {}, 'Points'))),
-    h('tbody', {}, rows.map((r, i) => h('tr', {}, h('td', {}, i === 0 ? '🏆 ' : '', r.name), h('td', {}, r.played), h('td', {}, r.wins), h('td', {}, r.avgGuesses), h('td', {}, h('b', {}, r.points))))));
+  const since = S.leagueSince ? h('p', { class: 'muted', style: 'margin:0 0 8px;font-size:13.5px' }, `Counting rounds finished since ${new Date(S.leagueSince).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}.`) : null;
+  const table = !rows.length ? h('p', { class: 'muted' }, 'No finished games yet -- play one to appear on the league table!')
+    : h('table', { class: 'wg-league' },
+      h('thead', {}, h('tr', {}, h('th', {}, 'Player'), h('th', {}, 'Played'), h('th', {}, 'Wins'), h('th', {}, 'Avg guesses'), h('th', {}, 'Points'))),
+      h('tbody', {}, rows.map((r, i) => h('tr', {}, h('td', {}, i === 0 ? '🏆 ' : '', r.name), h('td', {}, r.played), h('td', {}, r.wins), h('td', {}, r.avgGuesses), h('td', {}, h('b', {}, r.points))))));
+  return h('div', {}, since, table, leagueScoring(),
+    S.adminPw ? h('div', { class: 'actions', style: 'margin-top:12px' }, h('button', { class: 'btn small danger', type: 'button', onclick: () => clearLeagueSheet() }, 'Clear the league table…')) : null);
+}
+// The scoring rules in plain words. The numbers come from the server (`scoring`), which is what really scores the rounds.
+function leagueScoring() {
+  const sc = S.scoring;
+  if (!sc) return null;
+  const best = sc.base[0] + sc.speedMax, example = Math.round(sc.speedMax * (1 - 2 / 10));
+  return h('details', { class: 'wg-score', open: !(S.league || []).length },
+    h('summary', {}, 'How the league is scored'),
+    h('p', {}, 'Every round you finish earns points, and the league adds them up. Solve the word and you score. The fewer guesses you use, the more points you get:'),
+    h('table', { class: 'wg-league pts' },
+      h('tbody', {},
+        h('tr', {}, h('th', {}, 'Guesses used'), sc.base.map((_, i) => h('th', {}, i + 1))),
+        h('tr', {}, h('th', {}, 'Points'), sc.base.map(pts => h('td', {}, h('b', {}, pts)))))),
+    h('p', {}, h('b', {}, 'Speed bonus. '), `Up to ${sc.speedMax} extra points for solving it quickly. It is ${sc.speedMax} the moment you join and shrinks steadily to 0 at the deadline, measured against the whole length of the round. In a 10-minute round, solving it after 2 minutes adds ${example}.`),
+    h('p', {}, h('b', {}, 'No solve, no points. '), 'If you run out of guesses or out of time you score 0, but the round still counts as one you played.'),
+    h('p', {}, `The most a round can earn is ${best} points: the word on the first guess, straight away.`),
+    h('p', { class: 'muted' }, h('b', {}, 'Columns. '), 'Played is the rounds you finished or ran out of time in. Wins is the rounds you solved. Avg guesses is the guesses you used per round played, counting rounds you missed. Players are ranked by points, then by wins.'));
+}
+// Admin: take everyone's league totals back to nothing. Past games stay; a copy of the data is saved first.
+async function clearLeagueSheet() {
+  try { const l = await api('/api/game/league'); S.league = l.league; } catch {}
+  const rows = S.league || [];
+  confirmSheet({
+    title: 'Clear the league table?',
+    preview: h('div', { class: 'confirm-card' }, h('b', {}, rows.length ? plural(rows.length, 'player on the table', 'players on the table') : 'The table is already empty'),
+      rows[0] ? h('div', { class: 'muted' }, `${rows[0].name} leads with ${rows[0].points} points`) : null),
+    body: ["Everyone's games played, wins, average guesses and points go back to nothing, for everybody.", 'Past games stay as they are, and rounds still in progress count once they finish. A copy of the data as it is now is saved in the backups folder on the server.'],
+    confirmLabel: 'Clear the league', keepLabel: 'Cancel',
+    onConfirm: async () => {
+      const r = await api('/api/admin/league/reset', {});
+      sfx('remove'); toast(r.players ? `League cleared (${plural(r.players, 'player', 'players')})` : 'League cleared');
+      await loadGames(); render();
+    } });
 }
 // Reads game state out loud (TTS works reliably everywhere, unlike speech *input*) -- the point of this is that someone
 // with no use of their hands can still follow along, and optionally play, by ear alone.
@@ -3348,7 +3389,9 @@ function settingsSheet() {
     h('div', { class: 'danger-zone' },
       h('b', {}, 'Danger zone'),
       h('p', { class: 'muted', style: 'margin:4px 0 8px' }, 'Delete every booking and its pictures. Settings, hours and blocked slots are kept.'),
-      h('button', { class: 'btn danger', type: 'button', onclick: () => resetBookingsSheet(close) }, 'Reset all bookings…')),
+      h('button', { class: 'btn danger', type: 'button', onclick: () => resetBookingsSheet(close) }, 'Reset all bookings…'),
+      h('p', { class: 'muted', style: 'margin:12px 0 8px' }, "Take everyone's word-game league totals back to nothing. Past games are kept."),
+      h('button', { class: 'btn danger', type: 'button', onclick: () => clearLeagueSheet() }, 'Clear the league table…')),
     h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), saveBtn)));
 }
 // Deliberately awkward: the button stays disabled until RESET is typed.

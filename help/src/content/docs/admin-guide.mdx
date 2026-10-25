@@ -5,12 +5,14 @@ description: Settings, blocking slots, booking on someone's behalf, and everythi
 
 
 
+
 import Screenshot from '../../components/Screenshot.astro';
 import adminSchedule from '../../assets/screenshots/admin-schedule.png';
 import adminSlot from '../../assets/screenshots/admin-slot-detail.png';
 import adminSettings from '../../assets/screenshots/admin-settings.png';
 import adminUsers from '../../assets/screenshots/admin-users.png';
 import deleteUser from '../../assets/screenshots/admin-delete-user.png';
+import clearLeague from '../../assets/screenshots/admin-clear-league.png';
 import adminInsights from '../../assets/screenshots/admin-insights.png';
 import {Aside, Steps} from '@astrojs/starlight/components';
 
@@ -121,6 +123,20 @@ yourself, elsewhere, are not touched.
 **Admin → Insights** gives you headline numbers (upcoming visits, visits this week, distinct visitors,
 how full the next two weeks are, pictures shared), a chart of visits per week, a busiest-times heat map,
 your most frequent visitors, and a recent/upcoming timeline.
+
+## Clearing the league table
+
+To start the word-game league again, choose **Clear the league table…**. It is at the bottom of the **Play → League**
+page while you are signed in as admin, and in **Settings & hours → Danger zone** beside *Reset all bookings*.
+
+<Screenshot src={clearLeague} alt="The Clear the league table sheet, showing how many players are on the table and who leads" caption="The confirmation shows who is on the table and who leads." />
+
+- **What it does:** everyone's games played, wins, average guesses and points go back to nothing, for everybody. The League
+  page then says *Counting rounds finished since* the date you cleared it.
+- **What stays:** the games themselves, with their guesses and the points each player scored in them. A round that is still in
+  progress counts, from scratch, once it finishes.
+- **Safety copy:** a copy of the data as it was is saved in the `backups` folder on the server first
+  (`db-before-league-reset-…`), so it can be restored if you cleared it by mistake.
 
 ## Resetting all bookings
 

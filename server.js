@@ -396,13 +396,16 @@ function scoreGuess(secret, guess) {
   return res;
 }
 // Fewer guesses used = more points; a speed bonus rewards finishing well inside the time limit. No win = no points.
+// The league page shows people these same numbers (see the `scoring` it is sent), so they are defined once, here.
+const SCORE_FIRST_GUESS = 100, SCORE_STEP = 15, SCORE_FLOOR = 20, SCORE_SPEED_MAX = 30;
+const baseScore = guessCount => Math.max(SCORE_FLOOR, SCORE_FIRST_GUESS - (guessCount - 1) * SCORE_STEP);
 function pointsFor(guessCount, startedAt, finishedAt, deadline, createdAt) {
-  const base = Math.max(20, 100 - (guessCount - 1) * 15);
   const roundSpan = Math.max(1, deadline - createdAt);
   const taken = Math.max(0, finishedAt - startedAt);
-  const speedBonus = Math.round(30 * Math.max(0, 1 - taken / roundSpan));
-  return base + speedBonus;
+  const speedBonus = Math.round(SCORE_SPEED_MAX * Math.max(0, 1 - taken / roundSpan));
+  return baseScore(guessCount) + speedBonus;
 }
+const scoringRules = () => ({ base: Array.from({ length: MAX_GUESSES }, (_, i) => baseScore(i + 1)), speedMax: SCORE_SPEED_MAX });
 function gameStatus(g) {
   if (Date.now() >= g.deadline) return 'ended';
   const everyoneDone = [g.hostId, ...g.invited].every(uid => {
@@ -1601,7 +1604,7 @@ async function route(req, res) {
     if (req.method === 'GET' && p === '/api/game/players') {
       return send(res, 200, { players: db.users.filter(u => u.id !== me.id && u.verified && !u.blocked).map(u => ({ id: u.id, name: u.name })) });
     }
-    if (req.method === 'GET' && p === '/api/game/league') return send(res, 200, { league: leagueTable() });
+    if (req.method === 'GET' && p === '/api/game/league') return send(res, 200, { league: leagueTable(), since: db.leagueResetAt || 0, scoring: scoringRules() });
     if (req.method === 'GET' && p === '/api/game/mine') {
       return send(res, 200, { games: gamesInvolving(me.id).sort((a, b) => b.createdAt - a.createdAt).map(g => publicGame(g, me.id)) });
     }
@@ -1765,6 +1768,17 @@ async function route(req, res) {
       u.blocked = !!b.blocked; u.tv = (u.tv || 0) + 1;
       save();
       return send(res, 200, { ok: true, blocked: u.blocked });
+    }
+    // Wipe the league table: every player's totals go back to nothing. Games and their guesses stay, and rounds still in progress count once they
+    // finish. A copy of the data as it was is saved first, as for "Reset all bookings".
+    if (req.method === 'POST' && p === '/api/admin/league/reset') {
+      save();
+      fs.copyFileSync(DB_FILE, path.join(DATA_DIR, 'backups', `db-before-league-reset-${new Date().toISOString().replace(/[:.]/g, '-')}.json`));
+      const rows = leagueTable();
+      for (const u of db.users) delete u.gameStats;
+      db.leagueResetAt = Date.now();
+      save();
+      return send(res, 200, { ok: true, players: rows.length, rounds: rows.reduce((n, r) => n + r.played, 0), top: rows[0] ? { name: rows[0].name, points: rows[0].points } : null });
     }
     // Delete an account for good, with everything it owns (see purgeUser). `eraseBackups` (on unless explicitly false) also clears it from the
     // saved daily copies; if it is switched off, a copy of the database as it was is kept so the deletion can be undone by restoring it.
