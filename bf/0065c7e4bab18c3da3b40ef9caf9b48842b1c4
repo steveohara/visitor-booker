@@ -1,0 +1,25 @@
+help/src/content/docs/admin-guide.mdx
+  h_32373f709924d7 7,13,59-61,63-69,71-72,74,81-115
+  h_32373f709924d7 62,70
+README.md
+  h_32373f709924d7 154,188
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 31
+help/src/content/docs/talk-board.mdx
+  h_32373f709924d7 7,281-284
+public/index.html
+  h_32373f709924d7 404-411,657,3030-3107
+server.js
+  h_32373f709924d7 431,1060,1320-1401,1668-1670,1769-1787
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bf0065c7e4bab18c3da3b40ef9caf9b48842b1c4",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
