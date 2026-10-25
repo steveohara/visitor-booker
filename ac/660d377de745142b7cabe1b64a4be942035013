@@ -1,0 +1,32 @@
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 3-4,7-8,10-11,14-33,37-46
+help/src/components/Screenshot.astro
+  h_32373f709924d7 1-25
+help/src/content/docs/accounts-and-email.mdx
+  h_32373f709924d7 7-11,25-26,37-40,51-52
+help/src/content/docs/admin-guide.mdx
+  h_32373f709924d7 7-12,20-21,32-35,57-58,70-71
+help/src/content/docs/booking-a-visit.mdx
+  h_32373f709924d7 7-10,22-25,44-45
+help/src/content/docs/managing-your-visits.mdx
+  h_32373f709924d7 7-9,15-16,30-31
+help/src/content/docs/photos.mdx
+  h_32373f709924d7 6-9,12-13
+help/src/content/docs/sms-reminders.mdx
+  h_32373f709924d7 7-8,26-27
+help/src/content/docs/talk-board.mdx
+  h_32373f709924d7 7-14,30-31,46-47,66-69,201,207-208,233-234,246-247
+help/src/content/docs/word-game.mdx
+  h_32373f709924d7 7-15,23-24,37-40,47-48,55-56,84-89,99-100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ac660d377de745142b7cabe1b64a4be942035013",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
