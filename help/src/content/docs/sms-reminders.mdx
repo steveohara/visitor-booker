@@ -4,14 +4,9 @@ description: Getting a text message reminder on the morning of your visit.
 ---
 
 
+import Screenshot from '../../components/Screenshot.astro';
+import optIn from '../../assets/screenshots/book-sheet-sms-optin.png';
 import {Aside} from '@astrojs/starlight/components';
-
-{/*
-  Add a screenshot of the booking form's SMS tick-box once the app is running, e.g.:
-  import { Image } from 'astro:assets';
-  import optIn from '../../assets/screenshots/book-sheet-sms-optin.png';
-  <Image src={optIn} alt="The booking form's phone number field with the SMS reminder tick-box enabled" />
-*/}
 
 As well as (or instead of) email reminders, you can ask for a text message on the morning of your visit.
 
@@ -27,6 +22,8 @@ As well as (or instead of) email reminders, you can ask for a text message on th
 2. A **"Text me a reminder on the morning of the visit"** tick-box appears underneath once the number
    looks right.
 3. Tick it, then finish booking as normal.
+
+<Screenshot src={optIn} alt="The booking form with a UK mobile number typed in and the reminder text tick-box ticked" caption="The tick-box appears once the number looks like a UK mobile." />
 
 You'll get one text per day you're visiting, at the same time the site sends out email reminders. If
 you've got more than one visit on the same day, you'll get a single text covering all of them rather

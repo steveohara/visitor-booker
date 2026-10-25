@@ -4,14 +4,11 @@ description: How to find a free slot and book it.
 ---
 
 
+import Screenshot from '../../components/Screenshot.astro';
+import weekList from '../../assets/screenshots/week-list-view.png';
+import weekOverview from '../../assets/screenshots/week-overview.png';
+import bookSheet from '../../assets/screenshots/book-sheet.png';
 import {Aside, Steps} from '@astrojs/starlight/components';
-
-{/*
-  Add a screenshot once the app is running, e.g.:
-  import { Image } from 'astro:assets';
-  import list from '../../assets/screenshots/week-list-view.png';
-  <Image src={list} alt="The week view, showing free and booked slots for each day" />
-*/}
 
 ## Find a free slot
 
@@ -21,6 +18,10 @@ Each slot shows who (if anyone) has already booked it, and whether there's still
 - **List** shows one day at a time in full detail -- the classic view.
 - **Overview** shows the next four weeks as a small calendar, with a coloured dot per slot (free, booked,
   yours, or closed) so you can spot a free day at a glance. Tap a day to see its slots.
+
+<Screenshot src={weekList} alt="The Book tab in List view: tomorrow's slots, some free and some already booked, with the visitor's own booking marked as Yours" caption="List view. Free slots say Free, tap to book; booked slots show who is coming; your own are green." />
+
+<Screenshot src={weekOverview} alt="The Overview calendar: four weeks of days, each with a small dot for every slot" caption="Overview view: a dot per slot (free, booked, yours or closed), and Closed for a blocked day." />
 
 A line above the slots reminds you of the booking rules in force: how long a slot is, how many people
 can book the same slot, how many people can come in one booking, and how far ahead you're allowed to
@@ -39,6 +40,8 @@ book.
 6. Tap **Book visit**.
 
 </Steps>
+
+<Screenshot src={bookSheet} alt="The booking form, with name, phone number, party size, repeat, note and picture options" caption="The booking form, filled in for two people, repeating every Sunday for 4 weeks." />
 
 <Aside type="tip">
   Visiting the same time every week? Use **Repeat** in the booking form to book several weeks in one go

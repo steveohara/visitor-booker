@@ -4,10 +4,15 @@ description: Changing, adding pictures to, or cancelling a booking.
 ---
 
 
+import Screenshot from '../../components/Screenshot.astro';
+import myVisits from '../../assets/screenshots/my-visits.png';
+import manageVisit from '../../assets/screenshots/manage-visit.png';
 import {Aside} from '@astrojs/starlight/components';
 
 Open the **My visits** tab to see everything you've booked: upcoming visits first, then past visits
 underneath.
+
+<Screenshot src={myVisits} alt="The My visits tab: upcoming visits as cards with a Manage button, then the personal link and calendar subscription" caption="My visits. A picture added to a visit shows on its card." />
 
 ## Cancel a visit
 
@@ -21,6 +26,8 @@ later repeats".
 </Aside>
 
 ## Add a picture to a visit
+
+<Screenshot src={manageVisit} alt="The Your visit sheet with the visit's picture, Take photo and Add a picture buttons, and Cancel this visit and Keep it" caption="Tap Manage on a visit to add pictures or cancel it." />
 
 You can attach up to 4 pictures to each visit -- while booking, or afterwards from:
 

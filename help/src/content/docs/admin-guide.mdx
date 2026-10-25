@@ -4,20 +4,20 @@ description: Settings, blocking slots, booking on someone's behalf, and everythi
 ---
 
 
-
+import Screenshot from '../../components/Screenshot.astro';
+import adminSchedule from '../../assets/screenshots/admin-schedule.png';
+import adminSlot from '../../assets/screenshots/admin-slot-detail.png';
+import adminSettings from '../../assets/screenshots/admin-settings.png';
+import adminUsers from '../../assets/screenshots/admin-users.png';
+import adminInsights from '../../assets/screenshots/admin-insights.png';
 import {Aside, Steps} from '@astrojs/starlight/components';
-
-{/*
-  Add a screenshot of the admin schedule/slot sheet once the app is running, e.g.:
-  import { Image } from 'astro:assets';
-  import adminSlot from '../../assets/screenshots/admin-slot-detail.png';
-  <Image src={adminSlot} alt="The admin view of a slot, showing a visitor's contact details and a Block button" />
-*/}
 
 Sign in at `/admin` (or the **Admin** tab) with the admin password to manage the schedule, visitors and
 site settings. The browser remembers the password for the session; **Sign out** clears it.
 
 ## Settings
+
+<Screenshot src={adminSettings} alt="The Settings sheet: name, photo, title, location, notice, slot rules and visiting hours" caption="Settings & hours, opened from the Schedule tab." />
 
 Under **Admin → Settings** you can set:
 
@@ -28,6 +28,10 @@ Under **Admin → Settings** you can set:
 - visiting hours for each day of the week.
 
 ## Managing a slot
+
+<Screenshot src={adminSchedule} alt="The admin schedule: each day's slots with the visitor names" caption="The Schedule. Each slot shows who has booked it, and a day can be closed with one button." />
+
+<Screenshot src={adminSlot} alt="A slot's sheet showing the visitor, their phone number and note, with Cancel, Block this slot and Book for someone" caption="Tap a booked slot to see the contact details." />
 
 Tap any slot to:
 
@@ -50,6 +54,8 @@ Tap any slot to:
 
 ## Users
 
+<Screenshot src={adminUsers} alt="The Users list with unconfirmed and confirmed accounts and their action buttons" caption="Admin → Users." />
+
 With accounts switched on, **Admin → Users** lists every account: confirmed, unconfirmed or blocked,
 when they joined, when they last signed in, and how many visits they've made. From here you can:
 
@@ -60,6 +66,8 @@ when they joined, when they last signed in, and how many visits they've made. Fr
   [Talk board](/help/talk-board/) they were on, and a board they have open closes within about twenty seconds.
 
 ## Insights
+
+<Screenshot src={adminInsights} alt="The Insights tab with headline numbers and a visits-per-week chart" caption="Admin → Insights." />
 
 **Admin → Insights** gives you headline numbers (upcoming visits, visits this week, distinct visitors,
 how full the next two weeks are, pictures shared), a chart of visits per week, a busiest-times heat map,

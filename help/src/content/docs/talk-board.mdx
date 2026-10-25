@@ -4,7 +4,14 @@ description: A shared alphabet board for someone who can't speak, with word sugg
 ---
 
 
-
+import Screenshot from '../../components/Screenshot.astro';
+import tab from '../../assets/screenshots/talk-tab.png';
+import boardShot from '../../assets/screenshots/talk-board.png';
+import history from '../../assets/screenshots/talk-history.png';
+import invite from '../../assets/screenshots/talk-invite.png';
+import inviteRole from '../../assets/screenshots/talk-invite-role.png';
+import menu from '../../assets/screenshots/talk-menu.png';
+import helper from '../../assets/screenshots/talk-helper-phone.png';
 import {Aside, Steps} from '@astrojs/starlight/components';
 
 The **Talk** tab is an alphabet board for someone who can't speak or use their hands. They spell what they
@@ -20,6 +27,8 @@ scroll back through everything that has been said.
 
 ## Setting up a board
 
+<Screenshot src={boardShot} alt="The Talk board on a tablet: a sentence being spelled, word suggestions under it, and large letter keys" caption="The patient's board while a sentence is being spelled. The suggestions are above the keys; the first is outlined." width={640} />
+
 <Steps>
 
 1. On the device the patient will use, sign in and open **Talk → New board**. (If the patient has their own
@@ -33,6 +42,8 @@ scroll back through everything that has been said.
    board shows **Voice on · touch the screen once** until you do.
 
 </Steps>
+
+<Screenshot src={tab} alt="The Talk tab listing a board, with the New board button" caption="The Talk tab lists the boards you are on, and has the New board button." />
 
 While a board is open it asks the device to keep the screen awake, so it doesn't lock on someone who can't wake it. (Some browsers don't allow this, so it's worth also setting **Settings → Display & Brightness → Auto-Lock** to **Never** on the patient's iPad.)
 
@@ -51,6 +62,10 @@ nothing needs typing.
 3. The board confirms **✓ [name] has been added**. Choose **Invite someone else** or **Done**.
 
 </Steps>
+
+<Screenshot src={invite} alt="The Invite someone to this board screen: who is already on the board, and large tiles with the names of people who can be added" caption="Step 1: the names of people who can be added." width={640} />
+
+<Screenshot src={inviteRole} alt="Add Tom Becker: two large choices, Just watch and Can type and help" caption="Step 2: Just watch on the left, Can type and help on the right." width={640} />
 
 - **Back** is always one big button at the top left, and `Esc` goes back on a computer keyboard.
 - Moments after the screen changes, a press is ignored. This stops a gaze that is still resting on the previous
@@ -183,11 +198,13 @@ enough to work with, because the board already accepts taps:
 
 ## Watching and helping from another device
 
-Anyone added to the board can open it from **Talk** on their own device and see the sentence being spelled
+Anyone added to the board can open it from **Talk** on their own device (the board is listed there) and see the sentence being spelled
 live, with a small note showing who is connected. **Can type and correct** people get the same keys as the
 patient and can spell, fix and say sentences on their behalf. **Watch only** people see the sentence and the
 history, and no keys. If a device loses its connection the board shows **Reconnecting…** and catches up by
 itself.
+
+<Screenshot src={helper} alt="The board on a helper's phone, showing the same sentence being spelled, with a person icon, History and close buttons at the top" caption="The same board on a helper's phone. It shows how many people are connected." />
 
 On a computer with a keyboard, helpers can simply type: letters spell, <kbd>Backspace</kbd> deletes,
 <kbd>Space</kbd> finishes the word and <kbd>Enter</kbd> says the sentence.
@@ -213,6 +230,8 @@ visitors all see each other's messages.
 - **On a phone** the history takes the place of the keys while it is open (press **History** again to get the keys
   back), so the keys always stay large enough to press.
 
+<Screenshot src={history} alt="The board with the history open beside the keys: the patient's messages on the right in blue and a helper's on the left with their name" caption="History open beside the keys. The patient's messages are on the right, everyone else's on the left." width={640} />
+
 Each message has two small buttons: 🔊 says it again, and ↺ brings it back onto the board so you can change it or say
 it again. Hover over a button, or hold it, for its name. Boards keep up to 1,000 messages.
 
@@ -223,6 +242,8 @@ it again. Hover over a button, or hold it, for its name. Boards keep up to 1,000
 </Aside>
 
 ## Voice and sound
+
+<Screenshot src={menu} alt="The board's menu: how keys are chosen, key order, number of suggested words and the voice settings" caption="Menu on the board." width={640} />
 
 Under **Menu → Voice** you can change the voice, the speed, whether each word is said as it is finished, and the
 small key-click sound (which lets someone who can't feel a key hear that it registered, and also controls the chime for new messages). **Try the voice**

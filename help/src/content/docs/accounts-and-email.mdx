@@ -4,7 +4,11 @@ description: Signing up, confirming your email, and what reminder emails look li
 ---
 
 
-
+import Screenshot from '../../components/Screenshot.astro';
+import signIn from '../../assets/screenshots/sign-in.png';
+import createAccount from '../../assets/screenshots/create-account.png';
+import confirmCode from '../../assets/screenshots/confirm-code.png';
+import accountSettings from '../../assets/screenshots/account-settings.png';
 import {Aside} from '@astrojs/starlight/components';
 
 Some sites are set up to require an account before you can see or book anything; others let anyone with
@@ -18,6 +22,8 @@ the link book straight away. Either way, if accounts are switched on, signing up
 
 ## Signing up
 
+<Screenshot src={signIn} alt="The sign-in screen with email and password fields and links to create an account or reset a forgotten password" caption="The sign-in screen." />
+
 <Aside type="note">
   If you were given an **access code** along with the link, you'll need it to create an account --
   people who already have one can always sign in without it.
@@ -28,6 +34,10 @@ the link book straight away. Either way, if accounts are switched on, signing up
 3. Check your email for a 6-digit code and enter it on the next screen. The code is valid for 30 minutes,
    and you can ask for a new one if it expires.
 
+<Screenshot src={createAccount} alt="The create-account form with name, email and password filled in" caption="Create an account: name, email and a password." />
+
+<Screenshot src={confirmCode} alt="The Check your email screen, asking for the 6-digit code" caption="Enter the 6-digit code from the email." />
+
 Once confirmed, you're signed in and ready to book.
 
 ## Forgotten password
@@ -37,6 +47,8 @@ you if an account exists for that address. Resetting your password signs out any
 signed in.
 
 ## Changing your details
+
+<Screenshot src={accountSettings} alt="The Settings tab with the Account settings form: name, email, new password and current password" caption="Settings → Account settings." />
 
 Once signed in, open **Settings → Account settings** to change your name, email or password. Changing
 your email or password needs your current password typed again first, and a changed email only takes

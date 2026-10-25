@@ -4,13 +4,23 @@ description: A quick, live, Wordle-style game between signed-in visitors.
 ---
 
 
-
+import Screenshot from '../../components/Screenshot.astro';
+import league from '../../assets/screenshots/league.png';
+import games from '../../assets/screenshots/play-games.png';
+import newGameSheet from '../../assets/screenshots/new-game-sheet.png';
+import gameScreen from '../../assets/screenshots/game-screen.png';
+import board from '../../assets/screenshots/game-board.png';
+import boardMenu from '../../assets/screenshots/game-board-menu.png';
+import boardNewGame from '../../assets/screenshots/game-board-newgame.png';
+import gameFinished from '../../assets/screenshots/game-finished.png';
 import {Aside, Steps} from '@astrojs/starlight/components';
 
 Once you're signed in to an account (see [Accounts and email](/help/accounts-and-email/)), the **Play**
 tab lets you start or join a quick word-guessing game with other signed-in visitors.
 
 ## How a round works
+
+<Screenshot src={games} alt="The Games list: live games at the top, recent games below" caption="Play → Games lists the games you are in. The League tab is next to it." />
 
 <Steps>
 
@@ -24,17 +34,25 @@ tab lets you start or join a quick word-guessing game with other signed-in visit
 
 </Steps>
 
+<Screenshot src={newGameSheet} alt="The New word game sheet with the round length and the people to invite" caption="New word game: choose the round length and who to invite." />
+
+<Screenshot src={gameScreen} alt="A game in progress with two guesses coloured green, yellow and grey, and a box to type the next guess" caption="The game screen. Green: right letter, right place. Yellow: right letter, wrong place. Grey: not in the word." />
+
 ## Scoring
 
 Fewer guesses and a faster finish score more points. Not solving it in time, or running out of guesses,
 scores nothing -- but you're still recorded as having played, so the league table reflects everyone who
 took part. **Play → League** shows the standings: games played, wins, average guesses, and total points.
 
+<Screenshot src={league} alt="The League table with each player's games played, wins, average guesses and points" caption="Play → League." />
+
 ## The alphabet board
 
 When you open a game, it opens on a big-key alphabet board, the same kind as the **Talk** tab, instead of the device’s own
 keyboard. It fills the screen with your guesses on one side and the keys on the other. If you close it, **Open the alphabet
 board** on the game screen brings it back.
+
+<Screenshot src={board} alt="The alphabet board on a tablet: the guess grid on the left, and Delete, Guess, Clear and the letters on the right, with the keys coloured by what the guesses have shown" caption="The alphabet board in a game with two guesses made and PL typed. The keys are coloured by what the guesses have shown." width={640} />
 
 - **How to play, at the top.** On a wide screen (about 960 pixels or more, such as an iPad on its side) a short reminder sits
   beside the title: find the secret 5-letter word in 6 guesses, what green, yellow and grey mean, and that fewer guesses and a
@@ -63,6 +81,12 @@ board** on the game screen brings it back.
   press that was meant for **Guess** can’t start a game. The other players find the new game in their **Play** list; they are
   not sent a message. The **New game** gesture does the same, but only when the round is over. It is off until you choose it in
   **Menu → Camera gestures**, so a natural smile at the end of a game doesn’t start one.
+
+<Screenshot src={boardNewGame} alt="The alphabet board after the word has been solved, with a large green New game key where Delete, Guess and Clear were" caption="After the word is solved: one big New game key." width={640} />
+- **Settings.** **Menu** opens the settings, with how keys are chosen, the camera gestures and how to turn the board off.
+
+<Screenshot src={boardMenu} alt="The alphabet board's menu, with how keys are chosen and the camera gesture settings" caption="Menu on the alphabet board." width={640} />
+
 - **Closing** takes two presses (it says **Tap again to close**), so a stray glance can’t shut it. It keeps the screen awake, and
   the time left is shown at the top. When time runs out it says so and reveals the word.
 
@@ -71,6 +95,8 @@ board** on the game screen brings it back.
   game screen, so someone may need to help with those the first time. When a game has ended, the normal game screen also has
   **New game with the same players**.
 </Aside>
+
+<Screenshot src={gameFinished} alt="The normal game screen after a win, with a New game with the same players button" caption="The same button on the normal game screen (shown here on a wide screen)." width={640} />
 
 ## Voice support
 

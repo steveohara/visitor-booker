@@ -1,0 +1,25 @@
+---
+// A screenshot of the running app, scaled for the page and with a caption underneath.
+// `src` is an imported image from src/assets/screenshots; `width` is the display width in CSS pixels
+// (phone screenshots look best at about 300, tablet screenshots at about 640).
+import { Image } from 'astro:assets';
+interface Props { src: ImageMetadata; alt: string; caption?: string; width?: number }
+const { src, alt, caption, width = 300 } = Astro.props;
+---
+<figure class="screenshot">
+  <Image src={src} alt={alt} width={width} densities={[1.5, 2]} loading="lazy" />
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+<style>
+  .screenshot { margin: 1.75rem auto; text-align: center; }
+  .screenshot :global(img) {
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+    height: auto;
+    border-radius: 14px;
+    border: 1px solid var(--sl-color-gray-5);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.12);
+  }
+  figcaption { margin-top: 0.6rem; font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
+</style>

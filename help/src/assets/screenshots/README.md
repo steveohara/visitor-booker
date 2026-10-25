@@ -1,26 +1,49 @@
 # Screenshots
 
-Drop screenshots of the running app in here as PNG or JPEG, then reference them from an MDX page like this:
+Screenshots of the running app live here as PNG files and are shown in the help pages with the `Screenshot`
+component (`src/components/Screenshot.astro`):
 
 ```mdx
-import { Image } from 'astro:assets';
-import bookingForm from '../../assets/screenshots/booking-form.png';
+import Screenshot from '../../components/Screenshot.astro';
+import bookingForm from '../../assets/screenshots/book-sheet.png';
 
-<Image src={bookingForm} alt="The booking form, showing the name, phone number and party size fields" />
+<Screenshot src={bookingForm} alt="The booking form, showing the name, phone number and party size fields"
+  caption="The booking form." />
 ```
 
-Using `astro:assets` (rather than a plain `<img>` tag) gets automatic resizing, `width`/`height` to avoid
-layout shift, and a `.webp` conversion for free -- it needs the `sharp` package, which is already a
-dependency of this help site (see `package.json`).
+Put the `import` lines directly under the page's front matter, with a blank line after the last one.
+
+- `width` is the size in CSS pixels the picture is shown at. The default (300) suits a phone screenshot; use
+  `width={640}` for a tablet screenshot.
+- `alt` should say what the screenshot shows, for screen readers. `caption` is optional.
+- The component uses `astro:assets` (through `<Image>`), which resizes the picture, sets `width`/`height` to avoid
+  layout shift and converts it to `.webp`. That needs the `sharp` package, which is already a dependency of this help site.
+
+## Which screenshots are here
+
+| Page | Screenshots |
+|---|---|
+| Booking a visit | `week-list-view`, `week-overview`, `book-sheet` |
+| Managing your visits | `my-visits`, `manage-visit` |
+| Pictures and memories | `photos-tab` |
+| SMS reminders | `book-sheet-sms-optin` |
+| Accounts and email | `sign-in`, `create-account`, `confirm-code`, `account-settings` |
+| Admin guide | `admin-schedule`, `admin-slot-detail`, `admin-settings`, `admin-users`, `admin-insights` |
+| Word game | `play-games`, `league`, `new-game-sheet`, `game-screen`, `game-board`, `game-board-menu`, `game-board-newgame`, `game-finished` |
+| Talk board | `talk-tab`, `talk-board`, `talk-history`, `talk-invite`, `talk-invite-role`, `talk-menu`, `talk-helper-phone` |
 
 ## Taking consistent screenshots
 
-- Use a light-mode browser window at a normal desktop width (around 1280px) unless the page is
-  specifically about the mobile layout.
-- Crop to just the relevant card/sheet/panel rather than the whole browser window, so screenshots stay
-  readable when scaled down in the docs.
-- Blur or replace any real visitor names, phone numbers or photos with sample data before saving.
-- Keep file names descriptive and kebab-case, e.g. `admin-block-a-slot.png`, `book-sheet-sms-optin.png`.
+The current set was taken from a throwaway copy of the app, run with its own `DATA_DIR` and made-up data (a patient
+called Margaret, visitors Sam, Priya, Tom and Dev, and pictures drawn on a canvas), so it contains no real names,
+phone numbers or photos. Never take them from a real site.
+
+- Use a light-mode browser. Phone screenshots are a 430 px wide window at 2x (so 860 px wide files). The
+  alphabet-board and Talk-board screenshots are a 1180 x 820 window (an iPad on its side) at 1.5x.
+- Crop to the part that matters. The bottom sheets (booking form, slot details, settings) are cropped to the sheet itself.
+- Save as PNG with no palette reduction: the app's gradients show banding if the colours are reduced.
+- Keep file names descriptive and kebab-case, e.g. `admin-slot-detail.png`.
+- When the app's look changes, retake the screenshots it affects, so the help keeps matching what people see.
 
 Screenshots and other images in this folder are committed to git (they're source material for the help
 site), but the compiled site under `help/dist/` is not -- see `help/README.md`.
