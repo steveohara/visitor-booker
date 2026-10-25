@@ -1,0 +1,16 @@
+help/src/content/docs/booking-a-visit.mdx
+  h_32373f709924d7 7,23,25
+public/index.html
+  h_32373f709924d7 18,34,137,186,190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "31c800d7fe4ca06a83105aae546c9b9b8b8512a9",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
