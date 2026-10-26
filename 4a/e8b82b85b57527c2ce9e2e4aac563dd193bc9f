@@ -1,0 +1,137 @@
+help/src/content/docs/countdown-games.mdx
+  h_32373f709924d7 1-142
+help/src/content/docs/word-game.mdx
+  h_32373f709924d7 8,21,30-32,34-35,40,46,110
+  h_32373f709924d7 29
+help/src/content/docs/boggle.mdx
+  h_32373f709924d7 1-151
+help/src/content/docs/booking-a-visit.mdx
+  h_32373f709924d7 8,20,38,49-50,58-59,61
+help/src/content/docs/accounts-and-email.mdx
+  h_32373f709924d7 7,21,29-30
+help/src/content/docs/admin-guide.mdx
+  h_32373f709924d7 9,18-20,38-55,57-71,83,93,107-108,116-119,122-139,153-154,159,183,185,188,190-194,209
+  h_32373f709924d7 56
+tests/game-keycolours.test.js
+  h_32373f709924d7 1-140
+tests/screenshots/boggle.js
+  h_32373f709924d7 1-123
+  h_32373f709924d7 124-125
+tests/boggle-ui.test.js
+  h_32373f709924d7 1-214
+  h_32373f709924d7 215-233
+tests/game-board.test.js
+  h_32373f709924d7 1-144
+tests/screenshots/games.js
+  h_32373f709924d7 1-70
+help/src/content/docs/sms-reminders.mdx
+  h_32373f709924d7 7,35
+help/src/content/docs/index.mdx
+  h_32373f709924d7 8,21-24,32-33,37
+tests/game-newgame.test.js
+  h_32373f709924d7 1-175
+  h_32373f709924d7 176-177
+help/src/content/docs/annagram.mdx
+  h_32373f709924d7 1-91
+help/src/content/docs/managing-your-visits.mdx
+  h_32373f709924d7 7,33,44
+tests/game-board-2.test.js
+  h_32373f709924d7 1-14,16-108,110-158
+  h_32373f709924d7 15,109
+help/src/content/docs/photos.mdx
+  h_32373f709924d7 7,18
+public/index.html
+  h_32373f709924d7 493-522,673-693,1161-1164,1169,1605-1610,1619-1620,1622,1624-1626,1640-1644,1647-1650,1652-1673,1679-1681,1683,1685-1689,1699-1700,1702-1706,1709-1804,1806-1864,1866-1867,1869-1871,1873,1875-1878,1881,1883-1907,1909,1923-1924,1926-1929,1932,1985-1986,3146,3156-3157,3160,3162,3165-3166,3170,3173,3180,3194-3200,3219,3226-3227,3229,3244-3248,3254,3309-3310,3313,3353,3375,3378,3384,3386,3392
+  h_32373f709924d7 311-357,523,694,818,1065,1123,1132,1136,1154-1160,1165-1168,1170-1192,1199-1203,1207-1209,1411,1604,1611-1618,1621,1623,1627-1635,1639,1645-1646,1865,1868,1872,1874,1879-1880,1882,1908,1910-1922,1925,1930-1931,1933-1968,1970-1972,1974,1976-1979,1982,1984,1987-2014,2016,2030-2031,2033-2036,2039,2092-2094,2107,2129,2161,2172,2174-2175,2178-2180,2198,3100,3132,3249-3253,3255-3308,3311-3312,3314-3352,3354-3374,3376-3377,3379-3383,3385,3387-3391,3393-3453,3458-3459,3514-3515,3518,3558,3580,3583,3589,3591,3597,3817-3821,3829-3830,3846-3877,3888-3889,4159-4162,4167-4168,4171-4210
+help/src/content/docs/playing-together.mdx
+  h_32373f709924d7 1-110
+.kiro/steering/docs-and-screenshots.md
+  h_32373f709924d7 1-48
+.kiro/steering/product.md
+  h_32373f709924d7 1-50
+.kiro/steering/safety-and-data.md
+  h_32373f709924d7 1-50
+.kiro/steering/tech.md
+  h_32373f709924d7 1-58
+.kiro/steering/testing.md
+  h_32373f709924d7 1-67
+.kiro/steering/workflow.md
+  h_32373f709924d7 1-50
+.kiro/steering/writing-style.md
+  h_32373f709924d7 1-32
+".run/Run tests.run.xml"
+  h_32373f709924d7 1-12
+README.md
+  h_32373f709924d7 14,24,30,41-42,44-47,68-69,77,81-82,87-138,175,177-178,208,211,218,221,224,241,245,270,274-293,298
+help/README.md
+  h_32373f709924d7 8,19
+help/astro.config.mjs
+  h_32373f709924d7 41,43,45-47
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 31,33-36,39-55,70
+package-lock.json
+  h_32373f709924d7 11-12,593-605
+package.json
+  h_32373f709924d7 8-9,15-16
+server.js
+  h_32373f709924d7 36-42,45,51-52,55,60-66,68-69,381-382,389-392,394-395,423,425-426,437-439,449-481,484-490,520-539,541-764,766-869,1087-1137,1783,1802,1823,2059-2060,2062-2070,2072,2081,2084,2087,2089-2116,2128-2169,2173-2181,2185,2205-2270,2282-2284,2291-2329,2431-2433,2436
+tests/annagram-api.test.js
+  h_32373f709924d7 1-165
+tests/annagram-ui.test.js
+  h_32373f709924d7 1-130
+tests/annagram-words.test.js
+  h_32373f709924d7 1-28
+tests/boggle-api.test.js
+  h_32373f709924d7 1-154
+tests/helpers.js
+  h_32373f709924d7 1-155
+tests/join-api.test.js
+  h_32373f709924d7 1-216
+tests/join-ui.test.js
+  h_32373f709924d7 1-212
+tests/messaging-api.test.js
+  h_32373f709924d7 1-208
+tests/messaging-ui.test.js
+  h_32373f709924d7 1-154
+tests/numbers-ui.test.js
+  h_32373f709924d7 1-86
+tests/run-all.js
+  h_32373f709924d7 1-23
+tests/screenshots/annagram.js
+  h_32373f709924d7 1-73
+tests/screenshots/messaging.js
+  h_32373f709924d7 1-70
+tests/screenshots/numbers.js
+  h_32373f709924d7 1-41
+tests/screenshots/playing-together.js
+  h_32373f709924d7 1-95
+tests/word-list.test.js
+  h_32373f709924d7 1-53
+words/5letter-guesses.txt
+  h_32373f709924d7 1-5069
+words/README.md
+  h_32373f709924d7 3-63
+words/SCOWL-COPYRIGHT.txt
+  h_32373f709924d7 1-248
+words/annagram-words.json
+  h_32373f709924d7 1-982
+words/build-dictionary.js
+  h_32373f709924d7 1-46
+words/build-guesses.js
+  h_32373f709924d7 1-45
+words/not-guesses.txt
+  h_32373f709924d7 1-101
+words/uk-dictionary.txt
+  h_32373f709924d7 1-113344
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4ae8b82b85b57527c2ce9e2e4aac563dd193bc9f",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
