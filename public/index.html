@@ -308,6 +308,53 @@ textarea{min-height:70px;resize:vertical}
 .scrim.top{z-index:40}
 .confirm-preview{display:block;max-width:100%;max-height:34vh;margin:8px auto;border-radius:14px;object-fit:contain}
 .confirm-card{margin:8px 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--taken)}
+.jn-requests{margin:0 0 10px}
+.jn-request{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:12px 14px;margin:0 0 8px;border-radius:14px;border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card))}
+.jn-btns{display:flex;gap:8px;flex-wrap:wrap}
+.jn-open{margin:0 0 10px}
+.jn-asked{margin-top:10px}.jn-asked p{margin:0 0 8px;font-weight:600}
+.jn-note{margin-top:8px;font-weight:700;font-size:14px;color:var(--accent)}
+.jn-search{width:100%;margin:0 0 6px}
+.jn-count{margin:0 0 6px;font-size:13.5px}
+.jn-list{max-height:min(42vh,340px);overflow:auto;padding:2px 2px 2px 0}
+.jn-list{border:1px solid var(--line);border-radius:12px;padding:0 10px}
+.jn-list label.check{margin:0;padding:2px 0;min-height:38px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.jn-list label.check:last-of-type{border-bottom:0}
+.jn-list [hidden]{display:none!important}
+.jn-name{font-weight:550;font-size:15px;flex:1 1 auto;min-width:0}
+.jn-stats{display:inline-flex;align-items:center;gap:9px;margin-left:auto;font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.jn-busy{font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.jn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ag-chips{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
+.ag-chip{font-size:12.5px;font-weight:650;border-radius:999px;padding:3px 11px;background:var(--free);color:var(--free-ink);white-space:nowrap}
+.ag-hint{padding:12px 14px;margin:0 0 12px;border-radius:14px;border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card));font-size:17px;line-height:1.35}
+.ag-tiles,.ag-word{--per:8;--gap:8px;display:flex;flex-wrap:wrap;gap:var(--gap);justify-content:center;margin:0 0 12px}
+.ag-word{--gap:6px}
+.ag-tiles{max-width:calc(var(--per) * 64px + (var(--per) - 1) * var(--gap));margin-inline:auto}
+.ag-word{max-width:calc(var(--per) * 48px + (var(--per) - 1) * var(--gap));margin-inline:auto}
+.ag-tile{width:min(64px,calc((100% - (var(--per) - 1) * var(--gap)) / var(--per)));aspect-ratio:1 / 1.06;border-radius:12px;border:2px solid var(--line-strong);background:var(--card);color:var(--ink);font:inherit;font-weight:850;font-size:clamp(22px,7vw,32px);cursor:pointer}
+.ag-tile:disabled{opacity:.28;cursor:default;border-style:dashed}
+.ag-slot{display:inline-flex;align-items:center;justify-content:center;width:min(48px,calc((100% - (var(--per) - 1) * var(--gap)) / var(--per)));aspect-ratio:1 / 1.25;border-bottom:4px solid var(--line-strong);font-weight:850;font-size:clamp(22px,7vw,32px);color:var(--ink)}
+.ag-slot.filled{border-bottom-color:var(--accent)}
+.ag-actions{display:flex;gap:10px;justify-content:center;margin:0 0 10px}.ag-actions .btn{min-width:130px;min-height:48px}
+.ag-msg{margin:6px 0;text-align:center;font-weight:600}.ag-msg.err{color:var(--danger)}.ag-msg.good{color:var(--aqua-ink)}
+.ag-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ag-themes{margin:8px 0 0}
+.ag-theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.ag-theme{min-height:48px;border-radius:12px;border:2px solid var(--line-strong);background:var(--card);color:var(--ink);font:inherit;font-weight:650;cursor:pointer;padding:6px 8px}
+.ag-theme[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--card));outline:2px solid var(--accent);outline-offset:0}
+.um-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:28px}
+.um-btn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;margin:2px 0;border-radius:10px;border:1px solid var(--line-strong);background:var(--card);color:var(--accent);cursor:pointer;vertical-align:middle}
+.um-btn .ic{width:19px;height:19px}
+.ms-box{margin:16px 0 6px;padding:14px;border:1px solid var(--line,rgba(120,130,170,.35));border-radius:16px;background:color-mix(in srgb,var(--card) 70%,transparent)}
+.ms-sec{margin:0 0 18px}.ms-sec:last-of-type{margin-bottom:6px}
+.ms-sec h4{margin:0 0 6px;font-size:17px}
+.ms-status{margin:0 0 8px;font-size:14.5px}
+.ms-warn{margin:4px 0;font-size:14px;color:var(--ink)}.ms-warn:before{content:'Check: ';font-weight:700}
+.ms-result{margin:10px 0 0;padding:10px 12px;border-radius:12px;font-size:14.5px;font-weight:600;border:2px solid transparent}.ms-result:empty{display:none}
+.ms-result.ms-good{border-color:var(--aqua-ink);background:color-mix(in srgb,var(--aqua-ink) 10%,transparent)}
+.ms-result.ms-bad{border-color:var(--danger);background:color-mix(in srgb,var(--danger) 8%,transparent)}
+.ms-result small{display:block;margin-top:4px;font-weight:400;color:var(--muted);word-break:break-word}
 .danger-zone{margin:20px 0 6px;padding:14px;border:1px solid color-mix(in srgb,var(--danger) 40%,transparent);border-radius:16px;background:color-mix(in srgb,var(--danger) 6%,transparent)}
 .img-row{display:flex;align-items:center;gap:10px;margin-top:5px}
 .img-row input[type=file]{width:auto;flex:1;min-width:0;padding:8px 0;border:0;background:none;margin:0}
@@ -443,6 +490,37 @@ textarea{min-height:70px;resize:vertical}
 .wg-score{margin-top:14px;padding:10px 14px;background:var(--glass);border:1px solid var(--line);border-radius:14px;font-size:14px}
 .wg-score summary{cursor:pointer;font-weight:650}
 .wg-score p{margin:8px 0}
+.tg-timer{font-size:clamp(44px,13vw,68px);font-weight:850;font-variant-numeric:tabular-nums;text-align:center;line-height:1.05;margin:6px 0 2px}
+.tg-timer.low{color:var(--danger)}
+.tg-sub{text-align:center;color:var(--muted);font-size:14px;margin:0 0 6px}
+.tg-tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+.tg-tile{width:clamp(48px,15vw,74px);height:clamp(48px,15vw,74px);border-radius:14px;border:2px solid var(--line-strong);background:var(--card);color:var(--ink);font:inherit;font-weight:850;font-size:clamp(22px,7vw,34px);cursor:pointer;display:grid;place-items:center;padding:0;text-transform:uppercase}
+.tg-tile.v{background:var(--free);color:var(--free-ink);border-color:var(--accent)}
+.tg-tile.used{opacity:.28;cursor:default}
+.tg-tile.static{cursor:default}
+.tg-word{min-height:clamp(54px,16vw,78px)}
+.tg-word .tg-tile{border-color:var(--accent);background:var(--card)}
+.tg-word .ph{color:var(--muted);font-size:14px;align-self:center}
+.tg-num{width:clamp(64px,24vw,96px);height:64px;font-size:clamp(22px,6.5vw,30px);text-transform:none}
+.tg-num.sel{outline:4px solid var(--accent);outline-offset:1px;background:var(--free)}
+.tg-num.tg-total{border-color:var(--aqua-ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--aqua) 35%,transparent)}
+.tg-num.spent{opacity:.22;cursor:default;border-style:dashed}
+.tg-num.static{cursor:default}
+.tg-target{text-align:center;font-size:clamp(52px,16vw,88px);font-weight:900;line-height:1;margin:2px 0 6px;color:var(--accent)}
+.tg-ops{display:flex;gap:10px;justify-content:center;margin:8px 0}
+.tg-op{width:clamp(58px,19vw,80px);height:58px;border-radius:16px;border:2px solid var(--line-strong);background:var(--card);color:var(--ink);font:inherit;font-size:30px;font-weight:800;cursor:pointer;padding:0}
+.tg-op[aria-pressed=true]{background:var(--grad);color:#fff;border-color:transparent}
+.tg-steps{list-style:none;margin:6px 0;padding:0;text-align:center;font-size:18px;font-variant-numeric:tabular-nums}
+.tg-msg{min-height:1.5em;text-align:center;font-weight:650;margin:6px 0}
+.tg-msg.err{color:var(--danger)}
+.tg-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.tg-actions .btn{min-height:46px}
+.tg-best{text-align:center;font-weight:650;margin:6px 0}
+.tg-result{padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--glass);margin:8px 0}
+.tg-result.win{border-color:var(--aqua);background:var(--mine)}
+.tg-result .tg-w{font-size:22px;font-weight:850;letter-spacing:.04em;text-transform:uppercase}
+.tg-result ul{margin:4px 0 0;padding-left:20px;font-size:14px;color:var(--muted)}
+.kind-seg{display:flex;flex-wrap:wrap}
 /* ---- Talk board ---- */
 .tk{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:var(--bg);color:var(--ink);touch-action:manipulation;-webkit-user-select:none;user-select:none;overscroll-behavior:none;-webkit-touch-callout:none}
 .tk button{font-family:inherit;-webkit-tap-highlight-color:transparent}
@@ -592,6 +670,28 @@ textarea{min-height:70px;resize:vertical}
 @media (max-height:520px){.gk .tk-row.main.over{flex-basis:64px}}
 .gk-msg{flex:none;min-height:1.5em;font-size:clamp(16px,2.5vmin,24px);font-weight:650}
 .gk-msg.err{color:var(--danger)}
+.gk-msg.good{color:var(--aqua-ink)}
+/* Boggle */
+.gk-grid.bog{justify-content:flex-start;gap:6px;min-height:0}
+.bog-now{font-size:clamp(30px,6.5vmin,64px);font-weight:850;letter-spacing:.06em;min-height:1.2em;line-height:1.1;overflow-wrap:anywhere}
+.bog-hint{font-size:clamp(14px,2.2vmin,20px);font-weight:600;letter-spacing:0;color:var(--muted)}
+.bog-stats{color:var(--muted);font-weight:650;font-size:clamp(14px,2.2vmin,20px)}
+.bog-found{list-style:none;margin:6px 0 0;padding:0;overflow:auto;flex:1;min-height:0;display:flex;flex-direction:column;gap:3px}
+.bog-found li{display:flex;justify-content:space-between;gap:8px;padding:4px 10px;border-radius:10px;background:var(--glass);border:1px solid var(--line);font-size:clamp(15px,2.4vmin,22px);flex:none}
+.bog-found li.new{background:var(--mine);border-color:var(--aqua)}
+.bog-found .p{color:var(--muted);font-weight:700}
+.gk .tk-key.bogtile{font-size:clamp(30px,9vmin,92px);font-weight:850}
+.gk .tk-key.bogtile.sel{background:var(--free);border-color:var(--accent);color:var(--free-ink)}
+.gk .tk-key.bogtile.last{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.gk .tk-key.bogtile.sel:disabled{opacity:1}
+@media (max-width:820px){.gk-grid.bog{flex:0 0 auto}.bog-now{font-size:clamp(26px,8vw,40px)}.bog-found{flex-direction:row;flex-wrap:wrap;max-height:62px;gap:4px}.bog-found li{padding:2px 8px;font-size:14px}}
+@media (max-height:520px){.gk-grid.bog{flex:0 0 min(34%,300px)}.bog-found{flex-direction:column;max-height:none}}
+.bog-mini{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:260px;margin:8px auto}
+.bog-tile{aspect-ratio:1;display:grid;place-items:center;border-radius:12px;border:2px solid var(--line-strong);background:var(--card);font-weight:850;font-size:26px;text-transform:uppercase}
+.bog-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.bog-chip{padding:3px 10px;border-radius:999px;background:var(--free);color:var(--free-ink);font-weight:650;font-size:14px}
+.bog-chip small{margin-left:6px;opacity:.7}
+.wg-reveal.bog-win{border-color:var(--aqua);background:var(--mine)}
 @media (max-width:820px){.gk-main{flex-direction:column}.gk-grid{flex:0 0 auto;gap:4px}.gk-row{gap:5px}.gk-tile{aspect-ratio:auto;height:clamp(28px,4.8vh,46px);border-width:2px;border-radius:9px}.gk .tk-board{gap:6px}.gk .tk-who{flex-direction:row;align-items:center;flex-wrap:wrap;gap:4px 10px}.gk .tk-title{font-size:17px}.gk .tk-who{order:0;flex:1 1 0}.gk-msg{min-height:1.2em;font-size:15px}}
 /* a phone on its side: the six guess rows must all fit beside the keys */
 @media (max-height:520px){.gk-main{flex-direction:row}.gk-grid{flex:0 0 min(34%,300px);gap:4px;justify-content:flex-start}.gk-tile{aspect-ratio:auto;height:min(44px,calc((100vh - 78px) / 6 - 5px));border-width:2px;border-radius:9px}.gk .tk-who{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:10px}.gk .tk-title{font-size:17px}}
@@ -715,6 +815,7 @@ const ICONS = {
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
   camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
   message: '<path d="M4 4h16v12H7l-3 3z"/>',
+  mail: '<path d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M22 6l-10 7L2 6"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
   award: '<circle cx="12" cy="8" r="6"/><path d="M15.5 13.5L17 22l-5-3-5 3 1.5-8.5"/>',
   help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 2-3 4"/><path d="M12 17h.01"/>',
@@ -961,7 +1062,7 @@ async function load(quiet) {
     S.grid = await api('/api/week?' + g);
   }
   if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'insights') S.stats = await api('/api/admin/stats');
-  if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'users') S.users = await api('/api/admin/users');
+  if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'users') { S.users = await api('/api/admin/users'); S.messaging = await api('/api/admin/messaging').catch(() => null); }
   // the latest photos peek out of the header; fetch them once in the background
   if (!S.pictures && !S.picLoading) { S.picLoading = true; loadPictures().then(() => render()).catch(() => {}); }
   if (quiet && JSON.stringify([S.data, S.mine, S.grid, S.stats, S.users]) === before) return;
@@ -1019,6 +1120,7 @@ async function selectTab(id) {
   } else if (id === 'play') {
     await loadGames();
     render();
+    listPoll();
   } else if (id === 'talk') {
     await loadTalks();
     render();
@@ -1027,10 +1129,11 @@ async function selectTab(id) {
 // While a live game screen is open we poll much faster than the normal 60s background refresh, since guesses from
 // other players need to feel immediate. Stops the moment the player leaves that screen or the game view altogether.
 let gamePoll = null;
-function stopGamePoll() { clearInterval(gamePoll); gamePoll = null; }
+function stopGamePoll() { clearInterval(gamePoll); gamePoll = null; tgStop(); }
 async function openGame(id) {
   S.openGameId = id;
   S.game = await api('/api/game/state?id=' + encodeURIComponent(id));
+  if (isTimedGame(S.game)) { stopGamePoll(); tgOpen(); return; }
   render();
   if (G.open) gameBoardSwitch(); else if (gameBoardWanted()) openGameBoard(); else focusGuessInput();
   stopGamePoll();
@@ -1048,23 +1151,62 @@ async function openGame(id) {
   }, 2500);
 }
 // The alphabet board is the default; the only way off it is the explicit "Use the device keyboard instead" in its menu.
-const gameBoardWanted = () => ls.get('vgameboard') !== 'off' && gActive();
-function closeGame() { closeGameBoard(true); S.openGameId = null; S.game = null; stopGamePoll(); loadGames().then(render); }
+const gameBoardWanted = () => (S.game && S.game.type === 'anagram' ? false : S.game && S.game.type === 'boggle' ? true : ls.get('vgameboard') !== 'off') && gActive();   // Boggle is only played on the board
+// Closing a game you are playing is leaving it, so it asks first. A finished game, or one you have only been invited to, just closes.
+function closeGame() {
+  const g = S.game, me = g && S.user && g.players && g.players[S.user.id];
+  if (g && g.status !== 'ended' && me && !me.finishedAt && !me.done) return leaveGameSheet(g);
+  closeGameView();
+}
+function closeGameView() { closeGameBoard(true); S.openGameId = null; S.game = null; stopGamePoll(); loadGames().then(() => { render(); listPoll(); }); }
+function leaveGameSheet(g) {
+  const alone = Object.keys(g.players).length < 2, mine = g.hostId === S.user.id;
+  const err = h('p', { class: 'auth-err', role: 'alert' });
+  const stay = h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Stay in the game');
+  const go = h('button', { class: 'btn danger', type: 'button', onclick: async () => {
+    go.disabled = true; go.textContent = 'Leaving…';
+    try { await api('/api/game/leave', { id: g.id }); close(); closeGameView(); toast('You left the game'); }
+    catch (ex) { err.textContent = ex.message; go.disabled = false; go.textContent = 'Leave the game'; }
+  } }, 'Leave the game');
+  const close = sheet(h('div', {},
+    h('h3', {}, 'Leave this game?'),
+    h('p', { style: 'margin:6px 0' }, alone ? 'You are the only one in this game, so leaving will close it.'
+      : `You will be out of ${mine ? 'your' : g.hostName + "'s"} game${mine ? ', and someone else in it will take over' : ''}. To come back you would need to ask to join, and someone in the game would have to let you in.`),
+    err, h('div', { class: 'actions' }, stay, go)));
+}
+// Someone asked to join a game you are in. Anyone in the game can let them in, or say not now.
+function jnRequests(g) {
+  const asks = g.requests || [];
+  if (!asks.length || g.status === 'ended') return null;
+  const answer = async (r, how, btns) => {
+    btns.forEach(b => { b.disabled = true; });
+    try { S.game = await api('/api/game/' + how, { id: g.id, userId: r.id }); sfx(how === 'admit' ? 'done' : 'book'); }
+    catch (ex) { toast(ex.message); try { S.game = await api('/api/game/state?id=' + encodeURIComponent(g.id)); } catch {} }
+    if (isTimedGame(S.game)) tgRefresh(); else render();
+  };
+  return h('div', { class: 'jn-requests', role: 'region', 'aria-label': 'People asking to join' }, asks.map(r => {
+    const yes = h('button', { class: 'btn primary', type: 'button', onclick: () => answer(r, 'admit', [yes, no]) }, 'Let them in');
+    const no = h('button', { class: 'btn', type: 'button', onclick: () => answer(r, 'decline', [yes, no]) }, 'Not now');
+    return h('div', { class: 'jn-request' }, h('span', {}, h('b', {}, r.name), ' would like to join.'), h('span', { class: 'jn-btns' }, yes, no));
+  }));
+}
 // Focuses the guess box in the freshly-rendered DOM (after render() rebuilds everything, the old element reference
 // is detached) -- a tiny delay lets the new input actually land in the document first, especially on mobile.
 function focusGuessInput() { setTimeout(() => $('.wg-input')?.focus(), 30); }
 async function gamePlayAgain() {
   const g = S.game;
   if (!g) return;
-  const others = [...new Set([g.hostId, ...g.invited.map(p => p.id)])].filter(uid => uid && uid !== S.user.id);
-  const minutes = Math.min(180, Math.max(1, Math.round((g.deadline - g.createdAt) / 60000)));
-  const r = await api('/api/game/create', { invited: others, minutes });
-  sfx('done'); toast('New game started 🎮');
+  const others = Object.keys(g.players).filter(uid => uid !== S.user.id);   // the people who were in the game, not everyone who was invited
+  const timed = isTimedGame(g);
+  const minutes = timed ? undefined : Math.min(180, Math.max(1, Math.round((g.deadline - g.createdAt) / 60000)));
+  const r = await api('/api/game/create', { invited: others, minutes, type: g.type, theme: g.type === 'anagram' ? g.theme : undefined });
+  sfx('done'); toast(timed ? 'New game ready: start the round when everyone has joined' : 'New game started 🎮');
   await openGame(r.id);
 }
 async function loadGames() {
-  const [g, l, p] = await Promise.all([api('/api/game/mine'), api('/api/game/league'), api('/api/game/players')]);
-  S.games = g.games; S.league = l.league; S.leagueSince = l.since; S.scoring = l.scoring; S.players = p.players;
+  const [g, l, p, o] = await Promise.all([api('/api/game/mine'), api('/api/game/league'), api('/api/game/players'), api('/api/game/open')]);
+  S.games = g.games; S.league = l.league; S.leagues = l.leagues; S.leagueSince = l.since; S.scoring = l.scoring; S.players = p.players; S.openGames = o.games;
+  S.askedIds = new Set(o.games.filter(x => x.requested).map(x => x.id));
 }
 function tab(id, label, icon) {
   const full = id === 'book' ? 'Book a visit' : label;
@@ -1266,7 +1408,7 @@ function bookSheet(date, slot, admin) {
     admin && S.accounts ? h('label', {}, 'Book against', userSelect) : null,
     h('label', {}, admin ? 'Visitor name' : 'Your name', name),
     emailLabel,
-    h('label', {}, 'Phone number ', h('span', { class: 'muted' }, c.smsReminders ? '(optional, only the family sees it — add a UK mobile for a reminder text)' : '(optional, only the family sees it)'), contact),
+    h('label', {}, 'Phone number ', h('span', { class: 'muted' }, c.smsReminders ? '(optional, only the family sees it. Add a UK mobile for a reminder text)' : '(optional, only the family sees it)'), contact),
     smsRow, smsHint,
     c.maxPartySize > 1 ? h('label', {}, admin ? 'How many people?' : 'How many of you?', party) : null,
     h('label', {}, 'Repeat', repeat),
@@ -1459,29 +1601,92 @@ function countdownSpan(deadline, before = '') {
   setTimeout(tick, 1000);
   return el;
 }
+const GAME_BLURBS = {
+  word: 'Everyone guesses the same word before time runs out.',
+  letters: 'Nine random letters, and one minute to make the longest word you can. You start the round when everyone has joined.',
+  numbers: 'Six numbers and a target. One minute to get as close to the target as you can with + − × ÷. You start the round when everyone has joined.',
+  boggle: 'A grid of 16 letters. Join touching tiles to spell as many words as you can before time runs out. Every word is recognised as you spell it.',
+  anagram: 'A jumbled word of 8 letters or more from a theme you choose, with a hint. Put the letters back in order before time runs out. The quicker you solve it, the more points you get.',
+};
+const GAME_MINUTES = { word: 5, boggle: 1, anagram: 5 };   // the length offered when starting a game that runs for a chosen time
+const timesLength = k => k === 'word' || k === 'boggle' || k === 'anagram';   // these run for a length of time chosen by whoever starts them
+// A few playing facts about someone, as small symbols with the numbers beside them: games played, games won, games played with me, and whether
+// they are in a game right now. The words are there too (for screen readers and as a tooltip), so the symbols are never the only clue.
+function jnFacts(p) {
+  const said = [];
+  if (p.played) said.push(`${plural(p.played, 'game', 'games')} played`);
+  if (p.wins) said.push(`${plural(p.wins, 'win', 'wins')}`);
+  if (p.together) said.push(`${plural(p.together, 'game', 'games')} with you`);
+  if (p.busy) said.push('in a game now');
+  const summary = said.length ? said.join(', ') : 'New to the games';
+  const chips = [];
+  if (p.busy) chips.push(h('span', { class: 'jn-busy', 'aria-hidden': 'true' }, 'In a game'));
+  if (p.played) chips.push(h('span', { class: 'jn-stat', 'aria-hidden': 'true' }, `🎮 ${p.played}`));
+  if (p.wins) chips.push(h('span', { class: 'jn-stat', 'aria-hidden': 'true' }, `🏆 ${p.wins}`));
+  if (p.together) chips.push(h('span', { class: 'jn-stat', 'aria-hidden': 'true' }, `🤝 ${p.together}`));
+  if (!chips.length) chips.push(h('span', { class: 'jn-stat', 'aria-hidden': 'true' }, 'New'));
+  return h('span', { class: 'jn-stats', title: summary }, chips, h('span', { class: 'jn-sr' }, ', ' + summary));
+}
+// The people in the last game I was in, if it was recent: they are ticked when I start another, so a group can carry on together.
+function lastGroup() {
+  const last = (S.games || []).filter(g => g.players && g.players[S.user.id]).sort((a, b) => b.createdAt - a.createdAt)[0];
+  if (!last || Date.now() - last.createdAt > 6 * 3600_000) return [];
+  return Object.keys(last.players).filter(uid => uid !== S.user.id);
+}
 function inviteSheet() {
   const players = S.players || [];
   const picked = new Set();
-  const minutes = h('input', { type: 'number', min: 1, max: 180, value: 5, inputmode: 'numeric' });
-  const go = h('button', { class: 'btn primary', type: 'submit' }, 'Start game');
+  let type = GAME_KINDS[S.leagueGame] ? S.leagueGame : 'word';   // the game picked on the League page is the one offered here
+  let edited = false;   // once the host has typed a length, choosing another game does not change it
+  const minutes = h('input', { type: 'number', min: 1, max: 180, value: GAME_MINUTES[type] || 5, inputmode: 'numeric', oninput: () => { edited = true; } });
+  const minutesLabel = h('label', { style: 'margin-top:8px;' + (timesLength(type) ? '' : 'display:none') }, 'Round length (minutes)', minutes);
+  const blurb = h('p', { class: 'muted', style: 'margin:0 0 8px;font-size:13.5px' }, GAME_BLURBS[type]);
+  // Annagram only: the host chooses the theme the word comes from (the last one used is remembered on this device)
+  let theme = ANAGRAM_THEMES[ls.get('vanatheme')] ? ls.get('vanatheme') : 'geography';
+  const themeBtns = Object.entries(ANAGRAM_THEMES).map(([k, label]) => h('button', { type: 'button', class: 'ag-theme', 'aria-pressed': k === theme, onclick: () => {
+    theme = k; themeBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === k)));
+  }, 'data-theme': k }, label));
+  const themeBox = h('div', { class: 'ag-themes', role: 'group', 'aria-label': 'Theme for the word', style: type === 'anagram' ? '' : 'display:none' }, h('b', {}, 'Theme'), h('div', { class: 'ag-theme-grid' }, themeBtns));
+  const go = h('button', { class: 'btn primary', type: 'submit' }, timesLength(type) ? 'Start game' : 'Create game');
   const err = h('p', { class: 'auth-err', role: 'alert' });
-  const rows = players.length ? players.map(p => h('label', { class: 'check' },
-    h('input', { type: 'checkbox', onchange: e => { if (e.target.checked) picked.add(p.id); else picked.delete(p.id); } }), p.name))
-    : [h('p', { class: 'muted' }, 'No other registered visitors to invite yet.')];
+  const kinds = h('div', { class: 'seg kind-seg', role: 'group', 'aria-label': 'Which game' }, Object.entries(GAME_KINDS).map(([k, label]) =>
+    h('button', { type: 'button', 'aria-pressed': k === type, onclick: () => {
+      type = k; if (!edited && GAME_MINUTES[k]) minutes.value = GAME_MINUTES[k]; blurb.textContent = GAME_BLURBS[k]; minutesLabel.style.display = timesLength(k) ? '' : 'none'; themeBox.style.display = k === 'anagram' ? '' : 'none'; go.textContent = timesLength(k) ? 'Start game' : 'Create game';
+      kinds.querySelectorAll('button').forEach(btn => btn.setAttribute('aria-pressed', String(btn === kinds._btns[k])));
+    } }, label)));
+  kinds._btns = Object.fromEntries(Object.keys(GAME_KINDS).map((k, i) => [k, kinds.children[i]]));
+  // The people to invite: in alphabetical order (capitals ignored), with a search box that only filters this list on the device. Anyone who was in
+  // the game before this one starts ticked, so a group can play on without choosing everyone again. Ticks stay when a search hides someone.
+  const sorted = players.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  for (const uid of lastGroup()) if (sorted.some(p => p.id === uid)) picked.add(uid);
+  const norm = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const count = h('p', { class: 'muted jn-count', role: 'status', 'aria-live': 'polite' });
+  const showCount = () => { count.textContent = picked.size ? `${plural(picked.size, 'person', 'people')} invited` : 'No one invited yet. Other people can ask to join.'; };
+  const none = h('p', { class: 'muted', hidden: true }, 'No one matches that.');
+  const items = sorted.map(p => ({ p, el: h('label', { class: 'check jn-person' },
+    h('input', { type: 'checkbox', checked: picked.has(p.id), onchange: e => { if (e.target.checked) picked.add(p.id); else picked.delete(p.id); showCount(); } }),
+    h('span', { class: 'jn-name' }, p.name), jnFacts(p)) }));
+  const search = h('input', { type: 'search', class: 'jn-search', placeholder: 'Search people', 'aria-label': 'Search people to invite', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
+    oninput: () => { const q = norm(search.value.trim()); let shown = 0; for (const { p, el } of items) { const hit = !q || norm(p.name).includes(q); el.hidden = !hit; if (hit) shown++; } none.hidden = shown > 0; },
+    onkeydown: e => { if (e.key === 'Enter') e.preventDefault(); } });   // Enter in the search box must not start the game
+  showCount();
+  const rows = players.length ? [search, count, h('div', { class: 'jn-list' }, items.map(x => x.el), none)] : [h('p', { class: 'muted' }, 'No other registered visitors to invite yet.')];
   const form = h('form', { onsubmit: async e => {
     e.preventDefault();
     err.textContent = '';
     go.disabled = true; go.textContent = 'Starting…';
     try {
-      const r = await api('/api/game/create', { invited: [...picked], minutes: minutes.value });
-      close(); sfx('done'); toast('Game started 🎮');
+      const r = await api('/api/game/create', { invited: [...picked], minutes: minutes.value, type, theme: type === 'anagram' ? theme : undefined });
+      if (type === 'anagram') ls.set('vanatheme', theme);
+      close(); sfx('done'); toast(timesLength(type) ? 'Game started 🎮' : 'Game created: start the round when everyone has joined');
       openGame(r.id);
-    } catch (ex) { err.textContent = ex.message; go.disabled = false; go.textContent = 'Start game'; }
+    } catch (ex) { err.textContent = ex.message; go.disabled = false; go.textContent = timesLength(type) ? 'Start game' : 'Create game'; }
   } },
-    h('h3', {}, 'Word game'),
-    h('p', { class: 'muted', style: 'margin:0 0 8px;font-size:13.5px' }, 'Everyone guesses the same word before time runs out.'),
-    h('label', { style: 'margin-top:8px' }, 'Round length (minutes)', minutes),
-    h('label', { style: 'margin-top:8px' }, 'Invite', h('div', { style: 'margin-top:4px' }, rows)),
+    h('h3', {}, 'New game'),
+    kinds, blurb,
+    themeBox,
+    minutesLabel,
+    h('div', { style: 'margin-top:8px' }, h('b', {}, 'Invite'), h('div', { style: 'margin-top:4px' }, rows)),
     err,
     h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), go));
   const close = sheet(form);
@@ -1491,30 +1696,324 @@ function inviteSheet() {
 function guessRow(word, result) {
   return h('div', { class: 'wg-row' }, [...word.toUpperCase()].map((ch, i) => h('span', { class: 'wg-tile ' + (result ? result[i] : '') }, ch)));
 }
+const GAME_KINDS = { word: 'Word game', letters: 'Letters', numbers: 'Numbers', boggle: 'Boggle', anagram: 'Annagram' };
+const isTimedGame = g => !!g && (g.type === 'letters' || g.type === 'numbers');
 function gameCard(g) {
+  const kind = g.type || 'word', timed = isTimedGame(g), n = Object.keys(g.players).length;
+  const title = (g.hostId === S.user.id ? 'Your' : `${g.hostName}'s`) + (kind !== 'word' ? ` ${GAME_KINDS[kind]} game` : ' game');
+  const sub = g.status === 'ended' ? `${n} played · Ended`
+    : g.status === 'lobby' ? `${n} in the lobby · waiting to start`
+    : timed ? `${n} playing · ${timeLeftLabel(g.deadline - (g.now - Date.now()))}` : null;
   return h('button', { class: 'item wg-card', style: 'display:block;width:100%;text-align:left;border:0;cursor:pointer;font:inherit', onclick: () => openGame(g.id) },
     h('div', { class: 'row' },
-      h('div', {}, h('b', {}, g.hostId === S.user.id ? 'Your game' : `${g.hostName}'s game`), h('br'),
-        g.status === 'ended' ? h('span', { class: 'muted' }, `${Object.keys(g.players).length} playing · Ended`)
-          : h('span', { class: 'muted' }, `${Object.keys(g.players).length} playing · `, countdownSpan(g.deadline))),
-      h('span', { class: 'chip' + (g.status === 'ended' ? ' none' : '') }, g.status === 'ended' ? 'Finished' : 'Live')));
+      h('div', {}, h('b', {}, title), h('br'),
+        sub ? h('span', { class: 'muted' }, sub) : h('span', { class: 'muted' }, `${n} playing · `, countdownSpan(g.deadline))),
+      h('span', { class: 'chip' + (g.status === 'ended' ? ' none' : '') }, g.status === 'ended' ? 'Finished' : g.status === 'lobby' ? 'Lobby' : 'Live')),
+    g.requests && g.requests.length ? h('div', { class: 'jn-note' }, `${plural(g.requests.length, 'person is', 'people are')} asking to join`) : null);
 }
+// A game somebody else started that you were not invited to: who started it, who is in it, and a button to ask to join.
+function openGameCard(o, inGame) {
+  const title = `${o.hostName}'s ${GAME_KINDS[o.type] || 'Word game'} game`;
+  const when = o.status === 'lobby' ? 'In the lobby, waiting to start' : o.deadline ? timeLeftLabel(o.deadline - (o.now - Date.now())) : 'Live now';
+  const refresh = async () => { await loadGames(); render(); };
+  const ask = async e => { e.currentTarget.disabled = true; try { await api('/api/game/request', { id: o.id }); sfx('book'); await refresh(); } catch (ex) { toast(ex.message); e.currentTarget.disabled = false; } };
+  const cancel = async e => { e.currentTarget.disabled = true; try { await api('/api/game/unrequest', { id: o.id }); await refresh(); } catch (ex) { toast(ex.message); e.currentTarget.disabled = false; } };
+  return h('div', { class: 'item jn-open' },
+    h('div', { class: 'row' }, h('div', {}, h('b', {}, title), h('br'),
+      h('span', { class: 'muted' }, `${plural(o.players.length, 'person', 'people')} in it: ${o.players.join(', ')}`), h('br'), h('span', { class: 'muted' }, o.theme ? `Theme: ${o.theme} · ${when}` : when)),
+      h('span', { class: 'chip' }, o.status === 'lobby' ? 'Lobby' : 'Live')),
+    o.requested
+      ? h('div', { class: 'jn-asked' }, h('p', { role: 'status' }, 'Asked. Waiting for someone in the game to let you in.'), h('button', { class: 'btn', type: 'button', onclick: cancel }, 'Cancel request'))
+      : h('div', { class: 'jn-asked' }, h('button', { class: 'btn primary', type: 'button', disabled: inGame, onclick: ask }, 'Ask to join')));
+}
+// ---------- the Countdown games: Letters and Numbers ----------
+// Everyone plays at once for a minute. The host starts the round from the lobby. What the player is building (the tiles picked, the
+// steps of a calculation) lives in TG rather than in the page, so the screen can be redrawn whenever the game changes underneath.
+const TG = { id: null, picked: [], steps: [], sel: null, op: null, msg: '', err: false, busy: false, skew: 0, timer: null, key: null, ending: false };
+const serverNow = () => Date.now() + TG.skew;
+const TG_OPS = [['+', '+', 'plus'], ['-', '−', 'minus'], ['*', '×', 'times'], ['/', '÷', 'divided by']];
+function tgOpen() {
+  const g = S.game;
+  if (TG.id !== g.id) Object.assign(TG, { id: g.id, picked: [], steps: [], sel: null, op: null, msg: '', err: false, busy: false, ending: false });
+  TG.skew = g.now - Date.now();
+  render();
+  gamePoll = setInterval(tgPoll, 1500);
+  TG.timer = setInterval(tgTick, 250);
+  TG.key = tgKey; document.addEventListener('keydown', TG.key);
+}
+function tgStop() { clearInterval(TG.timer); TG.timer = null; if (TG.key) document.removeEventListener('keydown', TG.key); TG.key = null; }
+async function tgPoll() {
+  if (!S.openGameId || S.tab !== 'play') return stopGamePoll();
+  try {
+    const fresh = await api('/api/game/state?id=' + encodeURIComponent(S.openGameId));
+    if (!S.openGameId) return;
+    TG.skew = fresh.now - Date.now();
+    if (JSON.stringify({ ...fresh, now: 0 }) === JSON.stringify({ ...S.game, now: 0 })) return;
+    S.game = fresh; tgRefresh();
+  } catch {}
+}
+function tgTick() {
+  const g = S.game;
+  if (!g || g.status === 'ended') return;
+  const el = document.getElementById('tg-timer');
+  if (g.status === 'live') {
+    const left = Math.max(0, Math.ceil((g.deadline - serverNow()) / 1000));
+    if (el) { el.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; el.classList.toggle('low', left <= 10); }
+    if (left <= 0 && !TG.ending) { TG.ending = true; tgPoll().finally(() => { TG.ending = false; }); }
+  }
+}
+function tgRefresh() { const root = document.getElementById('tg-root'); if (root) root.replaceChildren(...tgContent().filter(Boolean)); }   // a piece that is not needed is null, and replaceChildren would show that as the text "null"
+const tgSet = (msg, err = false) => { TG.msg = msg; TG.err = err; tgRefresh(); };
+function tgView() { return h('div', { id: 'tg-root', class: 'list wg-game' }, tgContent()); }
+
+function tgContent() {
+  const g = S.game;
+  if (!g) return [h('p', { class: 'muted loading-pulse' }, 'Loading…')];
+  const me = g.players[S.user.id], mine = g.hostId === S.user.id, kind = GAME_KINDS[g.type];
+  const out = [h('div', { class: 'nav' }, h('button', { class: 'btn small', onclick: closeGame }, '‹ All games'),
+    h('div', { class: 'wg-head' }, h('b', {}, `${kind} · ${mine ? 'your game' : `${g.hostName}'s game`}`)))];
+  out.push(jnRequests(g), tgPlayers(g));
+  if (g.status === 'lobby') out.push(...tgLobby(g, me, mine));
+  else if (g.status === 'live') out.push(...(me ? (g.type === 'letters' ? tgLetters(g, me) : tgNumbers(g, me)) : tgLate(g)));
+  else out.push(...tgResults(g, me));
+  return out;
+}
+function tgPlayers(g) {
+  const ended = g.status === 'ended';
+  const rows = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p }));
+  const waiting = g.invited.filter(p => !p.joined).map(p => p.name);
+  return h('div', {}, h('div', { class: 'wg-standings' }, rows.map(p => h('div', { class: 'wg-standing-row' },
+    h('span', {}, p.name, p.uid === S.user.id ? ' (you)' : ''),
+    h('span', { class: 'muted' }, ended ? (p.won ? `Winner · ${p.points} pts` : p.submitted ? 'Played' : 'No answer')
+      : g.status === 'lobby' ? 'In the lobby' : p.done ? 'Done' : p.submitted ? 'Has an answer' : 'Thinking')))),
+    waiting.length && !ended ? h('p', { class: 'muted', style: 'font-size:13px' }, `Waiting to join: ${waiting.join(', ')}`) : null);
+}
+const tgHowTo = g => g.type === 'letters'
+  ? 'You get nine letters and one minute. Make the longest word you can from them, using each letter as often as it appears. The longest word wins.'
+  : 'You get six numbers and a target. Use + − × ÷ to get as close to the target as you can in one minute. Every step must give a positive whole number, and each number can be used once. You do not have to use them all. Closest wins; if two are level, fewer numbers used wins.';
+function tgLobby(g, me, mine) {
+  const out = [h('p', { class: 'muted' }, tgHowTo(g))];
+  if (!me) {
+    out.push(h('button', { class: 'btn primary', onclick: tgJoin }, `Join ${g.hostName}'s game`));
+  } else if (mine) {
+    out.push(h('p', {}, 'When everyone you want has joined, start the round. The clock starts straight away.'));
+    out.push(h('button', { class: 'btn primary', onclick: async e => { e.currentTarget.disabled = true; try { S.game = await api('/api/game/start', { id: g.id }); TG.skew = S.game.now - Date.now(); sfx('done'); tgRefresh(); } catch (ex) { toast(ex.message); e.currentTarget.disabled = false; } } }, `▶ Start the ${g.roundSeconds} second round`));
+  } else {
+    out.push(h('p', { class: 'loading-pulse' }, `Waiting for ${g.hostName} to start the round…`));
+  }
+  return out;
+}
+async function tgJoin() { try { S.game = await api('/api/game/join', { id: S.game.id }); TG.skew = S.game.now - Date.now(); tgRefresh(); } catch (ex) { toast(ex.message); } }
+function tgLate(g) {
+  return [h('div', { id: 'tg-timer', class: 'tg-timer', role: 'timer' }, ''), h('p', { class: 'muted' }, `${g.hostName} has started the round. Join now and you get whatever time is left.`),
+    h('button', { class: 'btn primary', onclick: tgJoin }, 'Join the round')];
+}
+async function tgDone() { try { S.game = await api('/api/game/finish', { id: S.game.id }); tgRefresh(); } catch (ex) { tgSet(ex.message, true); } }
+const tgTimerEl = g => h('div', { id: 'tg-timer', class: 'tg-timer', role: 'timer', 'aria-label': 'Time left' }, `${Math.floor(Math.max(0, Math.ceil((g.deadline - serverNow()) / 1000)) / 60)}:${String(Math.max(0, Math.ceil((g.deadline - serverNow()) / 1000)) % 60).padStart(2, '0')}`);
+const tgDoneView = (me, g) => [h('p', { class: 'tg-best' }, me.submission ? (g.type === 'letters' ? `Your word: ${me.submission.word.toUpperCase()}` : `Your answer: ${me.submission.value}`) : 'You did not give an answer.'),
+  h('p', { class: 'muted', style: 'text-align:center' }, 'You are done. Waiting for the others, or for the minute to run out.')];
+
+// ----- Letters -----
+const VOWELS = 'AEIOU';
+function tgLetters(g, me) {
+  const letters = g.letters, picked = TG.picked, word = picked.map(i => letters[i]).join('');
+  const out = [tgTimerEl(g)];
+  if (me.done) return [...out, h('div', { class: 'tg-tiles' }, letters.map(c => h('span', { class: 'tg-tile static' + (VOWELS.includes(c) ? ' v' : '') }, c))), ...tgDoneView(me, g)];
+  out.push(h('p', { class: 'tg-sub' }, 'Tap the letters in order, or type them.'));
+  out.push(h('div', { class: 'tg-tiles', role: 'group', 'aria-label': 'Your letters' }, letters.map((c, i) => h('button', { type: 'button', class: 'tg-tile' + (VOWELS.includes(c) ? ' v' : '') + (picked.includes(i) ? ' used' : ''),
+    'aria-label': `Letter ${c}${picked.includes(i) ? ', already used' : ''}`, disabled: picked.includes(i), onclick: () => { TG.picked.push(i); TG.msg = ''; tgRefresh(); } }, c))));
+  out.push(h('div', { class: 'tg-tiles tg-word', role: 'group', 'aria-label': 'Your word' }, picked.length
+    ? picked.map((i, n) => h('button', { type: 'button', class: 'tg-tile', 'aria-label': `${letters[i]}, tap to take back`, onclick: () => { TG.picked.splice(n, 1); tgRefresh(); } }, letters[i]))
+    : h('span', { class: 'ph' }, 'Your word appears here')));
+  out.push(h('p', { class: 'tg-msg' + (TG.msg && TG.err ? ' err' : ''), role: 'status' }, TG.msg || (word ? `${word.length} letter${word.length === 1 ? '' : 's'}` : '')));
+  out.push(h('div', { class: 'tg-actions' },
+    h('button', { class: 'btn', type: 'button', onclick: tgBack, disabled: !picked.length }, '⌫ Delete'),
+    h('button', { class: 'btn', type: 'button', onclick: () => { TG.picked = []; TG.msg = ''; tgRefresh(); }, disabled: !picked.length }, 'Clear'),
+    h('button', { class: 'btn primary', type: 'button', onclick: tgSubmitWord, disabled: word.length < 3 || TG.busy }, 'Submit word')));
+  out.push(h('p', { class: 'tg-best' }, me.submission ? `Your best so far: ${me.submission.word.toUpperCase()} (${me.submission.word.length})` : 'No word submitted yet. Words need at least 3 letters.'));
+  out.push(h('div', { class: 'tg-actions' }, h('button', { class: 'btn small', type: 'button', onclick: tgDone }, "I'm done")));
+  return out;
+}
+function tgBack() { TG.picked.pop(); TG.msg = ''; tgRefresh(); }
+async function tgSubmitWord() {
+  const g = S.game, word = TG.picked.map(i => g.letters[i]).join('').toLowerCase();
+  if (word.length < 3 || TG.busy) return;
+  TG.busy = true;
+  try {
+    const before = g.players[S.user.id].submission?.word.length || 0;
+    S.game = await api('/api/game/submit', { id: g.id, word });
+    const now = S.game.players[S.user.id].submission?.word;
+    TG.msg = now === word ? `${word.toUpperCase()} is in. ${word.length} letters.` : `Your ${before}-letter word is still your best.`; TG.err = false;
+    if (now === word) sfx('done');
+  } catch (ex) { TG.msg = ex.message; TG.err = true; }
+  TG.busy = false; tgRefresh();
+}
+
+// ----- Numbers -----
+// The same rules the server checks: results must be positive whole numbers, divisions exact, each tile used once.
+function tgReplay(numbers, steps) {
+  const tiles = numbers.map(v => ({ v, used: 1, spent: false })), lines = [];
+  for (const st of steps) {
+    const a = tiles[st.a], b = tiles[st.b], r = tgCalc(a.v, st.op, b.v);
+    a.spent = b.spent = true; tiles.push({ v: r, used: a.used + b.used, spent: false });
+    lines.push(`${a.v} ${TG_OPS.find(o => o[0] === st.op)[1]} ${b.v} = ${r}`);
+  }
+  return { tiles, lines };
+}
+function tgCalc(x, op, y) { return op === '+' ? x + y : op === '-' ? x - y : op === '*' ? x * y : x / y; }
+function tgCheck(x, op, y) {
+  if (op === '-' && x <= y) return 'Subtracting must leave a positive number.';
+  if (op === '/' && x % y !== 0) return `${x} ÷ ${y} does not come out exactly.`;
+  return null;
+}
+// The newest result, if it has not been used: after every step it is picked for you, so the answer so far carries on into the next step
+// (500, then 500 - 50, then 450 - 5...) without having to find it and tap it again. Tapping another number picks that one instead.
+const tgTotalIndex = (g, steps) => steps.length ? g.numbers.length + steps.length - 1 : null;
+const tgOpSymbol = op => TG_OPS.find(o => o[0] === op)[1];
+function tgPrompt(tiles) {
+  if (TG.sel === null) return TG.steps.length ? 'Tap a number to start a new sum.' : 'Tap a number, then + − × ÷, then another number.';
+  const v = tiles[TG.sel].v, total = TG.sel === tgTotalIndex(S.game, TG.steps);
+  return TG.op ? `${v} ${tgOpSymbol(TG.op)} … now tap the next number.` : total ? `Your total is ${v}. Tap + − × ÷, then the next number.` : `${v} is picked. Tap + − × ÷, then another number.`;
+}
+function tgNumbers(g, me) {
+  const { tiles, lines } = tgReplay(g.numbers, TG.steps);
+  const out = [tgTimerEl(g), h('div', { class: 'tg-target', 'aria-label': `Target ${g.target}` }, g.target)];
+  const total = tgTotalIndex(g, TG.steps);   // the newest result: the running total the next step builds on
+  const tileBtn = (t, i) => h('button', { type: 'button', class: 'tg-tile tg-num' + (t.spent ? ' spent' : '') + (TG.sel === i ? ' sel' : '') + (i === total ? ' tg-total' : ''), disabled: t.spent || me.done,
+    'aria-label': t.spent ? `${t.v}, already used` : `${i === total ? 'Running total ' : ''}${t.v}${TG.sel === i ? ', selected' : ''}`, 'aria-pressed': TG.sel === i, onclick: () => tgTile(i) }, t.v);
+  if (me.done) return [...out, h('div', { class: 'tg-tiles' }, g.numbers.map(v => h('span', { class: 'tg-tile tg-num static' }, v))), ...tgDoneView(me, g)];
+  // A number that has been used is out of play, so it is not shown. Results come before the numbers you started with, newest first, so the running total is the first tile.
+  const order = tiles.map((t, i) => i).filter(i => !tiles[i].spent).sort((a, b) => (b >= g.numbers.length) - (a >= g.numbers.length) || (a >= g.numbers.length ? b - a : a - b));
+  out.push(h('div', { class: 'tg-tiles', role: 'group', 'aria-label': 'Your numbers and results' }, order.map(i => tileBtn(tiles[i], i))));
+  out.push(h('div', { class: 'tg-ops', role: 'group', 'aria-label': 'Operation' }, TG_OPS.map(([op, sym, name]) => h('button', { type: 'button', class: 'tg-op', 'aria-label': name, 'aria-pressed': TG.op === op,
+    disabled: TG.sel === null, onclick: () => { TG.op = TG.op === op ? null : op; tgRefresh(); } }, sym))));
+  out.push(h('p', { class: 'tg-msg' + (TG.msg && TG.err ? ' err' : ''), role: 'status' }, TG.msg || tgPrompt(tiles)));
+  const s = me.submission;
+  out.push(h('p', { class: 'tg-best' }, s ? (s.distance === 0 ? `You have it exactly: ${s.value}` : `Closest so far: ${s.value}, ${s.distance} away, using ${s.used} number${s.used === 1 ? '' : 's'}`) : 'Nothing yet. A number from your list counts too.'));
+  out.push(h('div', { class: 'tg-actions' },
+    h('button', { class: 'btn', type: 'button', onclick: () => { TG.steps.pop(); TG.sel = tgTotalIndex(S.game, TG.steps); TG.op = null; TG.msg = ''; tgRefresh(); }, disabled: !TG.steps.length }, '↶ Undo'),
+    h('button', { class: 'btn', type: 'button', onclick: () => { TG.steps = []; TG.sel = TG.op = null; TG.msg = ''; tgRefresh(); }, disabled: !TG.steps.length }, 'Start again'),
+    h('button', { class: 'btn small', type: 'button', onclick: tgDone }, "I'm done")));
+  out.push(h('ul', { class: 'tg-steps', 'aria-label': 'Your steps' }, lines.map(l => h('li', {}, l))));
+  return out;
+}
+function tgTile(i) {
+  const g = S.game, { tiles } = tgReplay(g.numbers, TG.steps);
+  if (tiles[i].spent) return;
+  if (TG.op === null) { TG.sel = i; TG.msg = ''; return tgRefresh(); }     // no operation chosen yet: this is the number to start from (tapping the picked one again keeps it picked)
+  if (TG.sel === i) return tgSet('Tap a different number to go with it.', true);
+  const err = tgCheck(tiles[TG.sel].v, TG.op, tiles[i].v);
+  if (err) { TG.op = null; return tgSet(err, true); }                       // the number stays picked, so only the operation needs choosing again
+  TG.steps.push({ a: TG.sel, op: TG.op, b: i }); TG.op = null; TG.msg = '';
+  TG.sel = tgTotalIndex(S.game, TG.steps);                                  // the answer is the new running total
+  tgRefresh(); tgSaveSteps();
+}
+// Every step is sent as it is made, so a calculation counts even if the minute runs out before the player does anything else.
+async function tgSaveSteps() {
+  try { S.game = await api('/api/game/submit', { id: S.game.id, steps: TG.steps }); tgRefresh(); } catch (ex) { tgSet(ex.message, true); }
+}
+
+function tgKey(e) {
+  const g = S.game;
+  if (!g || g.type !== 'letters' || g.status !== 'live' || !g.players[S.user.id] || g.players[S.user.id].done || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.sheet')) return;
+  if (/^[a-z]$/i.test(e.key)) {
+    const i = g.letters.findIndex((c, n) => c === e.key.toUpperCase() && !TG.picked.includes(n));
+    if (i !== -1) { TG.picked.push(i); TG.msg = ''; tgRefresh(); }
+  } else if (e.key === 'Backspace') { e.preventDefault(); tgBack(); }
+  else if (e.key === 'Enter') { e.preventDefault(); tgSubmitWord(); }
+}
+
+// ----- results -----
+function tgResults(g, me) {
+  const rows = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p }))
+    .sort((a, b) => (b.won ? 1 : 0) - (a.won ? 1 : 0) || (b.points || 0) - (a.points || 0) || String(a.name).localeCompare(b.name));
+  const out = [];
+  if (!g.startedAt) return [h('p', { class: 'muted' }, 'This game was never started.'), tgAgain()];
+  if (g.type === 'letters') {
+    out.push(h('div', { class: 'tg-tiles' }, g.letters.map(c => h('span', { class: 'tg-tile static' + (VOWELS.includes(c) ? ' v' : '') }, c))));
+    out.push(...rows.map(p => h('div', { class: 'tg-result' + (p.won ? ' win' : '') },
+      h('b', {}, p.name, p.uid === S.user.id ? ' (you)' : ''), p.won ? h('span', { class: 'badge' }, `Winner · ${p.points} pts`) : null, h('br'),
+      p.submission ? [h('span', { class: 'tg-w' }, p.submission.word), h('span', { class: 'muted' }, `  ${p.submission.word.length} letters`)] : h('span', { class: 'muted' }, 'No word'))));
+  } else {
+    out.push(h('div', { class: 'tg-target' }, g.target));
+    out.push(h('div', { class: 'tg-tiles' }, g.numbers.map(v => h('span', { class: 'tg-tile tg-num static' }, v))));
+    out.push(...rows.map(p => h('div', { class: 'tg-result' + (p.won ? ' win' : '') },
+      h('b', {}, p.name, p.uid === S.user.id ? ' (you)' : ''), p.won ? h('span', { class: 'badge' }, `Winner · ${p.points} pts`) : null, h('br'),
+      p.submission ? [h('span', { class: 'tg-w' }, p.submission.value), h('span', { class: 'muted' }, p.submission.distance === 0 ? '  exactly right' : `  ${p.submission.distance} away`, ` · ${p.submission.used} number${p.submission.used === 1 ? '' : 's'}`),
+        p.submission.lines?.length ? h('ul', {}, p.submission.lines.map(l => h('li', {}, l))) : null] : h('span', { class: 'muted' }, 'No answer'))));
+  }
+  out.push(tgAgain());
+  return out;
+}
+const tgAgain = () => h('button', { class: 'btn primary', style: 'margin:10px 0', onclick: async e => { const b = e.currentTarget; b.disabled = true; try { await gamePlayAgain(); } catch (ex) { toast(ex.message); b.disabled = false; } } }, '▶ Play again with the same people');
+
+// While the games list is showing, look for new invitations and for rounds that have started or ended, so a lobby appears without a refresh.
+function listPoll() {
+  stopGamePoll();
+  gamePoll = setInterval(async () => {
+    if (S.tab !== 'play' || S.openGameId) return stopGamePoll();
+    const strip = () => JSON.stringify([S.games, S.openGames].map(gs => (gs || []).map(g => ({ ...g, now: 0 })))), before = strip(), asked = S.askedIds || new Set();
+    try { await loadGames(); } catch { return; }
+    // Someone answered a request: if they let us in, go straight into the game; if not, say so.
+    for (const id of asked) {
+      if (S.askedIds.has(id)) continue;
+      const joined = (S.games || []).find(x => x.id === id && x.players[S.user.id]);
+      if (joined) { sfx('done'); toast(`${joined.hostName} let you in`); return openGame(id); }
+      if ((S.openGames || []).some(x => x.id === id)) toast('They said not now. You can ask again later.');
+    }
+    if (strip() !== before && !document.querySelector('.sheet')) render();
+  }, 4000);
+}
+
+const LEAGUE_COLUMNS = { word: 'Avg guesses', letters: 'Avg letters', numbers: 'Avg distance', boggle: 'Avg words', anagram: 'Avg seconds' };
 function leagueView() {
-  const rows = S.league || [];
+  const game = S.leagueGame || 'word', L = (S.leagues || {})[game] || { rows: [], scoring: null }, rows = L.rows;
+  const pick = h('div', { class: 'seg kind-seg', role: 'group', 'aria-label': 'League for' }, Object.entries(GAME_KINDS).map(([k, label]) =>
+    h('button', { type: 'button', 'aria-pressed': k === game, onclick: () => { S.leagueGame = k; render(); } }, label)));
   const since = S.leagueSince ? h('p', { class: 'muted', style: 'margin:0 0 8px;font-size:13.5px' }, `Counting rounds finished since ${new Date(S.leagueSince).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}.`) : null;
-  const table = !rows.length ? h('p', { class: 'muted' }, 'No finished games yet -- play one to appear on the league table!')
+  const table = !rows.length ? h('p', { class: 'muted' }, 'No finished games yet. Play one to appear on the league table!')
     : h('table', { class: 'wg-league' },
-      h('thead', {}, h('tr', {}, h('th', {}, 'Player'), h('th', {}, 'Played'), h('th', {}, 'Wins'), h('th', {}, 'Avg guesses'), h('th', {}, 'Points'))),
-      h('tbody', {}, rows.map((r, i) => h('tr', {}, h('td', {}, i === 0 ? '🏆 ' : '', r.name), h('td', {}, r.played), h('td', {}, r.wins), h('td', {}, r.avgGuesses), h('td', {}, h('b', {}, r.points))))));
-  return h('div', {}, since, table, leagueScoring(),
-    S.adminPw ? h('div', { class: 'actions', style: 'margin-top:12px' }, h('button', { class: 'btn small danger', type: 'button', onclick: () => clearLeagueSheet() }, 'Clear the league table…')) : null);
+      h('thead', {}, h('tr', {}, h('th', {}, 'Player'), h('th', {}, 'Played'), h('th', {}, 'Wins'), h('th', {}, LEAGUE_COLUMNS[game]), h('th', {}, 'Points'))),
+      h('tbody', {}, rows.map((r, i) => h('tr', {}, h('td', {}, i === 0 ? '🏆 ' : '', r.name), h('td', {}, r.played), h('td', {}, r.wins), h('td', {}, r.avg == null ? '–' : r.avg), h('td', {}, h('b', {}, r.points))))));
+  return h('div', {}, pick, since, table, leagueScoring(game, L.scoring, rows.length),
+    S.adminPw ? h('div', { class: 'actions', style: 'margin-top:12px' }, h('button', { class: 'btn small danger', type: 'button', onclick: () => clearLeagueSheet() }, 'Clear the league tables…')) : null);
 }
 // The scoring rules in plain words. The numbers come from the server (`scoring`), which is what really scores the rounds.
-function leagueScoring() {
-  const sc = S.scoring;
+function leagueScoring(game, sc, rowCount) {
   if (!sc) return null;
+  const open = !rowCount;
+  if (game === 'anagram') return h('details', { class: 'wg-score', open },
+    h('summary', {}, 'How the Annagram league is scored'),
+    h('p', {}, `Everyone gets the same jumbled word of ${sc.minLength} letters or more, from the theme the host chose, with a hint, and the same time to put the letters back in order.`),
+    h('p', {}, h('b', {}, 'The quicker you solve it, the more points you get. '), `Solving it earns ${sc.base} points, plus up to ${sc.speedMax} more for speed. The speed bonus is ${sc.speedMax} the moment you join and shrinks steadily to 0 at the deadline, measured against the whole length of the round.`),
+    h('p', {}, h('b', {}, 'Whoever scores most in a round wins it. '), 'If two people are level, they both win. If you do not solve it you score 0, but the round still counts as one you played.'),
+    h('p', { class: 'muted' }, h('b', {}, 'Columns. '), 'Played is the rounds you were in. Wins is the rounds you won. Avg seconds is how long you took, in the rounds you solved. Points is the total. Players are ranked by points, then by wins.'));
+  if (game === 'boggle') return h('details', { class: 'wg-score', open },
+    h('summary', {}, 'How the Boggle league is scored'),
+    h('p', {}, `Everyone gets the same grid of 16 letters and the same time to find words in it. A word is made by joining tiles that touch, up, down, across or diagonally, using each tile once. It needs at least ${sc.minLength} letters and has to be in our UK English dictionary. The Qu tile counts as two letters.`),
+    h('p', {}, h('b', {}, 'Longer words score more: ')),
+    h('table', { class: 'wg-league pts' }, h('tbody', {},
+      h('tr', {}, h('th', {}, 'Letters'), sc.points.map((x, i) => h('th', {}, i === sc.points.length - 1 ? `${x.from}+` : x.from === (sc.points[i + 1].from - 1) ? x.from : `${x.from}-${sc.points[i + 1].from - 1}`))),
+      h('tr', {}, h('th', {}, 'Points'), sc.points.map(x => h('td', {}, h('b', {}, x.pts)))))),
+    h('p', {}, h('b', {}, 'Everyone scores the words they found. '), 'Whoever has the most points in a round wins it. If two or more are level, they all win.'),
+    h('p', { class: 'muted' }, h('b', {}, 'Columns. '), 'Played is the rounds you were in. Wins is the rounds you won. Avg words is how many words you found per round you played. Points is the total of your words. Players are ranked by points, then by wins.'));
+  if (game === 'letters') return h('details', { class: 'wg-score', open },
+    h('summary', {}, 'How the Letters league is scored'),
+    h('p', {}, `Everyone gets nine letters and ${sc.seconds} seconds to make the longest word they can. Each letter can be used as often as it appears, the word needs at least ${sc.minLength} letters, and it has to be in our UK English dictionary.`),
+    h('p', {}, h('b', {}, 'The longest word wins '), `and scores one point for every letter. A nine-letter word, using every letter, scores ${sc.nine}. If two or more people have words of the same length, they all win and they all score.`),
+    h('p', {}, h('b', {}, 'Only the winner scores. '), 'Everyone who joined the round counts as having played, so a round with no word still counts.'),
+    h('p', { class: 'muted' }, h('b', {}, 'Columns. '), 'Played is the rounds you were in. Wins is the rounds you won. Avg letters is the length of your word in each round you played, counting 0 when you had none. Players are ranked by points, then by wins.'));
+  if (game === 'numbers') return h('details', { class: 'wg-score', open },
+    h('summary', {}, 'How the Numbers league is scored'),
+    h('p', {}, `Everyone gets six numbers and a target between 100 and 999, and ${sc.seconds} seconds to get as close to it as they can. Use + − × ÷ on any of the numbers, in any order, and each number once. You do not have to use them all. Every step must give a positive whole number, and a division must come out exactly.`),
+    h('p', {}, h('b', {}, 'The closest answer wins. '), 'Any number you reach along the way counts, including one of the six you started with. If two people are equally close, the one who used fewer of the six numbers wins. If that is level too, they all win and they all score.'),
+    h('table', { class: 'wg-league pts' }, h('tbody', {},
+      h('tr', {}, h('th', {}, 'Winner is'), h('th', {}, 'Exactly right'), h('th', {}, `Within ${sc.nearBy}`), h('th', {}, `Within ${sc.farBy}`), h('th', {}, 'Further')),
+      h('tr', {}, h('th', {}, 'Points'), h('td', {}, h('b', {}, sc.exact)), h('td', {}, h('b', {}, sc.near)), h('td', {}, h('b', {}, sc.far)), h('td', {}, h('b', {}, sc.other))))),
+    h('p', {}, h('b', {}, 'Only the winner scores. '), 'Everyone who joined the round counts as having played.'),
+    h('p', { class: 'muted' }, h('b', {}, 'Columns. '), 'Played is the rounds you were in. Wins is the rounds you won. Avg distance is how far from the target your best answer was, in the rounds where you gave one. Players are ranked by points, then by wins.'));
   const best = sc.base[0] + sc.speedMax, example = Math.round(sc.speedMax * (1 - 2 / 10));
-  return h('details', { class: 'wg-score', open: !(S.league || []).length },
+  return h('details', { class: 'wg-score', open },
     h('summary', {}, 'How the league is scored'),
     h('p', {}, 'Every round you finish earns points, and the league adds them up. Solve the word and you score. The fewer guesses you use, the more points you get:'),
     h('table', { class: 'wg-league pts' },
@@ -1528,17 +2027,16 @@ function leagueScoring() {
 }
 // Admin: take everyone's league totals back to nothing. Past games stay; a copy of the data is saved first.
 async function clearLeagueSheet() {
-  try { const l = await api('/api/game/league'); S.league = l.league; } catch {}
-  const rows = S.league || [];
+  try { const l = await api('/api/game/league'); S.league = l.league; S.leagues = l.leagues; } catch {}
+  const lines = Object.entries(GAME_KINDS).map(([k, label]) => { const rows = ((S.leagues || {})[k] || {}).rows || []; return rows.length ? `${label}: ${plural(rows.length, 'player', 'players')}, ${rows[0].name} leads with ${rows[0].points} points` : null; }).filter(Boolean);
   confirmSheet({
-    title: 'Clear the league table?',
-    preview: h('div', { class: 'confirm-card' }, h('b', {}, rows.length ? plural(rows.length, 'player on the table', 'players on the table') : 'The table is already empty'),
-      rows[0] ? h('div', { class: 'muted' }, `${rows[0].name} leads with ${rows[0].points} points`) : null),
-    body: ["Everyone's games played, wins, average guesses and points go back to nothing, for everybody.", 'Past games stay as they are, and rounds still in progress count once they finish. A copy of the data as it is now is saved in the backups folder on the server.'],
-    confirmLabel: 'Clear the league', keepLabel: 'Cancel',
+    title: 'Clear the league tables?',
+    preview: h('div', { class: 'confirm-card' }, lines.length ? lines.map((l, i) => h('div', { class: i ? 'muted' : '' }, l)) : h('b', {}, 'The tables are already empty')),
+    body: ["Everyone's totals in the Word game, Letters, Numbers, Boggle and Annagram leagues go back to nothing, for everybody.", 'Past games stay as they are, and rounds still in progress count once they finish. A copy of the data as it is now is saved in the backups folder on the server.'],
+    confirmLabel: 'Clear the leagues', keepLabel: 'Cancel',
     onConfirm: async () => {
       const r = await api('/api/admin/league/reset', {});
-      sfx('remove'); toast(r.players ? `League cleared (${plural(r.players, 'player', 'players')})` : 'League cleared');
+      sfx('remove'); toast(r.players ? `Leagues cleared (${plural(r.players, 'player', 'players')})` : 'Leagues cleared');
       await loadGames(); render();
     } });
 }
@@ -1591,6 +2089,9 @@ function newGameButton() {
 function liveGameView() {
   const g = S.game;
   if (!g) return h('p', { class: 'muted loading-pulse' }, 'Loading…');
+  if (isTimedGame(g)) return tgView();
+  if (g.type === 'boggle') return boggleScreen();
+  if (g.type === 'anagram') return agScreen();
   const back = h('button', { class: 'btn small', onclick: closeGame }, '‹ All games');
   const ended = g.status === 'ended';
   const me = g.players[S.user.id];
@@ -1603,6 +2104,7 @@ function liveGameView() {
   // Live standings: who's finished and how, without revealing anyone's letters until the round is over.
   const standing = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p }))
     .sort((a, b) => (b.finishedAt ? 1 : 0) - (a.finishedAt ? 1 : 0) || (b.points || 0) - (a.points || 0));
+  out.push(jnRequests(g));
   out.push(h('div', { class: 'wg-standings' }, standing.map(p => h('div', { class: 'wg-standing-row' },
     h('span', {}, p.name, p.uid === S.user.id ? ' (you)' : ''),
     h('span', { class: 'muted' }, p.finishedAt ? (ended ? `${p.won ? 'Solved' : 'Missed it'} · ${p.guessCount}/${g.maxGuesses} · ${p.points} pts` : 'Finished') : `${p.guessCount || 0}/${g.maxGuesses}`)))));
@@ -1624,7 +2126,7 @@ function liveGameView() {
   } else if (!me) {
     // invited but hasn't joined yet -- the deadline is already running, so joining late just leaves less time
     out.push(h('p', { class: 'muted' }, `${g.hostName} invited you to play. The clock is already running: ${timeLeftLabel(g.deadline)}.`));
-    out.push(h('button', { class: 'btn primary', onclick: async () => { S.game = await api('/api/game/join', { id: g.id }); render(); if (gameBoardWanted()) openGameBoard(); else focusGuessInput(); } }, 'Join and start guessing'));
+    out.push(h('button', { class: 'btn primary', onclick: async () => { try { S.game = await api('/api/game/join', { id: g.id }); } catch (ex) { return toast(ex.message); } render(); if (gameBoardWanted()) openGameBoard(); else focusGuessInput(); } }, 'Join and start guessing'));
   } else if (finished) {
     out.push(h('p', { class: 'muted' }, me.won ? "You solved it! Waiting for the round to end to see everyone's words." : "Out of guesses. Waiting for the round to end."));
     out.push(me.guesses.map(gu => guessRow(gu.word, gu.result)));
@@ -1656,7 +2158,7 @@ function liveGameView() {
     out.push(h('button', { class: 'btn', type: 'button', style: 'margin-top:6px', onclick: () => { ls.set('vgameboard', 'on'); openGameBoard(); } }, '⌨ Open the alphabet board'));
     out.push(h('p', { class: 'muted', style: 'font-size:13px;margin-top:6px' }, SpeechRec
       ? 'Tap the mic and say a word, or type it. '
-      : "Voice input isn't supported in this browser -- type, or use your keyboard's own dictation mic. "));
+      : "Voice input isn't supported in this browser. Type, or use your keyboard's own dictation mic. "));
   }
   return h('div', { class: 'list wg-game' }, out);
 }
@@ -1667,10 +2169,15 @@ function playView() {
   const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Word game section' },
     h('button', { 'aria-pressed': S.playTab === 'league', onclick: () => { S.playTab = 'league'; render(); } }, ic('award'), 'League'),
     h('button', { 'aria-pressed': S.playTab === 'games', onclick: () => { S.playTab = 'games'; render(); } }, ic('ticket'), 'Games'));
-  const bar = h('div', { class: 'nav' }, seg, h('button', { class: 'btn primary small', onclick: inviteSheet }, ic('award'), ' New word game'));
+  const bar = h('div', { class: 'nav' }, seg, h('button', { class: 'btn primary small', onclick: inviteSheet }, ic('award'), ' New game'));
   if (S.playTab === 'games') {
+    const inGame = games.some(g => g.status !== 'ended' && g.players[S.user.id] && !g.players[S.user.id].finishedAt && !g.players[S.user.id].done);
+    const open = S.openGames || [];
     return h('div', {}, bar, h('div', { class: 'list' },
       live.length ? [h('div', { class: 'h-section' }, 'Live now'), live.map(gameCard)] : null,
+      h('div', { class: 'h-section' }, 'Games you can join'),
+      inGame && open.length ? h('p', { class: 'muted', style: 'margin:0 0 8px;font-size:14px' }, 'You are in a game, so you cannot join another one until you leave it.') : null,
+      open.length ? open.map(o => openGameCard(o, inGame)) : h('p', { class: 'muted', style: 'margin:0 0 8px;font-size:14px' }, 'No one else is playing right now. When someone starts a game, you will see it here and can ask to join.'),
       ended.length ? [h('div', { class: 'h-section' }, 'Recent games'), ended.slice(0, 8).map(gameCard)] : null,
       !games.length ? h('div', { class: 'empty-state' }, illus('ticket'), h('b', {}, 'No games yet'), 'Start one above and invite other registered visitors.') : null));
   }
@@ -1688,7 +2195,7 @@ function playView() {
 const T = { id: null, st: null, root: null, ui: null, page: 'abc', es: null, poll: null, online: false, q: Promise.resolve(),
   seen: new Set(), saying: null, voiceOk: false, silent: false, talking: false, voiceFault: '', sayId: 0, startedId: 0, watch: null, closeArmedAt: 0, closeTimer: null, unread: 0, freshUntil: 0, invite: null, quietUntil: 0, wake: null, menu: false, ptr: null };
 // The word-game board (see "word game: the alphabet board as the keyboard"). Declared early because the shared scan and camera code checks G.open.
-const G = { over: null, readyAt: 0, open: false, id: null, el: null, ui: null, set: null, menu: false, word: '', msg: '', msgErr: false, busy: false, timer: null, wake: null, closeArmedAt: 0, closeTimer: null, ptr: null, refreshedAtEnd: false };
+const G = { over: null, readyAt: 0, open: false, id: null, el: null, ui: null, set: null, menu: false, word: '', msg: '', msgErr: false, busy: false, timer: null, wake: null, closeArmedAt: 0, closeTimer: null, ptr: null, refreshedAtEnd: false, path: [], seq: 0, fresh: '' };
 const TALK_FREQ = 'etaoinshrdlcumwfgypbvkjxqz';
 const TALK_NAMES = { "'": 'apostrophe', '.': 'full stop', ',': 'comma', '?': 'question mark', '!': 'exclamation mark', ':': 'colon', '-': 'hyphen', '#': 'hash' };
 const GESTURE_LABELS = { blink: 'Blink (both eyes)', brow: 'Eyebrows up', smile: 'Smile', pucker: 'Lips pursed (kiss)', frown: 'Frown (brows down)', mouth: 'Mouth open' };
@@ -2590,7 +3097,7 @@ if (window.speechSynthesis) speechSynthesis.addEventListener?.('voiceschanged', 
 // needs: the letters A to Z, Delete, Clear and Guess. No suggestions, no numbers, no punctuation.
 // It lives outside #app, so the game screen refreshing underneath can never reset a scan or a dwell. Its settings are kept on
 // this device (the camera and how someone selects keys belong to the device), separately from any Talk board's.
-const GK_ACTIONS = { none: 'Do nothing', select: 'Select (scan, or click what the pointer is on)', enter: 'Guess (send the word)', delete: 'Delete the last letter', clear: 'Clear the word', newgame: 'New game (only when the round is over)' };
+const GK_ACTIONS = { none: 'Do nothing', select: 'Select (scan, or click what the pointer is on)', enter: 'Guess (send the word; the word game only)', delete: 'Delete the last letter', clear: 'Clear the word', newgame: 'New game (only when the round is over)' };
 const gkDefaults = () => ({ mode: 'grid', layout: 'abc', scanMs: 1200, gestures: { hold: 450,
   map: { blink: 'select', brow: 'none', smile: 'enter', pucker: 'delete', frown: 'clear', mouth: 'none' },
   thr: { blink: 0.6, brow: 0.5, smile: 0.6, pucker: 0.6, frown: 0.3, mouth: 0.5 } } });
@@ -2622,7 +3129,7 @@ const gActive = () => { const g = S.game, me = gMe(); return !!g && !!me && !me.
 
 function openGameBoard() {
   if (G.open || !S.game || !S.openGameId || T.id) return;
-  Object.assign(G, { open: true, id: S.openGameId, set: gkLoad(), word: '', msg: '', msgErr: false, menu: false, busy: false, ui: {}, closeArmedAt: 0, ptr: null, refreshedAtEnd: false, over: null, readyAt: 0 });
+  Object.assign(G, { open: true, id: S.openGameId, set: gkLoad(), word: '', msg: '', msgErr: false, menu: false, busy: false, ui: {}, closeArmedAt: 0, ptr: null, refreshedAtEnd: false, over: null, readyAt: 0, path: [], seq: 0, fresh: '' });
   buildGameBoard();
   renderGameKeys(); renderGameBoard();
   clearInterval(G.timer); G.timer = setInterval(gameClock, 1000); gameClock();
@@ -2636,7 +3143,7 @@ function closeGameBoard(quiet) {
   try { G.wake?.release(); } catch {}
   G.fit?.disconnect(); G.fit = null;
   G.el?.remove();
-  Object.assign(G, { open: false, el: null, ui: null, menu: false, word: '', msg: '', wake: null, closeArmedAt: 0 });
+  Object.assign(G, { open: false, el: null, ui: null, menu: false, word: '', msg: '', wake: null, closeArmedAt: 0, path: [] });
   if (!quiet && S.openGameId) render();
 }
 function gameAboutFit() {
@@ -2646,29 +3153,31 @@ function gameAboutFit() {
 }
 function buildGameBoard() {
   const ui = G.ui;
-  ui.title = h('b', { class: 'tk-title' }, 'Word game');
+  const bog = S.game && S.game.type === 'boggle';
+  ui.title = h('b', { class: 'tk-title' }, bog ? 'Boggle' : 'Word game');
   ui.time = h('span', { class: 'tk-chip', role: 'timer' });
   ui.cam = h('span', { class: 'tk-chip', hidden: true, role: 'status' });
+  ui.ask = h('span', { class: 'tk-chip', hidden: true, role: 'status' });
   ui.closeLabel = h('span', { class: 'tk-close-label' }, 'Close board');
-  ui.closeBtn = h('button', { class: 'tk-btn tk-close', type: 'button', 'aria-label': 'Close the alphabet board and go back to the game', onclick: () => gameCloseArm() }, '✕ ', ui.closeLabel);
+  ui.closeBtn = h('button', { class: 'tk-btn tk-close', type: 'button', 'aria-label': 'Close the board and go back to the game', onclick: () => gameCloseArm() }, '✕ ', ui.closeLabel);
   const top = h('div', { class: 'tk-top' },
     h('button', { class: 'tk-btn', type: 'button', onclick: () => gameMenu() }, ic('gear'), ' Menu'),
-    h('div', { class: 'tk-who' }, ui.title, h('div', { class: 'tk-chips' }, ui.time, ui.cam)),
-    ui.about = h('p', { class: 'gk-about' },
+    h('div', { class: 'tk-who' }, ui.title, h('div', { class: 'tk-chips' }, ui.time, ui.cam, ui.ask)),
+    ui.about = h('p', { class: 'gk-about' }, bog ? [h('b', {}, 'Join touching tiles to spell words. '), 'A new word is added to your list the moment you spell it, and the tiles clear for the next one. If you spell a word you already have, keep going to make it longer, tap the last tile to take it back, or Clear to start again. Longer words score more.'] : [
       h('b', {}, 'Find the secret 5-letter word in 6 guesses. '),
       h('span', { class: 'gk-leg hit' }, 'Green'), ' right letter, right place. ',
       h('span', { class: 'gk-leg near' }, 'Yellow'), ' right letter, wrong place. ',
-      h('span', { class: 'gk-leg miss' }, 'Grey'), ' not in the word. Everyone playing has the same word, and fewer guesses and a faster finish score more.'),
+      h('span', { class: 'gk-leg miss' }, 'Grey'), ' not in the word. Everyone playing has the same word, and fewer guesses and a faster finish score more.']),
     ui.closeBtn);
   ui.top = top;
-  ui.grid = h('div', { class: 'gk-grid', role: 'group', 'aria-label': 'Your guesses' });
+  ui.grid = h('div', { class: 'gk-grid' + (bog ? ' bog' : ''), role: 'group', 'aria-label': bog ? 'Your word and the words you have found' : 'Your guesses' });
   ui.msg = h('div', { class: 'gk-msg', role: 'status' });
   ui.keys = h('div', { class: 'tk-keys' });
   ui.board = h('div', { class: 'tk-board' }, ui.msg, ui.keys);
   ui.select = h('button', { class: 'tk-select', type: 'button', 'aria-label': 'Select the highlighted item', onclick: () => scanSelect() });
   ui.hidden = h('div', { class: 'tk-hidden' });
   ui.main = h('div', { class: 'tk-main gk-main' }, ui.grid, h('div', { class: 'tk-boardwrap' }, ui.board, ui.select));
-  G.el = h('div', { class: 'tk gk', role: 'region', 'aria-label': 'Word game alphabet board' }, top, ui.main, ui.hidden);
+  G.el = h('div', { class: 'tk gk', role: 'region', 'aria-label': bog ? 'Boggle board' : 'Word game alphabet board' }, top, ui.main, ui.hidden);
   // The how-to-play text is only shown when all of it fits beside the title and chips; a sentence cut off mid-way is worse than none.
   if (window.ResizeObserver) { G.fit = new ResizeObserver(gameAboutFit); G.fit.observe(G.el); G.fit.observe(ui.title.parentNode); }
   G.el.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') G.ptr = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
@@ -2682,6 +3191,13 @@ function renderGameKeys() {
   ui.keys.replaceChildren();
   const act = (cls, glyph, label, aria, fn, name) => key('act ' + cls, [h('span', { class: 'g' }, glyph), h('small', {}, label)], aria, fn, { 'data-act': name });
   const row = (cls, order, cols, kids, label) => h('div', { class: 'tk-row ' + cls, 'data-row': '', 'data-order': String(order), style: `--cols:${cols}`, role: 'group', 'aria-label': label }, kids);
+  if (S.game && S.game.type === 'boggle') {   // sixteen tiles, then Delete and Clear (or, once the round is over, one big New game key)
+    const grid = S.game.grid;
+    for (let r = 0; r < 4; r++) ui.keys.append(row('letters bog', 1 + r, 4, [0, 1, 2, 3].map(c => { const i = r * 4 + c; return key('ch letter bogtile', h('span', { class: 'bl' }, grid[i]), `Tile ${grid[i]}`, () => bogglePress(i), { 'data-tile': String(i) }); }), `Tiles, row ${r + 1}`));
+    if (G.over) ui.keys.append(row('main over', 5, 1, [act('say', '▶', 'New game', 'Start a new game with the same players and the same time', gameNewGame, 'newgame')], 'Next game'));
+    else ui.keys.append(row('main', 5, 2, [act('del', '⌫', 'Delete', 'Take back the last tile', gameDelete, 'delete'), act('', '✕', 'Clear', 'Clear the word and start again', gameClear, 'clear')], 'Main controls'));
+    return;
+  }
   if (G.over) ui.keys.append(row('main over', 2, 1, [act('say', '▶', 'New game', 'Start a new game with the same players and the same time', gameNewGame, 'newgame')], 'Next game'));
   else ui.keys.append(row('main', 2, 3, [
     act('del', '⌫', 'Delete', 'Delete the last letter', gameDelete, 'delete'),
@@ -2700,17 +3216,17 @@ async function gameNewGame() {
 }
 // A new game was opened while the board is showing: carry on in the same overlay, so a running camera and the scan are not interrupted.
 function gameBoardSwitch() {
-  Object.assign(G, { id: S.openGameId, word: '', msg: '', msgErr: false, busy: false, refreshedAtEnd: false, over: null, readyAt: 0 });
+  Object.assign(G, { id: S.openGameId, word: '', msg: '', msgErr: false, busy: false, refreshedAtEnd: false, over: null, readyAt: 0, path: [], seq: 0, fresh: '' });
   renderGameBoard(); gameClock(); scanRefresh();
 }
 function gameLetter(ch) {
   if (!G.open || !gActive() || G.busy || G.word.length >= 5) return;
   G.word += ch; G.msg = ''; renderGameBoard();
 }
-function gameDelete() { if (!G.open || G.busy || !G.word) return; G.word = G.word.slice(0, -1); G.msg = ''; renderGameBoard(); }
-function gameClear() { if (!G.open || G.busy || !G.word) return; G.word = ''; G.msg = ''; renderGameBoard(); }
+function gameDelete() { if (G.open && S.game && S.game.type === 'boggle') return boggleDelete(); if (!G.open || G.busy || !G.word) return; G.word = G.word.slice(0, -1); G.msg = ''; renderGameBoard(); }
+function gameClear() { if (G.open && S.game && S.game.type === 'boggle') return boggleClear(); if (!G.open || G.busy || !G.word) return; G.word = ''; G.msg = ''; renderGameBoard(); }
 async function gameEnter() {
-  if (!G.open || G.busy || !gActive()) return;
+  if (!G.open || G.busy || !gActive() || (S.game && S.game.type === 'boggle')) return;   // Boggle has no Guess: a word is recognised as it is spelled
   if (G.word.length !== 5) { G.msg = 'A guess needs 5 letters.'; G.msgErr = true; renderGameBoard(); return; }
   G.busy = true; G.msg = ''; renderGameBoard();
   const gid = G.id;
@@ -2725,10 +3241,222 @@ async function gameEnter() {
   G.busy = false;
   if (G.open) { renderGameBoard(); scanRefresh(); }
 }
+// ----- Boggle on the board -----
+// The tiles pressed so far are G.path (tile numbers 0 to 15). After every tile the server is asked whether the letters so far are a new
+// word; if they are it is added to the list at once and the path is cleared, ready for the next word. A word already in the list is not
+// added again and the path is NOT cleared: the player keeps going to make a longer word that is new, or clears the path (Clear, the Escape
+// key, or the gesture) and starts again.
+const boggleTouching = (a, b) => a !== b && Math.abs((a % 4) - (b % 4)) <= 1 && Math.abs(Math.floor(a / 4) - Math.floor(b / 4)) <= 1;
+const boggleLetters = path => path.map(i => S.game.grid[i].toLowerCase()).join('');
+const boggleWordPoints = n => n < 3 ? 0 : n >= 8 ? 11 : n === 7 ? 5 : n === 6 ? 3 : n === 5 ? 2 : 1;
+// Which tiles can be pressed right now: any to begin; then only a tile touching the last one that is not already in the word. The last
+// tile can be pressed to take it back.
+function boggleAllowed(i) {
+  if (!gActive()) return false;
+  const p = G.path;
+  if (!p.length) return true;
+  const last = p[p.length - 1];
+  return i === last || (!p.includes(i) && boggleTouching(last, i));
+}
+function bogglePress(i) {
+  if (!G.open || !boggleAllowed(i)) return;
+  const p = G.path;
+  G.seq++; G.msg = ''; G.msgErr = false; G.good = false;
+  if (p.length && i === p[p.length - 1]) p.pop(); else p.push(i);
+  renderBoggleBoard();
+  if (p.length && p[p.length - 1] === i) boggleCheck();
+}
+function boggleDelete() { if (!G.open || !G.path.length) return; G.seq++; G.path.pop(); G.msg = ''; G.good = false; renderBoggleBoard(); }
+function boggleClear() { if (!G.open || !G.path.length) return; G.seq++; G.path = []; G.msg = ''; G.good = false; renderBoggleBoard(); }
+const bogCount = g => { const me = g && g.players[S.user.id]; return me && me.words ? me.words.length : 0; };
+async function boggleCheck() {
+  const path = G.path.slice(), id = G.id, seq = G.seq;
+  if (boggleLetters(path).length < 3) return;
+  try {
+    const r = await api('/api/game/word', { id, path });
+    if (!G.open || G.id !== id) return;
+    const { result, ...state } = r;
+    if (bogCount(state) >= bogCount(S.game)) S.game = state;
+    if (result.kind === 'new') { G.fresh = result.word; sfx('done'); speak(result.word); }
+    if (seq === G.seq) {   // the player has not moved on since: say what happened to this word
+      const w = result.word.toUpperCase();
+      if (result.kind === 'new') { G.msg = `${w} added. ${plural(result.points, 'point', 'points')}.`; G.good = true; G.path = []; }
+      else if (result.kind === 'dup') { G.msg = `${w} is already in your list. Keep going to make it longer, or Clear to start again.`; G.good = false; }
+    }
+    G.msgErr = false;
+  } catch (ex) { if (G.open && seq === G.seq) { G.msg = ex.message; G.msgErr = true; } }
+  if (G.open) { renderBoggleBoard(); scanRefresh(); }
+}
+// While the board is open, a small note says someone is asking to join (the answer is given on the game screen, behind the board).
+function gameAskChip() {
+  const { ui } = G, n = S.game && S.game.requests ? S.game.requests.length : 0;
+  if (!ui || !ui.ask) return;
+  ui.ask.hidden = !n; ui.ask.textContent = n ? `${n} asking to join` : ''; ui.ask.title = n ? 'Close the board to let them in' : '';
+}
+function renderBoggleBoard() {
+  const { ui } = G, g = S.game;
+  if (!G.open || !ui || !g) return;
+  gameAskChip();
+  const me = gMe(), active = gActive(), words = me && me.words ? me.words : [];
+  const over = me ? !active : (g.status === 'ended' || Date.now() >= g.deadline);
+  if (over !== G.over) { G.over = over; G.readyAt = over ? Date.now() + 1500 : 0; renderGameKeys(); scanRefresh(); }
+  if (!active && G.path.length) G.path = [];
+  const word = boggleLetters(G.path);
+  // left: the word being made, the count, and the list of words found (newest first)
+  const score = words.reduce((n, w) => n + (w.points || 0), 0);
+  ui.grid.replaceChildren(
+    h('div', { class: 'bog-now', 'aria-live': 'polite' }, word ? word.toUpperCase() : h('span', { class: 'bog-hint' }, active ? 'Touch the tiles to spell a word' : '')),
+    h('div', { class: 'bog-stats' }, `${plural(words.length, 'word', 'words')} · ${plural(score, 'point', 'points')}`),
+    h('ul', { class: 'bog-found', 'aria-label': 'Words you have found' }, words.slice().reverse().map(w => h('li', { class: w.word === G.fresh ? 'new' : '' }, h('span', { class: 'w' }, w.word), h('span', { class: 'p' }, '+' + w.points)))));
+  let msg = G.msg, err = G.msgErr, good = G.good;
+  if (!me) { msg = 'Join the game from the game screen first.'; err = false; good = false; }
+  else if (over) {
+    const winners = Object.values(g.players).filter(p => p.won).map(p => p.name);
+    msg = `Time is up. You found ${plural(words.length, 'word', 'words')} for ${plural(score, 'point', 'points')}.` + (winners.length ? ` ${winners.join(' and ')} ${winners.length > 1 ? 'tied and won' : 'won'}.` : '');
+    err = false; good = false;
+  }
+  ui.msg.textContent = msg; ui.msg.classList.toggle('err', !!err && !!msg); ui.msg.classList.toggle('good', !!good && !!msg);
+  // the tiles: which are in the word, which can be pressed next
+  const order = {}; G.path.forEach((i, n) => { order[i] = n + 1; });
+  ui.keys.querySelectorAll('.tk-key.bogtile').forEach(k => {
+    const i = +k.dataset.tile, n = order[i], letter = g.grid[i], last = n && n === G.path.length;
+    k.disabled = !boggleAllowed(i);
+    k.classList.toggle('sel', !!n); k.classList.toggle('last', !!last);
+    k.setAttribute('aria-label', `Tile ${letter}, row ${Math.floor(i / 4) + 1} column ${(i % 4) + 1}` + (n ? `, number ${n} in your word${last ? ', press to take it back' : ''}` : ''));
+  });
+  const set = (a, off) => { const b = ui.keys.querySelector(`[data-act=${a}]`); if (b) b.disabled = off; };
+  set('delete', !active || !G.path.length); set('clear', !active || !G.path.length);
+  G.el.classList.toggle('tk--scan', G.set.mode === 'scan');
+  if (scanOn()) scanPaint();
+}
+
+// ----- Annagram -----
+// A jumbled word from a theme, with a hint. The player taps the letters in the order they think they go; they appear under the tiles, and when every
+// letter is used the word is sent to the server, which says whether it is right and scores it. What has been picked lives in AG, not in the page, so
+// the screen can be redrawn whenever the game changes underneath.
+const ANAGRAM_THEMES = { geography: 'Geography', history: 'History', sport: 'Sport', science: 'Science & Technology', literature: 'Literature', music: 'Music' };
+const AG = { id: null, picked: [], msg: '', err: false, busy: false };
+function agScreen() {
+  const g = S.game;
+  if (AG.id !== g.id) Object.assign(AG, { id: g.id, picked: [], msg: '', err: false, busy: false });
+  return h('div', { id: 'ag-root', class: 'list wg-game' }, agContent());
+}
+function agRefresh() {
+  const root = document.getElementById('ag-root');
+  if (!root) return;
+  const had = document.activeElement && document.activeElement.closest && document.activeElement.closest('#ag-root') ? document.activeElement : null, tile = had && had.dataset.tile, act = had && had.dataset.act;
+  root.replaceChildren(...agContent().filter(Boolean));
+  // a redraw must not drop the keyboard or switch focus: put it back on the same tile, or on the next one that can be used, or on Delete
+  if (!had) return;
+  const next = (tile != null && root.querySelector(`.ag-tile[data-tile="${tile}"]:not(:disabled)`)) || (act && root.querySelector(`[data-act="${act}"]:not(:disabled)`)) || root.querySelector('.ag-tile:not(:disabled)') || root.querySelector('[data-act="delete"]:not(:disabled)');
+  if (next) next.focus();
+}
+const agSpelled = g => AG.picked.map(i => g.letters[i]).join('');
+function agPick(i) {
+  const g = S.game;
+  if (!g || g.type !== 'anagram' || AG.busy || AG.picked.includes(i) || g.status === 'ended') return;
+  AG.picked.push(i); AG.msg = ''; AG.err = false; agRefresh();
+  if (AG.picked.length === g.letters.length) agSubmit();
+}
+function agDelete() { if (AG.busy || !AG.picked.length) return; AG.picked.pop(); AG.msg = ''; AG.err = false; agRefresh(); }
+function agClear() { if (AG.busy || !AG.picked.length) return; AG.picked = []; AG.msg = ''; AG.err = false; agRefresh(); }
+async function agSubmit() {
+  const g = S.game, word = agSpelled(g).toLowerCase();
+  AG.busy = true; agRefresh();
+  try {
+    const { result, ...state } = await api('/api/game/solve', { id: g.id, word });
+    if (S.openGameId === g.id) S.game = state;
+    if (result.kind === 'solved') { AG.msg = `You've got it! ${result.seconds} seconds, ${plural(result.points, 'point', 'points')}.`; AG.err = false; sfx('done'); speak(state.word); }
+    else { AG.msg = 'Not quite. Delete a few letters, or Clear, and try again.'; AG.err = true; }
+  } catch (ex) { AG.msg = ex.message; AG.err = true; }
+  AG.busy = false; agRefresh();
+}
+function agKey(e) {
+  const g = S.game, me = g && g.players && S.user && g.players[S.user.id];
+  if (!g || g.type !== 'anagram' || g.status !== 'live' || !S.openGameId || !me || me.solved || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.sheet') || /^(input|textarea|select)$/i.test(e.target.tagName)) return;
+  if (/^[a-z]$/i.test(e.key)) { const c = e.key.toUpperCase(), i = g.letters.findIndex((l, n) => l === c && !AG.picked.includes(n)); if (i !== -1) agPick(i); }
+  else if (e.key === 'Backspace') { e.preventDefault(); agDelete(); }
+  else if (e.key === 'Escape') agClear();
+}
+document.addEventListener('keydown', agKey);
+function agContent() {
+  const g = S.game, me = g.players[S.user.id], ended = g.status === 'ended';
+  const out = [h('div', { class: 'nav' }, h('button', { class: 'btn small', onclick: closeGame }, '‹ All games'),
+    h('div', { class: 'wg-head' }, h('b', {}, g.hostId === S.user.id ? 'Your Annagram game' : `${g.hostName}'s Annagram game`), ended ? h('span', { class: 'muted' }, ' · finished') : countdownSpan(g.deadline, ' · ')))];
+  out.push(jnRequests(g));
+  const rows = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p })).sort((a, b) => (b.solved ? 1 : 0) - (a.solved ? 1 : 0) || (b.points || 0) - (a.points || 0) || String(a.name).localeCompare(b.name));
+  out.push(h('div', { class: 'wg-standings' }, rows.map(p => h('div', { class: 'wg-standing-row' }, h('span', {}, p.name, p.uid === S.user.id ? ' (you)' : ''),
+    h('span', { class: 'muted' }, ended ? `${p.won ? 'Winner · ' : ''}${p.solved ? `${p.seconds} s · ${plural(p.points, 'point', 'points')}` : 'Did not solve it'}` : p.solved ? `Solved in ${p.seconds} s · ${plural(p.points, 'point', 'points')}` : 'Solving it')))));
+  if (!ended) {
+    const waiting = g.invited.filter(p => !p.joined).map(p => p.name);
+    if (waiting.length) out.push(h('p', { class: 'muted', style: 'font-size:13px' }, `Waiting to join: ${waiting.join(', ')}`));
+  }
+  if (ended) {
+    out.push(h('div', { class: 'ag-word', style: `--per:${g.word.length <= 10 ? g.word.length : Math.ceil(g.word.length / 2)}` }, [...g.word.toUpperCase()].map(c => h('span', { class: 'ag-slot filled' }, c))));
+    out.push(h('p', { class: 'ag-msg' }, 'The word was ', h('b', {}, g.word.toUpperCase()), ` (${g.themeName}).`));
+    out.push(newGameButton());
+  } else if (!me) {
+    out.push(h('p', { class: 'muted' }, `${g.hostName} invited you to play. The clock is already running: ${timeLeftLabel(g.deadline)}.`));
+    out.push(h('button', { class: 'btn primary', onclick: async () => { try { S.game = await api('/api/game/join', { id: g.id }); } catch (ex) { return toast(ex.message); } render(); } }, 'Join and start solving'));
+  } else if (me.solved) {
+    out.push(h('div', { class: 'ag-word', style: `--per:${g.word.length <= 10 ? g.word.length : Math.ceil(g.word.length / 2)}` }, [...g.word.toUpperCase()].map(c => h('span', { class: 'ag-slot filled' }, c))));
+    out.push(h('p', { class: 'ag-msg good', role: 'status' }, AG.msg || `You solved it in ${me.seconds} seconds: ${plural(me.points, 'point', 'points')}.`));
+    out.push(h('p', { class: 'muted' }, 'Waiting for the others, or for the time to run out.'), newGameButton());
+  } else {
+    const used = new Set(AG.picked), n = g.letters.length, spelled = agSpelled(g);
+    out.push(h('div', { class: 'ag-chips' }, h('span', { class: 'ag-chip' }, g.themeName), h('span', { class: 'ag-chip' }, `${n} letters`)));
+    out.push(h('div', { class: 'ag-hint' }, h('b', {}, 'Hint: '), g.hint));
+    out.push(h('div', { class: 'ag-tiles', style: `--per:${n <= 8 ? n : Math.ceil(n / 2)}`, role: 'group', 'aria-label': 'The jumbled letters' }, g.letters.map((c, i) =>
+      h('button', { type: 'button', class: 'ag-tile', 'data-tile': i, disabled: used.has(i) || AG.busy, 'aria-label': used.has(i) ? `${c}, already used` : c, onclick: () => agPick(i) }, used.has(i) ? '' : c))));
+    out.push(h('div', { class: 'ag-word', style: `--per:${n <= 10 ? n : Math.ceil(n / 2)}`, role: 'group', 'aria-label': `Your word so far, ${n} letters` }, Array.from({ length: n }, (_, k) => h('span', { class: 'ag-slot' + (AG.picked[k] != null ? ' filled' : '') }, AG.picked[k] != null ? g.letters[AG.picked[k]] : ''))));
+    out.push(h('p', { class: 'ag-sr', role: 'status', 'aria-live': 'polite' }, spelled ? `Your word so far: ${spelled.split('').join(' ')}` : ''));
+    out.push(h('div', { class: 'ag-actions' },
+      h('button', { class: 'btn', type: 'button', 'data-act': 'delete', disabled: !AG.picked.length || AG.busy, onclick: agDelete }, '⌫ Delete'),
+      h('button', { class: 'btn', type: 'button', 'data-act': 'clear', disabled: !AG.picked.length || AG.busy, onclick: agClear }, 'Clear')));
+    out.push(h('p', { class: 'ag-msg' + (AG.err ? ' err' : ''), role: 'status' }, AG.busy ? 'Checking…' : AG.msg || 'Tap the letters in the order you think they go. The sooner you solve it, the more points you get.'));
+  }
+  return out;
+}
+// ----- Boggle on the ordinary game screen: who is playing, your list, the results. The playing itself happens on the board. -----
+function boggleScreen() {
+  const g = S.game, me = g.players[S.user.id], ended = g.status === 'ended';
+  const back = h('button', { class: 'btn small', onclick: closeGame }, '‹ All games');
+  const out = [h('div', { class: 'nav' }, back, h('div', { class: 'wg-head' }, h('b', {}, g.hostId === S.user.id ? 'Your Boggle game' : `${g.hostName}'s Boggle game`),
+    ended ? h('span', { class: 'muted' }, ' · finished') : countdownSpan(g.deadline, ' · ')))];
+  const rows = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p })).sort((a, b) => (b.points || 0) - (a.points || 0) || String(a.name).localeCompare(b.name));
+  out.push(jnRequests(g));
+  out.push(h('div', { class: 'wg-standings' }, rows.map(p => h('div', { class: 'wg-standing-row' },
+    h('span', {}, p.name, p.uid === S.user.id ? ' (you)' : ''),
+    h('span', { class: 'muted' }, ended ? `${p.won ? 'Winner · ' : ''}${plural(p.wordCount, 'word', 'words')} · ${plural(p.points || 0, 'point', 'points')}` : plural(p.wordCount, 'word', 'words'))))));
+  if (!ended) {
+    const waiting = g.invited.filter(p => !p.joined).map(p => p.name);
+    if (waiting.length) out.push(h('p', { class: 'muted', style: 'font-size:13px' }, `Waiting to join: ${waiting.join(', ')}`));
+  }
+  const tiles = h('div', { class: 'bog-mini', role: 'img', 'aria-label': 'The letters: ' + g.grid.join(' ') }, g.grid.map(c => h('span', { class: 'bog-tile' }, c)));
+  if (ended) {
+    out.push(tiles);
+    out.push(h('div', { class: 'h-section' }, "Everyone's words"));
+    out.push(...rows.map(p => h('div', { class: 'wg-reveal' + (p.won ? ' bog-win' : '') },
+      h('b', {}, p.name, p.uid === S.user.id ? ' (you)' : ''), p.won ? h('span', { class: 'badge' }, 'Winner') : null, h('span', { class: 'muted' }, ` ${plural(p.points || 0, 'point', 'points')}`),
+      p.words && p.words.length ? h('div', { class: 'bog-chips' }, p.words.slice().sort((a, b) => b.word.length - a.word.length || a.word.localeCompare(b.word)).map(w => h('span', { class: 'bog-chip' }, w.word, h('small', {}, '+' + w.points)))) : h('p', { class: 'muted', style: 'margin:4px 0' }, 'No words'))));
+    out.push(newGameButton());
+  } else if (!me) {
+    out.push(h('p', { class: 'muted' }, `${g.hostName} invited you to play. The clock is already running: ${timeLeftLabel(g.deadline)}.`));
+    out.push(h('button', { class: 'btn primary', onclick: async () => { try { S.game = await api('/api/game/join', { id: g.id }); } catch (ex) { return toast(ex.message); } render(); openGameBoard(); } }, 'Join and start finding words'));
+  } else {
+    out.push(tiles);
+    out.push(h('button', { class: 'btn primary', style: 'margin:10px 0', onclick: () => openGameBoard() }, 'Open the board'));
+    out.push(h('p', { class: 'muted' }, `You have found ${plural(me.words.length, 'word', 'words')} so far (${plural(me.score || 0, 'point', 'points')}).`));
+    if (me.words.length) out.push(h('div', { class: 'bog-chips' }, me.words.slice().reverse().map(w => h('span', { class: 'bog-chip' }, w.word, h('small', {}, '+' + w.points)))));
+  }
+  return h('div', { class: 'list wg-game' }, out);
+}
 // What is on screen: six rows of five tiles (the guesses so far, the word being typed, then empty rows) and which keys can be used.
 function renderGameBoard() {
   const { ui } = G, g = S.game;
   if (!G.open || !ui || !g) return;
+  if (g.type === 'boggle') return renderBoggleBoard();
+  gameAskChip();
   const me = gMe(), done = g.players ? (me ? me.guesses : []) : [], active = gActive(), cur = done.length;
   // The round is over for this player (won, out of guesses, or time up): the main row becomes one big New game key. It is where Guess was, so a
   // gaze still resting on Guess must not start a game by accident: it ignores presses for a moment.
@@ -2783,8 +3511,11 @@ function gameBoardSync() { if (G.open) { G.refreshedAtEnd = S.game && S.game.sta
 function gameKeydown(e) {
   if (G.menu || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  const bog = S.game && S.game.type === 'boggle';
+  if (bog && e.key === 'Escape') { e.preventDefault(); boggleClear(); return; }   // clears the whole word and starts again
   if (G.set.mode === 'scan') { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); scanSelect(); } return; }
   if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;   // let a focused key work normally
+  if (bog) { if (e.key === 'Backspace') { e.preventDefault(); boggleDelete(); } return; }
   if (/^[a-z]$/i.test(e.key)) { e.preventDefault(); gameLetter(e.key.toLowerCase()); }
   else if (e.key === 'Backspace') { e.preventDefault(); gameDelete(); }
   else if (e.key === 'Enter') { e.preventDefault(); gameEnter(); }
@@ -2824,7 +3555,7 @@ function gameMenu(refresh) {
   const wasScroll = ui.menu ? ui.menu.scrollTop : 0;
   ui.menu?.remove();
   G.menu = true; stopScan();
-  const s = G.set, g = s.gestures;
+  const s = G.set, g = s.gestures, bog = S.game && S.game.type === 'boggle';
   const seg = (opts, cur, set) => h('div', { class: 'seg', role: 'group' }, opts.map(([v, label]) => h('button', { type: 'button', 'aria-pressed': cur === v, onclick: () => set(v) }, label)));
   const range = (min, max, step, val, fmt, set, label) => {
     const out = h('output', {}, fmt(val));
@@ -2846,24 +3577,24 @@ function gameMenu(refresh) {
   ui.camBox = h('div', { class: 'tk-previewbox' });
   ui.menu = h('div', { class: 'tk-menu', role: 'dialog', 'aria-label': 'Alphabet board settings' },
     h('div', { class: 'tk-menu-in' },
-      h('div', { class: 'tk-menu-head' }, h('h2', {}, 'Alphabet board'), h('div', { class: 'tk-menu-btns' },
+      h('div', { class: 'tk-menu-head' }, h('h2', {}, bog ? 'Boggle board' : 'Alphabet board'), h('div', { class: 'tk-menu-btns' },
         h('button', { class: 'btn', type: 'button', onclick: () => closeGameBoard() }, 'Close board'),
         h('button', { class: 'btn primary', type: 'button', onclick: gameMenuClose }, 'Back to the board'))),
-      h('p', { class: 'muted tk-note' }, 'These settings are kept on this device. The board has the letters A to Z, Delete, Clear and Guess, and nothing else.'),
+      h('p', { class: 'muted tk-note' }, bog ? 'These settings are kept on this device, and are the same ones the word game uses. The board has the 16 tiles, Delete and Clear. A word is added the moment it is spelled, so there is no Guess.' : 'These settings are kept on this device. The board has the letters A to Z, Delete, Clear and Guess, and nothing else.'),
       sec('How keys are chosen',
         row('Choosing a key', seg([['grid', 'Look at or touch a key'], ['scan', 'Board scans by itself']], s.mode, v => { s.mode = v; gkSave(); gameMenu(true); renderGameBoard(); })),
         s.mode === 'scan' ? row('Scan speed', range(400, 3000, 100, s.scanMs, v => `${(v / 1000).toFixed(1)} s per step`, v => { s.scanMs = v; gkSave(); }, 'Scan speed')) : null,
         s.mode === 'scan' ? h('p', { class: 'muted tk-note' }, 'The board highlights a row, then each key in it. Touch anywhere on the board, press Space or Enter, or use a gesture below to pick the highlighted row or key.')
           : h('p', { class: 'muted tk-note' }, 'Works with iPadOS Dwell Control and Switch Control, or just a finger. Keys are large and spaced apart so a stray glance does not hit the next one.'),
-        row('Key order', seg([['abc', 'A to Z'], ['freq', 'Commonest first'], ['qwerty', 'Keyboard']], s.layout, v => { s.layout = v; gkSave(); gameMenu(true); renderGameKeys(); renderGameBoard(); }))),
+        bog ? null : row('Key order', seg([['abc', 'A to Z'], ['freq', 'Commonest first'], ['qwerty', 'Keyboard']], s.layout, v => { s.layout = v; gkSave(); gameMenu(true); renderGameKeys(); renderGameBoard(); }))),
       sec('Camera gestures',
-        h('p', { class: 'muted tk-note' }, 'Uses this device’s front camera to notice a deliberate blink, eyebrow raise, smile, pursed lips, frown or open mouth, and turns each into an action such as Guess. The pictures are processed on this device and never sent anywhere. Each gesture must be held for a moment, so ordinary blinking is ignored.'),
+        h('p', { class: 'muted tk-note' }, 'Uses this device’s front camera to notice a deliberate blink, eyebrow raise, smile, pursed lips, frown or open mouth, and turns each into an action such as picking the tile you are looking at. The pictures are processed on this device and never sent anywhere. Each gesture must be held for a moment, so ordinary blinking is ignored.'),
         row('Camera on this device', seg([['on', 'On'], ['off', 'Off']], CAM.on ? 'on' : 'off', v => { if (v === 'on') camStart().then(() => gameMenu(true)); else { camStop(); gameMenu(true); } })),
         ui.camStatus, ui.camBox,
         row('Hold a gesture for', range(150, 2000, 50, g.hold, v => `${(v / 1000).toFixed(2)} s`, v => { g.hold = v; gkSave(); }, 'How long a gesture must be held')),
         h('div', { class: 'tk-gests' }, gestureRows),
         h('p', { class: 'muted tk-note' }, 'Try each gesture and watch its bar. The marker is the level it must reach. Raise it if it fires by accident, lower it if it is hard to trigger.')),
-      sec('Keyboard',
+      bog ? sec('Keyboard', h('p', { class: 'muted tk-note' }, 'With a keyboard, Backspace takes back the last tile and Escape clears the whole word. In scan mode, Space or Enter picks the highlighted item.')) : sec('Keyboard',
         h('p', { class: 'muted tk-note' }, 'The game opens on this board next time. To go back to typing with the device’s own keyboard, use the button below.'),
         h('button', { class: 'btn', type: 'button', onclick: () => { ls.set('vgameboard', 'off'); closeGameBoard(); } }, 'Use the device keyboard instead'))));
   G.el.append(ui.menu);
@@ -3083,6 +3814,11 @@ function usersView() {
     Object.entries(SORTS).map(([k, [label]]) => h('option', { value: k, selected: S.userSort.by === k }, label)));
   const dirBtn = h('button', { class: 'btn small', type: 'button', 'aria-label': 'Reverse the order', onclick: () => { S.userSort.dir *= -1; dirBtn.textContent = '↕ ' + dirLabel(); fill(); } }, '↕ ' + dirLabel());
 
+  // A small button beside the email address and beside a mobile number: it opens a box to write a message to that person. They only appear when
+  // the server has that service set up, and the text one only when the person has a UK mobile number to send to.
+  const canEmail = !!(S.messaging && S.messaging.email.on), canText = u => !!(S.messaging && S.messaging.sms.on && u.phone && u.canText);
+  const msgButton = (u, via) => h('button', { class: 'um-btn', type: 'button', 'aria-label': via === 'sms' ? `Text ${u.name}` : `Email ${u.name}`, title: via === 'sms' ? `Text ${u.name}` : `Email ${u.name}`,
+    onclick: () => messageUserSheet(u, via) }, ic(via === 'sms' ? 'message' : 'mail'));
   const stat = (label, text) => text ? [h('dt', {}, label), h('dd', {}, text)] : [];
   const card = (u, i) => {
     const gamesText = [u.leagueGames ? `${u.leagueGames} played` : '', u.leagueGames ? `${u.wins} won` : '', u.points ? `${u.points} points` : '', u.gamesHosted ? `started ${u.gamesHosted}` : ''].filter(Boolean).join(' · ');
@@ -3090,8 +3826,8 @@ function usersView() {
     const visitsText = u.visits ? [plural(u.visits, 'visit', 'visits'), u.upcoming ? `${u.upcoming} coming up` : '', u.pictures ? plural(u.pictures, 'picture', 'pictures') : ''].filter(Boolean).join(' · ') : '';
     return h('div', { class: 'item', style: `animation-delay:${Math.min(i, 6) * 55}ms` },
       h('b', {}, u.name), u.blocked ? h('span', { class: 'badge warn' }, 'Blocked') : null, !u.verified ? h('span', { class: 'badge' }, 'Unconfirmed') : null, h('br'),
-      h('span', { class: 'muted', style: 'overflow-wrap:anywhere' }, u.email), h('br'),
-      h('span', { class: 'muted', title: 'The number from their most recent booking' }, u.phone ? `Phone ${u.phone}` : 'No phone number given'), h('br'),
+      h('div', { class: 'um-line' }, h('span', { class: 'muted', style: 'overflow-wrap:anywhere' }, u.email), canEmail ? msgButton(u, 'email') : null),
+      h('div', { class: 'um-line' }, h('span', { class: 'muted', title: 'The number from their most recent booking' }, u.phone ? `Phone ${u.phone}` : 'No phone number given'), canText(u) ? msgButton(u, 'sms') : null),
       h('span', { class: 'muted user-meta' }, `Joined ${day(u.createdAt)} · last sign-in ${day(u.lastLogin)}`),
       h('dl', { class: 'user-stats' }, stat('Visits', visitsText), stat('Games', gamesText), stat('Talk', talkText),
         visitsText || gamesText || talkText ? [] : [h('dt', {}, 'Activity'), h('dd', {}, 'None yet')]),
@@ -3107,6 +3843,38 @@ function usersView() {
   return h('div', {}, h('p', { class: 'muted', style: 'margin:0 0 10px;font-size:14px' }, summary),
     h('div', { class: 'sort-bar' }, h('label', { for: 'user-sort', style: 'margin:0' }, 'Sort by'), Object.assign(pick, { id: 'user-sort' }), dirBtn), list);
 }
+// A box to write one email or text to one person. The server sends it to the address on their account, or the mobile number from their latest
+// booking, and keeps nothing.
+function messageUserSheet(u, via) {
+  const sms = via === 'sms', max = sms ? 300 : 3000, title = (S.data && S.data.config.title) || 'Visit booker';
+  const subject = h('input', { value: `A message from ${title}`, maxlength: 120, autocomplete: 'off', 'aria-label': 'Subject' });
+  const text = h('textarea', { rows: sms ? 4 : 7, maxlength: max, placeholder: sms ? 'Your text message' : 'Your message', 'aria-label': 'Message' });
+  const count = h('p', { class: 'muted', style: 'font-size:13px;margin:4px 0 0' });
+  const out = h('p', { class: 'ms-result', role: 'status', 'aria-live': 'polite' });
+  const label = sms ? 'Send text' : 'Send email';
+  const go = h('button', { class: 'btn primary', type: 'submit', disabled: true }, label);
+  const show = (good, msg, detail) => { out.className = 'ms-result ' + (good ? 'ms-good' : 'ms-bad'); out.replaceChildren(msg, detail ? h('small', {}, `The service said: ${detail}`) : ''); };
+  const update = () => { go.disabled = !text.value.trim(); count.textContent = sms ? `${text.value.length} of ${max} characters (the text starts with “${title}: ”)` : ''; };
+  text.addEventListener('input', () => { out.className = 'ms-result'; out.textContent = ''; update(); });
+  update();
+  const close = sheet(h('form', { onsubmit: async e => {
+    e.preventDefault(); out.className = 'ms-result'; out.textContent = '';
+    go.disabled = true; go.textContent = 'Sending…';
+    try {
+      const r = await api('/api/admin/users/message', { id: u.id, via, message: text.value, subject: subject.value });
+      if (r.ok) { show(true, sms ? `Handed to the text service to send to ${u.phone}. Check with them that it arrived.` : `Sent to ${u.email}.`); sfx('done'); text.value = ''; go.textContent = label; update(); return; }
+      show(false, 'Not sent. ' + r.problem, r.detail);
+    } catch (err) { show(false, 'Not sent. ' + err.message); }
+    go.textContent = label; go.disabled = !text.value.trim();
+  } },
+    h('h3', {}, `${sms ? 'Text' : 'Email'} ${u.name}`),
+    h('p', { class: 'muted', style: 'margin:2px 0 8px;overflow-wrap:anywhere' }, `To: ${sms ? u.phone : u.email}`),
+    sms ? null : h('label', {}, 'Subject', subject),
+    h('label', {}, 'Message', text), count,
+    sms ? h('p', { class: 'muted', style: 'margin:6px 0 0;font-size:13.5px' }, 'This sends one real text, which may cost a few pence. It goes to the number from their latest booking.') : null,
+    out,
+    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'), go)));
+}
 // Deleting an account removes everything it owns, so the sheet says exactly what goes and what stays, and the button stays
 // disabled until DELETE is typed.
 function deleteUserSheet(u) {
@@ -3117,8 +3885,8 @@ function deleteUserSheet(u) {
   const goes = [
     h('li', {}, 'Their account and sign-in'),
     u.visits ? h('li', {}, `${plural(u.visits, 'visit', 'visits')}${u.pictures ? `, and the ${plural(u.pictures, 'picture', 'pictures')} on them` : ''}`) : null,
-    u.leagueGames ? h('li', {}, `Their word-game league record (${plural(u.leagueGames, 'game', 'games')}, ${u.points} points)`) : null,
-    u.gamesHosted ? h('li', {}, `${plural(u.gamesHosted, 'word game', 'word games')} they started, with every player's guesses in them`) : null,
+    u.leagueGames ? h('li', {}, `Their league records (${plural(u.leagueGames, 'game', 'games')} played, ${u.points} points in all)`) : null,
+    u.gamesHosted ? h('li', {}, `${plural(u.gamesHosted, 'game', 'games')} they started (word, Letters, Numbers, Boggle or Annagram), with every player's answers in them`) : null,
     u.boardsOwned ? h('li', {}, `${plural(u.boardsOwned, 'Talk board', 'Talk boards')} they own, with all ${plural(u.ownedBoardMessages, 'message', 'messages')} in ${u.boardsOwned === 1 ? 'it' : 'them'}, including what other people said. Everyone on ${u.boardsOwned === 1 ? 'it' : 'them'} loses ${u.boardsOwned === 1 ? 'it' : 'them'}`) : null,
   ].filter(Boolean);
   const stays = [
@@ -3388,13 +4156,57 @@ function settingsSheet() {
     h('label', { class: 'check' }, show, 'Show visitor names to everyone'),
     h('label', {}, 'Visiting hours ', h('span', { class: 'muted' }, '(e.g. 11-13, 15:00-19:00)')),
     h('div', { class: 'hours' }, hourInputs.map(([d, el]) => h('label', {}, names[d], el))),
+    h('div', { class: 'ms-box' },
+      h('b', {}, 'Email and text messages'),
+      h('p', { class: 'muted', style: 'margin:4px 0 8px' }, 'Send yourself a test to check the email and text settings are right.'),
+      h('button', { class: 'btn', type: 'button', onclick: () => messagingSheet() }, 'Check email and text settings…')),
     h('div', { class: 'danger-zone' },
       h('b', {}, 'Danger zone'),
       h('p', { class: 'muted', style: 'margin:4px 0 8px' }, 'Delete every booking and its pictures. Settings, hours and blocked slots are kept.'),
       h('button', { class: 'btn danger', type: 'button', onclick: () => resetBookingsSheet(close) }, 'Reset all bookings…'),
-      h('p', { class: 'muted', style: 'margin:12px 0 8px' }, "Take everyone's word-game league totals back to nothing. Past games are kept."),
-      h('button', { class: 'btn danger', type: 'button', onclick: () => clearLeagueSheet() }, 'Clear the league table…')),
+      h('p', { class: 'muted', style: 'margin:12px 0 8px' }, "Take everyone's league totals (Word game, Letters, Numbers, Boggle and Annagram) back to nothing. Past games are kept."),
+      h('button', { class: 'btn danger', type: 'button', onclick: () => clearLeagueSheet() }, 'Clear the league tables…')),
     h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), saveBtn)));
+}
+// Sends one real email and one real text, so the admin can see the settings work. The server says what is set up (never the keys) and, if a
+// service refuses, why. A text that was accepted may still not arrive: the app does not get delivery reports back from the text service.
+async function messagingSheet() {
+  let st;
+  try { st = await api('/api/admin/messaging'); } catch (err) { return toast(err.message); }
+  const show = (out, good, text, detail) => { out.className = 'ms-result ' + (good ? 'ms-good' : 'ms-bad'); out.replaceChildren(text, detail ? h('small', {}, `The service said: ${detail}`) : ''); };
+  const section = ({ title, status, warnings = [], form }) => h('section', { class: 'ms-sec' }, h('h4', {}, title), h('p', { class: 'ms-status' }, status), warnings.map(w => h('p', { class: 'ms-warn' }, w)), form);
+  const sender = ({ label, input, goText, path, body, okText, note }) => {
+    const out = h('p', { class: 'ms-result', role: 'status', 'aria-live': 'polite' });
+    const go = h('button', { class: 'btn primary', type: 'submit' }, goText);
+    return h('form', { onsubmit: async e => {
+      e.preventDefault(); out.className = 'ms-result'; out.textContent = '';
+      go.disabled = true; go.textContent = 'Sending…';
+      try {
+        const r = await api(path, body());
+        if (r.ok) { show(out, true, okText(r)); sfx('done'); } else show(out, false, 'Not sent. ' + r.problem, r.detail);
+      } catch (err) { show(out, false, 'Not sent. ' + err.message); }
+      go.disabled = false; go.textContent = goText;
+    } }, h('label', {}, label, input), note ? h('p', { class: 'muted', style: 'margin:6px 0 0;font-size:13.5px' }, note) : null, h('div', { class: 'actions' }, go), out);
+  };
+  const emailIn = h('input', { type: 'email', inputmode: 'email', autocomplete: 'off', placeholder: 'name@example.com', value: S.user ? S.user.email : '' });
+  const smsIn = h('input', { type: 'tel', inputmode: 'tel', autocomplete: 'off', placeholder: '07700 900123' });
+  const e = st.email, m = st.sms;
+  const emailWarn = [];
+  if (e.on && e.testSender) emailWarn.push("The sender is Resend's test address, which can only email your own Resend account address. Verify a domain in Resend and set MAIL_FROM to use it.");
+  if (e.on && !e.fromOk) emailWarn.push('MAIL_FROM does not look like a valid sender, so emails will not send.');
+  if (e.on && !e.siteLink) emailWarn.push('PUBLIC_URL is not set, so sign-up and password emails have no link back to the site.');
+  const close = sheet(h('div', {},
+    h('h3', {}, 'Check email and text settings'),
+    section({ title: 'Email', warnings: emailWarn,
+      status: e.on ? `Email is on. Messages are sent from ${e.from}.` : 'Email is off, so accounts are off too. To turn it on, set RESEND_API_KEY and MAIL_FROM on the server (the README explains how).',
+      form: e.on ? sender({ label: 'Send a test email to', input: emailIn, goText: 'Send test email', path: '/api/admin/messaging/test-email', body: () => ({ to: emailIn.value }),
+        okText: r => `Sent to ${r.to}. Look in that inbox, and in the spam folder if it does not arrive.` }) : null }),
+    section({ title: 'Text messages',
+      status: m.on ? `Text messages are on, using ${m.provider}. They are sent from ${m.from}, to UK mobiles only.` : 'Text messages are off, so visitors are not offered text reminders. To turn them on, set the Vonage or Twilio settings on the server (the README explains how).',
+      form: m.on ? sender({ label: 'Send a test text to (a UK mobile)', input: smsIn, goText: 'Send test text', path: '/api/admin/messaging/test-sms', body: () => ({ to: smsIn.value }),
+        okText: r => `Handed to ${m.provider} to send to ${r.to}. Check that phone. ${m.provider} can take a minute.`,
+        note: 'This sends one real text, which may cost a few pence. The app is told that the text was accepted, not that it arrived.' }) : null }),
+    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'))));
 }
 // Deliberately awkward: the button stays disabled until RESET is typed.
 function resetBookingsSheet(closeSettings) {

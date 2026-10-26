@@ -38,9 +38,13 @@ export default defineConfig({
           ],
         },
         {
-          label: 'Word game',
+          label: 'Games',
           items: [
+            { label: 'Starting and joining games', slug: 'playing-together' },
             { label: 'Word game', slug: 'word-game' },
+            { label: 'Letters and Numbers', slug: 'countdown-games' },
+            { label: 'Boggle', slug: 'boggle' },
+            { label: 'Annagram', slug: 'annagram' },
           ],
         },
         {

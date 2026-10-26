@@ -1,0 +1,982 @@
+{
+ "geography": [
+  [
+   "himalaya",
+   "The mountain range that contains Mount Everest"
+  ],
+  [
+   "mongolia",
+   "Landlocked Asian country north of China, home of the Gobi Desert"
+  ],
+  [
+   "colombia",
+   "South American country famous for coffee, with Bogota as its capital"
+  ],
+  [
+   "pakistan",
+   "Asian country whose capital is Islamabad"
+  ],
+  [
+   "zimbabwe",
+   "African country that shares Victoria Falls with Zambia"
+  ],
+  [
+   "barcelona",
+   "Spanish city famous for Gaudi's Sagrada Familia"
+  ],
+  [
+   "scotland",
+   "Northern part of Great Britain, with Edinburgh as its capital"
+  ],
+  [
+   "australia",
+   "Country and continent that is home to kangaroos and Uluru"
+  ],
+  [
+   "antarctica",
+   "Icy continent around the South Pole"
+  ],
+  [
+   "greenland",
+   "The world's largest island, mostly covered in ice"
+  ],
+  [
+   "kilimanjaro",
+   "Africa's highest mountain, in Tanzania"
+  ],
+  [
+   "mediterranean",
+   "The sea between southern Europe and North Africa"
+  ],
+  [
+   "switzerland",
+   "Alpine country known for chocolate, banks and neutrality"
+  ],
+  [
+   "argentina",
+   "South American country where the tango began, capital Buenos Aires"
+  ],
+  [
+   "indonesia",
+   "Nation of thousands of islands, including Java and Bali"
+  ],
+  [
+   "venezuela",
+   "South American country with Angel Falls, the world's highest waterfall"
+  ],
+  [
+   "edinburgh",
+   "Scottish capital with a castle on an extinct volcano"
+  ],
+  [
+   "manchester",
+   "English city famous for two football clubs and for its rain"
+  ],
+  [
+   "singapore",
+   "Island city-state at the tip of the Malay Peninsula"
+  ],
+  [
+   "reykjavik",
+   "The northernmost capital city in the world, in Iceland"
+  ],
+  [
+   "peninsula",
+   "A piece of land almost surrounded by water"
+  ],
+  [
+   "continent",
+   "One of Earth's seven great land masses"
+  ],
+  [
+   "archipelago",
+   "A group or chain of islands"
+  ],
+  [
+   "hemisphere",
+   "Half of the Earth, such as the northern or southern half"
+  ],
+  [
+   "longitude",
+   "Imaginary lines running from pole to pole, measured east or west"
+  ],
+  [
+   "latitude",
+   "Imaginary lines parallel to the equator"
+  ],
+  [
+   "waterfall",
+   "Where a river drops over a steep cliff"
+  ],
+  [
+   "rainforest",
+   "A dense tropical woodland that gets heavy rain all year"
+  ],
+  [
+   "tributary",
+   "A stream or small river that flows into a larger one"
+  ],
+  [
+   "savannah",
+   "Tropical grassland with scattered trees, home to lions and zebras"
+  ],
+  [
+   "earthquake",
+   "A sudden shaking of the ground caused by movement of the Earth's plates"
+  ],
+  [
+   "volcanoes",
+   "Mountains that erupt with lava and ash"
+  ],
+  [
+   "hurricane",
+   "A violent tropical storm with spiralling winds"
+  ],
+  [
+   "wilderness",
+   "A wild area untouched by people"
+  ],
+  [
+   "amsterdam",
+   "Dutch capital with canals and a great many bicycles"
+  ],
+  [
+   "istanbul",
+   "Turkish city that spans two continents"
+  ],
+  [
+   "patagonia",
+   "Windswept region at the southern tip of South America"
+  ],
+  [
+   "caribbean",
+   "Sea and island region that includes Jamaica and Barbados"
+  ],
+  [
+   "portugal",
+   "Iberian country with Lisbon as its capital"
+  ],
+  [
+   "wellington",
+   "The capital of New Zealand"
+  ],
+  [
+   "snowdonia",
+   "National park in North Wales that holds the highest mountain in Wales"
+  ]
+ ],
+ "history": [
+  [
+   "cleopatra",
+   "Last active ruler of Ptolemaic Egypt, who allied with Mark Antony"
+  ],
+  [
+   "napoleon",
+   "French emperor who was finally beaten at Waterloo"
+  ],
+  [
+   "waterloo",
+   "The 1815 battle that ended Napoleon's rule"
+  ],
+  [
+   "armistice",
+   "The 1918 agreement that ended fighting in the First World War"
+  ],
+  [
+   "pyramids",
+   "Ancient Egyptian royal tombs at Giza"
+  ],
+  [
+   "gladiator",
+   "A Roman fighter who battled in the Colosseum"
+  ],
+  [
+   "victoria",
+   "Queen who gave her name to an era in Britain, 1837 to 1901"
+  ],
+  [
+   "churchill",
+   "British wartime Prime Minister with a cigar and a V for Victory sign"
+  ],
+  [
+   "magellan",
+   "Explorer whose expedition made the first voyage round the world"
+  ],
+  [
+   "columbus",
+   "Italian explorer who sailed across the Atlantic in 1492"
+  ],
+  [
+   "agincourt",
+   "1415 battle in which English longbowmen beat the French"
+  ],
+  [
+   "trafalgar",
+   "Nelson's great naval victory of 1805, also a London square"
+  ],
+  [
+   "elizabeth",
+   "Tudor queen who defeated the Spanish Armada"
+  ],
+  [
+   "parliament",
+   "The assembly at Westminster that makes Britain's laws"
+  ],
+  [
+   "renaissance",
+   "The rebirth of art and learning in Europe after the Middle Ages"
+  ],
+  [
+   "revolution",
+   "A sudden, complete overthrow of a government, as in France in 1789"
+  ],
+  [
+   "hieroglyph",
+   "A picture symbol used in ancient Egyptian writing"
+  ],
+  [
+   "stonehenge",
+   "Prehistoric stone circle on Salisbury Plain"
+  ],
+  [
+   "gutenberg",
+   "German goldsmith who brought the printing press to Europe"
+  ],
+  [
+   "apartheid",
+   "South Africa's system of racial separation, ended in the 1990s"
+  ],
+  [
+   "mayflower",
+   "Ship that carried the Pilgrims to America in 1620"
+  ],
+  [
+   "spartacus",
+   "Gladiator who led a slave revolt against Rome"
+  ],
+  [
+   "alexander",
+   "Macedonian king known as the Great"
+  ],
+  [
+   "suffragette",
+   "A woman who fought for the right to vote in early twentieth century Britain"
+  ],
+  [
+   "crusades",
+   "Medieval holy wars fought over Jerusalem"
+  ],
+  [
+   "tutankhamun",
+   "Boy king of Egypt whose tomb was found in 1922"
+  ],
+  [
+   "domesday",
+   "William the Conqueror's great survey of England in 1086"
+  ],
+  [
+   "normandy",
+   "Region of France where the D-Day landings took place in 1944"
+  ],
+  [
+   "hastings",
+   "Site of the 1066 battle won by William of Normandy"
+  ],
+  [
+   "charlemagne",
+   "Frankish king crowned emperor in the year 800"
+  ],
+  [
+   "versailles",
+   "Palace near Paris, and the treaty that ended the First World War"
+  ],
+  [
+   "mesopotamia",
+   "Ancient land between the Tigris and Euphrates rivers"
+  ],
+  [
+   "inquisition",
+   "A harsh Church court of the Middle Ages that hunted heresy"
+  ],
+  [
+   "chivalry",
+   "The medieval code of conduct for knights"
+  ],
+  [
+   "monarchy",
+   "A government headed by a king or queen"
+  ],
+  [
+   "abolition",
+   "The ending of slavery, championed by William Wilberforce"
+  ],
+  [
+   "gunpowder",
+   "The explosive used in Guy Fawkes's plot of 1605"
+  ],
+  [
+   "colosseum",
+   "The great oval amphitheatre in Rome"
+  ],
+  [
+   "industrial",
+   "The kind of revolution that brought steam power, mills and factories to Britain"
+  ],
+  [
+   "plantagenet",
+   "Royal house of English kings from Henry II to Richard III"
+  ]
+ ],
+ "sport": [
+  [
+   "wimbledon",
+   "Tennis tournament played on grass in south-west London"
+  ],
+  [
+   "marathon",
+   "A foot race of 26 miles and 385 yards"
+  ],
+  [
+   "olympics",
+   "The Games held every four years, with five rings and a flame"
+  ],
+  [
+   "football",
+   "The world's most popular team sport, played with a round ball"
+  ],
+  [
+   "badminton",
+   "A racket sport played with a shuttlecock"
+  ],
+  [
+   "gymnastics",
+   "Sport of vaults, beams and floor routines"
+  ],
+  [
+   "wrestling",
+   "A contact sport where you try to pin your opponent down"
+  ],
+  [
+   "triathlon",
+   "A race made up of swimming, cycling and running"
+  ],
+  [
+   "volleyball",
+   "Teams hit a ball over a high net with their hands"
+  ],
+  [
+   "basketball",
+   "Players throw a ball through a hoop, a game invented in 1891"
+  ],
+  [
+   "goalkeeper",
+   "The player allowed to use their hands in the penalty area"
+  ],
+  [
+   "decathlon",
+   "An athletics contest of ten events"
+  ],
+  [
+   "heptathlon",
+   "A seven-event athletics contest"
+  ],
+  [
+   "bobsleigh",
+   "Winter sport of racing a steel sled down an icy track"
+  ],
+  [
+   "equestrian",
+   "Sports involving horses, such as dressage and show jumping"
+  ],
+  [
+   "taekwondo",
+   "Korean martial art known for high kicks"
+  ],
+  [
+   "pentathlon",
+   "A five-event contest; the modern version includes fencing and riding"
+  ],
+  [
+   "champion",
+   "The winner of a competition"
+  ],
+  [
+   "tournament",
+   "A series of matches played to find an overall winner"
+  ],
+  [
+   "skateboard",
+   "A board with four wheels that you ride standing up"
+  ],
+  [
+   "snowboard",
+   "A board for sliding down snowy slopes with both feet strapped on"
+  ],
+  [
+   "lacrosse",
+   "Team sport in which players carry a netted stick"
+  ],
+  [
+   "handball",
+   "Team sport where players throw a ball into a goal"
+  ],
+  [
+   "baseball",
+   "Bat and ball game with innings and a pitcher"
+  ],
+  [
+   "swimming",
+   "Moving through water using your arms and legs"
+  ],
+  [
+   "steeplechase",
+   "A race over hurdles and water jumps"
+  ],
+  [
+   "athletics",
+   "Track and field events such as running, jumping and throwing"
+  ],
+  [
+   "wicketkeeper",
+   "The fielder who stands behind the stumps"
+  ],
+  [
+   "hurdling",
+   "Leaping over barriers while sprinting"
+  ],
+  [
+   "weightlifting",
+   "Sport of raising heavy barbells overhead"
+  ],
+  [
+   "mountaineering",
+   "Climbing mountains as a sport"
+  ],
+  [
+   "backstroke",
+   "A swimming style done on your back"
+  ],
+  [
+   "breaststroke",
+   "A swimming style with a frog-like kick"
+  ],
+  [
+   "freestyle",
+   "The swimming stroke most often done as the front crawl"
+  ],
+  [
+   "touchline",
+   "The line marking the side of a football or rugby pitch"
+  ],
+  [
+   "dribbling",
+   "Moving a ball along while running, in football or basketball"
+  ],
+  [
+   "stopwatch",
+   "A timer used to measure how fast an athlete runs"
+  ],
+  [
+   "speedway",
+   "Motorbike racing on an oval track of loose dirt"
+  ],
+  [
+   "canoeing",
+   "Paddling a small, narrow boat"
+  ],
+  [
+   "gymkhana",
+   "Event of horse-riding games for young riders"
+  ]
+ ],
+ "science": [
+  [
+   "molecule",
+   "Two or more atoms joined together"
+  ],
+  [
+   "chemistry",
+   "The science of substances and how they react"
+  ],
+  [
+   "telescope",
+   "Instrument for viewing distant stars and planets"
+  ],
+  [
+   "microscope",
+   "Instrument that makes tiny things look bigger"
+  ],
+  [
+   "electron",
+   "Negatively charged particle that orbits an atom's nucleus"
+  ],
+  [
+   "evolution",
+   "Darwin's theory of how living things change over many generations"
+  ],
+  [
+   "astronomy",
+   "The study of stars, planets and space"
+  ],
+  [
+   "algorithm",
+   "A step-by-step set of instructions for solving a problem"
+  ],
+  [
+   "satellite",
+   "An object that orbits a planet, like the Moon"
+  ],
+  [
+   "computer",
+   "A machine that stores and processes data using programs"
+  ],
+  [
+   "keyboard",
+   "Input device with rows of keys for typing"
+  ],
+  [
+   "internet",
+   "The global network that links computers around the world"
+  ],
+  [
+   "hydrogen",
+   "The lightest chemical element"
+  ],
+  [
+   "magnetic",
+   "Describes something that attracts iron"
+  ],
+  [
+   "particle",
+   "A tiny piece of matter"
+  ],
+  [
+   "bluetooth",
+   "Wireless technology that links nearby devices"
+  ],
+  [
+   "photosynthesis",
+   "How green plants make food from sunlight, water and carbon dioxide"
+  ],
+  [
+   "ecosystem",
+   "A community of living things and the environment they share"
+  ],
+  [
+   "laboratory",
+   "A room where scientists carry out experiments"
+  ],
+  [
+   "pendulum",
+   "A weight that swings back and forth from a fixed point"
+  ],
+  [
+   "thermometer",
+   "Instrument that measures temperature"
+  ],
+  [
+   "barometer",
+   "Instrument that measures air pressure"
+  ],
+  [
+   "dinosaur",
+   "A giant prehistoric reptile"
+  ],
+  [
+   "calculator",
+   "A device for doing sums"
+  ],
+  [
+   "chromosome",
+   "A thread-like structure of DNA inside cells"
+  ],
+  [
+   "spacecraft",
+   "A vehicle designed to travel beyond Earth's atmosphere"
+  ],
+  [
+   "robotics",
+   "Branch of technology about designing and building robots"
+  ],
+  [
+   "universe",
+   "Everything that exists, including all of space and time"
+  ],
+  [
+   "asteroid",
+   "A small rocky body orbiting the Sun, mostly between Mars and Jupiter"
+  ],
+  [
+   "software",
+   "Programs and apps that tell a computer what to do"
+  ],
+  [
+   "vaccination",
+   "An injection that trains the body to fight a disease"
+  ],
+  [
+   "antibiotic",
+   "A medicine that kills bacteria"
+  ],
+  [
+   "radiation",
+   "Energy that travels as waves or particles, such as X-rays"
+  ],
+  [
+   "electrode",
+   "A conductor through which current enters or leaves a battery"
+  ],
+  [
+   "transistor",
+   "Tiny electronic switch found in every computer chip"
+  ],
+  [
+   "hologram",
+   "A three-dimensional image made with laser light"
+  ],
+  [
+   "telephone",
+   "Alexander Graham Bell's invention for speaking over a distance"
+  ],
+  [
+   "meteorite",
+   "A piece of rock from space that lands on Earth"
+  ],
+  [
+   "spectrum",
+   "The band of colours seen when white light is split, as in a rainbow"
+  ],
+  [
+   "nitrogen",
+   "The gas that makes up most of Earth's air"
+  ],
+  [
+   "bacteria",
+   "Microscopic single-celled organisms, some of which cause illness"
+  ]
+ ],
+ "literature": [
+  [
+   "shakespeare",
+   "The Bard of Avon, who wrote Hamlet and Macbeth"
+  ],
+  [
+   "frankenstein",
+   "Mary Shelley's novel about a scientist who creates a living being"
+  ],
+  [
+   "gulliver",
+   "Jonathan Swift's traveller who visited Lilliput"
+  ],
+  [
+   "cinderella",
+   "Fairy-tale girl who lost a glass slipper at the ball"
+  ],
+  [
+   "pinocchio",
+   "Wooden puppet whose nose grows when he tells lies"
+  ],
+  [
+   "sherlock",
+   "First name of the detective of Baker Street created by Conan Doyle"
+  ],
+  [
+   "middlemarch",
+   "George Eliot's novel set in a provincial English town"
+  ],
+  [
+   "pygmalion",
+   "George Bernard Shaw play that inspired My Fair Lady"
+  ],
+  [
+   "metaphor",
+   "A figure of speech that says one thing is another"
+  ],
+  [
+   "alliteration",
+   "Repeating the same first sound in nearby words"
+  ],
+  [
+   "biography",
+   "A book about a person's life, written by someone else"
+  ],
+  [
+   "paragraph",
+   "A block of sentences about one idea"
+  ],
+  [
+   "novelist",
+   "A person who writes long works of fiction"
+  ],
+  [
+   "playwright",
+   "A person who writes plays"
+  ],
+  [
+   "limerick",
+   "A funny five-line poem"
+  ],
+  [
+   "character",
+   "A person in a story"
+  ],
+  [
+   "dictionary",
+   "A book listing words and what they mean"
+  ],
+  [
+   "vocabulary",
+   "All the words a person knows"
+  ],
+  [
+   "narrative",
+   "A spoken or written account of connected events"
+  ],
+  [
+   "autobiography",
+   "The story of a person's life, written by themselves"
+  ],
+  [
+   "anthology",
+   "A collection of poems or stories by different writers"
+  ],
+  [
+   "librarian",
+   "A person who looks after a library"
+  ],
+  [
+   "bookworm",
+   "Someone who loves reading"
+  ],
+  [
+   "illustrator",
+   "An artist who draws the pictures for a book"
+  ],
+  [
+   "wordsworth",
+   "Romantic poet who wandered lonely as a cloud among daffodils"
+  ],
+  [
+   "pemberley",
+   "Mr Darcy's country estate in Pride and Prejudice"
+  ],
+  [
+   "heathcliff",
+   "The brooding hero of Wuthering Heights"
+  ],
+  [
+   "rapunzel",
+   "Fairy-tale girl who let down her long hair from a tower"
+  ],
+  [
+   "chronicle",
+   "A written record of events in the order they happened"
+  ],
+  [
+   "hardback",
+   "A book with a stiff cover"
+  ],
+  [
+   "epilogue",
+   "A short section at the end of a book"
+  ],
+  [
+   "prologue",
+   "A short section that opens a book or play"
+  ],
+  [
+   "thesaurus",
+   "A book of words with similar meanings"
+  ],
+  [
+   "manuscript",
+   "A handwritten or typed text before it is printed"
+  ],
+  [
+   "bestseller",
+   "A book that sells in huge numbers"
+  ],
+  [
+   "protagonist",
+   "The main character in a story"
+  ],
+  [
+   "fairytale",
+   "A story of magic, princes and happy endings"
+  ],
+  [
+   "storyteller",
+   "A person who tells tales"
+  ],
+  [
+   "narrator",
+   "The voice that tells a story"
+  ]
+ ],
+ "music": [
+  [
+   "orchestra",
+   "Large group of musicians playing together under a conductor"
+  ],
+  [
+   "symphony",
+   "A long piece of music for a full orchestra, often in four parts"
+  ],
+  [
+   "saxophone",
+   "Curved brass woodwind instrument loved by jazz players"
+  ],
+  [
+   "trombone",
+   "Brass instrument played with a slide"
+  ],
+  [
+   "clarinet",
+   "Single-reed woodwind instrument, long and black"
+  ],
+  [
+   "harmonica",
+   "Small mouth organ that is blown and sucked to make notes"
+  ],
+  [
+   "conductor",
+   "Person who leads an orchestra with a baton"
+  ],
+  [
+   "beethoven",
+   "Deaf German composer of the Fifth Symphony and Ode to Joy"
+  ],
+  [
+   "tchaikovsky",
+   "Russian composer of Swan Lake and The Nutcracker"
+  ],
+  [
+   "pavarotti",
+   "Famous Italian opera tenor, one of the Three Tenors"
+  ],
+  [
+   "percussion",
+   "Instruments you hit or shake, such as drums"
+  ],
+  [
+   "harpsichord",
+   "Keyboard instrument with plucked strings, popular before the piano"
+  ],
+  [
+   "accordion",
+   "Squeezebox played with keys and buttons"
+  ],
+  [
+   "xylophone",
+   "Wooden bars struck with mallets"
+  ],
+  [
+   "crotchet",
+   "A musical note worth one beat"
+  ],
+  [
+   "composer",
+   "Someone who writes music"
+  ],
+  [
+   "serenade",
+   "A love song sung outside a window"
+  ],
+  [
+   "eurovision",
+   "Annual European song contest"
+  ],
+  [
+   "glastonbury",
+   "Huge British music festival held on a Somerset farm"
+  ],
+  [
+   "vocalist",
+   "A singer"
+  ],
+  [
+   "metronome",
+   "A ticking device that keeps a steady beat"
+  ],
+  [
+   "gramophone",
+   "Old machine that played records through a horn"
+  ],
+  [
+   "tambourine",
+   "Frame with jingles that you shake or tap"
+  ],
+  [
+   "bagpipes",
+   "Scottish instrument with a bag and drones"
+  ],
+  [
+   "recorder",
+   "Simple wind instrument learnt in schools"
+  ],
+  [
+   "instrument",
+   "Something played to make music"
+  ],
+  [
+   "pianoforte",
+   "The full old name of the piano"
+  ],
+  [
+   "guitarist",
+   "A person who plays six strings"
+  ],
+  [
+   "drumstick",
+   "What a drummer holds to hit the drums"
+  ],
+  [
+   "trumpeter",
+   "A brass player who might sound the Last Post"
+  ],
+  [
+   "ensemble",
+   "A group of musicians who perform together"
+  ],
+  [
+   "choirboy",
+   "A young male singer in a church choir"
+  ],
+  [
+   "falsetto",
+   "A high singing voice above a man's normal range"
+  ],
+  [
+   "crescendo",
+   "A gradual increase in loudness"
+  ],
+  [
+   "staccato",
+   "Played in short, sharp, separated notes"
+  ],
+  [
+   "overture",
+   "The orchestral introduction to an opera or show"
+  ],
+  [
+   "concerto",
+   "A piece for a solo instrument with orchestra"
+  ],
+  [
+   "synthesiser",
+   "Electronic keyboard that creates sounds"
+  ],
+  [
+   "microphone",
+   "Device a singer holds to make their voice louder"
+  ],
+  [
+   "amplifier",
+   "Equipment that makes sound louder, essential for electric guitars"
+  ],
+  [
+   "violinist",
+   "A player of the instrument with a bow and four strings"
+  ]
+ ]
+}

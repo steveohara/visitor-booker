@@ -5,6 +5,7 @@ description: How to find a free slot and book it.
 
 
 
+
 import Screenshot from '../../components/Screenshot.astro';
 import weekList from '../../assets/screenshots/week-list-view.png';
 import weekOverview from '../../assets/screenshots/week-overview.png';
@@ -16,7 +17,7 @@ import {Aside, Steps} from '@astrojs/starlight/components';
 The **Book** tab shows the coming days, one card per day, with every visiting slot listed underneath.
 Each slot shows who (if anyone) has already booked it, and whether there's still room.
 
-- **List** shows one day at a time in full detail -- the classic view.
+- **List** shows one day at a time in full detail (the classic view).
 - **Overview** shows the next four weeks as a small calendar, with a coloured dot per slot (free, booked,
   yours, or closed) so you can spot a free day at a glance. Tap a day to see its slots.
 
@@ -34,7 +35,7 @@ book.
 
 1. Tap a free slot.
 2. Enter your name. On your own device this is remembered for next time.
-3. Optionally add a phone number -- only the person managing the visits (the admin) can see it, and it's
+3. Optionally add a phone number. Only the person managing the visits (the admin) can see it, and it's
    also how [SMS reminders](/help/sms-reminders/) work, if they're turned on.
 4. If more than one person is coming, set the party size.
 5. Add an optional note, e.g. "bringing her a book", and an optional photo of you together.
@@ -45,8 +46,8 @@ book.
 <Screenshot src={bookSheet} alt="The booking form, with name, phone number, party size, repeat, note and picture options" caption="The booking form, filled in for two people, repeating every Sunday for 4 weeks." />
 
 <Aside type="tip">
-  Visiting the same time every week? Use **Repeat** in the booking form to book several weeks in one go
-  -- "Every Tuesday for 4 weeks", for example. Any week that's already full or blocked is skipped and
+  Visiting the same time every week? Use **Repeat** in the booking form to book several weeks in one go, for example
+  "Every Tuesday for 4 weeks". Any week that's already full or blocked is skipped and
   listed afterwards, so you always know exactly what was and wasn't booked.
 </Aside>
 
@@ -54,9 +55,9 @@ book.
 
 A slot might not be available for a few reasons:
 
-- **Already full** -- someone else has taken the last space in that slot.
-- **Blocked** -- the admin has closed that slot or day (for a ward procedure, a rest day, etc.), with a
+- **Already full**: someone else has taken the last space in that slot.
+- **Blocked**: the admin has closed that slot or day (for a ward procedure, a rest day, etc.), with a
   reason shown next to it.
-- **In the past, or too far ahead** -- you can only book from now up to a set number of days ahead.
+- **In the past, or too far ahead**: you can only book from now up to a set number of days ahead.
 
 If none of those seem to apply and a slot still won't book, ask the admin to check it from their side.

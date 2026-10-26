@@ -5,6 +5,7 @@ description: A quick, live, Wordle-style game between signed-in visitors.
 
 
 
+
 import Screenshot from '../../components/Screenshot.astro';
 import league from '../../assets/screenshots/league.png';
 import games from '../../assets/screenshots/play-games.png';
@@ -17,7 +18,7 @@ import gameFinished from '../../assets/screenshots/game-finished.png';
 import {Aside, Steps} from '@astrojs/starlight/components';
 
 Once you're signed in to an account (see [Accounts and email](/help/accounts-and-email/)), the **Play**
-tab lets you start or join a quick word-guessing game with other signed-in visitors.
+tab lets you start or join a quick word-guessing game with other signed-in visitors. (There are more games there too: see [Letters and Numbers](/help/countdown-games/), [Boggle](/help/boggle/) and [Annagram](/help/annagram/).)
 
 ## How a round works
 
@@ -25,23 +26,24 @@ tab lets you start or join a quick word-guessing game with other signed-in visit
 
 <Steps>
 
-1. Start a game from **Play → Games → New word game**, pick how many minutes the round runs for, and
-   invite whoever else you want to play against.
-2. Everyone races the same secret 5-letter word against the same deadline -- joining partway through
+1. Start a game from **Play → Games → New game**, pick how many minutes the round runs for, and
+   invite whoever else you want to play against. Other people can ask to join too (see
+   [Starting and joining games](/help/playing-together/)).
+2. Everyone races the same secret 5-letter word against the same deadline. Joining partway through
    just means less time, since the clock starts when the game is created, not when each player joins.
-3. You get up to 6 guesses, each checked against a bundled word list.
-4. Your guesses are private until the round ends -- either everyone still playing has finished, or time
+3. You get up to 6 guesses. Each one has to be a real 5-letter word from our word list, which has around five thousand everyday words. People's names are not accepted, and neither are made-up words, and the game tells you if a word is turned away so you can try another.
+4. Your guesses are private until the round ends. The round ends when everyone still playing has finished, or time
    runs out. Then everyone's guesses and the answer are revealed.
 
 </Steps>
 
-<Screenshot src={newGameSheet} alt="The New word game sheet with the round length and the people to invite" caption="New word game: choose the round length and who to invite." />
+<Screenshot src={newGameSheet} alt="The New game sheet with the round length and the people to invite" caption="New game: choose the round length and who to invite." />
 
 <Screenshot src={gameScreen} alt="A game in progress with two guesses coloured green, yellow and grey, and a box to type the next guess" caption="The game screen. Green: right letter, right place. Yellow: right letter, wrong place. Grey: not in the word." />
 
 ## Scoring
 
-**Play → League** shows the standings: games played, wins, average guesses, and total points. Under the table,
+**Play → League** shows the standings: games played, wins, average guesses, and total points. Above the table you choose which game's league to look at (this page is about the **Word game** one; each game has its own). Under the table,
 **How the league is scored** explains the scoring in the app itself. It is open when nobody has scored yet.
 
 Every round you finish earns points, and the league adds them up.
@@ -105,7 +107,7 @@ board** on the game screen brings it back.
 
 <Screenshot src={boardMenu} alt="The alphabet board's menu, with how keys are chosen and the camera gesture settings" caption="Menu on the alphabet board." width={640} />
 
-- **Closing** takes two presses (it says **Tap again to close**), so a stray glance can’t shut it. It keeps the screen awake, and
+- **Closing** the board takes two presses (it says **Tap again to close**), so a stray glance can’t shut it. Closing the board does not take you out of the game; choosing **All games** on the game screen does (it asks first). It keeps the screen awake, and
   the time left is shown at the top. When time runs out it says so and reveals the word.
 
 <Aside type="note">

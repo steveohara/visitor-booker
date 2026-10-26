@@ -1,0 +1,142 @@
+---
+title: Letters and Numbers
+description: Two one-minute games based on the TV show Countdown, played by everyone at once.
+---
+
+
+import {Aside, Steps} from '@astrojs/starlight/components';
+import Screenshot from '../../components/Screenshot.astro';
+import newGame from '../../assets/screenshots/countdown-new-game.png';
+import lobby from '../../assets/screenshots/countdown-lobby.png';
+import lettersLive from '../../assets/screenshots/letters-live.png';
+import lettersResults from '../../assets/screenshots/letters-results.png';
+import numbersLive from '../../assets/screenshots/numbers-live.png';
+import numbersResults from '../../assets/screenshots/numbers-results.png';
+import leagueShot from '../../assets/screenshots/countdown-league.png';
+
+Two more games sit beside the [word game](/help/word-game/) in the **Play** tab, based on the UK television show
+*Countdown*. Everyone plays the same round at the same time, and each round lasts **one minute**.
+
+- **Letters:** nine random letters, and the longest word you can make from them.
+- **Numbers:** six numbers and a target, and the closest you can get to the target by adding, subtracting,
+  multiplying and dividing.
+
+Like the word game, you need to be signed in (see [Accounts and email](/help/accounts-and-email/)).
+
+## Starting a game
+
+<Steps>
+
+1. Open **Play → Games → New game**, choose **Letters** or **Numbers**, tick the people to invite and choose
+   **Create game**. (The sheet opens on the game whose league you were last looking at.)
+2. That opens the **lobby**. Nothing has been drawn and no clock is running yet. The people you invited find the game
+   in their **Play → Games** list within a few seconds (it says *Lobby*), open it and choose **Join**.
+3. When everyone is there, the person who made the game chooses **Start the 60 second round**. The letters or numbers
+   are drawn at that moment and appear on everyone's screen together, with the clock running.
+4. A round ends when the minute runs out, or sooner if everyone has chosen **I'm done**.
+
+</Steps>
+
+<Screenshot src={newGame} alt="The New game sheet with Word game, Letters, Numbers, Boggle and Annagram to choose from, and the people to invite" caption="Choose which game to play, and who to invite." />
+
+<Screenshot src={lobby} alt="A Letters lobby: who has joined, how the game works and the Start the 60 second round button" caption="The lobby. Only the person who made the game sees the Start button." />
+
+Anyone else signed in can see the lobby under **Games you can join** and ask to join, and anyone in the game can let them in (see [Starting and joining games](/help/playing-together/)). Someone who is invited, or let in, after the round has started can still join. They just get whatever time is left. A lobby
+nobody starts within half an hour is quietly closed, and does not count towards anyone's league.
+
+Everybody's answers stay hidden until the round ends. You can see who has an answer and who is done, but not what it is.
+
+## Letters
+
+You get nine letters: a mix of vowels and consonants, chosen the way the show does it, so there are always at least
+three vowels and at least four consonants. Make the longest word you can.
+
+- Tap the letters **in order** to build your word, or just type it on a keyboard. Tap a letter in your word to take it
+  back, or use **Delete** and **Clear**.
+- Each letter can be used **as often as it appears** in the nine, and no more. Two Es in the nine means you can use two.
+- Choose **Submit word**. The word has to be at least **3 letters** and has to be in our **UK English dictionary**. If it
+  is not, you are told, and you can try another.
+- You can submit as many times as you like. A longer word replaces a shorter one; a shorter one never replaces a longer
+  one. When the minute ends, your longest accepted word is the one that counts.
+
+<Screenshot src={lettersLive} alt="A Letters round in progress: a timer, nine letter tiles, and the word PLANETS being built with Delete, Clear and Submit word buttons" caption="A Letters round. The vowels are tinted blue." />
+
+**The longest word wins** and scores one point for every letter. A **nine-letter** word, using every letter, scores **18**.
+If two or more people have words of the same length, they all win and they all score.
+
+<Screenshot src={lettersResults} alt="The results of a Letters round: the nine letters, and each player's word, with the winner marked" caption="When the round ends, everyone's words are shown." />
+
+<Aside type="note">
+  The dictionary is a free British English word list (SCOWL). It holds the common and fairly common words, plus the usual
+  plurals and verb endings, and British spellings such as *colour* and *realise*. Very rare words, abbreviations, names,
+  and strong swear words are not in it, so a rare word that is in a bigger dictionary may be turned down.
+</Aside>
+
+## Numbers
+
+You get **six numbers** and a **target** between 100 and 999. The numbers are plain ones: one to three
+round numbers (25, 50, 75, 100, 125, 150 or 200) and the rest small ones from 1 to 10. Get as close to the target as you
+can.
+
+- Tap a number, tap **+**, **−**, **×** or **÷**, then tap a second number. The two are replaced by the answer.
+- **The answer is your running total.** It moves to the front of the list and is already picked, so for the next step you
+  only tap an operation and a number. Carry on like this to build up to the target, one step at a time. The line under the
+  buttons says what your total is.
+- To start a different sum on the side, tap another number instead. Its answer becomes the running total, and your earlier
+  answer stays in the list, so you can bring the two together later by tapping one, an operation, and the other.
+- Each number can be used **once**. You **do not have to use all six**.
+- Every answer must be a **positive whole number**. No fractions and nothing below 1, at any step. So you can only take
+  away a smaller number from a bigger one, and you can only divide when it comes out exactly. The game tells you if a step
+  breaks the rules.
+- You can do the steps **in any order** and combine your results however you like.
+- A step the game refuses (below 1, or a division that does not come out exactly) is not added. The number stays picked, so
+  you only need to choose a different operation or number.
+- **Undo** takes back the last step and picks the total from before it. **Start again** clears them all.
+
+For example, with the numbers 5, 100, 50, 25, 3 and 8 and a target of 425:
+
+1. Tap **5**, **×**, **100**. The step is `5 × 100 = 500` and the 500 is picked.
+2. Tap **−**, **50**. The step is `500 − 50 = 450`.
+3. Tap **−**, **25**. The step is `450 − 25 = 425`, the target.
+
+<Screenshot src={numbersLive} alt="A Numbers round in progress: the timer, the target 523, the number that is left, the four operations, and the steps taken so far" caption="A Numbers round. Numbers you have used drop out, and your steps are listed under the buttons." />
+
+Your answer is counted as you go. Every step you make is sent straight away, so you do not have to press anything when the
+minute is nearly up. The answer that counts is **the closest number you reached at any point**, including one of the
+six you started with. Undoing a step does not lose an answer you have already reached.
+
+**The closest wins.** If two people are equally close, the one who **used fewer of the six numbers** wins. If that is level
+too, they all win and they all score. A win scores:
+
+| Winner is | Exactly right | Within 5 | Within 10 | Further away |
+|---|---|---|---|---|
+| Points | 10 | 7 | 5 | 3 |
+
+<Screenshot src={numbersResults} alt="The results of a Numbers round: the target, the six numbers, and each player's closest answer with the steps they took" caption="The results show each player's answer and the steps behind it." />
+
+## The leagues
+
+Each game has its own league on the **Play → League** page. Choose **Word game**, **Letters**, **Numbers**, **Boggle** or **Annagram** above the
+table. Points from different games are never added together.
+
+<Screenshot src={leagueShot} alt="The Letters league table with a panel explaining how the Letters league is scored" caption="The Letters league. The panel under each table explains how that game is scored." />
+
+For Letters and Numbers, **only the winner of a round scores**, but everyone who joined the round counts as having
+**played**. The columns are:
+
+- **Played:** the rounds you were in.
+- **Wins:** the rounds you won (a shared win counts for everyone who shared it).
+- **Avg letters** (Letters): the length of your word in each round you played, counting 0 when you had none.
+- **Avg distance** (Numbers): how far from the target your answer was, in the rounds where you gave one.
+- **Points:** the total. Players are ranked by points, then by wins.
+
+An admin can clear the leagues; see the [Admin guide](/help/admin-guide/#clearing-the-league-tables).
+
+## Playing again
+
+When a round is over, **Play again with the same people** makes a new lobby with the same group, ready for you to start.
+
+<Aside type="tip">
+  Letters and Numbers use the normal tiles and buttons, which work with a finger, a mouse, a keyboard or an iPad's
+  Switch Control and Dwell Control. They do not have the alphabet board or camera gestures. [Boggle](/help/boggle/) does.
+</Aside>

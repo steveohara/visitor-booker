@@ -1,0 +1,50 @@
+# Visit booker: what it is and who it is for
+
+Visit booker lets friends and family book visiting slots for one person (a patient on a ward), and has grown to include
+games and a live communication board for people who cannot speak. Everything here is used by ordinary visitors, carers and
+sometimes by someone who is paralysed and using only their eyes. Build for that person first.
+
+## Who uses it
+
+- **Visitors and family:** phones, mostly. Plain language, big targets, nothing that needs training.
+- **The admin:** manages the schedule, accounts and settings at `/admin`.
+- **Patients on the Talk board:** an iPad Air, using iPadOS **Eye Tracking, Dwell Control or Switch Control**, sometimes the
+  front camera for face gestures. Others (carers, family) watch and help from their own devices in real time.
+
+## Accessibility rules (not optional)
+
+- Targets are large and spaced apart so a stray glance does not hit the neighbour. Never make something small to save room.
+- Anything that can be triggered by dwell needs a guard against double-fire (a short "quiet" or "settle" period after a screen
+  change; destructive actions need two deliberate presses). Look at how the Talk board's Close and Invite, and the word game's
+  New game key, do it before adding another.
+- Everything must work with a finger, a pointer, a keyboard and Switch Control: real `<button>` elements, sensible
+  `aria-label`s, no hover-only behaviour, no information carried by colour alone (state it in text or the label too).
+- Never rely on typing where tapping a tile or button will do.
+- Sound and speech are extras. The screen must work without them, and the real speech engine can fail silently.
+- Plain, warm, short wording. UK English in everything a person reads (colour, realise, licence, organise). **Never use em dashes** (see `writing-style.md`).
+
+## Decisions already made (do not undo without asking)
+
+- **Talk board:** the server owns the draft and every edit goes through one reducer, so everyone sees the same thing.
+  Patients and everyone in the conversation must be able to see each other's messages. Live updates use Server-Sent Events
+  with a polling fallback. Camera gestures use the in-page MediaPipe model (WebAssembly) vendored under `public/vendor`, not a CDN.
+  Tongue-out and nose-wrinkle were dropped because the model cannot detect them; the iPad's own Head Tracking is the answer
+  and is documented, not built.
+- **Word game:** the alphabet board is the default way to play, with an explicit opt-out. Key colours follow the best result
+  per letter and never go backwards. When a round ends, one big New game key replaces Delete/Guess/Clear.
+- **Letters and Numbers games:** played by everyone at once for 60 seconds, started by the host from a lobby. Answers stay hidden
+  until the round ends. The server judges everything. Each game has its own league and scoring (see the README and the Help).
+- **Leagues:** only winners score in Letters and Numbers; everyone in the round counts as played. Clearing the leagues takes a copy
+  of the data first.
+- **Accounts:** deleting an account removes everything it owns and takes it off everything shared. Its messages on other
+  people's boards stay as "Former member". The saved daily backups are scrubbed too unless the admin opts out.
+- **Visit pictures:** stored as files in `DATA_DIR/booking-photos`; the booking record points to them.
+
+## Scope
+
+- Do what was asked. Do not add features, settings or refactors that were not requested. If something nearby is wrong or
+  would help, say so and offer it.
+- When a request leaves a real choice open (scoring, wording, who can see what), pick the sensible default, build it, and
+  **state the assumption clearly** in the summary so it is easy to change.
+- Ask first when the choice is consequential or hard to reverse (deleting data, changing who can see something, changing
+  how the app is deployed).

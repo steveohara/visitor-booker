@@ -1,0 +1,91 @@
+---
+title: Annagram
+description: Put the letters of a jumbled word back in order before the time runs out. The quicker you are, the more points you get.
+---
+
+
+import {Aside, Steps} from '@astrojs/starlight/components';
+import Screenshot from '../../components/Screenshot.astro';
+import newGame from '../../assets/screenshots/annagram-new-game.png';
+import playing from '../../assets/screenshots/annagram-playing.png';
+import results from '../../assets/screenshots/annagram-results.png';
+import leagueShot from '../../assets/screenshots/annagram-league.png';
+
+Annagram sits beside the other games in the **Play** tab. Everyone gets the same word, with its letters jumbled up, and a
+hint to help. The word has **8 letters or more** and comes from a **theme** that the person who starts the game chooses.
+It is a race against the clock: the quicker you put the letters back in order, the more points you get.
+
+Like the other games, you need to be signed in (see [Accounts and email](/help/accounts-and-email/)).
+
+## Starting a game
+
+<Steps>
+
+1. Open **Play → Games → New game** and choose **Annagram**.
+2. Choose the **theme** for the word: **Geography**, **History**, **Sport**, **Science & Technology**, **Literature** or **Music**.
+3. Choose how many **minutes** the game runs. It starts at **5**. You can pick anything from 1 minute up to 3 hours.
+4. Tick the people to invite (or leave everyone unticked, because other people can ask to join), and choose **Start game**.
+
+</Steps>
+
+<Screenshot src={newGame} alt="The New game sheet with Annagram chosen, six theme buttons with Geography picked, the round length of 5 minutes and the people to invite" caption="The person who starts the game chooses the theme." width={320} />
+
+There is no waiting room. The word is chosen and the clock starts straight away. The people you invited find the game in their
+**Play → Games** list, open it and choose **Join and start solving**. Someone who joins late gets whatever time is left. The
+last theme you used is remembered on your device. See [Starting and joining games](/help/playing-together/) for how people
+find a game, ask to join and leave.
+
+## Solving it
+
+<Screenshot src={playing} alt="An Annagram game: the theme and number of letters, a hint, nine jumbled letter tiles with some used up, and the letters E D I N spelled out underneath with spaces for the rest" caption="Tap the letters in order. They appear under the tiles." width={320} />
+
+- At the top is the **theme**, how many **letters** the word has, and a **hint** to help you work it out.
+- Below are the **jumbled letters**. **Tap a letter** to put it in your answer. It appears in the next space under the tiles,
+  and the tile is used up.
+- **Delete** takes back the last letter, and its tile can be used again. **Clear** takes them all back so you can start again.
+  On a keyboard you can type the letters, press <kbd>Backspace</kbd> to delete one, or press <kbd>Escape</kbd> to clear.
+- **When you have used every letter**, your word is checked straight away. If it is right, you are told how long it took and
+  how many points you scored. If it is not, the screen says so and leaves your letters there, so you can delete a few and try
+  again. You can try as often as you like (up to 60 wrong tries).
+- Once you have solved it, the word is shown to you. Everyone else can see that you have solved it and your points, but not the
+  word, until the game ends.
+
+## Points
+
+Solving the word earns **50 points**, plus **up to 150 more for speed**. The speed bonus is the full 150 the moment you join,
+and shrinks steadily to nothing at the deadline, measured against the whole length of the round. So a quick solve in a 5 minute
+game scores close to 200, solving it halfway through scores about 125, and solving it right at the end scores about 50.
+
+If you do not solve it you score 0, but you still count as having played.
+
+## When the game ends
+
+The game ends when the time runs out, or sooner, when everyone who was invited has solved it. The word is then shown to
+everyone, with each person's time and points. **Whoever scores the most wins**, and if two people are exactly level they both
+win. If nobody solved it, there is no winner.
+
+<Screenshot src={results} alt="The results of an Annagram game: each player's time and points with the winner marked, and the word spelled out" caption="The results. The word is shown to everyone once the game has ended." width={320} />
+
+A **New game with the same players** button starts another game with the same people and the same theme.
+
+## The league
+
+Annagram has its own league on the **Play → League** page. Choose **Annagram** above the table. Points from different games are
+never added together.
+
+<Screenshot src={leagueShot} alt="The Annagram league table with a panel explaining how it is scored" caption="The Annagram league. The panel under the table explains the scoring." />
+
+Everyone who solves a word scores its points, not only the winner. The columns are:
+
+- **Played:** the games you were in.
+- **Wins:** the games you won (a shared win counts for everyone who shared it).
+- **Avg seconds:** how long you took, in the games where you solved the word.
+- **Points:** the total. Players are ranked by points, then by wins.
+
+An admin can clear the leagues; see the [Admin guide](/help/admin-guide/#clearing-the-league-tables).
+
+<Aside type="note">
+  Annagram uses plain buttons that work with a finger, a mouse, a keyboard, and an iPad's Switch Control and Dwell Control. It
+  does not have the big-key alphabet board or camera gestures that the [word game](/help/word-game/) and
+  [Boggle](/help/boggle/) have.
+</Aside>

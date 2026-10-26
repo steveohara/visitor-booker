@@ -33,31 +33,40 @@ function normalizeUkMobile(raw) {
   const national = digits.replace(/^\+?44/, '').replace(/^0/, '');
   return '+44' + national;
 }
-// Sends one SMS via whichever provider has a usable key; resolves true/false and never throws (reminders are
-// best-effort, same philosophy as email reminders elsewhere in this file).
-async function sendSms(toE164, text) {
-  if (!SMS_PROVIDER) return false;
+// The text services' addresses. Only a test needs to change them (to a stand-in that never sends a real text).
+const VONAGE_SMS_URL = process.env.VONAGE_SMS_URL || 'https://rest.nexmo.com/sms/json';
+const TWILIO_API_URL = (process.env.TWILIO_API_URL || 'https://api.twilio.com').replace(/\/+$/, '');
+// Sends one SMS via whichever provider has a usable key. Resolves { ok, detail, network } and never throws; `detail` is the service's own
+// reason when it refused (and `network` is true when it could not be reached at all).
+async function smsSend(toE164, text) {
+  if (!SMS_PROVIDER) return { ok: false, detail: 'No text service is set up.' };
   try {
     if (SMS_PROVIDER === 'vonage') {
-      const r = await fetch('https://rest.nexmo.com/sms/json', {
+      const r = await fetch(VONAGE_SMS_URL, {
         method: 'POST', signal: AbortSignal.timeout(15000), headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ api_key: VONAGE_API_KEY, api_secret: VONAGE_API_SECRET, from: VONAGE_SMS_FROM, to: toE164.replace(/^\+/, ''), text }),
       });
       const j = await r.json().catch(() => null);
       const status = j?.messages?.[0]?.status;
-      if (status !== '0') { console.warn('Vonage SMS failed:', j?.messages?.[0]?.['error-text'] || r.status); return false; }
-      return true;
+      if (status !== '0') { const detail = j?.messages?.[0]?.['error-text'] || `HTTP ${r.status}`; console.warn('Vonage SMS failed:', redact(detail)); return { ok: false, detail }; }
+      return { ok: true };
     }
     // twilio
-    const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${TWILIO_ACCOUNT_SID}/Messages.json`, {
+    const r = await fetch(`${TWILIO_API_URL}/2010-04-01/Accounts/${TWILIO_ACCOUNT_SID}/Messages.json`, {
       method: 'POST', signal: AbortSignal.timeout(15000),
       headers: { Authorization: 'Basic ' + Buffer.from(`${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ From: TWILIO_FROM_NUMBER, To: toE164, Body: text }),
     });
-    if (!r.ok) { console.warn('Twilio SMS failed:', r.status, (await r.text().catch(() => '')).slice(0, 300)); return false; }
-    return true;
-  } catch (e) { console.warn('SMS send failed:', e.message); return false; }
+    if (!r.ok) {
+      const body = (await r.text().catch(() => '')).slice(0, 300); let detail = body || `HTTP ${r.status}`;
+      try { const j = JSON.parse(body); if (j.message) detail = j.message + (j.code ? ` (code ${j.code})` : ''); } catch {}
+      console.warn('Twilio SMS failed:', r.status, redact(detail)); return { ok: false, detail };
+    }
+    return { ok: true };
+  } catch (e) { console.warn('SMS send failed:', redact(e.message)); return { ok: false, detail: e.message, network: true }; }
 }
+// Reminders are best-effort: they only want to know whether it went.
+const sendSms = async (toE164, text) => (await smsSend(toE164, text)).ok;
 const INDEX_HTML = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
 const PICTURES_DIR = process.env.PICTURES_DIR || path.join(__dirname, 'pictures');
 const PICTURE_MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp' };
@@ -369,15 +378,21 @@ function memories(key, admin) {
 }
 
 // ---------- word game: a live, timed, Wordle-style round between registered users ----------
-// One secret word per round, drawn from WORDS (also the only dictionary guesses are checked against, to keep this
-// self-contained -- no network word-lookup). The host sets how many minutes the round runs for; everyone (including
+// One secret word per round, drawn from WORDS, a short list of everyday words (guesses are checked against a bigger list, below, with no
+// network word-lookup). The host sets how many minutes the round runs for; everyone (including
 // anyone who joins after the start) races the same wall-clock deadline, so joining late just means less time.
 // Guesses are private to their own player until the round ends, so nobody can piggy-back on another player's letters.
 const WORDS_FILE = path.join(__dirname, 'words', '5letter.txt');
 let WORDS = [];
 try { WORDS = fs.readFileSync(WORDS_FILE, 'utf8').split('\n').map(w => w.trim().toLowerCase()).filter(w => /^[a-z]{5}$/.test(w)); }
 catch (e) { console.warn('word list missing or unreadable (' + WORDS_FILE + '): the word game is disabled', e.message); }
+// What a player may GUESS is a much bigger list than what the secret word can be: every ordinary 5-letter word (words/5letter-guesses.txt, built
+// by words/build-guesses.js, with people's names and offensive words left out), so a simple word such as "gated" is never turned away. If that
+// file is missing the secret words alone are accepted, as before.
+const GUESSES_FILE = path.join(__dirname, 'words', '5letter-guesses.txt');
 const WORD_SET = new Set(WORDS);
+try { for (const w of fs.readFileSync(GUESSES_FILE, 'utf8').split('\n')) if (/^[a-z]{5}$/.test(w.trim())) WORD_SET.add(w.trim()); }
+catch (e) { console.warn('guess list missing or unreadable (' + GUESSES_FILE + '): only the secret words are accepted as guesses', e.message); }
 const MAX_GUESSES = 6;
 db.games ||= [];
 
@@ -405,8 +420,10 @@ function pointsFor(guessCount, startedAt, finishedAt, deadline, createdAt) {
   const speedBonus = Math.round(SCORE_SPEED_MAX * Math.max(0, 1 - taken / roundSpan));
   return baseScore(guessCount) + speedBonus;
 }
-const scoringRules = () => ({ base: Array.from({ length: MAX_GUESSES }, (_, i) => baseScore(i + 1)), speedMax: SCORE_SPEED_MAX });
+const isTimed = g => g.type === 'letters' || g.type === 'numbers';
 function gameStatus(g) {
+  if (isTimed(g)) return timedStatus(g);
+  if (g.type === 'boggle') return Date.now() >= g.deadline ? 'ended' : 'live';   // a Boggle round simply runs until the clock is up
   if (Date.now() >= g.deadline) return 'ended';
   const everyoneDone = [g.hostId, ...g.invited].every(uid => {
     const p = g.players[uid];
@@ -417,6 +434,9 @@ function gameStatus(g) {
 // Once a round is over, anyone who joined but never finished (ran out of time rather than guesses) is scored as a
 // 0-point loss, exactly once, so the league table reflects everyone who actually played, not just who finished first.
 function finalizeGame(g) {
+  if (isTimed(g)) return finalizeTimed(g);
+  if (g.type === 'boggle') return finalizeBoggle(g);
+  if (g.type === 'anagram') return finalizeAnagram(g);
   if (g.finalized || gameStatus(g) !== 'ended') return;
   for (const [uid, p] of Object.entries(g.players)) {
     if (p.finishedAt) continue;
@@ -426,8 +446,48 @@ function finalizeGame(g) {
   g.finalized = true;
   save();
 }
+// ---- Joining, asking to join and leaving ----
+// Anyone signed in can see the games that are in progress, who started them and who is in them, and ask to join. Anyone who is in a game can
+// let that person in (or say not now). A person is in one game at a time: "in" means they have joined a game that has not ended and have not
+// finished their own round (a word game they have solved no longer holds them). Leaving takes them out of the game altogether.
+const MAX_REQUESTS = 20;
+const IN_A_GAME = 'You are already in a game. Leave it first (open it, then choose All games), then you can start or join another.';
+const nameOf = id => (db.users.find(u => u.id === id) || {}).name || 'Former member';
+const newPlayerRecord = g => isTimed(g) ? { joinedAt: Date.now() } : g.type === 'boggle' ? { joinedAt: Date.now(), words: [] } : g.type === 'anagram' ? { joinedAt: Date.now() } : { joinedAt: Date.now(), guesses: [] };
+const isPlayingNow = (g, uid) => !!g.players[uid] && !g.players[uid].finishedAt && gameStatus(g) !== 'ended';
+const currentGameOf = uid => db.games.find(g => isPlayingNow(g, uid));
+// Who is asking to join: shown only to the people already in the game.
+function requestsFor(g, viewerId) {
+  if (!g.players[viewerId] || gameStatus(g) === 'ended') return undefined;
+  return (g.requests || []).filter(r => db.users.some(u => u.id === r.uid && u.verified && !u.blocked)).map(r => ({ id: r.uid, name: nameOf(r.uid) }));
+}
+// The games a person could ask to join: in progress, not theirs, not one they are invited to. Names only, nothing that gives the game away.
+function openGamesFor(uid) {
+  return db.games.filter(g => g.hostId !== uid && !g.invited.includes(uid) && !g.players[uid] && Object.keys(g.players).length && gameStatus(g) !== 'ended')
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .map(g => ({ id: g.id, type: g.type || 'word', theme: g.type === 'anagram' ? ANAGRAM_THEMES[g.theme] : undefined, hostName: nameOf(g.hostId), status: gameStatus(g), createdAt: g.createdAt, deadline: g.deadline || null, now: Date.now(),
+      players: Object.keys(g.players).map(nameOf).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })),
+      requested: (g.requests || []).some(r => r.uid === uid) }));
+}
+// Takes a person out of a game. If it was the host, the person who has been in the game longest takes over (a Letters or Numbers lobby
+// needs a host to start it); if nobody who has joined is left, the game is removed.
+function removeFromGame(g, uid) {
+  delete g.players[uid];
+  g.invited = g.invited.filter(x => x !== uid);
+  if (g.requests) g.requests = g.requests.filter(r => r.uid !== uid);
+  const rest = Object.entries(g.players).sort((a, b) => (a[1].joinedAt || 0) - (b[1].joinedAt || 0)).map(([id]) => id);
+  if (!rest.length) { db.games = db.games.filter(x => x !== g); return; }
+  if (g.hostId === uid) { g.hostId = rest[0]; g.invited = g.invited.filter(x => x !== g.hostId); }
+}
 // What a given viewer is allowed to see: their own guesses always; everyone's guesses and the secret once it's over.
 function publicGame(g, viewerId) {
+  const out = publicGameCore(g, viewerId), requests = requestsFor(g, viewerId);
+  return requests ? { ...out, requests } : out;
+}
+function publicGameCore(g, viewerId) {
+  if (isTimed(g)) return publicTimedGame(g, viewerId);
+  if (g.type === 'boggle') return publicBoggleGame(g, viewerId);
+  if (g.type === 'anagram') return publicAnagramGame(g, viewerId);
   finalizeGame(g);
   const status = gameStatus(g);
   const ended = status === 'ended';
@@ -457,12 +517,356 @@ function applyLeagueResult(userId, won, guessCount, points) {
   u.gameStats.points += points;
   u.gameStats.guesses += guessCount;
 }
-function leagueTable() {
-  return db.users.filter(u => u.gameStats?.played).map(u => ({
-    name: u.name, played: u.gameStats.played, wins: u.gameStats.wins, points: u.gameStats.points,
-    avgGuesses: Math.round((u.gameStats.guesses / u.gameStats.played) * 10) / 10,
-  })).sort((a, b) => b.points - a.points || b.wins - a.wins);
+// The Letters and Numbers games keep their own league, so points from different games are never mixed. `metric` is what the
+// league averages: the length of the word, or how far from the target (left out, as null, when there was no answer to measure).
+function applyTimedResult(userId, type, won, points, metric) {
+  const u = db.users.find(x => x.id === userId);
+  if (!u) return;
+  u.leagueStats ||= {};
+  const s = u.leagueStats[type] ||= { played: 0, wins: 0, points: 0, sum: 0, n: 0 };
+  s.played++; if (won) s.wins++;
+  s.points += points;
+  if (metric != null) { s.sum += metric; s.n++; }
 }
+// Every league figure an account has, for whoever needs a total (the admin's Users list).
+function leagueStatsOf(u) {
+  const w = u.gameStats || { played: 0, wins: 0, points: 0 };
+  return [w, ...Object.values(u.leagueStats || {})];
+}
+const round1 = x => Math.round(x * 10) / 10;
+function leagueTable(type = 'word') {
+  const rank = (a, b) => b.points - a.points || b.wins - a.wins;
+  if (type === 'word') return db.users.filter(u => u.gameStats?.played).map(u => ({
+    name: u.name, played: u.gameStats.played, wins: u.gameStats.wins, points: u.gameStats.points,
+    avgGuesses: round1(u.gameStats.guesses / u.gameStats.played), avg: round1(u.gameStats.guesses / u.gameStats.played),
+  })).sort(rank);
+  return db.users.filter(u => u.leagueStats?.[type]?.played).map(u => {
+    const s = u.leagueStats[type];
+    return { name: u.name, played: s.played, wins: s.wins, points: s.points, avg: s.n ? round1(s.sum / s.n) : null };
+  }).sort(rank);
+}
+const LEAGUE_TYPES = ['word', 'letters', 'numbers', 'boggle', 'anagram'];
+const leagues = () => Object.fromEntries(LEAGUE_TYPES.map(t => [t, { rows: leagueTable(t), scoring: scoringRules(t) }]));
+
+// ---------- the Countdown games: Letters and Numbers ----------
+// Both are played by everyone at once for one minute. The host makes the game and the others join the lobby; the host starts the
+// round, the letters or numbers are drawn at that moment, and the clock runs for TIMED_MS. Answers stay hidden until the round ends.
+const TIMED_MS = 60_000, LOBBY_MS = 30 * 60_000;
+const UK_FILE = path.join(__dirname, 'words', 'uk-dictionary.txt');
+let UK_WORDS = new Set();
+try { UK_WORDS = new Set(fs.readFileSync(UK_FILE, 'utf8').split('\n').map(w => w.trim()).filter(w => /^[a-z]{3,17}$/.test(w))); }
+catch (e) { console.warn('dictionary missing or unreadable (' + UK_FILE + '): the Letters and Boggle games are disabled', e.message); }
+const LETTERS_MIN = 3, LETTERS_LEN = 9, LETTERS_NINE_POINTS = 18;
+const NUMBERS_COUNT = 6, NUMBERS_POINTS = { exact: 10, near: 7, nearBy: 5, far: 5, farBy: 10, other: 3 };
+// The tiles of the TV show: a vowel pile and a consonant pile. At least 3 vowels and 4 consonants in every set of 9.
+const VOWEL_PILE = 'A'.repeat(15) + 'E'.repeat(21) + 'I'.repeat(13) + 'O'.repeat(13) + 'U'.repeat(5);
+const CONSONANT_PILE = [['B', 2], ['C', 3], ['D', 6], ['F', 2], ['G', 3], ['H', 2], ['J', 1], ['K', 1], ['L', 5], ['M', 4], ['N', 8], ['P', 4], ['Q', 1], ['R', 9], ['S', 9], ['T', 9], ['V', 1], ['W', 1], ['X', 1], ['Y', 1], ['Z', 1]]
+  .map(([c, n]) => c.repeat(n)).join('');
+function drawFrom(pile, n) {   // n items from a pile (a string or an array), without putting any back
+  const bag = Array.isArray(pile) ? pile.slice() : pile.split(''), out = [];
+  for (let i = 0; i < n; i++) out.push(bag.splice(crypto.randomInt(0, bag.length), 1)[0]);
+  return out;
+}
+function drawLetters() {
+  const vowels = crypto.randomInt(3, 6);   // 3, 4 or 5 vowels, the rest consonants
+  const set = [...drawFrom(VOWEL_PILE, vowels), ...drawFrom(CONSONANT_PILE, LETTERS_LEN - vowels)];
+  for (let i = set.length - 1; i > 0; i--) { const j = crypto.randomInt(0, i + 1); [set[i], set[j]] = [set[j], set[i]]; }
+  return set;
+}
+// Six plain numbers: small ones (1 to 10) and one to three round ones (up to 200), never the same round number twice.
+const ROUND_NUMBERS = [25, 50, 75, 100, 125, 150, 200];
+function drawNumbers() {
+  const big = crypto.randomInt(1, 4);
+  const smallPool = Array.from({ length: 20 }, (_, i) => (i % 10) + 1);   // 1 to 10, two of each
+  const set = [...drawFrom(ROUND_NUMBERS, big), ...drawFrom(smallPool, NUMBERS_COUNT - big)];
+  for (let i = set.length - 1; i > 0; i--) { const j = crypto.randomInt(0, i + 1); [set[i], set[j]] = [set[j], set[i]]; }
+  return set;
+}
+// Can `word` be spelled from these letters, each letter used at most as often as it appears?
+function formableFrom(word, letters) {
+  const left = letters.map(c => c.toLowerCase());
+  for (const c of word) { const i = left.indexOf(c); if (i === -1) return false; left.splice(i, 1); }
+  return true;
+}
+// Replays a player's calculation on the server. A step is { a, op, b }: a and b number the tiles (the six starting numbers first, then
+// each result in turn), and each tile can be used once. Every result has to be a positive whole number. Returns the tiles, or an error.
+const OPS = { '+': (x, y) => x + y, '-': (x, y) => x - y, '*': (x, y) => x * y, '/': (x, y) => x / y };
+function replaySteps(numbers, steps) {
+  if (!Array.isArray(steps) || steps.length > numbers.length - 1) return { error: 'That is too many steps.' };
+  const tiles = numbers.map(v => ({ v, used: 1, spent: false })), lines = [];
+  for (const st of steps) {
+    const a = tiles[st && st.a], b = tiles[st && st.b];
+    if (!a || !b || st.a === st.b || a.spent || b.spent || !OPS[st.op]) return { error: 'That step does not use the numbers properly.' };
+    if (st.op === '-' && a.v <= b.v) return { error: 'Every result has to be a positive whole number.' };
+    if (st.op === '/' && a.v % b.v !== 0) return { error: 'A division has to come out exactly.' };
+    const r = OPS[st.op](a.v, b.v);
+    if (!Number.isSafeInteger(r) || r < 1) return { error: 'Every result has to be a positive whole number.' };
+    a.spent = b.spent = true;
+    tiles.push({ v: r, used: a.used + b.used, spent: false });
+    lines.push(`${a.v} ${st.op === '*' ? '×' : st.op === '/' ? '÷' : st.op === '-' ? '−' : '+'} ${b.v} = ${r}`);
+  }
+  return { tiles, lines };
+}
+// The answer a calculation gives: the tile closest to the target, using the fewest of the starting numbers if two are as close.
+function bestOf(tiles, target) {
+  let best = null;
+  for (const t of tiles) {
+    const d = Math.abs(t.v - target);
+    if (!best || d < best.distance || (d === best.distance && t.used < best.used)) best = { value: t.v, distance: d, used: t.used };
+  }
+  return best;
+}
+const betterNumbers = (x, y) => !y || x.distance < y.distance || (x.distance === y.distance && x.used < y.used);
+function timedStatus(g) {
+  const now = Date.now();
+  if (!g.startedAt) return now - g.createdAt > LOBBY_MS ? 'ended' : 'lobby';   // a lobby nobody starts quietly expires
+  if (now >= g.deadline) return 'ended';
+  const everyoneDone = [g.hostId, ...g.invited].every(uid => {
+    const p = g.players[uid];
+    return p ? p.finishedAt : !db.users.some(u => u.id === uid);   // someone who never joined can't hold the round up, but an invited person who could still join does
+  });
+  return everyoneDone ? 'ended' : 'live';
+}
+// Works out the winner or winners once, when the round is over, and rolls everyone who played into their league.
+//   Letters: the longest valid word wins and scores its length (9 letters scores 18). Equal lengths all win.
+//   Numbers: the closest to the target wins; level on distance, the one who used fewer numbers wins; still level, they all win.
+//            A win scores 10 for an exact answer, 7 within 5, 5 within 10, otherwise 3. Only winners score.
+function finalizeTimed(g) {
+  if (g.finalized || timedStatus(g) !== 'ended') return;
+  g.finalized = true;
+  if (g.startedAt) {
+    const entries = Object.entries(g.players);
+    let winners = [], points = 0;
+    if (g.type === 'letters') {
+      const len = p => (p.submission ? p.submission.word.length : 0), top = Math.max(0, ...entries.map(([, p]) => len(p)));
+      if (top) { winners = entries.filter(([, p]) => len(p) === top).map(([uid]) => uid); points = top === LETTERS_LEN ? LETTERS_NINE_POINTS : top; }
+    } else {
+      let top = null;
+      for (const [, p] of entries) if (p.submission && betterNumbers(p.submission, top)) top = p.submission;
+      if (top) {
+        winners = entries.filter(([, p]) => p.submission && p.submission.distance === top.distance && p.submission.used === top.used).map(([uid]) => uid);
+        const P = NUMBERS_POINTS;
+        points = top.distance === 0 ? P.exact : top.distance <= P.nearBy ? P.near : top.distance <= P.farBy ? P.far : P.other;
+      }
+    }
+    for (const [uid, p] of entries) {
+      p.finishedAt ||= g.deadline;
+      p.won = winners.includes(uid); p.points = p.won ? points : 0;
+      const metric = g.type === 'letters' ? (p.submission ? p.submission.word.length : 0) : (p.submission ? p.submission.distance : null);
+      applyTimedResult(uid, g.type, p.won, p.points, metric);
+    }
+  }
+  save();
+}
+function publicTimedGame(g, viewerId) {
+  finalizeTimed(g);
+  const status = timedStatus(g), ended = status === 'ended';
+  const names = id => (db.users.find(u => u.id === id) || {}).name || 'Former member';
+  const shown = p => p.submission && (g.type === 'letters' ? { word: p.submission.word } : { value: p.submission.value, distance: p.submission.distance, used: p.submission.used, lines: p.submission.lines });
+  const players = Object.fromEntries(Object.entries(g.players).map(([uid, p]) => [uid, {
+    name: names(uid), joinedAt: p.joinedAt, done: !!p.finishedAt, submitted: !!p.submission,
+    submission: (ended || uid === viewerId) ? shown(p) || null : undefined,
+    won: ended ? !!p.won : undefined, points: ended ? (p.points || 0) : undefined,
+  }]));
+  return {
+    id: g.id, type: g.type, hostId: g.hostId, hostName: names(g.hostId), createdAt: g.createdAt, startedAt: g.startedAt || null, deadline: g.deadline || null,
+    now: Date.now(), roundSeconds: TIMED_MS / 1000, status,
+    invited: g.invited.map(uid => ({ id: uid, name: names(uid), joined: !!g.players[uid] })),
+    players,
+    ...(g.startedAt ? (g.type === 'letters' ? { letters: g.letters } : { numbers: g.numbers, target: g.target }) : {}),
+  };
+}
+// ---------- Boggle ----------
+// A 4 x 4 grid of letters, and the players find as many words as they can by joining touching tiles (up and down, across and
+// diagonally), each tile at most once in a word. It runs like the word game: the grid exists from the moment the game is made, the
+// host chooses how many minutes, and the round ends when the clock does. The server finds the word from the tiles the player pressed
+// and checks it against the dictionary, so a word is recognised and kept the moment it is spelled.
+const BOGGLE_SIDE = 4, BOGGLE_MIN = 3;
+// Points for a word of this many letters or more: 3 or 4 letters 1, 5 letters 2, 6 letters 3, 7 letters 5, 8 or more 11.
+const BOGGLE_POINTS = [[3, 1], [5, 2], [6, 3], [7, 5], [8, 11]];
+const boggleWordPoints = len => len < BOGGLE_MIN ? 0 : BOGGLE_POINTS.reduce((pts, [from, p]) => len >= from ? p : pts, 0);
+const boggleTouching = (a, b) => a !== b && Math.abs((a % BOGGLE_SIDE) - (b % BOGGLE_SIDE)) <= 1 && Math.abs(Math.floor(a / BOGGLE_SIDE) - Math.floor(b / BOGGLE_SIDE)) <= 1;
+// ---- Making the grid ----
+// The letters are chosen by how often they turn up in English, with limits so a grid is fair and has words in it; then they are placed so
+// the vowels are spread out. A Q is always the one tile "Qu" (two letters in a word). Y is a consonant when counting, but it breaks up
+// a run of consonants when placing, because it often works as a vowel.
+const BOGGLE_VOWELS = { E: 12, A: 8, O: 7.5, I: 7, U: 3 };
+const BOGGLE_CONSONANTS = { T: 9, N: 6.7, S: 6.3, R: 6, H: 5, D: 4.3, L: 4, C: 2.8, M: 2.4, W: 2.4, F: 2.2, G: 2, Y: 2, P: 1.9, B: 1.5, V: 1, K: 0.8, J: 0.2, X: 0.2, Qu: 0.2, Z: 0.1 };
+const BOGGLE_VOWEL_COUNTS = { 5: 45, 6: 45, 7: 10 };       // how many of the 16 tiles are vowels: mostly 5 or 6, now and then 7
+const BOGGLE_AWKWARD = new Set(['J', 'K', 'Qu', 'V', 'W', 'X', 'Z']);
+const BOGGLE_MAX_SAME = 3, BOGGLE_MAX_U = 2, BOGGLE_MAX_AWKWARD = 2;
+const BOGGLE_S_REJECT = 70;                                 // % of letter sets with no S that are thrown away and drawn again
+const BOGGLE_RESHUFFLES = 100, BOGGLE_LETTER_SETS = 50;
+const BOGGLE_VOWEL_SET = new Set(Object.keys(BOGGLE_VOWELS));
+// One key of `weights` chosen at random in proportion to its weight, from those `ok` allows.
+function boggleWeighted(weights, ok = () => true) {
+  const keys = Object.keys(weights).filter(ok), total = keys.reduce((n, k) => n + weights[k], 0);
+  let r = crypto.randomInt(0, 1_000_000) / 1_000_000 * total;
+  for (const k of keys) { r -= weights[k]; if (r < 0) return k; }
+  return keys[keys.length - 1];
+}
+// 16 letters (in no particular order) that follow the rules for how many vowels, which letters and how often.
+function boggleLetterSet() {
+  const total = BOGGLE_SIDE * BOGGLE_SIDE, vowels = +boggleWeighted(BOGGLE_VOWEL_COUNTS);
+  const used = {}, letters = []; let awkward = 0;
+  const take = (weights, ok) => {
+    const c = boggleWeighted(weights, l => (used[l] || 0) < BOGGLE_MAX_SAME && ok(l));
+    used[c] = (used[c] || 0) + 1; if (BOGGLE_AWKWARD.has(c)) awkward++;
+    letters.push(c);
+  };
+  for (let n = 0; n < vowels; n++) take(BOGGLE_VOWELS, l => l !== 'U' || (used.U || 0) < BOGGLE_MAX_U);
+  if (!used.E) {                                            // every grid has an E: swap one vowel for it
+    const at = crypto.randomInt(0, vowels);
+    used[letters[at]]--; letters[at] = 'E'; used.E = 1;
+  }
+  while (letters.length < total) take(BOGGLE_CONSONANTS, l => !BOGGLE_AWKWARD.has(l) || (awkward < BOGGLE_MAX_AWKWARD && !used[l]));
+  return letters;
+}
+const BOGGLE_NEIGHBOURS = Array.from({ length: BOGGLE_SIDE * BOGGLE_SIDE }, (_, i) => Array.from({ length: BOGGLE_SIDE * BOGGLE_SIDE }, (_, j) => j).filter(j => boggleTouching(i, j)));
+// Are the letters, in this order, well spread? Every consonant touches a vowel (or a Y); no 2 x 2 block is all consonants or all vowels;
+// no row or column is all vowels. For the consonant rules a Y counts as a vowel; for the all-vowels rules only A, E, I, O and U do.
+function boggleLayoutOk(g) {
+  const vowel = i => BOGGLE_VOWEL_SET.has(g[i]), soft = i => vowel(i) || g[i] === 'Y';
+  for (let i = 0; i < g.length; i++) if (!soft(i) && !BOGGLE_NEIGHBOURS[i].some(soft)) return false;
+  for (let r = 0; r < BOGGLE_SIDE - 1; r++) for (let c = 0; c < BOGGLE_SIDE - 1; c++) {
+    const block = [r * BOGGLE_SIDE + c, r * BOGGLE_SIDE + c + 1, (r + 1) * BOGGLE_SIDE + c, (r + 1) * BOGGLE_SIDE + c + 1];
+    if (block.every(i => !soft(i)) || block.every(vowel)) return false;
+  }
+  for (let a = 0; a < BOGGLE_SIDE; a++) {
+    if (Array.from({ length: BOGGLE_SIDE }, (_, b) => a * BOGGLE_SIDE + b).every(vowel)) return false;
+    if (Array.from({ length: BOGGLE_SIDE }, (_, b) => b * BOGGLE_SIDE + a).every(vowel)) return false;
+  }
+  return true;
+}
+function boggleShuffle(list) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(0, i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+// A new grid: choose the letters (a set with no S is mostly thrown away), try several arrangements of them, and if none is well spread
+// draw new letters. The last resort, after many tries, is any arrangement, so a game can always be made.
+function drawBoggle() {
+  let last = null;
+  for (let n = 0; n < BOGGLE_LETTER_SETS; n++) {
+    const letters = boggleLetterSet();
+    if (!letters.includes('S') && crypto.randomInt(0, 100) < BOGGLE_S_REJECT) continue;
+    for (let k = 0; k < BOGGLE_RESHUFFLES; k++) { last = boggleShuffle(letters); if (boggleLayoutOk(last)) return last; }
+  }
+  return last || boggleShuffle(boggleLetterSet());
+}
+// The word a path of tile numbers spells, or null if the path is not a legal one (a tile twice, or two tiles that do not touch).
+function boggleWordFor(grid, path) {
+  if (!Array.isArray(path) || !path.length || path.length > grid.length) return null;
+  for (let i = 0; i < path.length; i++) {
+    if (!Number.isInteger(path[i]) || path[i] < 0 || path[i] >= grid.length || path.indexOf(path[i]) !== i) return null;
+    if (i && !boggleTouching(path[i - 1], path[i])) return null;
+  }
+  return path.map(i => grid[i].toLowerCase()).join('');
+}
+const boggleScore = p => (p.words || []).reduce((n, w) => n + boggleWordPoints(w.word.length), 0);
+// When the clock runs out: the highest score wins (a tie is a shared win), and every player scores what they found.
+function finalizeBoggle(g) {
+  if (g.finalized || gameStatus(g) !== 'ended') return;
+  g.finalized = true;
+  const entries = Object.entries(g.players), top = Math.max(0, ...entries.map(([, p]) => boggleScore(p)));
+  for (const [uid, p] of entries) {
+    p.finishedAt ||= g.deadline;
+    p.points = boggleScore(p); p.won = top > 0 && p.points === top;
+    applyTimedResult(uid, 'boggle', p.won, p.points, p.words.length);
+  }
+  save();
+}
+function publicBoggleGame(g, viewerId) {
+  finalizeBoggle(g);
+  const status = gameStatus(g), ended = status === 'ended';
+  const names = id => (db.users.find(u => u.id === id) || {}).name || 'Former member';
+  const players = Object.fromEntries(Object.entries(g.players).map(([uid, p]) => [uid, {
+    name: names(uid), joinedAt: p.joinedAt, finishedAt: p.finishedAt || null, wordCount: p.words.length,
+    ...(ended ? { won: !!p.won, points: p.points || 0 } : {}),
+    // Everyone's words stay hidden until the round ends; you always see your own.
+    words: (ended || uid === viewerId) ? p.words.map(w => ({ word: w.word, points: boggleWordPoints(w.word.length) })) : undefined,
+    score: (ended || uid === viewerId) ? boggleScore(p) : undefined,
+  }]));
+  return {
+    id: g.id, type: 'boggle', hostId: g.hostId, hostName: names(g.hostId), createdAt: g.createdAt, deadline: g.deadline, status,
+    grid: g.grid, invited: g.invited.map(uid => ({ id: uid, name: names(uid), joined: !!g.players[uid] })), players,
+  };
+}
+// ---------- Annagram ----------
+// A word of 8 letters or more from a theme the host chooses, with its letters jumbled and a hint. Everyone races the same clock to put the
+// letters back in order, and the quicker a player does it the more points they get. The word, its hint and the themes live in
+// words/annagram-words.json (written for this app). The word stays on the server until a player has solved it or the round is over.
+const ANAGRAM_FILE = path.join(__dirname, 'words', 'annagram-words.json');
+const ANAGRAM_THEMES = { geography: 'Geography', history: 'History', sport: 'Sport', science: 'Science & Technology', literature: 'Literature', music: 'Music' };
+const ANAGRAM_MIN = 8, ANAGRAM_BASE = 50, ANAGRAM_SPEED = 150, ANAGRAM_MAX_WRONG = 60;
+const ANAGRAMS = {};
+try {
+  const raw = JSON.parse(fs.readFileSync(ANAGRAM_FILE, 'utf8'));
+  for (const theme of Object.keys(ANAGRAM_THEMES)) {
+    ANAGRAMS[theme] = (Array.isArray(raw[theme]) ? raw[theme] : []).filter(e => Array.isArray(e) && /^[a-z]{8,}$/.test(e[0]) && typeof e[1] === 'string' && e[1].trim() && !e[1].toLowerCase().includes(e[0]))
+      .map(([word, hint]) => ({ word, hint: hint.trim() }));
+  }
+} catch (e) { console.warn('Annagram words missing or unreadable (' + ANAGRAM_FILE + '): the Annagram game is disabled', e.message); }
+// The word's letters in a jumbled order that is never the word itself, and that leaves at most a third of them where they were.
+function scrambleWord(word) {
+  const letters = word.split('');
+  for (let tries = 0; tries < 200; tries++) {
+    const s = boggleShuffle(letters);
+    if (s.join('') !== word && s.filter((c, i) => c === word[i]).length <= Math.floor(word.length / 3)) return s;
+  }
+  const rotated = letters.slice(1).concat(letters[0]);
+  return rotated.join('') !== word ? rotated : letters;
+}
+// A word from the theme that has not been used in an earlier Annagram game (once they all have, any of them again).
+function drawAnagram(theme) {
+  const list = ANAGRAMS[theme] || [], used = new Set(db.games.filter(g => g.type === 'anagram' && g.theme === theme).map(g => g.word));
+  const fresh = list.filter(e => !used.has(e.word)), pool = fresh.length ? fresh : list;
+  const pick = pool[crypto.randomInt(0, pool.length)];
+  return { word: pick.word, hint: pick.hint, letters: scrambleWord(pick.word).map(c => c.toUpperCase()) };
+}
+// 50 points for solving it, and up to 150 more for speed: all 150 the moment the player joined, falling in a straight line to nothing at the deadline.
+function anagramPoints(player, g, at) {
+  const span = Math.max(1, g.deadline - g.createdAt), taken = Math.max(0, at - player.joinedAt);
+  return ANAGRAM_BASE + Math.round(ANAGRAM_SPEED * Math.max(0, 1 - taken / span));
+}
+// Once the round is over, anyone who did not solve it is a 0-point loss, the highest score wins (a tie is a shared win), and everyone who
+// joined is rolled into the Annagram league: how many rounds, wins and points, and how many seconds they took when they solved it.
+function finalizeAnagram(g) {
+  if (g.finalized || gameStatus(g) !== 'ended') return;
+  g.finalized = true;
+  const entries = Object.entries(g.players), top = Math.max(0, ...entries.filter(([, p]) => p.solved).map(([, p]) => p.points || 0));
+  for (const [uid, p] of entries) {
+    p.finishedAt ||= g.deadline;
+    p.points = p.solved ? p.points || 0 : 0; p.won = !!p.solved && p.points === top;
+    applyTimedResult(uid, 'anagram', p.won, p.points, p.solved ? Math.round((p.finishedAt - p.joinedAt) / 100) / 10 : null);
+  }
+  save();
+}
+function publicAnagramGame(g, viewerId) {
+  finalizeAnagram(g);
+  const status = gameStatus(g), ended = status === 'ended', me = g.players[viewerId];
+  const names = id => (db.users.find(u => u.id === id) || {}).name || 'Former member';
+  const players = Object.fromEntries(Object.entries(g.players).map(([uid, p]) => [uid, {
+    name: names(uid), joinedAt: p.joinedAt, finishedAt: p.finishedAt || null, solved: !!p.solved,
+    seconds: p.solved ? Math.round((p.finishedAt - p.joinedAt) / 100) / 10 : null, points: p.solved || ended ? p.points || 0 : undefined,
+    won: ended ? !!p.won : undefined, wrong: uid === viewerId ? p.wrong || 0 : undefined,
+  }]));
+  return {
+    id: g.id, type: 'anagram', hostId: g.hostId, hostName: names(g.hostId), createdAt: g.createdAt, deadline: g.deadline, now: Date.now(), status,
+    theme: g.theme, themeName: ANAGRAM_THEMES[g.theme], length: g.word.length,
+    // Only someone who has joined sees the letters and the hint (so no one gets a head start before their own clock runs), and the word
+    // itself only once they have solved it or the round is over.
+    letters: me ? g.letters : undefined, hint: me ? g.hint : undefined, word: ended || (me && me.solved) ? g.word : undefined,
+    invited: g.invited.map(uid => ({ id: uid, name: names(uid), joined: !!g.players[uid] })), players,
+  };
+}
+const scoringRules = (type = 'word') => {
+  if (type === 'anagram') return { type, minLength: ANAGRAM_MIN, base: ANAGRAM_BASE, speedMax: ANAGRAM_SPEED };
+  if (type === 'boggle') return { type, minLength: BOGGLE_MIN, points: BOGGLE_POINTS.map(([from, pts]) => ({ from, pts })) };
+  if (type === 'letters') return { type, minLength: LETTERS_MIN, nine: LETTERS_NINE_POINTS, seconds: TIMED_MS / 1000 };
+  if (type === 'numbers') return { type, ...NUMBERS_POINTS, seconds: TIMED_MS / 1000 };
+  return { base: Array.from({ length: MAX_GUESSES }, (_, i) => baseScore(i + 1)), speedMax: SCORE_SPEED_MAX };
+};
 
 // Numbers for the admin Insights tab.
 function stats() {
@@ -680,7 +1084,57 @@ async function sendMail({ to, subject, text, html, attachments = [] }) {
   });
   if (!r.ok) throw new Error(`Resend ${r.status}: ${(await r.text()).slice(0, 300)}`);
 }
-const mailLater = m => sendMail(m).catch(e => console.warn('email failed:', e.message)); // booking mails never block or fail a booking
+const mailLater = m => sendMail(m).catch(e => console.warn('email failed:', redact(e.message))); // booking mails never block or fail a booking
+// ---- Test messages: the admin sends one email or text to check the settings work (Admin settings → Check email and text settings) ----
+// Anything shown to the admin has the keys and secrets taken out first, in case a service repeats them back.
+const redact = t => [RESEND_API_KEY, VONAGE_API_KEY, VONAGE_API_SECRET, TWILIO_AUTH_TOKEN].filter(x => x && x.length >= 4).reduce((out, x) => out.split(x).join('…'), String(t ?? ''));
+// What went wrong with a test email, in plain words, plus the service's own message.
+function mailProblem(e) {
+  const m = String(e && e.message || ''), code = +(m.match(/^Resend (\d+):/) || [])[1];
+  let detail = m.replace(/^Resend \d+:\s*/, '');
+  try { const j = JSON.parse(detail); detail = j.message || j.error || detail; } catch {}
+  const problem = !code ? 'The server could not reach the email service (Resend). Check that it has an internet connection.'
+    : code === 401 ? 'Resend did not accept the API key. Check that RESEND_API_KEY was copied in full.'
+    : code === 403 ? 'Resend refused to send this email. Usually the sender (MAIL_FROM) is not on a domain you have verified in Resend, or the test sender is being used to email an address that is not your own Resend account.'
+    : code === 422 ? 'Resend did not accept the sender or the address. Check MAIL_FROM and the address you typed.'
+    : code === 429 ? 'Resend says too many emails were sent just now. Wait a minute and try again.'
+    : `Resend returned an error (${code}).`;
+  return { problem, detail: redact(detail).slice(0, 300) };
+}
+// The same for a test text.
+function smsProblem(r) {
+  const d = String(r.detail || ''), who = SMS_PROVIDER === 'vonage' ? 'Vonage' : 'Twilio', sender = SMS_PROVIDER === 'vonage' ? VONAGE_SMS_FROM : TWILIO_FROM_NUMBER;
+  const problem = r.network ? `The server could not reach ${who}. Check that it has an internet connection.`
+    : /credential|authenticat|unauthori|20003|invalid api/i.test(d) ? `${who} did not accept the keys. Check that ${SMS_PROVIDER === 'vonage' ? 'VONAGE_API_KEY and VONAGE_API_SECRET' : 'TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN'} were copied in full.`
+    : /white-?list|unverified|21608|trial/i.test(d) ? `${who} only texts numbers you have verified with them while the account is a trial. Verify this number with ${who}, or upgrade the account.`
+    : /sender|21606|21212|21659/i.test(d) ? `${who} did not accept the sender (${sender}). Check ${SMS_PROVIDER === 'vonage' ? 'VONAGE_SMS_FROM' : 'TWILIO_FROM_NUMBER'}.`
+    : /balance|credit|quota|funds/i.test(d) ? `${who} says the account is out of credit.`
+    : `${who} did not send the text.`;
+  return { problem, detail: redact(d).slice(0, 300) };
+}
+// What the settings say, with no keys or secrets in it.
+function messagingStatus() {
+  return {
+    email: { on: ACCOUNTS, from: ACCOUNTS ? MAIL_FROM : '', fromOk: MAIL_FROM_OK, testSender: ACCOUNTS && /onboarding@resend\.dev/.test(MAIL_FROM), siteLink: !!PUBLIC_URL },
+    sms: { on: SMS_REMINDERS, provider: SMS_PROVIDER === 'vonage' ? 'Vonage' : SMS_PROVIDER === 'twilio' ? 'Twilio' : null,
+      from: SMS_PROVIDER === 'vonage' ? VONAGE_SMS_FROM : SMS_PROVIDER === 'twilio' ? TWILIO_FROM_NUMBER : '' },
+  };
+}
+function mailTestMsg(to, base) {
+  return { to, subject: `Test email from ${db.config.title}`,
+    text: `This is a test email from ${db.config.title}.\n\nIf you can read it, your email settings are working.\nSent from: ${MAIL_FROM}${textLink(base)}`,
+    html: mailShell('Test email', mailP(`This is a test email from <b>${esc(db.config.title)}</b>.`) + mailP('If you can read it, your email settings are working.')
+      + mailCard([mailRow('Sent from', esc(MAIL_FROM))]), base) };
+}
+// A message the admin writes to one person (Admin → Users). It goes to the address on the account or the number from their latest booking, never to
+// anything typed into the request, and is not kept anywhere.
+function mailAdminMsg(u, subject, message, base) {
+  const paras = message.split(/\n{2,}/).map(t => mailP(esc(t).replace(/\n/g, '<br>'))).join('');
+  return { to: u.email, subject,
+    text: `Hi ${u.name},\n\n${message}\n\nSent from ${db.config.title}${textLink(base)}`,
+    html: mailShell('A message for you', mailP(`Hi ${esc(u.name)},`) + paras, base) };
+}
+const TEST_TEXT = () => `${db.config.title}: this is a test text. If you can read it, text reminders are working.`;
 // Emails: plain table layout. Mail clients drop most modern CSS (gradients, rounded corners, padding on links), so every
 // background is a solid colour set as an attribute, every colour is repeated inline, and the button is a coloured table cell.
 const MAIL_FONT = 'font-family:Segoe UI,Helvetica,Arial,sans-serif;';
@@ -1326,7 +1780,7 @@ function userMetrics() {
   const now = nowLocal(), nowKey = now.date + fromMin(now.min);
   const byKey = new Map(db.users.map(u => [u.key, u.id]));
   const M = new Map(db.users.map(u => [u.id, { visits: 0, upcoming: 0, pictures: 0, phone: '', phoneAt: '', gamesHosted: 0, gamesPlayed: 0, gamesInOthers: 0,
-    leagueGames: u.gameStats?.played || 0, wins: u.gameStats?.wins || 0, points: u.gameStats?.points || 0,
+    leagueGames: leagueStatsOf(u).reduce((n, x) => n + x.played, 0), wins: leagueStatsOf(u).reduce((n, x) => n + x.wins, 0), points: leagueStatsOf(u).reduce((n, x) => n + x.points, 0),
     boardsOwned: 0, boardsOn: 0, messages: 0, messagesElsewhere: 0, ownedBoardMessages: 0 }]));
   for (const b of db.bookings) {
     const m = M.get(byKey.get(b.key)); if (!m) continue;
@@ -1345,7 +1799,7 @@ function userMetrics() {
     for (const uid of Object.keys(t.members)) if (M.has(uid)) M.get(uid).boardsOn++;
     for (const h of t.history) if (M.has(h.by)) { M.get(h.by).messages++; if (h.by !== t.ownerId) M.get(h.by).messagesElsewhere++; }   // elsewhere = on a board someone else owns
   }
-  for (const m of M.values()) delete m.phoneAt;
+  for (const m of M.values()) { delete m.phoneAt; m.canText = !!normalizeUkMobile(m.phone); }   // a number we could send a text to
   return M;
 }
 // Removes one account and everything that belongs to it from a database object: the live one, or a parsed backup.
@@ -1366,6 +1820,7 @@ function purgeUser(d, uid) {
     let touched = false;
     if (g.invited.includes(uid)) { g.invited = g.invited.filter(x => x !== uid); touched = true; }
     if (g.players[uid]) { delete g.players[uid]; touched = true; }
+    if (g.requests) g.requests = g.requests.filter(r => r.uid !== uid);
     if (touched) out.gamesLeft++;
     return true;
   });
@@ -1601,10 +2056,20 @@ async function route(req, res) {
   if (p.startsWith('/api/game/')) {
     if (!ACCOUNTS || !me) return send(res, 403, { error: 'Sign in to play the word game.' });
     if (!WORDS.length) return send(res, 503, { error: 'The word game is not available right now.' });
+    // The people who can be invited, each with a few playing facts to help choose: how many games they have played and won (the same totals the
+    // league tables show), how many games they have been in with the caller, and whether they are in a game right now. No contact details.
     if (req.method === 'GET' && p === '/api/game/players') {
-      return send(res, 200, { players: db.users.filter(u => u.id !== me.id && u.verified && !u.blocked).map(u => ({ id: u.id, name: u.name })) });
+      const together = new Map(), busy = new Set();
+      for (const g of db.games) {
+        if (g.players[me.id]) for (const uid of Object.keys(g.players)) if (uid !== me.id) together.set(uid, (together.get(uid) || 0) + 1);
+        if (gameStatus(g) !== 'ended') for (const [uid, pl] of Object.entries(g.players)) if (!pl.finishedAt) busy.add(uid);
+      }
+      return send(res, 200, { players: db.users.filter(u => u.id !== me.id && u.verified && !u.blocked).map(u => {
+        const stats = leagueStatsOf(u);
+        return { id: u.id, name: u.name, played: stats.reduce((n, s) => n + (s.played || 0), 0), wins: stats.reduce((n, s) => n + (s.wins || 0), 0), together: together.get(u.id) || 0, busy: busy.has(u.id) };
+      }) });
     }
-    if (req.method === 'GET' && p === '/api/game/league') return send(res, 200, { league: leagueTable(), since: db.leagueResetAt || 0, scoring: scoringRules() });
+    if (req.method === 'GET' && p === '/api/game/league') return send(res, 200, { league: leagueTable(), since: db.leagueResetAt || 0, scoring: scoringRules(), leagues: leagues() });
     if (req.method === 'GET' && p === '/api/game/mine') {
       return send(res, 200, { games: gamesInvolving(me.id).sort((a, b) => b.createdAt - a.createdAt).map(g => publicGame(g, me.id)) });
     }
@@ -1613,12 +2078,42 @@ async function route(req, res) {
       if (!g || (g.hostId !== me.id && !g.invited.includes(me.id))) return send(res, 404, { error: 'Game not found' });
       return send(res, 200, publicGame(g, me.id));
     }
+    if (req.method === 'GET' && p === '/api/game/open') return send(res, 200, { games: openGamesFor(me.id) });
     const b = await body(req);
     if (req.method === 'POST' && p === '/api/game/create') {
+      if (currentGameOf(me.id)) return send(res, 409, { error: IN_A_GAME });
       const invited = [...new Set((Array.isArray(b.invited) ? b.invited : []).map(String))]
         .filter(uid => uid !== me.id && db.users.some(u => u.id === uid && u.verified && !u.blocked));
-      const minutes = Math.min(Math.max(parseInt(b.minutes) || 5, 1), 180);
+      const minutes = Math.min(Math.max(parseInt(b.minutes) || (b.type === 'boggle' ? 1 : 5), 1), 180);   // Boggle runs for 1 minute unless the host chooses, the word game for 5
       const now = Date.now();
+      if (b.type === 'letters' || b.type === 'numbers') {
+        if (b.type === 'letters' && !UK_WORDS.size) return send(res, 503, { error: 'The Letters game is not available right now.' });
+        // A lobby: nothing is drawn and no clock runs until the host starts the round.
+        const g = { id: id(), type: b.type, hostId: me.id, createdAt: now, startedAt: null, deadline: null, invited, players: { [me.id]: { joinedAt: now } } };
+        db.games.push(g);
+        save();
+        return send(res, 200, publicGame(g, me.id));
+      }
+      if (b.type === 'anagram') {
+        if (!Object.values(ANAGRAMS).some(l => l.length)) return send(res, 503, { error: 'Annagram is not available right now.' });
+        const theme = String(b.theme || '');
+        if (!ANAGRAM_THEMES[theme]) return send(res, 400, { error: 'Choose a theme for the word.' });
+        if (!(ANAGRAMS[theme] || []).length) return send(res, 503, { error: 'There are no words for that theme right now.' });
+        const pick = drawAnagram(theme);
+        const g = { id: id(), type: 'anagram', hostId: me.id, theme, word: pick.word, hint: pick.hint, letters: pick.letters, createdAt: now, deadline: now + minutes * 60_000,
+          invited, players: { [me.id]: { joinedAt: now } } };
+        db.games.push(g);
+        save();
+        return send(res, 200, publicGame(g, me.id));
+      }
+      if (b.type === 'boggle') {
+        if (!UK_WORDS.size) return send(res, 503, { error: 'Boggle is not available right now.' });
+        const g = { id: id(), type: 'boggle', hostId: me.id, grid: drawBoggle(), createdAt: now, deadline: now + minutes * 60_000,
+          invited, players: { [me.id]: { joinedAt: now, words: [] } } };
+        db.games.push(g);
+        save();
+        return send(res, 200, publicGame(g, me.id));
+      }
       const g = { id: id(), hostId: me.id, word: randomWord(), createdAt: now, deadline: now + minutes * 60_000,
         invited, players: { [me.id]: { joinedAt: now, guesses: [] } } };
       db.games.push(g);
@@ -1630,13 +2125,64 @@ async function route(req, res) {
       if (!g) return send(res, 404, { error: 'Game not found' });
       if (g.hostId !== me.id && !g.invited.includes(me.id)) return send(res, 403, { error: "You weren't invited to this game." });
       if (gameStatus(g) === 'ended') return send(res, 400, { error: 'This game has already ended.' });
-      g.players[me.id] ||= { joinedAt: Date.now(), guesses: [] };
+      if (!g.players[me.id]) {
+        if (currentGameOf(me.id)) return send(res, 409, { error: IN_A_GAME });
+        g.players[me.id] = newPlayerRecord(g);
+        save();
+      }
+      return send(res, 200, publicGame(g, me.id));
+    }
+    // Ask to join a game you were not invited to. Nothing happens until someone who is in the game says yes.
+    if (req.method === 'POST' && p === '/api/game/request') {
+      if (limited(req, 'gamereq', 60, 3_600_000)) return send(res, 429, { error: 'Too many requests. Please wait a few minutes and try again.' });
+      const g = db.games.find(x => x.id === b.id);
+      if (!g || gameStatus(g) === 'ended' || !Object.keys(g.players).length) return send(res, 404, { error: 'That game is not in progress any more.' });
+      if (g.hostId === me.id || g.players[me.id]) return send(res, 400, { error: 'You are already in this game.' });
+      if (g.invited.includes(me.id)) return send(res, 400, { error: 'You were invited to this game. Open it from your games and join.' });
+      if (currentGameOf(me.id)) return send(res, 409, { error: IN_A_GAME });
+      g.requests ||= [];
+      if (!g.requests.some(r => r.uid === me.id)) {
+        if (g.requests.length >= MAX_REQUESTS) return send(res, 400, { error: 'Too many people are asking to join this game. Please try again in a little while.' });
+        g.requests.push({ uid: me.id, at: Date.now() });
+        save();
+      }
+      return send(res, 200, { ok: true });
+    }
+    if (req.method === 'POST' && p === '/api/game/unrequest') {
+      const g = db.games.find(x => x.id === b.id);
+      if (g && g.requests && g.requests.some(r => r.uid === me.id)) { g.requests = g.requests.filter(r => r.uid !== me.id); save(); }
+      return send(res, 200, { ok: true });
+    }
+    // Anyone who is in the game can let a person who asked come in, or say not now.
+    if (req.method === 'POST' && (p === '/api/game/admit' || p === '/api/game/decline')) {
+      const g = db.games.find(x => x.id === b.id);
+      if (!g || !g.players[me.id]) return send(res, 404, { error: 'Game not found' });
+      const uid = String(b.userId || ''), ask = (g.requests || []).find(r => r.uid === uid);
+      if (!ask) return send(res, 404, { error: 'That person is not asking to join any more.' });
+      g.requests = g.requests.filter(r => r !== ask);
+      if (p === '/api/game/decline') { save(); return send(res, 200, publicGame(g, me.id)); }
+      const u = db.users.find(x => x.id === uid && x.verified && !x.blocked);
+      if (!u || gameStatus(g) === 'ended') { save(); return send(res, 400, { error: u ? 'This game has already ended.' : 'That person can no longer join.' }); }
+      const elsewhere = currentGameOf(uid);
+      if (elsewhere && elsewhere !== g) { save(); return send(res, 409, { error: `${u.name} has joined another game, so they cannot join this one.` }); }
+      if (g.hostId !== uid && !g.invited.includes(uid)) g.invited.push(uid);
+      g.players[uid] ||= newPlayerRecord(g);
       save();
       return send(res, 200, publicGame(g, me.id));
+    }
+    // Leaving: closing a game you are playing takes you out of it. A person who has finished their own round, or a game that has ended, is left as it is.
+    if (req.method === 'POST' && p === '/api/game/leave') {
+      const g = db.games.find(x => x.id === b.id);
+      if (!g || (g.hostId !== me.id && !g.invited.includes(me.id) && !g.players[me.id])) return send(res, 404, { error: 'Game not found' });
+      if (g.players[me.id] && !isPlayingNow(g, me.id)) return send(res, 200, { ok: true, left: false });
+      removeFromGame(g, me.id);
+      save();
+      return send(res, 200, { ok: true, left: true });
     }
     if (req.method === 'POST' && p === '/api/game/guess') {
       const g = db.games.find(x => x.id === b.id);
       if (!g) return send(res, 404, { error: 'Game not found' });
+      if (isTimed(g) || g.type === 'boggle' || g.type === 'anagram') return send(res, 400, { error: 'This game is not played by guessing a word.' });
       const player = g.players[me.id];
       if (!player) return send(res, 403, { error: 'Join the game before guessing.' });
       if (gameStatus(g) === 'ended' || player.finishedAt) return send(res, 400, { error: 'This game has ended for you.' });
@@ -1656,6 +2202,72 @@ async function route(req, res) {
       save();
       return send(res, 200, publicGame(g, me.id));
     }
+    // ---- Boggle: the player has pressed these tiles, in this order. Is it a new word? ----
+    // Annagram: the player has put every letter in order; the server says whether that is the word, and scores it if so.
+    if (req.method === 'POST' && p === '/api/game/solve') {
+      const g = db.games.find(x => x.id === b.id);
+      if (!g || g.type !== 'anagram' || (g.hostId !== me.id && !g.invited.includes(me.id))) return send(res, 404, { error: 'Game not found' });
+      const player = g.players[me.id];
+      if (!player) return send(res, 403, { error: 'Join the game first.' });
+      if (gameStatus(g) === 'ended' || player.finishedAt) return send(res, 400, { error: 'This game has ended for you.' });
+      const attempt = clean(b.word, 40).toLowerCase();
+      if (!/^[a-z]+$/.test(attempt) || attempt.length !== g.word.length) return send(res, 400, { error: 'Use every one of the letters.' });
+      if ((player.wrong || 0) >= ANAGRAM_MAX_WRONG) return send(res, 429, { error: 'That is a lot of tries. Have a think and look at the hint again.' });
+      if (attempt !== g.word) { player.wrong = (player.wrong || 0) + 1; save(); return send(res, 200, { ...publicGame(g, me.id), result: { kind: 'wrong' } }); }
+      const now = Date.now();
+      player.solved = true; player.finishedAt = now; player.points = anagramPoints(player, g, now);
+      save();
+      return send(res, 200, { ...publicGame(g, me.id), result: { kind: 'solved', points: player.points, seconds: Math.round((now - player.joinedAt) / 100) / 10 } });
+    }
+    if (req.method === 'POST' && p === '/api/game/word') {
+      const g = db.games.find(x => x.id === b.id);
+      if (!g || g.type !== 'boggle' || (g.hostId !== me.id && !g.invited.includes(me.id))) return send(res, 404, { error: 'Game not found' });
+      const player = g.players[me.id];
+      if (!player) return send(res, 403, { error: 'Join the game first.' });
+      if (gameStatus(g) === 'ended') return send(res, 400, { error: 'This game has ended.' });
+      const word = boggleWordFor(g.grid, b.path);
+      if (word === null) return send(res, 400, { error: 'Those tiles do not make a path.' });
+      let result = 'none';
+      if (word.length >= BOGGLE_MIN && UK_WORDS.has(word)) {
+        if (player.words.some(w => w.word === word)) result = 'dup';
+        else { player.words.push({ word, at: Date.now() }); result = 'new'; save(); }
+      }
+      return send(res, 200, { ...publicGame(g, me.id), result: { kind: result, word, points: result === 'none' ? 0 : boggleWordPoints(word.length) } });
+    }
+    // ---- Letters and Numbers ----
+    if (req.method === 'POST' && ['/api/game/start', '/api/game/submit', '/api/game/finish'].includes(p)) {
+      const g = db.games.find(x => x.id === b.id);
+      if (!g || !isTimed(g) || (g.hostId !== me.id && !g.invited.includes(me.id))) return send(res, 404, { error: 'Game not found' });
+      const status = timedStatus(g);
+      if (p === '/api/game/start') {
+        if (g.hostId !== me.id) return send(res, 403, { error: 'Only the person who made the game can start it.' });
+        if (status !== 'lobby') return send(res, 400, { error: status === 'live' ? 'The round has already started.' : 'This game has ended.' });
+        g.startedAt = Date.now(); g.deadline = g.startedAt + TIMED_MS;
+        if (g.type === 'letters') g.letters = drawLetters(); else { g.numbers = drawNumbers(); g.target = crypto.randomInt(100, 1000); }
+        save();
+        return send(res, 200, publicGame(g, me.id));
+      }
+      const player = g.players[me.id];
+      if (!player) return send(res, 403, { error: 'Join the game first.' });
+      if (status === 'lobby') return send(res, 400, { error: 'The round has not started yet.' });
+      if (status === 'ended' || player.finishedAt) return send(res, 400, { error: 'The round has ended for you.' });
+      if (p === '/api/game/finish') { player.finishedAt = Date.now(); save(); return send(res, 200, publicGame(g, me.id)); }
+      if (g.type === 'letters') {
+        const word = clean(b.word, 12).toLowerCase();
+        if (!/^[a-z]+$/.test(word)) return send(res, 400, { error: 'Use letters only.' });
+        if (word.length < LETTERS_MIN) return send(res, 400, { error: `Words need at least ${LETTERS_MIN} letters.` });
+        if (!formableFrom(word, g.letters)) return send(res, 400, { error: `"${word.toUpperCase()}" can't be made from these letters.` });
+        if (!UK_WORDS.has(word)) return send(res, 400, { error: `"${word.toUpperCase()}" isn't in our dictionary.` });
+        const have = player.submission ? player.submission.word.length : 0;
+        if (word.length > have) { player.submission = { word, at: Date.now() }; save(); }
+        return send(res, 200, publicGame(g, me.id));
+      }
+      const r = replaySteps(g.numbers, b.steps);
+      if (r.error) return send(res, 400, { error: r.error });
+      const best = bestOf(r.tiles, g.target);
+      if (betterNumbers(best, player.submission)) { player.submission = { ...best, lines: r.lines, at: Date.now() }; save(); }
+      return send(res, 200, publicGame(g, me.id));
+    }
     return send(res, 404, { error: 'not found' });
   }
 
@@ -1667,12 +2279,54 @@ async function route(req, res) {
     }
     if (req.method === 'GET' && p === '/api/admin/check') return send(res, 200, { ok: true, icsPath: `/ics/all-${icsToken()}.ics` });
     if (req.method === 'GET' && p === '/api/admin/stats') return send(res, 200, stats());
+    // Check the email and text settings: what is set up (never the keys), and one real test message each. Sending is limited, because a
+    // text costs money and an email can reach anyone; a service that refuses is reported as { ok: false, problem, detail }, not an error.
+    if (req.method === 'GET' && p === '/api/admin/messaging') return send(res, 200, messagingStatus());
     if (req.method === 'GET' && p === '/api/admin/users') {
       const metrics = userMetrics();
       return send(res, 200, { enabled: ACCOUNTS, users: db.users.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.createdAt - b.createdAt)
         .map(u => ({ id: u.id, key: u.key, email: u.email, name: u.name, verified: !!u.verified, blocked: !!u.blocked, createdAt: u.createdAt, lastLogin: u.lastLogin || 0, ...metrics.get(u.id) })) });
     }
     const b = await body(req);
+    // Send one message to one account: an email to its address, or a text to the UK mobile number from its latest booking.
+    if (req.method === 'POST' && p === '/api/admin/users/message') {
+      const u = db.users.find(x => x.id === b.id);
+      if (!u) return send(res, 404, { error: 'Account not found' });
+      const message = String(b.message ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim();
+      const sms = b.via === 'sms';
+      if (b.via !== 'email' && !sms) return send(res, 400, { error: 'Choose email or text.' });
+      if (!message) return send(res, 400, { error: 'Write a message first.' });
+      if (message.length > (sms ? 300 : 3000)) return send(res, 400, { error: sms ? 'A text can be up to 300 characters.' : 'That message is too long.' });
+      let to = null;
+      if (sms) {
+        if (!SMS_REMINDERS) return send(res, 400, { error: 'Text messages are not set up.' });
+        to = normalizeUkMobile(userMetrics().get(u.id).phone);
+        if (!to) return send(res, 400, { error: 'This person has no UK mobile number to text.' });
+      } else if (!ACCOUNTS) return send(res, 400, { error: 'Email is not set up.' });
+      if (limited(req, 'adminmsg', 30, 600_000)) return send(res, 429, { error: 'That is a lot of messages. Please wait a few minutes and try again.' });
+      if (sms) {
+        const r = await smsSend(to, `${db.config.title}: ${message}`);
+        return send(res, 200, r.ok ? { ok: true } : { ok: false, ...smsProblem(r) });
+      }
+      try { await sendMail(mailAdminMsg(u, clean(b.subject, 120) || `A message from ${db.config.title}`, message, siteUrl(req))); return send(res, 200, { ok: true }); }
+      catch (e) { console.warn('admin email failed:', redact(e.message)); return send(res, 200, { ok: false, ...mailProblem(e) }); }
+    }
+    if (req.method === 'POST' && p === '/api/admin/messaging/test-email') {
+      if (!ACCOUNTS) return send(res, 400, { error: 'Email is not set up. Set RESEND_API_KEY and MAIL_FROM first (see the README).' });
+      const to = clean(b.to, 254);
+      if (!/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(to)) return send(res, 400, { error: 'Enter a full email address, like name@example.com.' });
+      if (limited(req, 'testmsg', 10, 600_000)) return send(res, 429, { error: 'That is a lot of test messages. Please wait a few minutes and try again.' });
+      try { await sendMail(mailTestMsg(to, siteUrl(req))); return send(res, 200, { ok: true, to }); }
+      catch (e) { console.warn('test email failed:', redact(e.message)); return send(res, 200, { ok: false, to, ...mailProblem(e) }); }
+    }
+    if (req.method === 'POST' && p === '/api/admin/messaging/test-sms') {
+      if (!SMS_REMINDERS) return send(res, 400, { error: 'Text messages are not set up. Set the Vonage or Twilio settings first (see the README).' });
+      const to = normalizeUkMobile(b.to);
+      if (!to) return send(res, 400, { error: 'Enter a UK mobile number, like 07700 900123.' });
+      if (limited(req, 'testmsg', 10, 600_000)) return send(res, 429, { error: 'That is a lot of test messages. Please wait a few minutes and try again.' });
+      const r = await smsSend(to, TEST_TEXT());
+      return send(res, 200, r.ok ? { ok: true, to } : { ok: false, to, ...smsProblem(r) });
+    }
     // Gallery pictures (the pictures/ folder): the admin can add and remove them from the Photos tab.
     if (req.method === 'POST' && p === '/api/admin/pictures/add') {
       if (!validBookingPhoto(b.photo)) return send(res, 400, { error: 'That picture is invalid or too large' });
@@ -1774,11 +2428,12 @@ async function route(req, res) {
     if (req.method === 'POST' && p === '/api/admin/league/reset') {
       save();
       fs.copyFileSync(DB_FILE, path.join(DATA_DIR, 'backups', `db-before-league-reset-${new Date().toISOString().replace(/[:.]/g, '-')}.json`));
-      const rows = leagueTable();
-      for (const u of db.users) delete u.gameStats;
+      const rows = leagueTable(), who = new Set(LEAGUE_TYPES.flatMap(t => leagueTable(t).map(r => r.name)));
+      const rounds = LEAGUE_TYPES.reduce((n, t) => n + leagueTable(t).reduce((m, r) => m + r.played, 0), 0);
+      for (const u of db.users) { delete u.gameStats; delete u.leagueStats; }
       db.leagueResetAt = Date.now();
       save();
-      return send(res, 200, { ok: true, players: rows.length, rounds: rows.reduce((n, r) => n + r.played, 0), top: rows[0] ? { name: rows[0].name, points: rows[0].points } : null });
+      return send(res, 200, { ok: true, players: who.size, rounds, top: rows[0] ? { name: rows[0].name, points: rows[0].points } : null });
     }
     // Delete an account for good, with everything it owns (see purgeUser). `eraseBackups` (on unless explicitly false) also clears it from the
     // saved daily copies; if it is switched off, a copy of the database as it was is kept so the deletion can be undone by restoring it.

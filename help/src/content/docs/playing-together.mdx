@@ -1,0 +1,110 @@
+---
+title: Starting and joining games
+description: Start a game, see which games are in progress, ask to join one, let other people in, and leave a game.
+---
+
+
+import {Aside, Steps} from '@astrojs/starlight/components';
+import Screenshot from '../../components/Screenshot.astro';
+import newGameSearch from '../../assets/screenshots/new-game-search.png';
+import canJoin from '../../assets/screenshots/games-you-can-join.png';
+import joinRequest from '../../assets/screenshots/join-request.png';
+import leaveGame from '../../assets/screenshots/leave-game.png';
+
+This page is about getting into a game. It is the same for all four games: the [word game](/help/word-game/),
+[Letters and Numbers](/help/countdown-games/), [Boggle](/help/boggle/) and [Annagram](/help/annagram/). You need to be signed in (see
+[Accounts and email](/help/accounts-and-email/)).
+
+## Starting a game
+
+<Steps>
+
+1. Open **Play → Games** and choose **New game**.
+2. Choose which game to play. If you were looking at one game's league, that game is chosen for you.
+3. For the word game, Boggle and Annagram, choose how many minutes it runs for. For Annagram, choose the theme too.
+4. Tick the people you want to invite. You can also leave everyone unticked: other people can still ask to join (see below).
+5. Choose **Start game** (or **Create game** for Letters and Numbers).
+
+</Steps>
+
+### The list of people
+
+<Screenshot src={newGameSearch} alt="The New game sheet with a Search people box above a compact list of names in alphabetical order, each with small symbols for games played, games won and games played with you, and two people ticked" caption="One line for each person, in alphabetical order. The people from your last game are already ticked." width={320} />
+
+- The names are in **alphabetical order**, and capital letters make no difference to the order.
+- The **Search people** box at the top narrows the list as you type. It only looks through the list on your screen,
+  and it ignores capital letters. Anyone you have ticked stays ticked when the search hides them, and the line under the box
+  says how many people are ticked.
+- **The people from your last game are ticked for you.** If you played a game in the last few hours, everyone who was in it
+  is ticked, so the same group can carry on without choosing everyone again. Untick anyone you do not want. The **New game**
+  button at the end of a game does the same: it starts the next game with the people who were in the last one.
+  Someone who was invited but never joined is not counted as being in it.
+- Pressing **Enter** in the search box does not start the game.
+- **A line for each person, with a few facts to help you choose.** Tap anywhere on the line to tick it. The small symbols are:
+
+  | Symbol | What it means |
+  |---|---|
+  | 🎮 and a number | How many games they have played |
+  | 🏆 and a number | How many they have won |
+  | 🤝 and a number | How many games you have played together |
+  | **In a game** | They are in a game right now, so they cannot join yours until they leave or finish it |
+  | **New** | They have not played yet |
+
+  The numbers are the same totals the league tables show, plus the games you have shared. The facts are written out in words
+  too, for a screen reader or when you hover over them. Nobody's email address or phone number is shown.
+
+## Finding a game to join
+
+You do not have to be invited. Open **Play → Games** and look under **Games you can join**.
+
+<Screenshot src={canJoin} alt="The Games you can join list: a Letters lobby that has been asked about, and a Boggle game with an Ask to join button" caption="Each game shows who started it, who is in it and how long is left." width={320} />
+
+Each game that is in progress (a lobby that has not started, or a round that is under way) shows who started it, who is
+in it and how much time is left. Choose **Ask to join**.
+
+1. The card then says *Asked. Waiting for someone in the game to let you in.* You can choose **Cancel request** at any time.
+2. When someone lets you in, the game opens for you by itself. If you join a round that has started, you get the time that
+   is left.
+3. If they choose **Not now**, you are told, and you can ask again later.
+
+Games you were invited to are in your own games list, and you join them from there as before.
+
+## Letting someone in
+
+Anyone who is in a game can let a new person in. It does not have to be the person who started it.
+
+<Screenshot src={joinRequest} alt="A game screen with a box at the top saying Margaret Hughes would like to join, with Let them in and Not now buttons" caption="The box appears at the top of the game screen while someone is asking." width={320} />
+
+When someone asks, a box appears at the top of the game screen saying who it is. Choose **Let them in**, or **Not now**.
+The games list also says *1 person is asking to join* on that game.
+
+If you are playing on the big-key board, a small note at the top says **1 asking to join**. Close the board (it takes two
+presses) to see the box. Closing the board does not take you out of the game.
+
+## One game at a time
+
+You can only be in one game at a time. While you are in one:
+
+- **Ask to join** is switched off, and the list tells you why.
+- Starting a new game, or joining a game you were invited to, says you are already in a game.
+
+Once your own round is over you are free to join another game. In the word game, that means as soon as you have solved
+the word or used your guesses, even if the other players are still going. A game that has ended never holds you.
+
+## Leaving a game
+
+**Closing a game you are playing is leaving it.** Choose **All games** and the game asks first:
+
+<Screenshot src={leaveGame} alt="The Leave this game sheet, with Stay in the game and Leave the game buttons" caption="Stay in the game is the button that is ready, so a stray press does not take you out." width={320} />
+
+- **Stay in the game** keeps you in it.
+- **Leave the game** takes you out. You are no longer counted in that game's results or in the league for it. To come back
+  you would need to ask to join, and someone in the game would have to let you in.
+- If you started the game and others are in it, someone else in the game takes over as host. If you are the only one in it,
+  the game is closed.
+- A game that has finished, or one where your own round is already over, just closes without asking.
+
+<Aside type="tip">
+  If you close the page or put the device away without leaving, you are still in that game until it ends. Open **Play →
+  Games**, open the game and choose **All games**, then **Leave the game**, to get out sooner.
+</Aside>

@@ -5,7 +5,7 @@ It's a separate static site, built on its own and served by the main app at `/he
 
 Pages are MDX under `src/content/docs/`; screenshots and other images live in
 `src/assets/screenshots/` (see the README in that folder for how to add and reference one). Site search
-is built in via Starlight/Pagefind -- there's nothing to configure.
+is built in via Starlight/Pagefind, so there's nothing to configure.
 
 ## Why this isn't part of the root project
 
@@ -16,8 +16,7 @@ kept entirely separate from the root project's.
 ## What's committed and what isn't
 
 Source MDX files, screenshots/images, and config (`astro.config.mjs`, `content.config.ts`, etc.) **are**
-committed to git. The compiled output (`dist/`), `node_modules/` and Astro's `.astro/` cache **are not**
--- see the root `.gitignore`. That means after cloning the repo, or before deploying, you need to build
+committed to git. The compiled output (`dist/`), `node_modules/` and Astro's `.astro/` cache **are not** (see the root `.gitignore`). That means after cloning the repo, or before deploying, you need to build
 it yourself:
 
 ```bash

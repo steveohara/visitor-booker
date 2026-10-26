@@ -28,9 +28,30 @@ Put the `import` lines directly under the page's front matter, with a blank line
 | Pictures and memories | `photos-tab` |
 | SMS reminders | `book-sheet-sms-optin` |
 | Accounts and email | `sign-in`, `create-account`, `confirm-code`, `account-settings` |
-| Admin guide | `admin-schedule`, `admin-slot-detail`, `admin-settings`, `admin-users`, `admin-delete-user`, `admin-clear-league`, `admin-insights` |
+| Admin guide | `admin-schedule`, `admin-slot-detail`, `admin-settings`, `admin-users`, `admin-delete-user`, `admin-clear-league`, `admin-insights`, `admin-check-messages`, `admin-check-messages-problem`, `admin-message-user` |
 | Word game | `play-games`, `league`, `new-game-sheet`, `game-screen`, `game-board`, `game-board-menu`, `game-board-newgame`, `game-finished` |
+| Annagram | `annagram-new-game`, `annagram-playing`, `annagram-results`, `annagram-league` |
+| Starting and joining games | `new-game-search`, `play-games`, `games-you-can-join`, `join-request`, `leave-game` |
+| Letters and Numbers | `countdown-new-game`, `countdown-lobby`, `letters-live`, `letters-results`, `numbers-live`, `numbers-results`, `countdown-league` |
+| Boggle | `boggle-new-game`, `boggle-board`, `boggle-menu`, `boggle-board-phone`, `boggle-game-screen`, `boggle-results`, `boggle-league` |
 | Talk board | `talk-tab`, `talk-board`, `talk-history`, `talk-invite`, `talk-invite-role`, `talk-menu`, `talk-helper-phone` |
+
+## Retaking them
+
+Scripts in `tests/screenshots/` take these pictures from a throwaway copy of the app, so they can be repeated. Run them from the
+project root (Chrome and `npm install` needed). By default they write straight into this folder; set `OUT=/some/folder` to
+write somewhere else first and look at the pictures before keeping them.
+
+```bash
+node tests/screenshots/boggle.js   # the Boggle pictures
+node tests/screenshots/games.js    # new-game-sheet, countdown-new-game, league, countdown-league, admin-clear-league
+node tests/screenshots/messaging.js # admin-settings, admin-check-messages, admin-check-messages-problem, admin-users, admin-message-user
+node tests/screenshots/numbers.js   # numbers-live
+node tests/screenshots/annagram.js  # annagram-new-game, annagram-playing, annagram-results, annagram-league
+node tests/screenshots/playing-together.js  # new-game-search, play-games, games-you-can-join, join-request, leave-game
+```
+
+The other pictures were taken earlier by scripts that are not in the repository yet.
 
 ## Taking consistent screenshots
 
@@ -46,4 +67,4 @@ phone numbers or photos. Never take them from a real site.
 - When the app's look changes, retake the screenshots it affects, so the help keeps matching what people see.
 
 Screenshots and other images in this folder are committed to git (they're source material for the help
-site), but the compiled site under `help/dist/` is not -- see `help/README.md`.
+site), but the compiled site under `help/dist/` is not (see `help/README.md`).

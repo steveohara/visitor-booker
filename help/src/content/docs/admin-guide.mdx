@@ -6,6 +6,7 @@ description: Settings, blocking slots, booking on someone's behalf, and everythi
 
 
 
+
 import Screenshot from '../../components/Screenshot.astro';
 import adminSchedule from '../../assets/screenshots/admin-schedule.png';
 import adminSlot from '../../assets/screenshots/admin-slot-detail.png';
@@ -14,6 +15,9 @@ import adminUsers from '../../assets/screenshots/admin-users.png';
 import deleteUser from '../../assets/screenshots/admin-delete-user.png';
 import clearLeague from '../../assets/screenshots/admin-clear-league.png';
 import adminInsights from '../../assets/screenshots/admin-insights.png';
+import checkMessages from '../../assets/screenshots/admin-check-messages.png';
+import checkProblem from '../../assets/screenshots/admin-check-messages-problem.png';
+import messageUser from '../../assets/screenshots/admin-message-user.png';
 import {Aside, Steps} from '@astrojs/starlight/components';
 
 Sign in at `/admin` (or the **Admin** tab) with the admin password to manage the schedule, visitors and
@@ -31,6 +35,40 @@ Under **Admin → Settings** you can set:
 - slot length, bookings allowed per slot, max people per booking, and how far ahead people can book, and
 - visiting hours for each day of the week.
 
+The same sheet has **Check email and text settings…**, which sends a test message (see the next section).
+
+## Checking your email and text settings
+
+The email and text services are set up on the server, not in the app, so the way to know they work is to send one. Open
+**Settings & hours** and choose **Check email and text settings…**.
+
+<Screenshot src={checkMessages} alt="The Check email and text settings sheet after a test email and a test text were sent, each with a green message saying it was sent" caption="A test email and a test text, both sent." />
+
+<Steps>
+
+1. Under **Email**, check the address in the box (it starts as your own) and choose **Send test email**. Look in that inbox,
+   and in the spam folder if it does not turn up. The email says which address it was sent from.
+2. Under **Text messages**, type a UK mobile number and choose **Send test text**. The text says it is a test.
+3. Read the message under each button. It says **Sent** (or **Handed to** the text service) when the service took the
+   message. It says **Not sent**, with the reason, when it did not.
+
+</Steps>
+
+Each part also says what is set up: who email is sent from, and which text service is used and its sender name. It never
+shows the keys or passwords. If email or text messages are not set up, it says so and names the missing settings.
+
+<Screenshot src={checkProblem} alt="A test text that was not sent, with a red message explaining that the text service only texts verified numbers on a trial account" caption="When a service refuses, the message says why in plain words, then quotes the service." />
+
+- **A test text is a real text.** It may cost a few pence. To stop a mistake costing more, you can send ten test messages
+  in ten minutes. After that, wait a few minutes.
+- **"Handed to" is not "arrived".** The text service tells the site it accepted the text. It does not tell the site
+  whether the phone received it, so check the phone. If the text service accepted it but nothing arrives, look at the
+  delivery reports in the text service's own dashboard.
+- **Email in the spam folder** usually means the sender's domain has not been fully verified with Resend.
+- **A trial account** with Resend, Vonage or Twilio can often only message addresses or numbers you have verified with them.
+  The message says so when that is the reason.
+- Nothing is saved. The address and number you type are used once and not kept.
+
 ## Managing a slot
 
 <Screenshot src={adminSchedule} alt="The admin schedule: each day's slots with the visitor names" caption="The Schedule. Each slot shows who has booked it, and a day can be closed with one button." />
@@ -42,7 +80,7 @@ Tap any slot to:
 - see who's booked it, their contact details, notes and any pictures,
 - cancel a booking (or a whole repeating series),
 - **block** the slot (or the whole day) with a reason visitors will see, or
-- book it on someone's behalf -- see below.
+- book it on someone's behalf (see below).
 
 ## Book on someone's behalf
 
@@ -52,7 +90,7 @@ Tap any slot to:
 2. If accounts are switched on, you can pick an existing, confirmed account to book against, so that
    visitor gets the normal confirmation email and reminders just as if they'd booked it themselves.
 3. Otherwise (or if you leave it as a guest), fill in their name and, optionally, a phone number and
-   email -- typing a guest email here never creates an account, it's just contact information.
+   email. Typing a guest email here never creates an account, it's just contact information.
 
 </Steps>
 
@@ -66,8 +104,8 @@ With accounts switched on, **Admin → Users** lists every account. Each one sho
 - their **phone number**, taken from the most recent booking where they gave one (accounts don't have a phone
   number of their own, so it says *No phone number given* if they never entered one),
 - when they **joined** and when they **last signed in**, and
-- **what they have contributed**: their visits (how many are still coming up, and how many pictures), their word games
-  (played, won, points, and games they started) and their Talk activity (boards they own, other boards they are on, and
+- **what they have contributed**: their visits (how many are still coming up, and how many pictures), their games
+  (rounds played, won and points across the leagues, and games they started) and their Talk activity (boards they own, other boards they are on, and
   messages they have sent).
 
 The list is sorted by **name**, A to Z, ignoring capital letters. Use **Sort by** to order it by name, email, when they
@@ -75,12 +113,30 @@ joined, last sign-in, visits, games played or Talk messages, and the **↕** but
 
 From a card you can:
 
-- **Resend code** -- email a fresh confirmation code to someone who hasn't confirmed yet.
-- **Reset password…** -- email a password-reset code (you never set or see the password itself).
-- **Block…** / **Unblock** -- immediately sign someone out and stop them signing back in, or reverse
+- **Write to them** with the envelope and speech-bubble buttons (see below).
+- **Resend code**: email a fresh confirmation code to someone who hasn't confirmed yet.
+- **Reset password…**: email a password-reset code (you never set or see the password itself).
+- **Block…** / **Unblock**: immediately sign someone out and stop them signing back in, or reverse
   that. Their bookings are kept either way. A blocked person also loses access to any
   [Talk board](/help/talk-board/) they were on, and a board they have open closes within about twenty seconds.
-- **Delete…** -- remove the account for good, with everything it owns. See below.
+- **Delete…**: remove the account for good, with everything it owns. See below.
+
+### Writing to someone
+
+If email is set up, a small envelope button sits beside each person's email address. If text messages are set up too, a small speech-bubble button sits beside a phone number that is a UK mobile. Choose one to write to that person.
+
+<Screenshot src={messageUser} alt="The Text Priya Nair box, showing the number it goes to, the message typed, a character count and a Send text button" caption="Writing a text. An email box also has a Subject." width={320} />
+
+- The box says who the message goes to. **Send** stays switched off until you have written something.
+- An **email** goes to the address on the account, with the subject you give it (or a plain one), greeting them by name.
+- A **text** goes to the number from their most recent booking, and starts with the site's name. It can be up to 300 characters, and the box counts them. It is a real text and may cost a few pence.
+- Afterwards the box says **Sent** (or **Handed to** the text service), or **Not sent** with the reason in plain words. The box empties, so a message cannot go twice by mistake.
+- The buttons are not shown when that service is not set up. There is no text button for someone with no number, or whose number is a landline or not from the UK, because the text service can only reach UK mobiles. There is no email button if email is off, but then there are no accounts either.
+- The message goes only to that person. Nothing you write is saved on the site. You can send up to 30 messages in ten minutes.
+
+<Aside type="caution">
+  People give their phone number so the ward can contact them about a visit, and some have also ticked the box to get reminder texts. Only text people about things they would expect to hear about.
+</Aside>
 
 ### Deleting an account
 
@@ -94,13 +150,13 @@ The sheet that opens lists exactly what will be removed for that person, using t
 
 - the account and its sign-in (the person is signed out straight away),
 - all of their visits, and the pictures attached to them,
-- their word-game league record,
-- the word games they started, including every player's guesses in them, and
+- their league records (word game, Letters, Numbers, Boggle and Annagram),
+- the games they started (word game, Letters, Numbers, Boggle or Annagram), including every player's guesses or answers in them, and
 - the Talk boards they own, with their whole history. Everyone on those boards loses them, including the patient.
 
 **What stays, because it belongs to other people**
 
-- In word games that someone else started, they are only taken out of the player list.
+- In games that someone else started, they are only taken out of the player list.
 - On Talk boards that someone else owns, they are taken off the board. The messages they sent there stay in the
   conversation, shown as **Former member**, because they are also part of what that board's owner said and heard.
 
@@ -124,17 +180,18 @@ yourself, elsewhere, are not touched.
 how full the next two weeks are, pictures shared), a chart of visits per week, a busiest-times heat map,
 your most frequent visitors, and a recent/upcoming timeline.
 
-## Clearing the league table
+## Clearing the league tables
 
-To start the word-game league again, choose **Clear the league table…**. It is at the bottom of the **Play → League**
+To start the leagues again, choose **Clear the league tables…**. It is at the bottom of the **Play → League**
 page while you are signed in as admin, and in **Settings & hours → Danger zone** beside *Reset all bookings*.
 
-<Screenshot src={clearLeague} alt="The Clear the league table sheet, showing how many players are on the table and who leads" caption="The confirmation shows who is on the table and who leads." />
+<Screenshot src={clearLeague} alt="The Clear the league tables sheet, showing how many players are on each table and who leads" caption="The confirmation shows who is on each table and who leads." />
 
-- **What it does:** everyone's games played, wins, average guesses and points go back to nothing, for everybody. The League
-  page then says *Counting rounds finished since* the date you cleared it.
-- **What stays:** the games themselves, with their guesses and the points each player scored in them. A round that is still in
-  progress counts, from scratch, once it finishes.
+- **What it does:** it clears the Word game, Letters, Numbers, Boggle and Annagram leagues together. Everyone's games played, wins, average
+  and points go back to nothing, for everybody. Each League page then says *Counting rounds finished since* the date you
+  cleared it.
+- **What stays:** the games themselves, with their guesses and answers and the points each player scored in them. A round
+  that is still in progress counts, from scratch, once it finishes.
 - **Safety copy:** a copy of the data as it was is saved in the `backups` folder on the server first
   (`db-before-league-reset-…`), so it can be restored if you cleared it by mistake.
 
@@ -149,4 +206,4 @@ page while you are signed in as admin, and in **Settings & hours → Danger zone
 ## Calendar feed
 
 A private calendar feed under **Admin** lets you subscribe, on your own phone, to every visit on the
-schedule -- not just your own.
+schedule, not just your own.

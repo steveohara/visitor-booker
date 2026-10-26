@@ -1,0 +1,151 @@
+---
+title: Boggle
+description: Find as many words as you can in a grid of 16 letters before the time runs out.
+---
+
+
+import {Aside, Steps} from '@astrojs/starlight/components';
+import Screenshot from '../../components/Screenshot.astro';
+import board from '../../assets/screenshots/boggle-board.png';
+import boardPhone from '../../assets/screenshots/boggle-board-phone.png';
+import boardMenu from '../../assets/screenshots/boggle-menu.png';
+import gameScreen from '../../assets/screenshots/boggle-game-screen.png';
+import newGame from '../../assets/screenshots/boggle-new-game.png';
+import results from '../../assets/screenshots/boggle-results.png';
+import leagueShot from '../../assets/screenshots/boggle-league.png';
+
+Boggle sits beside the [word game](/help/word-game/) and [Letters and Numbers](/help/countdown-games/) in the **Play** tab.
+The game makes a grid of 16 letters, four across and four down. Everyone gets the same grid. You make words by joining
+tiles that touch, and you find as many as you can before the time runs out.
+
+Like the other games, you need to be signed in (see [Accounts and email](/help/accounts-and-email/)).
+
+## Starting a game
+
+<Steps>
+
+1. Open **Play → Games → New game** and choose **Boggle**. (If you were looking at the Boggle league, it is
+   already chosen.)
+2. Choose how many **minutes** the game runs. It starts at **1**. You can pick anything from 1 minute up to 3 hours.
+3. Tick the people to invite and choose **Start game**. (You can also leave everyone unticked: other people can see the game
+   and ask to join. See [Starting and joining games](/help/playing-together/).)
+
+</Steps>
+
+There is no waiting room. The grid is made and the clock starts straight away, and the board opens for you. The people you
+invited find the game in their **Play → Games** list within a few seconds. They open it and choose **Join and start finding
+words**. Someone who joins late gets whatever time is left.
+
+<Screenshot src={newGame} alt="The New game sheet with Boggle chosen, the minutes set to 1 and the people to invite" caption="The New game sheet, with Boggle chosen and 1 minute." />
+
+## Making words
+
+Boggle uses the same big-key board as the [word game](/help/word-game/#the-alphabet-board), but here the keys are the 16
+tiles of the grid. The word you are making, the number of words and points you have so far, and the list of words you have
+found are on the left.
+
+<Screenshot src={board} alt="The Boggle board on a tablet: the word being made and the list of found words on the left, the 4 by 4 grid of letter tiles on the right, with Delete and Clear underneath" caption="The Boggle board part-way through a word. The tiles in the word are shaded, and the last one is darker." width={640} />
+
+- **Touch a tile** to start a word. Then touch a tile next to it, up, down, across or diagonally. Each tile can be used
+  **once** in a word. Tiles that do not touch the last one you chose are greyed out, so you cannot press them by mistake.
+- **A new word is added as soon as it is made.** There is nothing to press. When the tiles spell a word of 3 letters or
+  more that is in our UK English dictionary, and it is not already in your list, it is added to your list straight away.
+  You hear a short sound and the word is read aloud (when the device can speak), the message says how many points it
+  scored, and **the tiles clear** so you can start the next word.
+- **To take a tile back,** touch the last tile again, or choose **Delete**. On a keyboard, press <kbd>Backspace</kbd>.
+- **To start again,** choose **Clear**, or press <kbd>Escape</kbd> on a keyboard.
+- **The Qu tile** counts as two letters, Q and U.
+
+### A word you already have
+
+If the tiles spell a word that is **already in your list**, it is not added again, and the tiles are **not cleared**. The
+message says so, and the tiles stay where they are while you decide what to do. Keep touching tiles to make it longer, take a
+tile back, or choose **Clear** (or press <kbd>Escape</kbd>) to start again.
+
+This is how you make a longer word that starts with a short one. Say you have found **PLAN** and **PLANE**, and you want
+**PLANET**. Spell PLAN again (nothing is added and the tiles stay), carry on to PLANE (the same), then carry on to PLANET.
+That one is new, so it is added and the tiles clear.
+
+A word that is not in the dictionary is not added and nothing is said. Keep going or take a tile back.
+
+<Screenshot src={boardPhone} alt="The Boggle board on a phone, with the word being made and the found words at the top and the grid below" caption="On a phone the word and the list sit above the grid." width={320} />
+
+## The grid
+
+Every grid is made fresh for the game. It has between 5 and 7 vowels, with the common letters turning up most often, and
+there is always an **E** and usually an **S**. Vowels are spread out so there is always something to build words from: every
+other letter sits next to a vowel (or a Y), and no row, column or block of four tiles is all vowels or all consonants. Hard
+letters such as J, K, V, W, X and Z are rare, and never more than two in a grid. A Q always comes as the one tile **Qu**.
+
+## Points
+
+Longer words score more. A word needs at least 3 letters.
+
+| Letters | 3 or 4 | 5 | 6 | 7 | 8 or more |
+|---|---|---|---|---|---|
+| Points | 1 | 2 | 3 | 5 | 11 |
+
+Everyone has their **own list**. If two people find the same word, they both score it. Nobody can see what the others have
+found until the game ends. You can see how many words each person has.
+
+## Eye tracking, switches and camera gestures
+
+The Boggle board works in all the same ways as the word game's board.
+
+- **Looking, touching or Dwell Control:** look at or touch a tile to choose it. The tiles are large and spaced apart.
+- **Scanning with one switch:** the board highlights each row, then each tile in the row. Touch anywhere, or press
+  <kbd>Space</kbd> or <kbd>Enter</kbd>, to pick the highlighted one. Because only the tiles that touch the last one can be
+  chosen, scanning skips the rest.
+- **Camera gestures:** in **Menu → Camera gestures** turn the camera on and give each face gesture an action. **Select**
+  chooses the tile being hovered over, or the one the scan has reached. **Delete** takes back the last tile, and
+  **Clear** starts the word again. They start as: blink selects, pursed lips delete, and a frown clears. A gesture must be
+  held for a moment, as in the word game. (The **Guess** action does nothing in Boggle, because words are recognised by
+  themselves.)
+
+<Screenshot src={boardMenu} alt="The Boggle board's menu, with how tiles are chosen and the camera gesture settings" caption="Menu on the Boggle board. The settings are shared with the word game's board." width={640} />
+
+Closing the board takes two presses (it says **Tap again to close**), so a stray glance cannot shut it. The board keeps the screen awake, and the
+time left is shown at the top.
+
+## The game screen
+
+The normal game screen shows who is playing and how many words each person has. **Open the board** brings the board back if
+you closed it.
+
+<Screenshot src={gameScreen} alt="The Boggle game screen: the time left, who is playing, the small grid, the Open the board button and the words found so far" caption="The Boggle game screen." width={320} />
+
+## When the time is up
+
+The game ends when the clock reaches zero. Finishing early is not possible, because everyone shares the same clock. The
+board says **Time is up**, and tells you how many words and points you got and who won.
+
+The game screen then shows the grid and **everyone's words**, longest first, with the points for each. The winner is the
+person with the most points. If two or more are level, they all win. If nobody found a word, there is no winner.
+
+<Screenshot src={results} alt="The results of a Boggle game: the grid, and each player's words with their points, with the winner marked" caption="The results. Everyone's words are shown once the game has ended." width={320} />
+
+A big **New game** key replaces Delete and Clear on the board when the game is over. It starts another game with the same
+people and the same number of minutes. The key ignores presses for a moment after it appears, so a press meant for
+**Clear** cannot start a game.
+
+## The league
+
+Boggle has its own league on the **Play → League** page. Choose **Boggle** above the table. Points from different games are
+never added together.
+
+<Screenshot src={leagueShot} alt="The Boggle league table, with a panel explaining how it is scored" caption="The Boggle league. The panel under the table explains the scoring." />
+
+Unlike Letters and Numbers, **everyone scores the points for the words they found**, not only the winner. The columns are:
+
+- **Played:** the games you were in.
+- **Wins:** the games you won (a shared win counts for everyone who shared it).
+- **Avg words:** how many words you found in each game you played.
+- **Points:** the total of your word points. Players are ranked by points, then by wins.
+
+An admin can clear the leagues; see the [Admin guide](/help/admin-guide/#clearing-the-league-tables).
+
+<Aside type="note">
+  The dictionary is a free British English word list (SCOWL), with the usual plurals and verb endings and British
+  spellings such as *colour*. Very rare words, abbreviations, names and strong swear words are not in it, so a rare word
+  that is in a bigger dictionary may not be added.
+</Aside>

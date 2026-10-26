@@ -1,0 +1,50 @@
+# Data, privacy and destructive actions
+
+The site holds real people's names, emails, phone numbers, pictures and, on the Talk board, what a patient has said. Treat it carefully.
+
+## Live data and the developer's machine
+
+- **Never read, edit, move or delete `data/`, `pictures/` or `ecosystem.config.js` settings** to "fix" something. Use a throwaway copy.
+- **Never stop or restart the developer's dev server** (port 3000, started from IntelliJ). Tell the developer to restart it when a
+  change needs it.
+- Do not use the real `db.json` for screenshots, examples or tests. Do not paste real data into docs, commits or chat.
+- Do not commit unless asked. The developer commits. Leave changes in the working tree and list what changed.
+
+## Privacy
+
+- Other people's hidden information (game answers before the round ends, contact details, other people's pictures) must never
+  reach the client of someone who should not see it. Test that the API does not send it, not just that the page does not show it.
+- Contact details are visible only to the person themselves and the admin.
+- A blocked account is signed out at once and loses access to boards. Block keeps everything; Delete removes it.
+- Talk board: only people added by the board's owner or a helper can see it; everyone else gets "not found". Every action is checked on the server.
+
+## Destructive actions
+
+Every destructive admin action follows the same pattern, so a mistake is hard:
+
+1. A sheet that says **exactly what will be deleted and what will stay**, using real numbers.
+2. Something deliberate to confirm: typing a word (`RESET`, `DELETE`) for the big ones, a clear confirm sheet for smaller ones.
+3. A **safety copy** of the data in `data/backups/` first (`db-before-<action>-<time>.json`), unless the admin explicitly chooses to erase the
+   copies too (account deletion with "also erase from backups").
+4. A Help section describing it, and a test that checks what is removed, what is kept and that the safety copy exists.
+
+When you add any new kind of data, ask: what happens to it when an account is deleted, when the league is cleared, when bookings are
+reset, when a lobby is abandoned? Handle each case, or write down why not.
+
+## Keeping data safe across deployments
+
+- The deploy must never overwrite or move `DATA_DIR`. `deploy.sh` sends only code, words, public files and the built Help.
+- A restart or upgrade must keep bookings and pictures (there is a test for this idea: write data, kill hard, start the new
+  version on the same folder, check it is all still there). Run something like it when you touch storage or startup.
+- If a user reports lost data, first work out whether the **files** are missing or the **configuration** (`DATA_DIR`, `PICTURES_DIR`) points
+  somewhere new. Do not guess. Give the developer the commands to check on the host.
+- Known inconsistency to settle with the developer rather than silently change: `deploy.sh` copies `ecosystem.config.js` to the
+  host although its header says it never does. A host-specific copy could be overwritten.
+
+## Secrets and security
+
+- Secrets (admin password, API keys, the session secret) come from the environment or `.env` outside the app folder. They are never
+  in code, docs, screenshots, test output or commits.
+- Passwords are stored hashed (scrypt). Codes are single-use and expire. Keep rate limits and lockouts when you add routes.
+- Escape or build DOM safely (`h()` with text nodes). Do not put user text into `innerHTML`.
+- Quote and escape anything untrusted before putting it into a shell command.
