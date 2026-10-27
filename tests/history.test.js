@@ -13,7 +13,7 @@ const { suite, startApp, call, makeUsers, asUser, launch, openAs, wait, until } 
     const users = await makeUsers(S, { sam: 'Sam Okafor', priya: 'Priya Nair' });
 
     // ---------- the server sends the app for its own addresses, and nothing else
-    for (const p of ['/', '/visits', '/photos', '/settings', '/play', '/play/games', '/play/game/abcdefGHIJ12', '/talk', '/talk/abcdefGHIJ12', '/admin', '/admin/users']) {
+    for (const p of ['/', '/visits', '/photos', '/settings', '/settings/sounds', '/settings/gestures', '/play', '/play/games', '/play/game/abcdefGHIJ12', '/talk', '/talk/abcdefGHIJ12', '/admin', '/admin/users']) {
       const r = await fetch(S.base + p);
       t.ok(r.status === 200 && /text\/html/.test(r.headers.get('content-type')), `${p} opens the app (${r.status})`);
     }
@@ -35,6 +35,12 @@ const { suite, startApp, call, makeUsers, asUser, launch, openAs, wait, until } 
     await tabTo('Play'); t.ok(path() === '/play', 'Play is /play');
     t.ok(/^Play: /.test(await p.title()), 'and the page title says where you are, for bookmarks: "' + await p.title() + '"');
     await tabTo('Settings'); t.ok(path() === '/settings', 'Settings is /settings');
+    await p.evaluate(() => [...document.querySelectorAll('.view .seg button')].find(b => /Sounds/.test(b.textContent)).click()); await wait(400);
+    t.ok(path() === '/settings/sounds', 'its Sounds section is /settings/sounds');
+    await p.evaluate(() => [...document.querySelectorAll('.view .seg button')].find(b => /Gestures/.test(b.textContent)).click()); await wait(400);
+    t.ok(path() === '/settings/gestures' && !!(await p.$('.gx-card')), 'and Gestures is /settings/gestures');
+    await back(); t.ok(path() === '/settings/sounds' && !!(await p.$('.view input[type=checkbox]')), 'Back goes to Sounds');
+    await back(); t.ok(path() === '/settings' && !!(await p.$('.view input[name="name"]')), 'and Back again to Account (plain /settings)');
     await back(); t.ok(path() === '/play' && (await selected()) === 'Play', 'Back goes to Play');
     await back(); t.ok(path() === '/photos' && (await selected()) === 'Photos', 'Back again goes to Photos');
     await fwd(); t.ok(path() === '/play' && (await selected()) === 'Play', 'Forward goes to Play again');
@@ -187,6 +193,10 @@ const { suite, startApp, call, makeUsers, asUser, launch, openAs, wait, until } 
     const n = await openAs(browser, N, null, { path: '/talk/abcdefGHIJ12' });
     await wait(1200);
     t.ok(new URL(n.url()).pathname === '/' && await n.evaluate(() => (document.querySelector('.tabs [aria-selected="true"]') || {}).getAttribute?.('aria-label')) === 'Book a visit', 'without accounts, a Talk address opens Book a visit at /');
+    await n.goto(N.base + '/settings'); await wait(1200);
+    t.ok(await n.evaluate(() => { const b = [...document.querySelectorAll('.view .seg button')].map(x => x.textContent); return b.join() === 'Sounds,Gestures' && !!document.querySelector('.view input[type=checkbox]'); }), 'without accounts, Settings has only Sounds and Gestures, and /settings opens Sounds');
+    await n.goto(N.base + '/settings/account'); await wait(1200);
+    t.ok(new URL(n.url()).pathname === '/settings', 'and /settings/account is tidied to /settings');
     await n.ctx.close();
   } catch (e) { console.error(e); t.ok(false, 'unexpected error: ' + e.message); }
   finally { await browser.close(); await S.close(); if (N) await N.close(); }

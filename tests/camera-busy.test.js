@@ -40,10 +40,10 @@ const { suite, startApp, call, makeUsers, asUser, launch, openAs, wait, until, R
     const menu = () => p.$eval('.gk .tk-menu', e => e.innerText).catch(() => '');
     const tracks = () => p.evaluate(() => window.__tracks.length);
     const tries = () => p.evaluate(() => window.__tries);
-    const saved = () => p.evaluate(() => localStorage.getItem('vgamecam'));
+    const saved = () => p.evaluate(() => (JSON.parse(localStorage.getItem('vgestures') || '{}').on ? 'on' : 'off'));   // the app-wide choice
     const hasVideo = () => p.evaluate(() => !!document.querySelector('video.tk-cam') && !document.querySelector('video.tk-cam').paused);
     const setBusy = v => p.evaluate(v => { window.__busy = v; }, v);
-    const camSeg = i => p.evaluate(i => [...document.querySelectorAll('.gk .tk-menu .tk-sec')].find(s => s.textContent.includes('Camera gestures')).querySelectorAll('.seg button')[i].click(), i);
+    const camSeg = i => p.evaluate(i => [...document.querySelectorAll('.gk .tk-menu .tk-sec')].find(s => s.textContent.includes('Face gestures and head pointer')).querySelectorAll('.seg button')[i].click(), i);
     const steal = () => p.evaluate(() => { const tr = window.__tracks[window.__tracks.length - 1]; tr.stop(); tr.dispatchEvent(new Event('ended')); });
     const inUse = async () => /in use elsewhere/i.test(await chip());
 
@@ -102,8 +102,12 @@ const { suite, startApp, call, makeUsers, asUser, launch, openAs, wait, until, R
     await setBusy(true); await steal(); await until(inUse, 3000);
     await p.click('.gk .tk-menu >> text=Back to the board'); await wait(300);
     await p.click('.gk .tk-btn:has-text("Close board")'); await wait(900); await p.click('.gk .tk-btn.armed'); await wait(700);
-    const closed = await tries(); await setBusy(false); await wait(7000);
-    t.ok((await tries()) === closed && (await tracks()) === 6, 'closing the board stops it trying again too');
+    // the camera belongs to the app, not the board: closing the board keeps the choice, and it starts by itself when it is free
+    const appChip = () => p.evaluate(() => { const c = document.querySelector('.gx-chip'); return c && !c.hidden ? c.textContent : ''; });
+    t.ok(await saved() === 'on' && /in use elsewhere/i.test(await appChip()), 'closing the board keeps the camera on for the rest of the app, and the note at the bottom says it is in use elsewhere: "' + await appChip() + '"');
+    await setBusy(false);
+    t.ok(await until(async () => (await tracks()) === 7 && /Gestures ready|Face not seen|Looking/.test(await appChip()), 9000), 'and it starts by itself once it is free, outside the board too ("' + await appChip() + '")');
+    await p.evaluate(() => { const c = JSON.parse(localStorage.getItem('vgestures')); c.on = false; localStorage.setItem('vgestures', JSON.stringify(c)); });
     t.ok(p.errs.length === 0, 'no page errors ' + p.errs.join(' | '));
     await p.ctx.close();
   } catch (e) { console.error(e); t.ok(false, 'unexpected error: ' + e.message); }

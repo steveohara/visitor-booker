@@ -51,6 +51,7 @@ export default defineConfig({
           label: 'Talk board',
           items: [
             { label: 'Talk board', slug: 'talk-board' },
+            { label: 'Face gestures and head pointer', slug: 'face-gestures' },
           ],
         },
         {

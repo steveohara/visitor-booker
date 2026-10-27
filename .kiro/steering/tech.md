@@ -46,7 +46,7 @@
   `server.js`), and `syncUrl()` is called when it opens and closes. Back must never do more than a deliberate press would (see `routeTo`):
   sheets and menus close first, boards take two presses, leaving a live game asks first. Cover it in `tests/history.test.js`.
 
-## Camera and face tracking (Talk, word game and Boggle boards)
+## Camera and face tracking (the whole app: see "Face gestures and head pointer" in the README)
 
 Standing guidance from the developer for anything that reads camera frames:
 

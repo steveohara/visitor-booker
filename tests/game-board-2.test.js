@@ -27,7 +27,7 @@ async function startServer(games) {
 const api = (p, url, body) => p.evaluate(async ([url, body]) => (await fetch(url, { method: body ? 'POST' : 'GET', headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined })).json(), [url, body]);
 async function open(b, S, uid, gameId, { vp, board = true, cam = false } = {}) {
   const ctx = await b.newContext({ viewport: vp || { width: 1180, height: 820 }, permissions: ['camera'] }); await ctx.addCookies([{ name: 'vs', value: S.cookie(uid), url: S.base }]); await ctx.addInitScript(SPEECH);
-  await ctx.addInitScript(([board, cam]) => { try { if (!sessionStorage.getItem('__i')) { sessionStorage.setItem('__i', '1'); if (board) localStorage.setItem('vgameboard', 'on'); if (cam) localStorage.setItem('vgamecam', 'on'); } } catch {} }, [board, cam]);
+  await ctx.addInitScript(([board, cam]) => { try { if (!sessionStorage.getItem('__i')) { sessionStorage.setItem('__i', '1'); if (board) localStorage.setItem('vgameboard', 'on'); if (cam) localStorage.setItem('vgestures', JSON.stringify({ on: true, map: { blink: 'tap', brow: 'none', smile: cam === true ? 'enter' : cam, pucker: 'delete', frown: 'escape', mouth: 'none' } })); } } catch {} }, [board, cam]);
   const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load resource|^INFO:/.test(m.text())) p.errs.push(m.text()); }); p.ctx = ctx; p.S = S;
   await p.goto(S.base + '/'); await p.waitForSelector('.tabs'); await p.click('.tabs button[aria-label="Play"]'); await p.waitForSelector('text=New game');
   await p.evaluate(() => { const x = [...document.querySelectorAll('.seg button')].find(y => /Games/.test(y.textContent)); x && x.click(); }); await wait(300);
@@ -40,7 +40,7 @@ const K = (p, ch) => p.click(`.gk .tk-key[data-ch="${ch}"]`);
 const type = async (p, s) => { for (const ch of s) { await K(p, ch); await wait(260); } };
 const srvGuesses = async (p, id) => (await api(p, '/api/game/state?id=' + id)).players.pat.guesses.map(g => g.word);
 const camArgs = v => ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--use-file-for-fake-video-capture=' + v];
-const camOn = async p => { await p.click('.gk >> text=Menu'); await p.waitForSelector('.gk .tk-menu'); await p.evaluate(() => [...document.querySelectorAll('.gk .tk-menu .tk-sec')].find(s => s.textContent.includes('Camera gestures')).querySelectorAll('.seg button')[0].click()); };
+// face gestures belong to the app now: they start with the app when 'vgestures' says the camera is on, and their actions are set in Settings
 
 (async () => {
   // ================= camera gestures through the real face model =================
@@ -55,22 +55,18 @@ const camOn = async p => { await p.click('.gk >> text=Menu'); await p.waitForSel
   if (!scen.every(x => fs.existsSync(x[1]))) console.log('skip  camera checks: no recorded face videos (set FACE_VIDEOS to a folder with cam-smile, cam-pucker and cam-frown .mjpeg)');
   for (const [name, video, typed, check] of scen.filter(x => fs.existsSync(x[1]))) {
     const S = await startServer([{ id: 'g1', word: 'crane' }]); const b = await chromium.launch({ channel: 'chrome', headless: true, args: camArgs(video) });
-    const p = await open(b, S, 'pat', 'g1'); await p.waitForSelector('.gk .tk-key'); await type(p, typed);
-    await camOn(p); await p.waitForSelector('.gk .tk-cam', { timeout: 25000 });
-    const metersOk = await until(async () => (await p.$$eval('.gk .tk-meter i:not(.hold)', e => e.map(x => parseFloat(x.style.width) || 0))).some(w => w > 20), 15000);
-    ok(metersOk, `${name}: the camera runs inside the word game and the live meters respond`);
+    const p = await open(b, S, 'pat', 'g1', { cam: true }); await p.waitForSelector('.gk .tk-key'); await type(p, typed);
+    await p.waitForSelector('video.tk-cam', { timeout: 25000 });
+    const seen = await until(async () => /Gestures ready/.test(await p.$eval('.gk .tk-chips', e => e.innerText)), 15000);
+    ok(seen, `${name}: the camera runs with the word game open and sees the face`);
     if (name.startsWith('smile')) await p.screenshot({ path: `${SHOTS}/45-game-camera-menu.png` });
     await check(p, 'g1'); ok(p.errs.length === 0, `${name}: no page errors` + (p.errs.length ? ' ' + p.errs.join('|') : ''));
     await b.close(); S.kill();
   }
   // ---- the gesture-to-action choice can be changed, and is kept ----
   if (fs.existsSync(CAM('cam-smile.mjpeg'))) { const S = await startServer([{ id: 'g1', word: 'crane' }]); const b = await chromium.launch({ channel: 'chrome', headless: true, args: camArgs(CAM('cam-smile.mjpeg')) });
-    const p = await open(b, S, 'pat', 'g1'); await p.waitForSelector('.gk .tk-key'); await type(p, 'cra');
-    await p.click('.gk >> text=Menu'); await p.waitForSelector('.gk .tk-menu');
-    await p.evaluate(() => { const sel = [...document.querySelectorAll('.gk .tk-menu select')].find(s => s.getAttribute('aria-label') === 'Smile does'); sel.value = 'clear'; sel.dispatchEvent(new Event('change')); });
-    ok(JSON.parse(await p.evaluate(() => localStorage.getItem('vgamekeys'))).gestures.map.smile === 'clear', 'a gesture can be assigned a different action (Smile -> Clear) and is saved on the device');
-    await p.evaluate(() => [...document.querySelectorAll('.gk .tk-menu .tk-sec')].find(s => s.textContent.includes('Camera gestures')).querySelectorAll('.seg button')[0].click());
-    ok(await until(async () => (await word(p)) === '', 25000) && (await srvGuesses(p, 'g1')).length === 0, 'and the smile now clears the word instead of sending it');
+    const p = await open(b, S, 'pat', 'g1', { cam: 'escape' }); await p.waitForSelector('.gk .tk-key'); await type(p, 'cra');   // the smile set to Escape (in Settings)
+    ok(await until(async () => (await word(p)) === '', 25000) && (await srvGuesses(p, 'g1')).length === 0, 'with the smile set to Escape, it clears the word instead of sending it');
     await b.close(); S.kill(); }
 
   // ================= everything else, in Chrome =================

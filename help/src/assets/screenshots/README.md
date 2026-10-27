@@ -34,7 +34,9 @@ Put the `import` lines directly under the page's front matter, with a blank line
 | Starting and joining games | `new-game-search`, `play-games`, `games-you-can-join`, `join-request`, `leave-game` |
 | Letters and Numbers | `countdown-new-game`, `countdown-lobby`, `letters-live`, `letters-results`, `numbers-live`, `numbers-results`, `countdown-league` |
 | Boggle | `boggle-new-game`, `boggle-board`, `boggle-menu`, `boggle-board-phone`, `boggle-game-screen`, `boggle-results`, `boggle-league` |
-| Talk board | `talk-tab`, `talk-board`, `talk-history`, `talk-invite`, `talk-invite-role`, `talk-menu`, `talk-helper-phone`, `talk-head-pointer`, `talk-head-pointer-menu`, `talk-head-pointer-parked` (made by `tests/screenshots/head-pointer.js`) |
+| Talk board | `talk-tab`, `talk-board`, `talk-history`, `talk-invite`, `talk-invite-role`, `talk-menu`, `talk-helper-phone` |
+| Settings (Accounts and email page) | `account-settings`, `settings-sounds` (made by `tests/screenshots/settings.js`) |
+| Face gestures and head pointer | `settings-gestures`, `talk-head-pointer`, `talk-head-pointer-parked` (made by `tests/screenshots/gestures.js`, which also retakes the word game's `game-board-menu`) |
 
 ## Retaking them
 

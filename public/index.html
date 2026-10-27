@@ -730,6 +730,12 @@ textarea{min-height:70px;resize:vertical}
 .hp-cursor.parked::after{right:9px}
 .hp-hot{outline:7px solid var(--accent);outline-offset:3px;box-shadow:0 0 0 14px rgba(var(--accent-rgb),.25)}
 .tk-gests{display:grid;gap:10px;margin-top:8px}
+.gx-chip{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));z-index:9;pointer-events:none;box-shadow:var(--shadow-sm);max-width:calc(100vw - 20px)}
+.gx-chip[hidden]{display:none}
+.gx-meterbox{display:grid;gap:3px}
+.gx-state{color:var(--muted);font-weight:650;font-size:12.5px;min-height:1em}
+.gx-card .tk-gest select{font:inherit;padding:8px 10px;border-radius:10px;max-width:100%}
+.gx-card .tk-range input{width:auto;margin-top:0}
 .tk-gest{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .tk-gest>select,.tk-gest>.tk-range{grid-column:2}
 .tk-meter{position:relative;height:16px;border-radius:999px;background:var(--taken);overflow:hidden}
@@ -771,7 +777,7 @@ const isAdminPath = /^\/admin(\/|$)/.test(location.pathname);   // /admin and it
 const S = { user: null, accounts: false, users: null, tab: isAdminPath ? 'admin' : 'book', from: null, data: null, mine: null, pictures: null, picTimes: {}, memories: null,
   view: ls.get('vview') === 'grid' ? 'grid' : 'list', grid: null, gridFrom: null, selDay: null,
   adminTab: 'schedule', userSort: { by: 'name', dir: 1 }, stats: null, adminPw: ss.get('adminpw'), adminInfo: null,
-  games: null, league: null, players: null, openGameId: null, game: null, playTab: 'league', talks: null };
+  games: null, league: null, players: null, openGameId: null, game: null, playTab: 'league', setTab: null, talks: null };
 const faviconEl = $('#favicon');
 const DEFAULT_FAVICON = faviconEl.href;
 
@@ -828,6 +834,8 @@ const ICONS = {
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
   award: '<circle cx="12" cy="8" r="6"/><path d="M15.5 13.5L17 22l-5-3-5 3 1.5-8.5"/>',
   help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 2-3 4"/><path d="M12 17h.01"/>',
+  speaker: '<path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
+  face: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',
   mic: '<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>',
 };
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -1086,11 +1094,12 @@ async function load(quiet) {
 function render() {
   const { config } = S.data;
   const app = $('#app');
+  if (CAM.video && app.contains(CAM.video)) gxHold().append(CAM.video);   // out of the way first: a video taken off the page stops playing
   const showAdmin = isAdminPath || S.adminPw;
   const tabIds = ['book', 'mine', 'photos', ...(S.user ? ['play', 'talk'] : []), 'settings', ...(showAdmin ? ['admin'] : [])];
   const tabIndex = Math.max(0, tabIds.indexOf(S.tab));
   // Re-rendering rebuilds the scroll area; keep the reader's place unless they've switched tab or week.
-  const viewKey = [S.tab, S.from, S.view, S.adminTab].join('|');
+  const viewKey = [S.tab, S.from, S.view, S.adminTab, S.tab === 'settings' ? setTabNow() : ''].join('|');
   // On the very first render (e.g. the phone reloaded the page while the camera was open) restore from sessionStorage.
   const keepScroll = render.lastKey === undefined ? Number(ss.get('scroll:' + viewKey)) || 0
     : viewKey === render.lastKey ? app.querySelector('.view')?.scrollTop || 0 : 0;
@@ -1123,24 +1132,31 @@ function render() {
   const view = app.querySelector('.view');
   if (view && keepScroll) view.scrollTop = keepScroll;
   view?.addEventListener('scroll', () => { if (tipEl?.dataset.mode === 'focus' && document.activeElement?._tip) document.activeElement._tip(); else hideTip(); if (!render.saving) render.saving = requestAnimationFrame(() => { render.saving = 0; ss.set('scroll:' + viewKey, String(view.scrollTop)); }); });
+  camPlace(); camPaint();
   syncUrl();
 }
 // ---------- addresses: the browser's Back and Forward buttons, and bookmarks ----------
 // Every screen has its own address, written to the browser's history as you move around, so Back and Forward work and any screen can be
 // bookmarked or shared. The server sends the app for exactly these addresses (APP_PATH in server.js), so a reload stays where it was.
-//   /  /visits  /photos  /play  /play/games  /play/game/<id>  /talk  /talk/<id>  /settings  /admin  /admin/insights  /admin/users
+//   /  /visits  /photos  /play  /play/games  /play/game/<id>  /talk  /talk/<id>  /settings  /settings/sounds  /settings/gestures
+//   /admin  /admin/insights  /admin/users
 // Back never does what a deliberate press would not: on a Talk board or an alphabet board it is a press of the board's Close button (so it
 // takes two, like the button), it closes an open sheet or menu before it leaves a screen, and it asks before leaving a game you are playing.
 const TAB_PATH = { book: '/', mine: '/visits', photos: '/photos', play: '/play', talk: '/talk', settings: '/settings', admin: '/admin' };
 const TAB_TITLE = { mine: 'My visits', photos: 'Photos', play: 'Play', talk: 'Talk', settings: 'Settings', admin: 'Admin' };
 const ROUTE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+// Settings has sections: the account (a form with its own Save button, only when accounts are on), sounds, and face gestures (both take effect at once).
+const SET_TABS = ['account', 'sounds', 'gestures'];
+const setTabs = () => SET_TABS.filter(t => t !== 'account' || S.accounts);
+const setTabNow = () => setTabs().includes(S.setTab) ? S.setTab : setTabs()[0];
 const NAV = { applying: 0, replaceNext: false, start: null };
 function parseRoute(pathname) {
   const p = pathname.split('/').filter(Boolean), n = p.length, [a, b, c] = p;
-  const r = { tab: 'book', playTab: 'league', adminTab: 'schedule', gameId: null, talkId: null, known: true };
+  const r = { tab: 'book', playTab: 'league', adminTab: 'schedule', setTab: null, gameId: null, talkId: null, known: true };
   if (!n || (a === 'book' && n === 1)) return r;
   if (n === 1 && a === 'visits') return { ...r, tab: 'mine' };
   if (n === 1 && ['photos', 'settings'].includes(a)) return { ...r, tab: a };
+  if (a === 'settings' && n === 2 && SET_TABS.includes(b)) return { ...r, tab: 'settings', setTab: b };
   if (a === 'play' && n === 1) return { ...r, tab: 'play' };
   if (a === 'play' && n === 2 && b === 'games') return { ...r, tab: 'play', playTab: 'games' };
   if (a === 'play' && n === 3 && b === 'game' && ROUTE_ID.test(c)) return { ...r, tab: 'play', playTab: 'games', gameId: c };
@@ -1155,6 +1171,7 @@ function routePath() {
   if (T.id) return '/talk/' + T.id;
   if (S.tab === 'play') return S.openGameId ? '/play/game/' + S.openGameId : S.playTab === 'games' ? '/play/games' : '/play';
   if (S.tab === 'admin') return S.adminTab && S.adminTab !== 'schedule' ? '/admin/' + S.adminTab : '/admin';
+  if (S.tab === 'settings') return setTabNow() === setTabs()[0] ? '/settings' : '/settings/' + setTabNow();   // the first section is plain /settings
   return TAB_PATH[S.tab] || '/';
 }
 // The screens this person can have: Play and Talk need an account, Admin needs the admin address or the admin password.
@@ -1206,6 +1223,7 @@ async function routeTo(r, first) {
   NAV.applying++;
   try {
     if (r.tab === 'play') S.playTab = r.playTab;
+    if (r.tab === 'settings') S.setTab = r.setTab;
     if (r.tab === 'admin') S.adminTab = r.adminTab === 'users' && !S.accounts ? 'schedule' : r.adminTab;
     // The first time, the page has just been drawn for this tab, so only the tabs with their own data load it. After that every move loads afresh.
     if (!first || ['photos', 'play', 'talk'].includes(r.tab)) await selectTab(r.tab);
@@ -1652,19 +1670,58 @@ function settingsView() {
       h('label', {}, 'Current password', current),
       err,
       h('div', { class: 'actions' }, go));
-    accountCard = h('div', { class: 'help' },
+    accountCard = h('div', { class: 'help', style: 'margin-top:0' },
       h('b', {}, 'Account settings'),
       h('div', { class: 'muted', style: 'margin:2px 0 14px' }, 'Your visits follow you to any phone or computer, and confirmations are emailed here.'),
       form);
   } else if (S.accounts) {
-    accountCard = h('div', { class: 'help' }, h('b', {}, 'Account settings'),
+    accountCard = h('div', { class: 'help', style: 'margin-top:0' }, h('b', {}, 'Account settings'),
       h('div', { class: 'muted', style: 'margin:2px 0' }, 'Sign in to change your name, email or password.'));
   }
-  return h('div', { class: 'list' },
-    accountCard,
-    h('div', { class: 'help' },
+  // Sections, so the account form (which is saved with its button) is not mixed up with settings that work the moment they change.
+  const now = setTabNow(), names = { account: ['users', 'Account'], sounds: ['speaker', 'Sounds'], gestures: ['face', 'Gestures'] };
+  const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Settings section' }, setTabs().map(t =>
+    h('button', { type: 'button', 'aria-pressed': now === t, onclick: () => { if (S.setTab === t && now === t) return; S.setTab = t; render(); } }, ic(names[t][0]), names[t][1])));
+  const body = now === 'account' ? accountCard
+    : now === 'sounds' ? h('div', { class: 'help', style: 'margin-top:0' },
       h('label', { class: 'check', style: 'margin:0' }, h('input', { type: 'checkbox', checked: soundOn(),
-        onchange: e => { ls.set('vsound', e.target.checked ? 'on' : 'off'); if (e.target.checked) sfx('done'); } }), 'Play sounds')));
+        onchange: e => { ls.set('vsound', e.target.checked ? 'on' : 'off'); if (e.target.checked) sfx('done'); } }), 'Play sounds'),
+      h('p', { class: 'muted tk-note', style: 'margin:8px 0 0' }, 'Short sounds when you book, cancel or finish something. This is kept on this device and takes effect straight away. A Talk board’s voice and key clicks are set in that board’s menu.'))
+    : gestureCard();
+  return h('div', { class: 'list' }, h('div', { class: 'nav' }, seg), body);
+}
+// Face gestures and the head pointer, for the whole app on this device (see "face gestures for the whole app").
+function gestureCard() {
+  const set = GX.set, redraw = () => render();
+  const row = (label, ctl) => h('div', { class: 'tk-set' }, h('label', {}, label), ctl);
+  const seg = (opts, get, put, label) => h('div', { class: 'seg', role: 'group', 'aria-label': label }, opts.map(([v, l]) => h('button', { type: 'button', 'aria-pressed': get() === v, onclick: () => put(v) }, l)));
+  const range = (min, max, step, get, fmt, put, label) => {
+    const out = h('output', {}, fmt(get()));
+    const input = h('input', { type: 'range', min, max, step, value: get(), 'aria-label': label, oninput: () => { out.textContent = fmt(+input.value); }, onchange: () => put(+input.value) });
+    return h('div', { class: 'tk-range' }, input, out);
+  };
+  GX.meters = {};
+  const gestureRows = Object.keys(GESTURE_LABELS).map(k => {
+    const fill = h('i', {}), hold = h('i', { class: 'hold' }), mark = h('b', { style: `left:${set.thr[k] * 100}%` }), state = h('small', { class: 'gx-state', 'aria-live': 'polite' });
+    GX.meters[k] = { fill, hold, mark, state };
+    return h('div', { class: 'tk-gest' }, h('b', {}, GESTURE_LABELS[k]), h('div', { class: 'gx-meterbox' }, h('div', { class: 'tk-meter' }, fill, hold, mark), state),
+      h('select', { 'aria-label': `${GESTURE_LABELS[k]} does`, onchange: e => { set.map[k] = e.target.value; gxSave(); redraw(); } },
+        Object.entries(GX_ACTIONS).map(([v, l]) => h('option', { value: v, selected: set.map[k] === v }, l))),
+      range(10, 95, 5, () => Math.round(set.thr[k] * 100), v => `Needs ${v}%`, v => { set.thr[k] = v / 100; mark.style.left = v + '%'; gxSave(); }, `${GESTURE_LABELS[k]}: how hard it must be pulled`));
+  });
+  GX.status = h('p', { class: 'muted', role: 'status', style: 'margin:6px 0' }, CAM.note || (CAM.on ? '' : 'Off'));
+  GX.preview = h('div', { class: 'tk-previewbox' });
+  return h('div', { class: 'help gx-card', style: 'margin-top:0' },
+    h('b', {}, 'Face gestures and head pointer'),
+    h('p', { class: 'muted tk-note' }, 'Uses this device’s front camera to notice a deliberate blink, eyebrow raise, smile, pursed lips, frown or open mouth, and turns each into an action anywhere in the app: a tap, a key such as Enter or Delete, going back, or scrolling. A head pointer can move a ring around the screen for the taps. The pictures are processed on this device and never sent anywhere. These settings are kept on this device.'),
+    row('Camera on this device', seg([['on', 'On'], ['off', 'Off']], () => CAM.on ? 'on' : 'off', v => { if (v === 'on') camStart().then(redraw); else { camStop(); redraw(); } }, 'Camera on this device')),
+    GX.status, GX.preview,
+    ...headRows(row, (o, get, put) => seg(o, get, put), range, redraw, () => set.map),
+    row('Hold a gesture for', range(150, 2000, 50, () => set.hold, v => `${(v / 1000).toFixed(2)} s`, v => { set.hold = v; gxSave(); }, 'How long a gesture must be held')),
+    h('div', { class: 'tk-gests' }, gestureRows),
+    h('p', { class: 'muted tk-note' }, 'Try each gesture and watch its bar. The marker is the level it must reach. Raise it if it fires by accident, lower it if it is hard to trigger. After a gesture has worked, its bar says “Relax to use again” until the face has relaxed a little.'),
+    h('p', { class: 'muted tk-note' }, 'What the keys do: on the Talk board Enter says the sentence, Space finishes the word and Delete deletes. In the word game Enter sends the guess, Delete takes back a letter and Escape clears the word. In a text box Delete and Space edit the text and Enter sends the form. Escape closes a window or menu. Back and Forward work like the browser’s buttons, so on a board Back takes two goes to close it.'),
+    h('p', { class: 'muted tk-note' }, 'Tongue out and nose wrinkle are not offered: the face model used here cannot see either of them.'));
 }
 // Shown right after requesting an email change: enter the code sent to the *new* address to actually switch over.
 function emailCodeSheet(newEmail) {
@@ -2312,8 +2369,6 @@ const G = { over: null, readyAt: 0, open: false, id: null, el: null, ui: null, s
 const TALK_FREQ = 'etaoinshrdlcumwfgypbvkjxqz';
 const TALK_NAMES = { "'": 'apostrophe', '.': 'full stop', ',': 'comma', '?': 'question mark', '!': 'exclamation mark', ':': 'colon', '-': 'hyphen', '#': 'hash' };
 const GESTURE_LABELS = { blink: 'Blink (both eyes)', brow: 'Eyebrows up', smile: 'Smile', pucker: 'Lips pursed (kiss)', frown: 'Frown (brows down)', mouth: 'Mouth open' };
-const GESTURE_ACTIONS = { none: 'Do nothing', select: 'Select (scan, or click what the pointer is on)', tap: 'Tap (click whatever the pointer is over)', accept: 'Take the first suggested word', speak: 'Say the sentence',
-  undo: 'Undo', back: 'Delete (one step back)', space: 'Finish the word', park: 'Park or move the head pointer' };
 const canType = () => !!T.st && (T.st.role === 'owner' || T.st.role === 'edit');
 const pref = (k, d) => { const v = ls.get(`vtalk${k}:${T.id}`); return v == null ? d : v; };
 
@@ -2345,17 +2400,18 @@ async function openTalk(id, first) {
   if (T.st) renderAll();
   talkConnect();
   talkWake();
-  if (pref('cam', 'off') === 'on') camStart();
+  camPaint();   // the board's own status note, if the camera is on
 }
 function closeTalk(quiet) {
   if (!T.id) return;
-  stopScan(); camStop(); stopTalkPoll(); clearTimeout(T.closeTimer); T.closeArmedAt = 0;
+  stopScan(); stopTalkPoll(); clearTimeout(T.closeTimer); T.closeArmedAt = 0;   // the camera stays on: it belongs to the app, not the board
   try { T.es?.close(); } catch {}
   try { T.wake?.release(); } catch {}
   try { speechSynthesis.cancel(); } catch {}
   T.root?.remove();
   clearTimeout(T.watch);
   Object.assign(T, { id: null, st: null, root: null, ui: null, es: null, wake: null, menu: false, saying: null, voiceOk: false, silent: false, talking: false, voiceFault: '', unread: 0, freshUntil: 0, invite: null });
+  camPaint();
   if (!quiet) syncUrl();
   if (!quiet && S.tab === 'talk') loadTalks().then(render).catch(() => {});
 }
@@ -2557,7 +2613,6 @@ function buildTalk() {
   ui.main = h('div', { class: 'tk-main' }, h('div', { class: 'tk-boardwrap' }, ui.board, ui.select), ui.hist);
   T.root = h('div', { class: 'tk', role: 'region', 'aria-label': 'Talk board' }, top, ui.main, ui.hidden);
   // Same-origin pointer position (iPadOS draws the eye-tracking pointer as a real pointer), so a blink can click what is being looked at.
-  T.root.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') T.ptr = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
   for (const ev of ['pointerdown', 'click', 'keydown']) T.root.addEventListener(ev, unlockVoice, true);
   document.body.append(T.root);
 }
@@ -2834,6 +2889,7 @@ function scanSelect() {
 // A hardware keyboard or a Bluetooth switch (they send Space/Enter): picks in scan mode, types for a helper otherwise.
 document.addEventListener('keydown', e => {
   if (G.open) return gameKeydown(e);
+  if (T.id && T.menu && e.key === 'Escape' && !document.querySelector('.scrim')) { e.preventDefault(); closeTalkMenu(); return; }
   if (!T.id || T.menu || !canType() || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
   if (T.invite) {
@@ -2873,13 +2929,16 @@ function makeGestureEngine(fire) {
     feed(vals, cfg, now) {
       const names = Object.keys(vals);
       let lead = null, best = 0;
-      for (const g of names) { if (cfg.map[g] === 'none') continue; const r = vals[g] / cfg.thr[g]; if (r >= 1 && r > best) { best = r; lead = g; } }
+      // Only a gesture that is ready can lead. One that has just fired and is still held (or rests high) must not block the others.
+      for (const g of names) { if (cfg.map[g] === 'none' || (st[g] && !st[g].armed)) continue; const r = vals[g] / cfg.thr[g]; if (r >= 1 && r > best) { best = r; lead = g; } }
       for (const g of names) {
         const s = st[g] ||= { since: 0, armed: true, below: 0, p: 0, v: 0 }, v = vals[g], thr = cfg.thr[g];
         s.v = v;
         if (cfg.map[g] === 'none' || g !== lead) {
           s.since = 0; s.p = 0;
-          if (v < thr * 0.6) { s.below ||= now; if (now - s.below >= 150) s.armed = true; } else s.below = 0;
+          // Ready again once it has dropped a little below its level for a moment. This used to need 60% of the level, which many faces never
+          // reach at rest (raised brows often rest at 0.3 to 0.4 against a level of 0.5), so a gesture fired once and then never again.
+          if (v < thr * GX_REARM) { s.below ||= now; if (now - s.below >= 150) s.armed = true; } else s.below = 0;
           continue;
         }
         s.below = 0;
@@ -2898,13 +2957,53 @@ const CAM_BUSY = "The camera is being used by something else, such as the iPad's
 const CAM_RETRY_MS = 3000, CAM_LOST_MS = 4000, CAM_MUTE_MS = 2500;
 const CAM_MIN_MS = 30, CAM_HEAVY_MS = 14;   // at most about 33 looks a second; above 14 ms a look (half a 30 fps frame) only every second frame is looked at
 const camUrl = '/vendor/mediapipe/';
-// Which screen the camera is serving: the word-game board (G) or the Talk board (T). Each remembers on its own whether the camera was on.
-const camKey = () => G.open ? 'vgamecam' : T.id ? `vtalkcam:${T.id}` : null;
-const camCfg = () => G.open ? G.set.gestures : (T.st && T.st.settings.gestures);
-const camHost = () => G.open ? (G.menu && G.ui.camBox ? G.ui.camBox : G.ui.hidden) : (T.menu && T.ui.camBox ? T.ui.camBox : T.ui.hidden);
+// ----- face gestures for the whole app -----
+// The camera, the gestures and the head pointer belong to the device, not to a board or a game: they work on every screen while the camera is on,
+// and are set up in Settings. The settings are kept in localStorage ('vgestures'); the head pointer's in its own keys ('vhead…').
+// The actions are general purpose: a tap on what the pointer is over, a key press (Enter, Space, Delete, Escape), Back and Forward, scrolling, and
+// parking the head pointer. A key press is sent to the page the way a keyboard's is, so each screen does what it already does for that key
+// (on the Talk board Enter says the sentence; in the word game it sends the guess; Escape closes a window).
+const GX_ACTIONS = { none: 'Do nothing', tap: 'Tap (what the pointer is over)', enter: 'Enter key', space: 'Space key', delete: 'Delete key (Backspace)',
+  escape: 'Escape key', back: 'Back (like the browser’s Back button)', forward: 'Forward (like the browser’s Forward button)', scrollUp: 'Scroll up', scrollDown: 'Scroll down',
+  park: 'Park or move the head pointer' };
+const GX_REARM = 0.85;   // a gesture can fire again once it has dropped below 85% of its level (see the engine)
+const gxDefaults = () => ({ on: false, hold: 450,
+  map: { blink: 'tap', brow: 'none', smile: 'enter', pucker: 'delete', frown: 'none', mouth: 'none' },
+  thr: { blink: 0.6, brow: 0.5, smile: 0.6, pucker: 0.6, frown: 0.3, mouth: 0.5 } });
+function gxLoad() {
+  const d = gxDefaults(), num = (v, lo, hi, def) => Math.min(Math.max(Number.isFinite(+v) ? +v : def, lo), hi);
+  let n = null; try { n = JSON.parse(ls.get('vgestures') || 'null'); } catch {}
+  if (!n) {
+    // First time: start from what this device had set up on the word game's board, and keep the camera on if it was on for a board.
+    let old = {}; try { old = (JSON.parse(ls.get('vgamekeys') || '{}') || {}).gestures || {}; } catch {}
+    const was = { select: 'tap', tap: 'tap', enter: 'enter', delete: 'delete', clear: 'escape', park: 'park' };
+    n = { hold: old.hold, thr: old.thr, map: Object.fromEntries(Object.entries(old.map || {}).map(([k, a]) => [k, was[a] || 'none'])) };
+    let on = ls.get('vgamecam') === 'on';
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^vtalkcam:/.test(k) && localStorage.getItem(k) === 'on') on = true; } } catch {}
+    n.on = on; n.carried = true;
+  }
+  d.on = n.on === true;
+  d.hold = Math.round(num(n.hold, 150, 2000, d.hold));
+  for (const k of Object.keys(d.map)) {
+    if (n.map && GX_ACTIONS[n.map[k]]) d.map[k] = n.map[k];
+    if (n.thr && k in n.thr) d.thr[k] = Math.round(num(n.thr[k], 0.1, 0.95, d.thr[k]) * 100) / 100;
+  }
+  if (n.carried) ls.set('vgestures', JSON.stringify(d));   // saved straight away, so the old settings are only read this once
+  return d;
+}
+const GX = { set: gxLoad(), hold: null, preview: null, status: null, chip: null, meters: null, ptr: null, flashT: null };
+const gxSave = () => ls.set('vgestures', JSON.stringify(GX.set));
+const camCfg = () => GX.set;
+// The video plays in a tiny hidden holder on the page, or in the preview on the Settings page while that is showing.
+function gxHold() { if (!GX.hold || !GX.hold.isConnected) { GX.hold = h('div', { class: 'tk-hidden', 'aria-hidden': 'true' }); document.body.append(GX.hold); } return GX.hold; }
+const camHost = () => GX.preview && GX.preview.isConnected ? GX.preview : gxHold();
+function camPlace() { if (CAM.video && CAM.video.parentNode !== camHost()) camHost().append(CAM.video); }   // moved in one step, so it keeps playing
+// where the device's own pointer (a mouse, or Dwell Control's) last was, for Tap when the head pointer is off
+document.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') GX.ptr = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
 async function camStart() {
-  if (CAM.on || !camKey()) return;
-  CAM.on = true; ls.set(camKey(), 'on'); if (!CAM.busy) camNote('Starting the camera…');
+  if (CAM.on) return;
+  CAM.on = true; if (!GX.set.on) { GX.set.on = true; gxSave(); }
+  if (!CAM.busy) camNote('Starting the camera…');
   // Each start has its own number. The camera can be taken, or switched off, while a start is still waiting (for the camera, the model or the
   // video), and a later start may already be under way by then. A start that finds it is no longer the current one tidies up what it made
   // and leaves everything else alone; otherwise it would undo the "in use elsewhere" state and stop the retries, or keep a camera stream open.
@@ -2967,7 +3066,7 @@ function camBusy() {
 }
 function camRetry() {
   CAM.retry = null;
-  if (CAM.on || !CAM.busy || !camKey() || ls.get(camKey()) !== 'on') return;   // switched off, or the board has been closed
+  if (CAM.on || !CAM.busy || !GX.set.on) return;   // switched off in the meantime
   if (document.hidden) { CAM.retry = setTimeout(camRetry, CAM_RETRY_MS); return; }
   camStart();
 }
@@ -2976,7 +3075,7 @@ function camStop(keepPref) {
   clearTimeout(CAM.retry); clearTimeout(CAM.muteT); clearInterval(CAM.watch); CAM.retry = CAM.muteT = CAM.watch = null;
   if (!keepPref || !CAM.busy) CAM.busy = false;
   CAM.on = false;
-  if (!keepPref && camKey()) ls.set(camKey(), 'off');
+  if (!keepPref && GX.set.on) { GX.set.on = false; gxSave(); }
   try { CAM.stream?.getTracks().forEach(t => t.stop()); } catch {}
   try { CAM.lm?.close(); } catch {}
   CAM.video?.remove();
@@ -2987,8 +3086,7 @@ function camStop(keepPref) {
 }
 function camNote(t) {
   CAM.note = t; camPaint();
-  const ui = G.open ? G.ui : T.ui, menu = G.open ? G.menu : T.menu;
-  if (ui && menu && ui.camStatus) ui.camStatus.textContent = t || (CAM.on ? '' : 'Off');
+  for (const el of [GX.status, G.open && G.ui && G.ui.camStatus, T.ui && T.ui.camStatus]) if (el && el.isConnected) el.textContent = t || (CAM.on ? '' : 'Off');
 }
 function camLoop() {
   const step = () => {
@@ -3021,35 +3119,74 @@ function camLoop() {
   };
   step();
 }
+// A gesture has fired: do what it is set to do, wherever the person is in the app.
 function camFire(g) {
-  if (G.open) return gameGesture(g);
-  const a = T.st && T.st.settings.gestures.map[g];
+  const a = GX.set.map[g];
   if (!a || a === 'none') return;
-  if (a === 'park') { headPark(GESTURE_LABELS[g]); return; }
-  CAM.flash = `${GESTURE_LABELS[g]} → ${GESTURE_ACTIONS[a].split(' (')[0]}`; setTimeout(() => { CAM.flash = ''; camPaint(); }, 1400);
-  if (a === 'tap') { gestureTap(); return; }
-  if (a === 'select') {
-    if (scanOn()) { scanSelect(); return; }
-    if (headSelect()) return;
-    const p = T.ptr, el = p && Date.now() - p.t < 20000 ? document.elementFromPoint(p.x, p.y) : null, k = el && el.closest('.tk-key,.tk-word');
-    if (k && !k.disabled) k.click();
-    return;
-  }
-  if (canType()) { tick(); talkAct(a); }
+  gxAct(a, GESTURE_LABELS[g]);
 }
+function gxFlash(text, ms = 1400) { CAM.flash = text; clearTimeout(GX.flashT); GX.flashT = setTimeout(() => { CAM.flash = ''; camPaint(); }, ms); camPaint(); }
+function gxAct(a, label) {
+  if (a === 'park') { headPark(label); return; }
+  gxFlash(`${label} → ${GX_ACTIONS[a].split(' (')[0]}`);
+  if (a === 'tap') return gestureTap();   // a key that is tapped makes its own click sound
+  tick();
+  if (a === 'back') return history.back();
+  if (a === 'forward') return history.forward();
+  if (a === 'scrollUp' || a === 'scrollDown') return gxScroll(a === 'scrollUp' ? -1 : 1);
+  gxKey({ enter: 'Enter', space: ' ', delete: 'Backspace', escape: 'Escape' }[a]);
+}
+// A key press, as a keyboard would send it. It goes to a text field if one has the focus (so Delete deletes a letter there), otherwise to the page,
+// where each screen's own keyboard handling picks it up. A focused button is not pressed by Enter or Space: the focus can be left on a button
+// (such as a menu's Close) without anyone seeing it, and a face gesture must not press something nobody is looking at.
+function gxKey(key) {
+  const a = document.activeElement, text = a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && /^(text|search|email|tel|url|password|number|)$/i.test(a.type || ''))) && !a.disabled && !a.readOnly;
+  const t = text ? a : document.body, code = { Enter: 'Enter', ' ': 'Space', Backspace: 'Backspace', Escape: 'Escape' }[key];
+  const used = !t.dispatchEvent(new KeyboardEvent('keydown', { key, code, bubbles: true, cancelable: true }));
+  t.dispatchEvent(new KeyboardEvent('keyup', { key, code, bubbles: true }));
+  if (used || !text) return;
+  // what the browser itself does with a real key in a text field (a made-up key event does not get it)
+  const edit = (txt, back) => {
+    let s0 = null, e0 = null; try { s0 = t.selectionStart; e0 = t.selectionEnd; } catch {}
+    if (s0 == null) t.value = back ? t.value.slice(0, -1) : t.value + txt;   // email and number fields have no caret position
+    else if (s0 !== e0) t.setRangeText(txt, s0, e0, 'end');
+    else if (back) { if (s0 > 0) t.setRangeText('', s0 - 1, s0, 'end'); }
+    else t.setRangeText(txt, s0, s0, 'end');
+    t.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  if (key === 'Backspace') edit('', true);
+  else if (key === ' ') edit(' ');
+  else if (key === 'Enter' && t.form && t.tagName === 'INPUT') t.form.requestSubmit ? t.form.requestSubmit() : t.form.submit();
+}
+// Scroll whatever scrolls under the pointer (the head pointer's ring, or the middle of the screen) by most of a screenful.
+function gxScroll(dir) {
+  const p = headOn() && HEAD.el && !HEAD.el.hidden ? { x: HEAD.x, y: HEAD.y } : { x: innerWidth / 2, y: innerHeight / 2 };
+  let el = document.elementFromPoint(p.x, p.y);
+  while (el && el !== document.body && !(/(auto|scroll)/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 2)) el = el.parentElement;
+  if (!el || el === document.body) el = document.querySelector('#app > .view') || document.scrollingElement;
+  el.scrollBy({ top: dir * Math.round(el.clientHeight * 0.6), behavior: reduceMotion() ? 'auto' : 'smooth' });
+}
+function gxChip() { if (!GX.chip || !GX.chip.isConnected) { GX.chip = h('div', { class: 'tk-chip gx-chip', role: 'status', hidden: true }); document.body.append(GX.chip); } return GX.chip; }
+// The status: in a board's own top bar while a board is open, otherwise in a small note at the bottom of the screen. And the meters in Settings.
 function camPaint() {
-  const ui = G.open ? G.ui : T.ui;
-  if (!ui) return;
+  const board = G.open ? G.ui : T.id ? T.ui : null;
   const seen = CAM.on && performance.now() - CAM.faceAt < 1500;
-  ui.cam.hidden = !CAM.on && !CAM.note;
-  ui.cam.textContent = CAM.flash || (CAM.on ? (seen ? (headOn() && HEAD.parked ? 'Gestures ready · pointer parked' : 'Gestures ready') : CAM.note || 'Face not seen') : CAM.busy ? 'Camera in use elsewhere' : CAM.note);
-  ui.cam.className = 'tk-chip ' + (CAM.flash ? 'live' : CAM.on && seen ? 'live' : 'warn');
+  const text = CAM.flash || (CAM.on ? (seen ? (headOn() && HEAD.parked ? 'Gestures ready · pointer parked' : 'Gestures ready') : CAM.note || 'Face not seen') : CAM.busy ? 'Camera in use elsewhere' : CAM.note);
+  const cls = 'tk-chip ' + (CAM.flash || seen ? 'live' : 'warn'), show = CAM.on || !!CAM.note;
+  const put = (el, extra) => { if (!el) return; const hide = extra === 'gx-chip' ? !!board || !show : !show; if (el.hidden !== hide) el.hidden = hide; if (el.textContent !== text) el.textContent = text; const c = cls + (extra ? ' ' + extra : ''); if (el.className !== c) el.className = c; };
+  if (board) put(board.cam);
+  put(gxChip(), 'gx-chip');
+  const line = CAM.on ? text : CAM.note || 'Off';   // the status line in Settings and a board's menu: the same as the note, or the full reason when the camera is not running
+  for (const el of [GX.status, G.open && G.ui && G.ui.camStatus, T.ui && T.ui.camStatus]) if (el && el.isConnected && el.textContent !== line) el.textContent = line;
   if (HEAD.stat && HEAD.stat.isConnected) { const t = headStatText(); if (HEAD.stat.textContent !== t) HEAD.stat.textContent = t; }
-  if (ui.meters) for (const [g, m] of Object.entries(ui.meters)) {
-    const s = CAM.engine && CAM.engine.st[g], v = CAM.vals[g] || 0;
+  if (GX.meters) for (const [g, m] of Object.entries(GX.meters)) {
+    if (!m.fill.isConnected) { GX.meters = null; break; }
+    const s = CAM.engine && CAM.engine.st[g], v = CAM.vals[g] || 0, waiting = !!s && !s.armed && GX.set.map[g] !== 'none';
     m.fill.style.width = Math.round(v * 100) + '%';
-    m.fill.classList.toggle('over', !!s && v >= ((camCfg() || { thr: {} }).thr[g] || 1));
+    m.fill.classList.toggle('over', !!s && v >= (GX.set.thr[g] || 1));
     m.hold.style.width = s ? Math.round(s.p * 100) + '%' : '0';
+    const say = waiting ? 'Relax to use again' : '';
+    if (m.state.textContent !== say) m.state.textContent = say;
   }
 }
 
@@ -3070,7 +3207,7 @@ const HEAD_CAL_FRAMES = 8, HEAD_LOST_MS = 1200, HEAD_RECENTRE_MS = 4000;
 // when looking a full turn away; looking less far is slower still (see headTick). Level 1 is 15, level 10 about 85, level 20 600.
 const HEAD_SPEEDS = 20, HEAD_SPEED_MIN = 15, HEAD_SPEED_MAX = 600, HEAD_SPEED_DEFAULT = 8;
 const headSpeedPx = lv => HEAD_SPEED_MIN * (HEAD_SPEED_MAX / HEAD_SPEED_MIN) ** ((lv - 1) / (HEAD_SPEEDS - 1));
-const HEAD_PRESS = 'button,a[href],[role="button"],summary';
+const HEAD_PRESS = 'button,a[href],[role="button"],summary,label,textarea,input:not([type="hidden"]):not([type="range"])';
 const headOn = () => ls.get('vheadpoint') === 'on';
 const headMode = () => ls.get('vheadmode') === 'follow' ? 'follow' : 'steer';
 const headNum = (k, lo, hi, d) => { const n = +ls.get(k); return n >= lo && n <= hi ? n : d; };
@@ -3149,21 +3286,23 @@ function headDraw(state) {
 // the Select gesture with the head pointer on: press what the ring is on (true if the head pointer handled it)
 function headSelect() {
   if (!headOn() || !HEAD.el || HEAD.el.hidden) return false;
-  if (HEAD.parked) { CAM.flash = 'Pointer parked, so nothing is pressed'; setTimeout(() => { CAM.flash = ''; camPaint(); }, 1800); camPaint(); return true; }   // said in the board's own status chip (a toast sits behind the board)
+  if (HEAD.parked) { gxFlash('Pointer parked, so nothing is pressed', 1800); return true; }   // said in the status note (a toast would sit behind a board)
   const k = HEAD.hot && HEAD.hot.isConnected ? HEAD.hot : null;
-  if (k) k.click();
+  if (k) gxPress(k);
   return true;
 }
-// keep: the camera has only been taken for a while (it comes back by itself), so a parked pointer stays parked
 // The Tap gesture: a click on whatever the pointer is over. That is the head pointer's ring when it is on, otherwise the device's own pointer
 // (a mouse, or iPadOS Dwell Control's pointer), and any button counts, not only keys. On a board that scans by itself a tap picks the highlighted
 // item, as a real tap anywhere on the board does. Red (danger) buttons are left out, as for the ring.
 function gestureTap() {
   if (scanOn()) { scanSelect(); return; }
   if (headSelect()) return;
-  const p = G.open ? G.ptr : T.ptr, k = p && Date.now() - p.t < 20000 ? headHit(p.x, p.y) : null;
-  if (k) k.click();
+  const p = GX.ptr, k = p && Date.now() - p.t < 20000 ? headHit(p.x, p.y) : null;
+  if (k) gxPress(k);
 }
+// a press of what the pointer is on: a text field also gets the focus, so the keyboard (or a Delete gesture) works in it
+function gxPress(k) { if (/^(INPUT|TEXTAREA)$/.test(k.tagName)) k.focus({ preventScroll: true }); k.click(); }
+// keep: the camera has only been taken for a while (it comes back by itself), so a parked pointer stays parked
 function headStop(keep) {
   cancelAnimationFrame(HEAD.raf);
   headMark(null);
@@ -3178,8 +3317,7 @@ function headPark(label) {
   HEAD.parked = !HEAD.parked;
   HEAD.off = null;   // a steer that was under way does not carry on after waking
   tick();
-  CAM.flash = `${label} → ${HEAD.parked ? 'pointer parked' : 'pointer moving'}`; setTimeout(() => { CAM.flash = ''; camPaint(); }, 1400);
-  camPaint();
+  gxFlash(`${label} → ${HEAD.parked ? 'pointer parked' : 'pointer moving'}`);
 }
 // how hard the face tracking is working, shown under the head pointer settings (CAM.rate and CAM.cost are measured in camLoop)
 function headStatText() {
@@ -3189,7 +3327,7 @@ function headStatText() {
 // the menu rows for both boards (each passes the way it builds a choice of buttons and a slider)
 function headRows(row, mkSeg, mkRange, redraw, actions) {
   const kids = [
-    h('p', { class: 'muted tk-note' }, 'A ring on the screen that you move with your head, in place of the iPad’s own Head Tracking. Turn Head Tracking and Eye Tracking off in Settings → Accessibility first, because only one thing can use the camera. Look straight ahead when it starts, so the middle is right. The gesture set to Tap (or Select) presses whatever is under the ring.'),
+    h('p', { class: 'muted tk-note' }, 'A ring on the screen that you move with your head, in place of the iPad’s own Head Tracking. Turn Head Tracking and Eye Tracking off in Settings → Accessibility first, because only one thing can use the camera. Look straight ahead when it starts, so the middle is right. The gesture set to Tap presses whatever is under the ring.'),
     row('Head pointer', mkSeg([['on', 'On'], ['off', 'Off']], () => headOn() ? 'on' : 'off', v => {
       ls.set('vheadpoint', v);
       if (v === 'on') { headCentre(); HEAD.have = false; if (!CAM.on) { camStart().then(redraw); return; } } else headStop();
@@ -3208,7 +3346,7 @@ function headRows(row, mkSeg, mkRange, redraw, actions) {
     if (steer) kids.push(row('Still zone', mkRange(5, 50, 5, headStill, v => `${v}%`, v => ls.set('vheadstill', String(v)), 'How far you can look away before the ring moves')));
     kids.push(h('div', { class: 'tk-set' }, h('label', {}, 'The middle'), h('button', { class: 'btn', type: 'button', onclick: () => { headCentre(); toast('Look straight ahead. The middle is set in a moment.'); } }, 'Set the middle now')));
     kids.push(HEAD.stat = h('p', { class: 'muted tk-note hp-stat', role: 'status' }, headStatText()));
-    if (!Object.values(actions()).some(a => a === 'select' || a === 'tap')) kids.push(h('p', { class: 'tk-note tk-fault', role: 'status' }, 'No gesture is set to Tap or Select, so the ring can move but nothing will press. Choose Tap for one gesture below.'));
+    if (!Object.values(actions()).includes('tap')) kids.push(h('p', { class: 'tk-note tk-fault', role: 'status' }, 'No gesture is set to Tap, so the ring can move but nothing will press. Choose Tap for one gesture below.'));
     const parkBy = Object.entries(actions()).find(([, a]) => a === 'park');
     kids.push(h('p', { class: 'muted tk-note' }, parkBy
       ? `${GESTURE_LABELS[parkBy[0]]} parks the ring: it stays where it is and nothing is pressed, so the head can move freely. Do it again to move the ring.`
@@ -3328,7 +3466,7 @@ function openTalkMenu(refresh) {
   ui.menu?.remove();
   T.menu = true; stopScan();
   T.menuShape = menuShape(st);
-  const can = canType(), s = st.settings, g = s.gestures;
+  const can = canType(), s = st.settings;
   const live = () => T.st.settings;   // controls read the current settings, never the ones from when the menu was built
   const sync = ui.sync = [];
   // A choice of buttons. It updates itself the moment it is pressed, then again from whatever the server confirms.
@@ -3363,18 +3501,7 @@ function openTalkMenu(refresh) {
       try { applySnapshot(await api('/api/talk/invite', { id: T.id, userId: who.value, role: role.value })); toast('Added'); } catch (ex) { toast(ex.message); }
     } }, 'Add'));
   }
-  const meters = ui.meters = {};
-  const gestureRows = Object.keys(GESTURE_LABELS).map(k => {
-    const fill = h('i', {}), hold = h('i', { class: 'hold' }), mark = h('b', { style: `left:${g.thr[k] * 100}%` });
-    meters[k] = { fill, hold, mark };
-    const pick = h('select', { 'aria-label': `${GESTURE_LABELS[k]} does`, onchange: e => talkSettings({ gestures: { map: { [k]: e.target.value } } }) },
-      Object.entries(GESTURE_ACTIONS).map(([v, l]) => h('option', { value: v, selected: g.map[k] === v }, l)));
-    sync.push(() => { if (document.activeElement !== pick) pick.value = live().gestures.map[k]; mark.style.left = live().gestures.thr[k] * 100 + '%'; });
-    return h('div', { class: 'tk-gest' }, h('b', {}, GESTURE_LABELS[k]), h('div', { class: 'tk-meter' }, fill, hold, mark), pick,
-      range(10, 95, 5, () => Math.round(live().gestures.thr[k] * 100), v => `Needs ${v}%`, v => talkSettings({ gestures: { thr: { [k]: v / 100 } } }), `${GESTURE_LABELS[k]}: how hard it must be pulled`));
-  });
   ui.camStatus = h('p', { class: 'muted', style: 'margin:6px 0' }, CAM.note || (CAM.on ? '' : 'Off'));
-  ui.camBox = h('div', { class: 'tk-previewbox' });
   const onOff = v => v ? 'on' : 'off';
   ui.menu = h('div', { class: 'tk-menu', role: 'dialog', 'aria-label': 'Board menu' },
     h('div', { class: 'tk-menu-in' },
@@ -3384,7 +3511,7 @@ function openTalkMenu(refresh) {
       can ? sec('How keys are chosen',
         row('Choosing a key', seg([['grid', 'Look at or touch a key'], ['scan', 'Board scans by itself']], () => live().mode, v => talkSettings({ mode: v }))),
         s.mode === 'scan' ? row('Scan speed', range(400, 3000, 100, () => live().scanMs, v => `${(v / 1000).toFixed(1)} s per step`, v => talkSettings({ scanMs: v }), 'Scan speed')) : null,
-        s.mode === 'scan' ? h('p', { class: 'muted tk-note' }, 'The board highlights a row, then each key in it. Touch anywhere on the board, press Space or Enter, or use a gesture below to pick the highlighted row or key.') : h('p', { class: 'muted tk-note' }, 'Works with iPadOS Dwell Control and Switch Control, or just a finger. Keys are large and spaced apart so a stray glance does not hit the next one.'),
+        s.mode === 'scan' ? h('p', { class: 'muted tk-note' }, 'The board highlights a row, then each key in it. Touch anywhere on the board, press Space or Enter, or use a face gesture set to Tap, Space or Enter, to pick the highlighted row or key.') : h('p', { class: 'muted tk-note' }, 'Works with iPadOS Dwell Control and Switch Control, or just a finger. Keys are large and spaced apart so a stray glance does not hit the next one.'),
         row('Key order', seg([['abc', 'A to Z'], ['freq', 'Commonest first'], ['qwerty', 'Keyboard']], () => live().layout, v => talkSettings({ layout: v }))),
         row('Suggested words', range(2, 6, 1, () => live().suggest, v => `${v} shown`, v => talkSettings({ suggest: v }), 'Number of suggested words'))) : null,
       sec('Voice',
@@ -3405,22 +3532,16 @@ function openTalkMenu(refresh) {
             fail: msg => { if (out.isConnected) { out.className = 'tk-note tk-fault'; out.textContent = msg + (voiceCount ? '' : ' This device reports no voices.'); } } });
         } }, '🔊 Try the voice'),
         ui.voiceTest = h('p', { class: 'muted tk-note', role: 'status', style: 'margin-top:8px' }, '')),
-      can ? sec('Camera gestures',
-        h('p', { class: 'muted tk-note' }, 'Uses this device’s front camera to notice a deliberate blink, eyebrow raise, smile, pursed lips, frown or open mouth. The pictures are processed on this device and never sent anywhere. Each gesture must be held for a moment, so ordinary blinking is ignored.'),
+      sec('Face gestures and head pointer',
+        h('p', { class: 'muted tk-note' }, 'Face gestures and the head pointer work across the whole app on this device. Choose what each gesture does, and set up the head pointer, in Settings. On this board Enter says the sentence, Space finishes the word and Delete deletes.'),
         row('Camera on this device', seg([['on', 'On'], ['off', 'Off']], () => onOff(CAM.on), v => { if (v === 'on') camStart().then(syncMenu); else { camStop(); syncMenu(); } })),
-        ui.camStatus, ui.camBox,
-        ...headRows(row, seg, range, () => openTalkMenu(true), () => live().gestures.map),
-        row('Hold a gesture for', range(150, 2000, 50, () => live().gestures.hold, v => `${(v / 1000).toFixed(2)} s`, v => talkSettings({ gestures: { hold: v } }), 'How long a gesture must be held')),
-        h('div', { class: 'tk-gests' }, gestureRows),
-        h('p', { class: 'muted tk-note' }, 'Tongue out and nose wrinkle are not offered: the face model used here cannot see either of them. On iPadOS 26 the iPad can do both itself, under Settings → Accessibility → Head Tracking (on supported iPads).'),
-        h('p', { class: 'muted tk-note' }, 'Try each gesture and watch its bar. The marker is the level it must reach. Raise it if it fires by accident, lower it if it is hard to trigger.')) : null,
+        ui.camStatus),
       sec('People on this board', people, adder),
       sec('Leave', st.role === 'owner'
         ? h('button', { class: 'btn danger', type: 'button', onclick: () => { if (confirm('Delete this board and everything said on it for everyone?')) api('/api/talk/delete', { id: T.id }).then(() => { closeTalk(); toast('Board deleted'); }).catch(ex => toast(ex.message)); } }, 'Delete this board')
         : h('p', { class: 'muted' }, 'Use “Leave” beside your name above to stop seeing this board.'),
         h('button', { class: 'btn', type: 'button', onclick: () => closeTalk() }, 'Close the board and go back to the app'))));
   T.root.append(ui.menu);
-  if (CAM.on && CAM.video) ui.camBox.append(CAM.video);   // the preview goes in before the scroll position is put back, so the page cannot shift under it
   ui.menu.scrollTop = wasScroll;
   if (wasFocus) {
     const secs = [...ui.menu.querySelectorAll('.tk-sec')], scope = wasFocus.sec >= 0 ? secs[wasFocus.sec] : ui.menu;
@@ -3433,9 +3554,8 @@ function openTalkMenu(refresh) {
 function closeTalkMenu() {
   const { ui } = T;
   if (!ui) return;
-  ui.menu?.remove(); ui.menu = null; ui.meters = null; ui.camBox = null; ui.camStatus = null; ui.voiceTest = null; ui.sync = null;
+  ui.menu?.remove(); ui.menu = null; ui.camStatus = null; ui.voiceTest = null; ui.sync = null;
   T.menu = false;
-  if (CAM.video) ui.hidden.append(CAM.video);
   scanRefresh();
 }
 if (window.speechSynthesis) speechSynthesis.addEventListener?.('voiceschanged', () => { if (T.menu && T.ui && englishVoices().length !== T.ui.menuVoices) openTalkMenu(true); });
@@ -3445,10 +3565,7 @@ if (window.speechSynthesis) speechSynthesis.addEventListener?.('voiceschanged', 
 // needs: the letters A to Z, Delete, Clear and Guess. No suggestions, no numbers, no punctuation.
 // It lives outside #app, so the game screen refreshing underneath can never reset a scan or a dwell. Its settings are kept on
 // this device (the camera and how someone selects keys belong to the device), separately from any Talk board's.
-const GK_ACTIONS = { none: 'Do nothing', select: 'Select (scan, or click what the pointer is on)', tap: 'Tap (click whatever the pointer is over)', enter: 'Guess (send the word; the word game only)', delete: 'Delete the last letter', clear: 'Clear the word', newgame: 'New game (only when the round is over)', park: 'Park or move the head pointer' };
-const gkDefaults = () => ({ mode: 'grid', layout: 'abc', scanMs: 1200, gestures: { hold: 450,
-  map: { blink: 'select', brow: 'none', smile: 'enter', pucker: 'delete', frown: 'clear', mouth: 'none' },
-  thr: { blink: 0.6, brow: 0.5, smile: 0.6, pucker: 0.6, frown: 0.3, mouth: 0.5 } } });
+const gkDefaults = () => ({ mode: 'grid', layout: 'abc', scanMs: 1200 });   // face gestures used to be kept here too; they are now the app's (gxLoad reads the old ones once)
 function gkLoad() {
   const d = gkDefaults();
   let n = {}; try { n = JSON.parse(ls.get('vgamekeys') || '{}') || {}; } catch {}
@@ -3456,12 +3573,6 @@ function gkLoad() {
   if (['grid', 'scan'].includes(n.mode)) d.mode = n.mode;
   if (['abc', 'freq', 'qwerty'].includes(n.layout)) d.layout = n.layout;
   d.scanMs = Math.round(num(n.scanMs, 400, 5000, d.scanMs));
-  const g = n.gestures || {};
-  d.gestures.hold = Math.round(num(g.hold, 150, 2000, d.gestures.hold));
-  for (const k of Object.keys(d.gestures.map)) {
-    if (g.map && GK_ACTIONS[g.map[k]]) d.gestures.map[k] = g.map[k];
-    if (g.thr && k in g.thr) d.gestures.thr[k] = Math.round(num(g.thr[k], 0.1, 0.95, d.gestures.thr[k]) * 100) / 100;
-  }
   return d;
 }
 const gkSave = () => ls.set('vgamekeys', JSON.stringify(G.set));
@@ -3483,15 +3594,16 @@ function openGameBoard() {
   clearInterval(G.timer); G.timer = setInterval(gameClock, 1000); gameClock();
   try { navigator.wakeLock?.request('screen').then(w => { G.wake = w; }).catch(() => {}); } catch {}   // a screen that sleeps is a person who can't wake it
   scanRefresh();
-  if (ls.get('vgamecam') === 'on') camStart();
+  camPaint();   // the board's own status note, if the camera is on
 }
 function closeGameBoard(quiet) {
   if (!G.open) return;
-  clearInterval(G.timer); clearTimeout(G.closeTimer); stopScan(); camStop();   // camStop needs G.open still set, to know whose camera preference to clear
+  clearInterval(G.timer); clearTimeout(G.closeTimer); stopScan();   // the camera stays on: it belongs to the app, not the board
   try { G.wake?.release(); } catch {}
   G.fit?.disconnect(); G.fit = null;
   G.el?.remove();
   Object.assign(G, { open: false, el: null, ui: null, menu: false, word: '', msg: '', wake: null, closeArmedAt: 0, path: [] });
+  camPaint();
   if (!quiet && S.openGameId) render();
 }
 function gameAboutFit() {
@@ -3528,7 +3640,6 @@ function buildGameBoard() {
   G.el = h('div', { class: 'tk gk', role: 'region', 'aria-label': bog ? 'Boggle board' : 'Word game alphabet board' }, top, ui.main, ui.hidden);
   // The how-to-play text is only shown when all of it fits beside the title and chips; a sentence cut off mid-way is worse than none.
   if (window.ResizeObserver) { G.fit = new ResizeObserver(gameAboutFit); G.fit.observe(G.el); G.fit.observe(ui.title.parentNode); }
-  G.el.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') G.ptr = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
   document.body.append(G.el);
 }
 
@@ -3857,6 +3968,7 @@ function gameBoardSync() { if (G.open) { G.refreshedAtEnd = S.game && S.game.sta
 
 // ----- hardware keyboard and gestures -----
 function gameKeydown(e) {
+  if (G.menu && e.key === 'Escape' && !document.querySelector('.scrim')) { e.preventDefault(); gameMenuClose(); return; }
   if (G.menu || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
   const bog = S.game && S.game.type === 'boggle';
@@ -3867,22 +3979,7 @@ function gameKeydown(e) {
   if (/^[a-z]$/i.test(e.key)) { e.preventDefault(); gameLetter(e.key.toLowerCase()); }
   else if (e.key === 'Backspace') { e.preventDefault(); gameDelete(); }
   else if (e.key === 'Enter') { e.preventDefault(); gameEnter(); }
-}
-function gameGesture(g) {
-  const a = G.set.gestures.map[g];
-  if (!a || a === 'none') return;
-  if (a === 'park') { headPark(GESTURE_LABELS[g]); return; }
-  CAM.flash = `${GESTURE_LABELS[g]} → ${GK_ACTIONS[a].split(' (')[0]}`; setTimeout(() => { CAM.flash = ''; camPaint(); }, 1400);
-  if (a === 'tap') { gestureTap(); return; }
-  if (a === 'select') {
-    if (scanOn()) { scanSelect(); return; }
-    if (headSelect()) return;
-    const p = G.ptr, el = p && Date.now() - p.t < 20000 ? document.elementFromPoint(p.x, p.y) : null, k = el && el.closest('.tk-key');
-    if (k && !k.disabled) k.click();
-    return;
-  }
-  tick();
-  ({ enter: gameEnter, delete: gameDelete, clear: gameClear, newgame: gameNewGame })[a]();
+  else if (e.key === 'Escape') { e.preventDefault(); gameClear(); }
 }
 
 // ----- closing takes two presses, like the Talk board's: a stray glance must not shut the board on the person using it -----
@@ -3906,7 +4003,7 @@ function gameMenu(refresh) {
   const wasScroll = ui.menu ? ui.menu.scrollTop : 0;
   ui.menu?.remove();
   G.menu = true; stopScan();
-  const s = G.set, g = s.gestures, bog = S.game && S.game.type === 'boggle';
+  const s = G.set, bog = S.game && S.game.type === 'boggle';
   const seg = (opts, cur, set) => h('div', { class: 'seg', role: 'group' }, opts.map(([v, label]) => h('button', { type: 'button', 'aria-pressed': cur === v, onclick: () => set(v) }, label)));
   const range = (min, max, step, val, fmt, set, label) => {
     const out = h('output', {}, fmt(val));
@@ -3915,17 +4012,7 @@ function gameMenu(refresh) {
   };
   const sec = (title, ...kids) => h('section', { class: 'tk-sec' }, h('h3', {}, title), ...kids);
   const row = (label, ctl) => h('div', { class: 'tk-set' }, h('label', {}, label), ctl);
-  const meters = ui.meters = {};
-  const gestureRows = Object.keys(GESTURE_LABELS).map(k => {
-    const fill = h('i', {}), hold = h('i', { class: 'hold' }), mark = h('b', { style: `left:${g.thr[k] * 100}%` });
-    meters[k] = { fill, hold, mark };
-    return h('div', { class: 'tk-gest' }, h('b', {}, GESTURE_LABELS[k]), h('div', { class: 'tk-meter' }, fill, hold, mark),
-      h('select', { 'aria-label': `${GESTURE_LABELS[k]} does`, onchange: e => { g.map[k] = e.target.value; gkSave(); } },
-        Object.entries(GK_ACTIONS).map(([v, l]) => h('option', { value: v, selected: g.map[k] === v }, l))),
-      range(10, 95, 5, Math.round(g.thr[k] * 100), v => `Needs ${v}%`, v => { g.thr[k] = v / 100; mark.style.left = v + '%'; gkSave(); }, `${GESTURE_LABELS[k]}: how hard it must be pulled`));
-  });
   ui.camStatus = h('p', { class: 'muted', style: 'margin:6px 0' }, CAM.note || (CAM.on ? '' : 'Off'));
-  ui.camBox = h('div', { class: 'tk-previewbox' });
   ui.menu = h('div', { class: 'tk-menu', role: 'dialog', 'aria-label': 'Alphabet board settings' },
     h('div', { class: 'tk-menu-in' },
       h('div', { class: 'tk-menu-head' }, h('h2', {}, bog ? 'Boggle board' : 'Alphabet board'), h('div', { class: 'tk-menu-btns' },
@@ -3935,22 +4022,17 @@ function gameMenu(refresh) {
       sec('How keys are chosen',
         row('Choosing a key', seg([['grid', 'Look at or touch a key'], ['scan', 'Board scans by itself']], s.mode, v => { s.mode = v; gkSave(); gameMenu(true); renderGameBoard(); })),
         s.mode === 'scan' ? row('Scan speed', range(400, 3000, 100, s.scanMs, v => `${(v / 1000).toFixed(1)} s per step`, v => { s.scanMs = v; gkSave(); }, 'Scan speed')) : null,
-        s.mode === 'scan' ? h('p', { class: 'muted tk-note' }, 'The board highlights a row, then each key in it. Touch anywhere on the board, press Space or Enter, or use a gesture below to pick the highlighted row or key.')
+        s.mode === 'scan' ? h('p', { class: 'muted tk-note' }, 'The board highlights a row, then each key in it. Touch anywhere on the board, press Space or Enter, or use a face gesture set to Tap, Space or Enter, to pick the highlighted row or key.')
           : h('p', { class: 'muted tk-note' }, 'Works with iPadOS Dwell Control and Switch Control, or just a finger. Keys are large and spaced apart so a stray glance does not hit the next one.'),
         bog ? null : row('Key order', seg([['abc', 'A to Z'], ['freq', 'Commonest first'], ['qwerty', 'Keyboard']], s.layout, v => { s.layout = v; gkSave(); gameMenu(true); renderGameKeys(); renderGameBoard(); }))),
-      sec('Camera gestures',
-        h('p', { class: 'muted tk-note' }, 'Uses this device’s front camera to notice a deliberate blink, eyebrow raise, smile, pursed lips, frown or open mouth, and turns each into an action such as picking the tile you are looking at. The pictures are processed on this device and never sent anywhere. Each gesture must be held for a moment, so ordinary blinking is ignored.'),
+      sec('Face gestures and head pointer',
+        h('p', { class: 'muted tk-note' }, bog ? 'Face gestures and the head pointer work across the whole app on this device. Choose what each gesture does, and set up the head pointer, in Settings. Here Delete takes back the last tile and Escape clears the word.' : 'Face gestures and the head pointer work across the whole app on this device. Choose what each gesture does, and set up the head pointer, in Settings. Here Enter sends the guess, Delete takes back a letter and Escape clears the word.'),
         row('Camera on this device', seg([['on', 'On'], ['off', 'Off']], CAM.on ? 'on' : 'off', v => { if (v === 'on') camStart().then(() => gameMenu(true)); else { camStop(); gameMenu(true); } })),
-        ui.camStatus, ui.camBox,
-        ...headRows(row, (o, get, set) => seg(o, get(), set), (a, b, c, get, fmt, set, l) => range(a, b, c, get(), fmt, set, l), () => gameMenu(true), () => g.map),
-        row('Hold a gesture for', range(150, 2000, 50, g.hold, v => `${(v / 1000).toFixed(2)} s`, v => { g.hold = v; gkSave(); }, 'How long a gesture must be held')),
-        h('div', { class: 'tk-gests' }, gestureRows),
-        h('p', { class: 'muted tk-note' }, 'Try each gesture and watch its bar. The marker is the level it must reach. Raise it if it fires by accident, lower it if it is hard to trigger.')),
+        ui.camStatus),
       bog ? sec('Keyboard', h('p', { class: 'muted tk-note' }, 'With a keyboard, Backspace takes back the last tile and Escape clears the whole word. In scan mode, Space or Enter picks the highlighted item.')) : sec('Keyboard',
         h('p', { class: 'muted tk-note' }, 'The game opens on this board next time. To go back to typing with the device’s own keyboard, use the button below.'),
         h('button', { class: 'btn', type: 'button', onclick: () => { ls.set('vgameboard', 'off'); closeGameBoard(); } }, 'Use the device keyboard instead'))));
   G.el.append(ui.menu);
-  if (CAM.on && CAM.video) ui.camBox.append(CAM.video);
   ui.menu.scrollTop = wasScroll;
   if (!refresh) ui.menu.querySelector('button')?.focus();
   camPaint();
@@ -3958,9 +4040,8 @@ function gameMenu(refresh) {
 function gameMenuClose() {
   const { ui } = G;
   if (!ui) return;
-  ui.menu?.remove(); ui.menu = null; ui.meters = null; ui.camBox = null; ui.camStatus = null;
+  ui.menu?.remove(); ui.menu = null; ui.camStatus = null;
   G.menu = false;
-  if (CAM.video) ui.hidden.append(CAM.video);
   scanRefresh();
 }
 
@@ -4711,10 +4792,11 @@ async function boot() {
   // The address the page was opened on (a bookmark, a reload, a shared link). The tab is set before the first draw so the right screen appears
   // at once; routeTo then loads what it needs and opens a game or board.
   const r = parseRoute(location.pathname);
-  if (r.known && tabAllowed(r.tab)) { S.tab = r.tab; S.playTab = r.playTab; S.adminTab = r.adminTab; }
+  if (r.known && tabAllowed(r.tab)) { S.tab = r.tab; S.playTab = r.playTab; S.adminTab = r.adminTab; S.setTab = r.setTab; }
   NAV.applying++;
   try { await load(); } finally { NAV.applying--; }
   await routeTo(r, true);
+  if (GX.set.on && !CAM.on) camStart();   // face gestures were on on this device: they work on every screen
 }
 
 boot().catch(e => { $('#app').replaceChildren(h('p', {}, 'Could not load: ' + e.message)); });

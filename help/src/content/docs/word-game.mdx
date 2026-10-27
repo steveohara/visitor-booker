@@ -7,6 +7,7 @@ description: A quick, live, Wordle-style game between signed-in visitors.
 
 
 
+
 import Screenshot from '../../components/Screenshot.astro';
 import league from '../../assets/screenshots/league.png';
 import games from '../../assets/screenshots/play-games.png';
@@ -90,23 +91,24 @@ board** on the game screen brings it back.
 - **Choosing keys, the same two ways as Talk.** Look at or touch a key (for Eye Tracking, Dwell Control, Switch Control or a
   finger), or let the board scan by itself and pick with a single switch (touch anywhere, <kbd>Space</kbd> or <kbd>Enter</kbd>).
   There are three key orders: A to Z, commonest first, or keyboard.
-- **Gestures.** In **Menu → Camera gestures**, turn the camera on and give each face gesture an action: **Guess**, **Delete**,
-  **Clear**, **Select**, **New game** (see below), or nothing. A gesture must be held for a moment, and has a live bar and a level you can adjust, exactly as
-  on the Talk board. They start as: smile guesses, pursed lips delete, a frown clears, and blink selects. The same menu has a **Head pointer**: a ring you move by looking left, right, up or down, with a gesture set to **Tap** (or **Select**) pressing whatever is under it, and another that can park it (see [the Talk board page](/help/talk-board/#moving-a-ring-with-your-head)). If the iPad's Head Tracking or Eye Tracking is on, it has the camera, so the chip says **Camera in use elsewhere** and the gestures start again by themselves when it is turned off (see [the Talk board page](/help/talk-board/#when-the-ipads-head-tracking-or-eye-tracking-is-on)).
-- **Remembered on this device.** The board, its settings and the camera choice are kept on the device you set them up on, and
+- **Face gestures and the head pointer.** These are set up in the app's **Settings → Gestures** and work everywhere, including here
+  (see [Face gestures and head pointer](/help/face-gestures/)). On the board, **Enter** sends the guess, **Delete** takes back a
+  letter, **Escape** clears the word, and **Tap** presses the key the pointer is on (or, when the board scans by itself, picks
+  the highlighted one). The board's **Menu** has a switch to turn the camera on or off on this device.
+- **Remembered on this device.** The board and its settings are kept on the device you set them up on, and
   are separate from any Talk board’s. **Menu → Use the device keyboard instead** turns the board off, and games then open on
   the normal screen with the device keyboard. **Open the alphabet board** turns it back on.
 - **New game.** When your round is over (solved, out of guesses, or out of time), the **Delete**, **Guess** and **Clear** keys
   are replaced by one big **New game** key. It starts another game with the same players and the same time limit, and the board
   stays open, so the camera and scanning carry on. The key ignores presses for about a second and a half after it appears, so a
   press that was meant for **Guess** can’t start a game. The other players find the new game in their **Play** list; they are
-  not sent a message. The **New game** gesture does the same, but only when the round is over. It is off until you choose it in
-  **Menu → Camera gestures**, so a natural smile at the end of a game doesn’t start one.
+  not sent a message. A face gesture set to **Tap** can press the **New game** key like any
+  other key. No other gesture starts a game, so a natural smile at the end of a round can’t start one.
 
 <Screenshot src={boardNewGame} alt="The alphabet board after the word has been solved, with a large green New game key where Delete, Guess and Clear were" caption="After the word is solved: one big New game key." width={640} />
-- **Settings.** **Menu** opens the settings, with how keys are chosen, the camera gestures and how to turn the board off.
+- **Settings.** **Menu** opens the settings, with how keys are chosen, the camera switch and how to turn the board off.
 
-<Screenshot src={boardMenu} alt="The alphabet board's menu, with how keys are chosen and the camera gesture settings" caption="Menu on the alphabet board." width={640} />
+<Screenshot src={boardMenu} alt="The alphabet board's menu, with how keys are chosen and a switch for the camera, which says gestures are set up in Settings" caption="Menu on the alphabet board." width={640} />
 
 - **Closing** the board takes two presses (it says **Tap again to close**), so a stray glance can’t shut it. The
   browser's **Back** button counts as a press of **Close board** too. Closing the board does not take you out of the game; choosing **All games** on the game screen does (it asks first). It keeps the screen awake, and

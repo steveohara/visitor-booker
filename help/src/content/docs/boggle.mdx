@@ -5,6 +5,7 @@ description: Find as many words as you can in a grid of 16 letters before the ti
 
 
 
+
 import {Aside, Steps} from '@astrojs/starlight/components';
 import Screenshot from '../../components/Screenshot.astro';
 import board from '../../assets/screenshots/boggle-board.png';
@@ -89,7 +90,7 @@ Longer words score more. A word needs at least 3 letters.
 Everyone has their **own list**. If two people find the same word, they both score it. Nobody can see what the others have
 found until the game ends. You can see how many words each person has.
 
-## Eye tracking, switches and camera gestures
+## Eye tracking, switches and face gestures
 
 The Boggle board works in all the same ways as the word game's board.
 
@@ -97,18 +98,12 @@ The Boggle board works in all the same ways as the word game's board.
 - **Scanning with one switch:** the board highlights each row, then each tile in the row. Touch anywhere, or press
   <kbd>Space</kbd> or <kbd>Enter</kbd>, to pick the highlighted one. Because only the tiles that touch the last one can be
   chosen, scanning skips the rest.
-- **Camera gestures:** in **Menu → Camera gestures** turn the camera on and give each face gesture an action. **Select**
-  chooses the tile being hovered over, or the one the scan has reached. **Delete** takes back the last tile, and
-  **Clear** starts the word again. They start as: blink selects, pursed lips delete, and a frown clears. A gesture must be
-  held for a moment, as in the word game. (The **Guess** action does nothing in Boggle, because words are recognised by
-  themselves.)
-  The menu also has a **Head pointer**, a ring you move by looking left, right, up or down. **Tap** or **Select** then chooses the tile under the ring, and a gesture can park it
-  (see [the Talk board page](/help/talk-board/#moving-a-ring-with-your-head)).
-  If the iPad's Head Tracking or Eye Tracking is on, it has the camera, so the board says **Camera in use elsewhere**
-  and the gestures start again by themselves when it is turned off. See
-  [the Talk board page](/help/talk-board/#when-the-ipads-head-tracking-or-eye-tracking-is-on).
+- **Face gestures and the head pointer:** these are set up in the app's **Settings → Gestures** and work everywhere, including here
+  (see [Face gestures and head pointer](/help/face-gestures/)). **Tap** chooses the tile the pointer is on, or the one the scan
+  has reached. **Delete** takes back the last tile, and **Escape** starts the word again. The board's **Menu** has a switch to
+  turn the camera on or off on this device.
 
-<Screenshot src={boardMenu} alt="The Boggle board's menu, with how tiles are chosen and the camera gesture settings" caption="Menu on the Boggle board. The settings are shared with the word game's board." width={640} />
+<Screenshot src={boardMenu} alt="The Boggle board's menu, with how tiles are chosen and a switch for the camera" caption="Menu on the Boggle board. The settings are shared with the word game's board." width={640} />
 
 Closing the board takes two presses (it says **Tap again to close**), so a stray glance cannot shut it. The browser's
 **Back** button counts as a press of **Close board**. The board keeps the screen awake, and the

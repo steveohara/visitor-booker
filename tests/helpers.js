@@ -137,11 +137,20 @@ async function launch(kind = 'chrome', args = []) {
   return chromium.launch({ channel: 'chrome', headless: true, args });
 }
 // A signed-in page. opts: { viewport, scale, scheme, init (function run on every page before it loads) }.
-async function openAs(browser, S, user, { viewport = { width: 430, height: 900 }, scale = 2, scheme = 'light', init, path: startPath = '/' } = {}) {
+// face: true serves the stand-in face model (FACE_STUB) in place of the real one, from before the page loads (the camera can start as the app opens).
+// gestures / head: the face-gesture settings ('vgestures') and head pointer settings ('vhead…') to start with, set once before the first load.
+async function openAs(browser, S, user, { viewport = { width: 430, height: 900 }, scale = 2, scheme = 'light', init, path: startPath = '/', face = false, gestures, head } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: scale, colorScheme: scheme, permissions: ['camera'] });
   if (user && user.cookie) await ctx.addCookies([{ name: 'vs', value: user.cookie.slice(3), url: S.base }]);
   await ctx.addInitScript(SPEECH_STUB);
   if (init) await ctx.addInitScript(init);
+  if (face) await ctx.route('**/vendor/mediapipe/vision_bundle.mjs', r => r.fulfill({ contentType: 'text/javascript', body: FACE_STUB }));
+  if (gestures || head) await ctx.addInitScript(([g, hd]) => {
+    if (sessionStorage.getItem('__setup')) return;   // once, so a test can change them and reload
+    sessionStorage.setItem('__setup', '1');
+    if (g) localStorage.setItem('vgestures', JSON.stringify(g));
+    for (const [k, v] of Object.entries(hd || {})) localStorage.setItem('vhead' + k, String(v));
+  }, [gestures || null, head || null]);
   const page = await ctx.newPage();
   page.errs = [];
   page.on('pageerror', e => page.errs.push(e.message));
@@ -155,8 +164,8 @@ async function openAs(browser, S, user, { viewport = { width: 430, height: 900 }
 // A stand-in for the vendored face model (route it over /vendor/mediapipe/vision_bundle.mjs) that returns landmarks for a made-up head
 // from window.__face, so head movement in a test is exact and repeatable. u and v are where the nose tip sits from the middle of the two sides of
 // the face, as a share of the face's width (u > 0 is toward the right of the unmirrored picture, which is the person's left; v > 0 is down).
-// roll tilts the head, size is how near the person sits, jaw opens the mouth (it moves the chin and lips, not the nose), blink and brow are the
-// blink and eyebrows-up scores.
+// roll tilts the head, size is how near the person sits, jaw opens the mouth (it moves the chin and lips, not the nose); blink, brow, pucker,
+// smile and frown are those gestures' scores.
 // It also records every frame it is given (window.__frames, the video's currentTime) and can be made slow (window.__slow, in ms) to stand in
 // for a device where the model takes most of a frame.
 const FACE_STUB = `
@@ -170,7 +179,7 @@ export const FaceLandmarker = { createFromOptions: async () => ({ close() {}, de
   const lm = Array.from({ length: 478 }, () => at(0, fh * 0.3));
   lm[234] = at(-fw / 2, 0); lm[454] = at(fw / 2, 0); lm[10] = at(0, -fh / 2); lm[152] = at(0, fh * 0.6 + jaw); lm[14] = at(0, fh * 0.35 + jaw); lm[1] = at(f.u * fw, f.v * fw);
   const cat = (categoryName, score) => ({ categoryName, score });
-  return { faceLandmarks: [lm], faceBlendshapes: [{ categories: [cat('eyeBlinkLeft', f.blink || 0), cat('eyeBlinkRight', f.blink || 0), cat('jawOpen', f.jaw || 0), cat('browInnerUp', f.brow || 0)] }] };
+  return { faceLandmarks: [lm], faceBlendshapes: [{ categories: [cat('eyeBlinkLeft', f.blink || 0), cat('eyeBlinkRight', f.blink || 0), cat('jawOpen', f.jaw || 0), cat('browInnerUp', f.brow || 0), cat('mouthPucker', f.pucker || 0), cat('mouthSmileLeft', f.smile || 0), cat('mouthSmileRight', f.smile || 0), cat('browDownLeft', f.frown || 0), cat('browDownRight', f.frown || 0)] }] };
 } }) };
 `;
 
