@@ -1,0 +1,54 @@
+help/src/content/docs/word-game.mdx
+  h_32373f709924d7 9,95,111-112
+help/src/content/docs/index.mdx
+  h_32373f709924d7 9,31-45
+  h_32373f709924d7 46
+help/src/content/docs/playing-together.mdx
+  h_32373f709924d7 7,97
+help/src/content/docs/talk-board.mdx
+  h_32373f709924d7 8,17-19,165-244,246-282,315-317,394-396
+  h_32373f709924d7 245,397
+help/src/content/docs/boggle.mdx
+  h_32373f709924d7 7,105-109,113-114
+.kiro/steering/product.md
+  h_32373f709924d7 31-36
+.kiro/steering/tech.md
+  h_32373f709924d7 44-63
+.kiro/steering/workflow.md
+  h_32373f709924d7 44-45
+README.md
+  h_32373f709924d7 71,152-153,171,292-294
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 37
+public/index.html
+  h_32373f709924d7 723-731,770,966-967,971,981,1126-1222,1224-1225,1247-1248,2315-2316,2342-2343,2359,2378,2387,2893-2899,2907-2911,2914-2923,2928-2936,2938-2949,2952,2955-2957,2961-2974,2976-2977,2983-2984,2997-3003,3005,3007-3009,3016-3017,3028,3030,3033,3045,3047,3056-3219,3412,3448,3874,3876,3879,3945,4077,4093,4711-4717
+server.js
+  h_32373f709924d7 203,1463,1925-1926
+tests/camera-busy.test.js
+  h_32373f709924d7 1-112
+tests/game-board.test.js
+  h_32373f709924d7 122-123
+tests/game-keycolours.test.js
+  h_32373f709924d7 104,119
+tests/head-pointer.test.js
+  h_32373f709924d7 1-430
+tests/helpers.js
+  h_32373f709924d7 155-177
+tests/history.test.js
+  h_32373f709924d7 1-194
+tests/join-ui.test.js
+  h_32373f709924d7 155
+tests/screenshots/head-pointer.js
+  h_32373f709924d7 1-63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "375a9b78df78cd72909646d0a24c04f193e9d5b0",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
