@@ -200,6 +200,7 @@ function scheduleFor(date) {
 const endOf = start => fromMin(toMin(start) + db.config.slotMinutes);
 const blockFor = (date, start) => db.blocks.find(b => b.date === date && (!b.start || b.start === start));
 const id = () => crypto.randomBytes(9).toString('base64url');
+const APP_PATH = /^\/(?:|book|visits|photos|settings|play(?:\/games|\/game\/[A-Za-z0-9_-]{1,64})?|talk(?:\/[A-Za-z0-9_-]{1,64})?|admin(?:\/(?:schedule|insights|users))?)\/?$/;
 
 function problemWith(date, start, key) {
   if (!DATE_RE.test(date) || !TIME_RE.test(start)) return 'invalid slot';
@@ -1459,7 +1460,7 @@ const TALK_MAX_WORDS = 60, TALK_PART_MAX = 40, TALK_HISTORY_MAX = 1000, TALK_HIS
 // Only gestures the camera model really measures. It returns no score for "tongue out" at all and always returns 0 for "nose wrinkle",
 // even on photos of a clear nose wrinkle, so those two could never fire and were replaced (see the Help page for the iPad's own option).
 const TALK_GESTURES = ['blink', 'brow', 'smile', 'pucker', 'frown', 'mouth'];
-const TALK_GESTURE_ACTIONS = ['none', 'select', 'accept', 'speak', 'undo', 'back', 'space'];
+const TALK_GESTURE_ACTIONS = ['none', 'select', 'tap', 'accept', 'speak', 'undo', 'back', 'space', 'park'];   // tap and park work the head pointer (handled on the device)
 const TALK_STARTERS = ['i', 'yes', 'no', 'please', 'thank', 'can', 'could', 'where'];
 const talkDefaults = () => ({
   mode: 'grid',            // 'grid' = look at or touch a key (eye tracking + dwell); 'scan' = the board steps through rows then keys
@@ -1921,7 +1922,8 @@ async function route(req, res) {
     return html(res, lockPage(!!code, me));
   }
 
-  if (req.method === 'GET' && (p === '/' || p === '/admin')) return html(res, INDEX_HTML);
+  // The app's own addresses (see routeTo in public/index.html), so a bookmark or a reload of any screen opens it. Anything else is still a 404.
+  if (req.method === 'GET' && APP_PATH.test(p)) return html(res, INDEX_HTML);
 
   // With accounts on, everything below needs a signed-in, confirmed, unblocked user, and "who is this" comes from the session.
   let me = null;

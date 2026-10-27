@@ -720,6 +720,15 @@ textarea{min-height:70px;resize:vertical}
 .tk-previewbox{display:flex;justify-content:center;margin:6px 0}
 .tk-cam{width:220px;height:165px;object-fit:cover;border-radius:14px;transform:scaleX(-1);background:#000;border:2px solid var(--line-strong)}
 .tk-hidden .tk-cam{width:2px;height:2px}
+.hp-cursor{position:fixed;left:0;top:0;z-index:60;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:5px solid #fff;box-shadow:0 0 0 4px var(--accent),0 3px 12px rgba(0,0,0,.5);background:rgba(var(--accent-rgb),.3);pointer-events:none;transition:opacity .2s}
+.hp-cursor[hidden]{display:none}
+.hp-cursor.wait,.hp-cursor.lost{border-style:dashed}
+.hp-cursor.lost{opacity:.35}
+.hp-cursor.parked{border-color:var(--card);background:var(--muted);box-shadow:0 0 0 4px var(--muted),0 3px 12px rgba(0,0,0,.4)}
+.hp-cursor.parked::before,.hp-cursor.parked::after{content:"";position:absolute;top:9px;width:6px;height:18px;border-radius:2px;background:var(--card)}
+.hp-cursor.parked::before{left:9px}
+.hp-cursor.parked::after{right:9px}
+.hp-hot{outline:7px solid var(--accent);outline-offset:3px;box-shadow:0 0 0 14px rgba(var(--accent-rgb),.25)}
 .tk-gests{display:grid;gap:10px;margin-top:8px}
 .tk-gest{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .tk-gest>select,.tk-gest>.tk-range{grid-column:2}
@@ -758,7 +767,7 @@ let KEY = ls.get('vkey');
 if (!KEY) { const a = new Uint8Array(18); crypto.getRandomValues(a); KEY = btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); ls.set('vkey', KEY); }
 
 const DEVICE_KEY = KEY; // this browser's own key; with accounts on, KEY becomes the account's key after sign-in
-const isAdminPath = location.pathname === '/admin';
+const isAdminPath = /^\/admin(\/|$)/.test(location.pathname);   // /admin and its sections (/admin/insights, /admin/users)
 const S = { user: null, accounts: false, users: null, tab: isAdminPath ? 'admin' : 'book', from: null, data: null, mine: null, pictures: null, picTimes: {}, memories: null,
   view: ls.get('vview') === 'grid' ? 'grid' : 'list', grid: null, gridFrom: null, selDay: null,
   adminTab: 'schedule', userSort: { by: 'name', dir: 1 }, stats: null, adminPw: ss.get('adminpw'), adminInfo: null,
@@ -954,9 +963,12 @@ document.addEventListener('pointerdown', e => {
   btn.append(ripple);
   ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
 });
+// Every open sheet and picture viewer, so the browser's Back button can close them (see routeTo).
+const OVERLAYS = new Set();
 function sheet(...content) {
   const scrim = h('div', { class: 'scrim', onclick: e => { if (e.target === scrim) close(); } }, h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' }, ...content));
   const close = () => {
+    OVERLAYS.delete(close);
     document.removeEventListener('keydown', esc);
     if (reduceMotion()) { scrim.remove(); return; }
     scrim.classList.add('closing');
@@ -966,6 +978,7 @@ function sheet(...content) {
   };
   const esc = e => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', esc);
+  OVERLAYS.add(close);
   document.body.append(scrim);
   setTimeout(() => scrim.querySelector('input:not([type=checkbox]),select,button')?.focus(), 50);
   return close;
@@ -1110,7 +1123,106 @@ function render() {
   const view = app.querySelector('.view');
   if (view && keepScroll) view.scrollTop = keepScroll;
   view?.addEventListener('scroll', () => { if (tipEl?.dataset.mode === 'focus' && document.activeElement?._tip) document.activeElement._tip(); else hideTip(); if (!render.saving) render.saving = requestAnimationFrame(() => { render.saving = 0; ss.set('scroll:' + viewKey, String(view.scrollTop)); }); });
+  syncUrl();
 }
+// ---------- addresses: the browser's Back and Forward buttons, and bookmarks ----------
+// Every screen has its own address, written to the browser's history as you move around, so Back and Forward work and any screen can be
+// bookmarked or shared. The server sends the app for exactly these addresses (APP_PATH in server.js), so a reload stays where it was.
+//   /  /visits  /photos  /play  /play/games  /play/game/<id>  /talk  /talk/<id>  /settings  /admin  /admin/insights  /admin/users
+// Back never does what a deliberate press would not: on a Talk board or an alphabet board it is a press of the board's Close button (so it
+// takes two, like the button), it closes an open sheet or menu before it leaves a screen, and it asks before leaving a game you are playing.
+const TAB_PATH = { book: '/', mine: '/visits', photos: '/photos', play: '/play', talk: '/talk', settings: '/settings', admin: '/admin' };
+const TAB_TITLE = { mine: 'My visits', photos: 'Photos', play: 'Play', talk: 'Talk', settings: 'Settings', admin: 'Admin' };
+const ROUTE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const NAV = { applying: 0, replaceNext: false, start: null };
+function parseRoute(pathname) {
+  const p = pathname.split('/').filter(Boolean), n = p.length, [a, b, c] = p;
+  const r = { tab: 'book', playTab: 'league', adminTab: 'schedule', gameId: null, talkId: null, known: true };
+  if (!n || (a === 'book' && n === 1)) return r;
+  if (n === 1 && a === 'visits') return { ...r, tab: 'mine' };
+  if (n === 1 && ['photos', 'settings'].includes(a)) return { ...r, tab: a };
+  if (a === 'play' && n === 1) return { ...r, tab: 'play' };
+  if (a === 'play' && n === 2 && b === 'games') return { ...r, tab: 'play', playTab: 'games' };
+  if (a === 'play' && n === 3 && b === 'game' && ROUTE_ID.test(c)) return { ...r, tab: 'play', playTab: 'games', gameId: c };
+  if (a === 'talk' && n === 1) return { ...r, tab: 'talk' };
+  if (a === 'talk' && n === 2 && ROUTE_ID.test(b)) return { ...r, tab: 'talk', talkId: b };
+  if (a === 'admin' && n === 1) return { ...r, tab: 'admin' };
+  if (a === 'admin' && n === 2 && ['schedule', 'insights', 'users'].includes(b)) return { ...r, tab: 'admin', adminTab: b };
+  return { ...r, known: false };
+}
+// the address of what is on screen now
+function routePath() {
+  if (T.id) return '/talk/' + T.id;
+  if (S.tab === 'play') return S.openGameId ? '/play/game/' + S.openGameId : S.playTab === 'games' ? '/play/games' : '/play';
+  if (S.tab === 'admin') return S.adminTab && S.adminTab !== 'schedule' ? '/admin/' + S.adminTab : '/admin';
+  return TAB_PATH[S.tab] || '/';
+}
+// The screens this person can have: Play and Talk need an account, Admin needs the admin address or the admin password.
+const tabAllowed = t => (t === 'play' || t === 'talk') ? !!S.user : t === 'admin' ? !!(isAdminPath || S.adminPw) : t in TAB_PATH;
+// Called after every screen change (render, and the boards opening and closing). It writes a new history entry only when the address changes.
+function syncUrl() {
+  if (!S.data || document.querySelector('.auth-screen')) return;   // nothing on screen yet, or the sign-in screen: the address is kept, so signing in lands on it
+  const base = S.data.config.personName ? `${S.data.config.personName} – ${S.data.config.title}` : S.data.config.title;
+  const section = T.id ? 'Talk board' : S.tab === 'play' && S.game && S.openGameId ? (GAME_KINDS[S.game.type] || 'Word game') : TAB_TITLE[S.tab];
+  document.title = section ? `${section}: ${base}` : base;
+  const path = routePath();
+  if (path === location.pathname) return;
+  const replace = NAV.applying || NAV.replaceNext;
+  NAV.replaceNext = false;
+  history[replace ? 'replaceState' : 'pushState']({ vb: 1 }, '', path);
+}
+// Go to an address: from Back or Forward (popstate), or the address the page was opened on (first).
+async function routeTo(r, first) {
+  if (!S.data) return;
+  if (!r.known || !tabAllowed(r.tab)) r = parseRoute('/');
+  const here = routePath();
+  const stay = () => history.pushState({ vb: 1 }, '', here);   // undo the browser's move: this press was used up by closing something
+  if (!first) {
+    if (OVERLAYS.size) { [...OVERLAYS].forEach(close => close()); stay(); return; }
+    if (T.id && r.talkId !== T.id) {
+      if (T.invite) { closeInvite(); stay(); return; }
+      if (T.menu) { closeTalkMenu(); stay(); return; }
+      if (!(T.closeArmedAt && Date.now() - T.closeArmedAt > 600)) { stay(); closeArm(); return; }   // the first press (or the same one twice) arms Close
+      closeTalk(true);   // the second, separate press closes the board, and the address it went to is shown
+    }
+    if (G.open && r.gameId !== G.id) {
+      if (G.menu) { gameMenuClose(); stay(); return; }
+      if (!(G.closeArmedAt && Date.now() - G.closeArmedAt > 600)) { stay(); gameCloseArm(); return; }
+      closeGameBoard(true); stay(); render(); return;   // closing the board goes back to the game screen; the next Back leaves the game
+    }
+    if (S.openGameId && r.gameId !== S.openGameId) {
+      const g = S.game, me = g && S.user && g.players && g.players[S.user.id];
+      if (g && g.status !== 'ended' && me && !me.finishedAt && !me.done) { stay(); leaveGameSheet(g); return; }   // still playing: ask first, as "All games" does
+      closeGameBoard(true); S.openGameId = null; S.game = null; stopGamePoll();
+    }
+  }
+  // Opened straight on a board or a game (a bookmark, a reload, a link): the list it belongs to is put underneath it in the history. Without
+  // that, Back would leave the site at once, with no second press, and the board would be gone for the person using it.
+  if (first && (r.talkId || r.gameId) && history.state?.vb !== 2) {
+    const deep = location.pathname;
+    history.replaceState({ vb: 1 }, '', r.talkId ? '/talk' : '/play/games');
+    history.pushState({ vb: 2 }, '', deep);
+  }
+  NAV.applying++;
+  try {
+    if (r.tab === 'play') S.playTab = r.playTab;
+    if (r.tab === 'admin') S.adminTab = r.adminTab === 'users' && !S.accounts ? 'schedule' : r.adminTab;
+    // The first time, the page has just been drawn for this tab, so only the tabs with their own data load it. After that every move loads afresh.
+    if (!first || ['photos', 'play', 'talk'].includes(r.tab)) await selectTab(r.tab);
+    if (r.gameId && r.gameId !== S.openGameId) {
+      try { await openGame(r.gameId); }
+      catch { toast('That game is not available.'); stopGamePoll(); S.openGameId = null; S.game = null; S.playTab = 'games'; render(); listPoll(); }
+    }
+    if (r.talkId && r.talkId !== T.id) {
+      let snap = null;   // asked for first, so a board this person cannot see says so instead of opening empty
+      try { snap = await api('/api/talk/state?id=' + encodeURIComponent(r.talkId)); } catch { toast('That board is not available to you.'); }
+      if (snap) openTalk(r.talkId, snap);
+    }
+    syncUrl();
+  } finally { NAV.applying--; }
+}
+addEventListener('popstate', () => { routeTo(parseRoute(location.pathname)).catch(e => console.warn('route', e)); });
+
 async function selectTab(id) {
   if (S.tab === 'play' && id !== 'play') stopGamePoll();
   S.tab = id;
@@ -1132,7 +1244,8 @@ let gamePoll = null;
 function stopGamePoll() { clearInterval(gamePoll); gamePoll = null; tgStop(); }
 async function openGame(id) {
   S.openGameId = id;
-  S.game = await api('/api/game/state?id=' + encodeURIComponent(id));
+  try { S.game = await api('/api/game/state?id=' + encodeURIComponent(id)); } catch (ex) { S.openGameId = null; S.game = null; throw ex; }
+  S.tab = 'play'; S.playTab = 'games';
   if (isTimedGame(S.game)) { stopGamePoll(); tgOpen(); return; }
   render();
   if (G.open) gameBoardSwitch(); else if (gameBoardWanted()) openGameBoard(); else focusGuessInput();
@@ -2199,8 +2312,8 @@ const G = { over: null, readyAt: 0, open: false, id: null, el: null, ui: null, s
 const TALK_FREQ = 'etaoinshrdlcumwfgypbvkjxqz';
 const TALK_NAMES = { "'": 'apostrophe', '.': 'full stop', ',': 'comma', '?': 'question mark', '!': 'exclamation mark', ':': 'colon', '-': 'hyphen', '#': 'hash' };
 const GESTURE_LABELS = { blink: 'Blink (both eyes)', brow: 'Eyebrows up', smile: 'Smile', pucker: 'Lips pursed (kiss)', frown: 'Frown (brows down)', mouth: 'Mouth open' };
-const GESTURE_ACTIONS = { none: 'Do nothing', select: 'Select (scan, or click what the pointer is on)', accept: 'Take the first suggested word', speak: 'Say the sentence',
-  undo: 'Undo', back: 'Delete (one step back)', space: 'Finish the word' };
+const GESTURE_ACTIONS = { none: 'Do nothing', select: 'Select (scan, or click what the pointer is on)', tap: 'Tap (click whatever the pointer is over)', accept: 'Take the first suggested word', speak: 'Say the sentence',
+  undo: 'Undo', back: 'Delete (one step back)', space: 'Finish the word', park: 'Park or move the head pointer' };
 const canType = () => !!T.st && (T.st.role === 'owner' || T.st.role === 'edit');
 const pref = (k, d) => { const v = ls.get(`vtalk${k}:${T.id}`); return v == null ? d : v; };
 
@@ -2226,6 +2339,8 @@ function talkView() {
 async function openTalk(id, first) {
   closeTalk(true);
   T.id = id; T.page = 'abc'; T.st = first ? { ...first, history: first.history || [] } : null; T.seen.clear(); T.menu = false;
+  S.tab = 'talk';   // closing the board goes back to the list of boards
+  syncUrl();
   buildTalk();
   if (T.st) renderAll();
   talkConnect();
@@ -2241,6 +2356,7 @@ function closeTalk(quiet) {
   T.root?.remove();
   clearTimeout(T.watch);
   Object.assign(T, { id: null, st: null, root: null, ui: null, es: null, wake: null, menu: false, saying: null, voiceOk: false, silent: false, talking: false, voiceFault: '', unread: 0, freshUntil: 0, invite: null });
+  if (!quiet) syncUrl();
   if (!quiet && S.tab === 'talk') loadTalks().then(render).catch(() => {});
 }
 async function talkWake() { try { T.wake = await navigator.wakeLock?.request('screen'); } catch {} }   // a screen that sleeps is a person who can't wake it
@@ -2259,7 +2375,7 @@ function talkConnect() {
   on('history', d => addHistory(d.item));
   on('speak', onSpeak);
   on('presence', d => { if (T.st) { T.st.watching = d.watching; renderChrome(); } });
-  on('gone', () => { toast('You no longer have access to that board.'); closeTalk(); });
+  on('gone', () => { toast('You no longer have access to that board.'); NAV.replaceNext = true; closeTalk(); });
 }
 function startTalkPoll() {
   if (T.poll || !T.id) return;
@@ -2268,7 +2384,7 @@ function startTalkPoll() {
       const s = await api('/api/talk/state?id=' + encodeURIComponent(T.id));
       applySnapshot(s);
       if (T.es && T.es.readyState === 2) { T.es = null; talkConnect(); }
-    } catch (ex) { if (/not found/i.test(ex.message)) { toast('That board is no longer available.'); closeTalk(); } }
+    } catch (ex) { if (/not found/i.test(ex.message)) { toast('That board is no longer available.'); NAV.replaceNext = true; closeTalk(); } }
   };
   run();
   T.poll = setInterval(run, 3000);
@@ -2774,7 +2890,13 @@ function makeGestureEngine(fire) {
     },
   };
 }
-const CAM = { on: false, lm: null, stream: null, video: null, engine: null, faceAt: 0, vals: {}, lastT: 0, lastVT: -1, note: '', flash: '' };
+const CAM = { on: false, lm: null, stream: null, video: null, engine: null, faceAt: 0, vals: {}, lastT: 0, lastVT: -1, note: '', flash: '', busy: false, retry: null, muteT: null, watch: null, frameAt: 0, nth: 0, cost: 0, halve: false, done: 0, since: 0, rate: 0 };
+// Only one thing can use the iPad's front camera at a time, and the iPad's own Head Tracking and Eye Tracking use it too. When they (or another app) take it,
+// the page cannot share it. So that is treated as an ordinary state: the board says why, the choice to have the camera on is kept, and the page tries again
+// every few seconds, so face gestures start again by themselves as soon as the camera is free.
+const CAM_BUSY = "The camera is being used by something else, such as the iPad's Head Tracking or Eye Tracking. Only one thing can use it at a time, so face gestures and the head pointer wait, and start again by themselves when it is free.";
+const CAM_RETRY_MS = 3000, CAM_LOST_MS = 4000, CAM_MUTE_MS = 2500;
+const CAM_MIN_MS = 30, CAM_HEAVY_MS = 14;   // at most about 33 looks a second; above 14 ms a look (half a 30 fps frame) only every second frame is looked at
 const camUrl = '/vendor/mediapipe/';
 // Which screen the camera is serving: the word-game board (G) or the Talk board (T). Each remembers on its own whether the camera was on.
 const camKey = () => G.open ? 'vgamecam' : T.id ? `vtalkcam:${T.id}` : null;
@@ -2782,38 +2904,84 @@ const camCfg = () => G.open ? G.set.gestures : (T.st && T.st.settings.gestures);
 const camHost = () => G.open ? (G.menu && G.ui.camBox ? G.ui.camBox : G.ui.hidden) : (T.menu && T.ui.camBox ? T.ui.camBox : T.ui.hidden);
 async function camStart() {
   if (CAM.on || !camKey()) return;
-  CAM.on = true; ls.set(camKey(), 'on'); camNote('Starting the camera…');
+  CAM.on = true; ls.set(camKey(), 'on'); if (!CAM.busy) camNote('Starting the camera…');
+  // Each start has its own number. The camera can be taken, or switched off, while a start is still waiting (for the camera, the model or the
+  // video), and a later start may already be under way by then. A start that finds it is no longer the current one tidies up what it made
+  // and leaves everything else alone; otherwise it would undo the "in use elsewhere" state and stop the retries, or keep a camera stream open.
+  const run = CAM.run = (CAM.run || 0) + 1, current = () => CAM.on && CAM.run === run;
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('The camera needs a secure (https) connection.');
+    // The camera is asked for first: that is quick, and says at once if something else has it, so a busy camera does not make the page load the
+    // face-tracking model again and again while it waits.
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    if (!current()) { stream.getTracks().forEach(t => t.stop()); return; }   // switched off or taken while waiting: let this camera go at once
+    CAM.stream = stream;
+    // The camera can be taken away while it is running. Some systems end the stream; others mute it, or just stop sending pictures, so all three are watched.
+    const track = CAM.stream.getVideoTracks()[0];
+    track.addEventListener('ended', () => { if (CAM.on && CAM.stream && CAM.stream.getVideoTracks()[0] === track) camBusy(); });
+    track.addEventListener('mute', () => { clearTimeout(CAM.muteT); CAM.muteT = setTimeout(() => { if (CAM.on && CAM.stream && CAM.stream.getVideoTracks()[0] === track) camBusy(); }, CAM_MUTE_MS); });
+    track.addEventListener('unmute', () => clearTimeout(CAM.muteT));
     const vision = await import(camUrl + 'vision_bundle.mjs');
     const files = await vision.FilesetResolver.forVisionTasks(camUrl + 'wasm');
     const make = delegate => vision.FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: camUrl + 'face_landmarker.task', delegate },
       runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true });
-    try { CAM.lm = await make('GPU'); } catch { CAM.lm = await make('CPU'); }
-    if (!CAM.on) { CAM.lm.close(); CAM.lm = null; return; }
-    CAM.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
-    CAM.stream.getVideoTracks()[0].addEventListener('ended', () => { camStop(); camNote('The camera stopped.'); });
-    CAM.video = h('video', { playsinline: true, muted: true, autoplay: true, class: 'tk-cam' });
-    CAM.video.muted = true; CAM.video.srcObject = CAM.stream;
-    camHost().append(CAM.video);
-    await CAM.video.play();
+    let lm;
+    try { lm = await make('GPU'); } catch { lm = await make('CPU'); }
+    if (!current()) { lm.close(); return; }   // camStop has already let the camera go
+    CAM.lm = lm;
+    const video = CAM.video = h('video', { playsinline: true, muted: true, autoplay: true, class: 'tk-cam' });
+    video.muted = true; video.srcObject = CAM.stream;
+    camHost().append(video);
+    await video.play();
+    if (!current()) return;   // taken or switched off while the video was starting; camStop has already tidied up
     CAM.engine = makeGestureEngine(camFire);
-    CAM.faceAt = 0; camNote('Looking for your face…');
+    CAM.faceAt = 0; CAM.busy = false; CAM.frameAt = performance.now(); camNote('Looking for your face…');
+    // The watchdog asks whether the video itself has stopped moving (its currentTime), not whether the face model has looked at a frame lately:
+    // the model's first passes can hold the page for seconds on a slow device, and that is not the camera being taken. A check that itself
+    // arrives late (the page was frozen) only starts the clock again.
+    clearInterval(CAM.watch);
+    const w = { t: video.currentTime, at: performance.now(), last: performance.now() };
+    CAM.watch = setInterval(() => {
+      const now = performance.now(), late = now - w.last > 2500;
+      w.last = now;
+      if (!CAM.on || CAM.video !== video || document.hidden || late || video.currentTime !== w.t) { w.t = video.currentTime; w.at = now; return; }
+      if (now - w.at > CAM_LOST_MS) camBusy();
+    }, 1000);
     camLoop();
   } catch (ex) {
+    if (!current()) return;   // a start that has been overtaken does not report its own failure (for example play() refused after the video was removed)
     console.warn('camera gestures:', ex);
     const denied = ex && (ex.name === 'NotAllowedError' || ex.name === 'SecurityError');
-    camStop(true);
+    // "Could not start video source" and similar: the camera is there but something else has it
+    if (ex && (ex.name === 'NotReadableError' || ex.name === 'TrackStartError' || ex.name === 'AbortError' || /could not start video source|in use|busy/i.test(String(ex.message)))) return camBusy();
+    camStop(true); CAM.busy = false;   // some other reason: no retrying, just the message
     camNote(denied ? 'Camera permission was refused.' : ex && ex.name === 'NotFoundError' ? 'No camera found.' : /Failed to fetch|dynamically imported|404|load/i.test(String(ex && ex.message)) ? 'The face-tracking files are missing on the server (run npm run vendor).' : 'The camera could not start: ' + ((ex && ex.message) || ex));
   }
 }
+// The camera is wanted but something else has it: stop cleanly, keep the choice to have it on, say why, and try again shortly.
+function camBusy() {
+  camStop(true);
+  CAM.busy = true;
+  camNote(CAM_BUSY);
+  clearTimeout(CAM.retry); CAM.retry = setTimeout(camRetry, CAM_RETRY_MS);
+}
+function camRetry() {
+  CAM.retry = null;
+  if (CAM.on || !CAM.busy || !camKey() || ls.get(camKey()) !== 'on') return;   // switched off, or the board has been closed
+  if (document.hidden) { CAM.retry = setTimeout(camRetry, CAM_RETRY_MS); return; }
+  camStart();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && CAM.busy && CAM.retry) { clearTimeout(CAM.retry); camRetry(); } });
 function camStop(keepPref) {
+  clearTimeout(CAM.retry); clearTimeout(CAM.muteT); clearInterval(CAM.watch); CAM.retry = CAM.muteT = CAM.watch = null;
+  if (!keepPref || !CAM.busy) CAM.busy = false;
   CAM.on = false;
   if (!keepPref && camKey()) ls.set(camKey(), 'off');
   try { CAM.stream?.getTracks().forEach(t => t.stop()); } catch {}
   try { CAM.lm?.close(); } catch {}
   CAM.video?.remove();
-  Object.assign(CAM, { lm: null, stream: null, video: null, engine: null, vals: {}, faceAt: 0, lastVT: -1 });
+  headStop(keepPref);
+  Object.assign(CAM, { lm: null, stream: null, video: null, engine: null, vals: {}, faceAt: 0, lastVT: -1, nth: 0, cost: 0, halve: false, done: 0, since: 0, rate: 0 });
   if (!keepPref) camNote('');
   camPaint();
 }
@@ -2826,16 +2994,27 @@ function camLoop() {
   const step = () => {
     if (!CAM.on || !CAM.video) return;
     const now = performance.now(), v = CAM.video;
-    if (!document.hidden && v.readyState >= 2 && v.currentTime !== CAM.lastVT && now - CAM.lastT >= 40) {
-      CAM.lastVT = v.currentTime; CAM.lastT = now;
+    // only a new camera frame is looked at (requestVideoFrameCallback fires once per frame; the time check covers the requestAnimationFrame fallback)
+    const fresh = !document.hidden && v.readyState >= 2 && v.currentTime !== CAM.lastVT;
+    if (fresh) { CAM.lastVT = v.currentTime; CAM.frameAt = now; CAM.nth++; }
+    // if the model takes most of a frame's time, only every second frame is looked at; the head pointer is drawn smoothly in between anyway
+    CAM.halve = CAM.cost > CAM_HEAVY_MS;
+    if (fresh && (!CAM.halve || CAM.nth % 2 === 0) && now - CAM.lastT >= CAM_MIN_MS) {
+      CAM.lastT = now;
       let res = null;
+      const t0 = performance.now();
       try { res = CAM.lm.detectForVideo(v, now); } catch (x) { console.warn(x); }
+      const ms = performance.now() - t0;
+      CAM.cost = CAM.cost ? CAM.cost * 0.9 + ms * 0.1 : ms;
+      CAM.done++; if (now - CAM.since >= 1000) { CAM.rate = CAM.since ? CAM.done * 1000 / (now - CAM.since) : 0; CAM.done = 0; CAM.since = now; }
       const cats = res && res.faceBlendshapes && res.faceBlendshapes[0] && res.faceBlendshapes[0].categories;
       if (cats && cats.length) {
         const b = {}; for (const c of cats) b[c.categoryName] = c.score;
         CAM.faceAt = now; CAM.vals = Object.fromEntries(Object.entries(GEST).map(([g, f]) => [g, f(b)]));
         if (camCfg()) CAM.engine.feed(CAM.vals, camCfg(), now);
       } else if (now - CAM.faceAt > 1200) { CAM.vals = {}; CAM.engine.reset(); }
+      // The same detection also gives the face's landmarks, so following the head costs no second pass over the picture.
+      if (headOn()) headFeed(res && res.faceLandmarks && res.faceLandmarks[0], now); else if (HEAD.el) headStop();
       camPaint();
     }
     if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(step); else requestAnimationFrame(step);
@@ -2846,9 +3025,12 @@ function camFire(g) {
   if (G.open) return gameGesture(g);
   const a = T.st && T.st.settings.gestures.map[g];
   if (!a || a === 'none') return;
+  if (a === 'park') { headPark(GESTURE_LABELS[g]); return; }
   CAM.flash = `${GESTURE_LABELS[g]} → ${GESTURE_ACTIONS[a].split(' (')[0]}`; setTimeout(() => { CAM.flash = ''; camPaint(); }, 1400);
+  if (a === 'tap') { gestureTap(); return; }
   if (a === 'select') {
     if (scanOn()) { scanSelect(); return; }
+    if (headSelect()) return;
     const p = T.ptr, el = p && Date.now() - p.t < 20000 ? document.elementFromPoint(p.x, p.y) : null, k = el && el.closest('.tk-key,.tk-word');
     if (k && !k.disabled) k.click();
     return;
@@ -2860,14 +3042,179 @@ function camPaint() {
   if (!ui) return;
   const seen = CAM.on && performance.now() - CAM.faceAt < 1500;
   ui.cam.hidden = !CAM.on && !CAM.note;
-  ui.cam.textContent = CAM.flash || (CAM.on ? (seen ? 'Gestures ready' : CAM.note || 'Face not seen') : CAM.note);
+  ui.cam.textContent = CAM.flash || (CAM.on ? (seen ? (headOn() && HEAD.parked ? 'Gestures ready · pointer parked' : 'Gestures ready') : CAM.note || 'Face not seen') : CAM.busy ? 'Camera in use elsewhere' : CAM.note);
   ui.cam.className = 'tk-chip ' + (CAM.flash ? 'live' : CAM.on && seen ? 'live' : 'warn');
+  if (HEAD.stat && HEAD.stat.isConnected) { const t = headStatText(); if (HEAD.stat.textContent !== t) HEAD.stat.textContent = t; }
   if (ui.meters) for (const [g, m] of Object.entries(ui.meters)) {
     const s = CAM.engine && CAM.engine.st[g], v = CAM.vals[g] || 0;
     m.fill.style.width = Math.round(v * 100) + '%';
     m.fill.classList.toggle('over', !!s && v >= ((camCfg() || { thr: {} }).thr[g] || 1));
     m.hold.style.width = s ? Math.round(s.p * 100) + '%' : '0';
   }
+}
+
+// ----- head pointer: a cursor moved by the head, so the iPad's own Head Tracking can stay off (it would take the camera) -----
+// The one face-model pass that reads the gestures also returns the face's landmarks, so following the head costs no second pass and no copy of the
+// picture. Three landmarks are used: the nose tip (1) and the two sides of the face at eye level (234, 454). The nose's offset from the middle of those
+// two, as a share of the face's width and with the head's tilt taken out, changes when the head turns or nods but not when the person sits nearer or
+// further away. The chin and mouth are not used, so opening the mouth or smiling (both possible gestures) does not move the cursor.
+// The picture is never mirrored for the model; x is turned round once, in headFeed (turn to your right and the ring goes right).
+// Two ways of moving (vheadmode): 'steer' (default) treats the head like a joystick: look away from the middle and the ring travels that way, faster
+// the further you look, and it stops when you look ahead again (inside the still zone). 'follow' puts the ring where the head points.
+// The model runs once per new camera frame; the ring is drawn on every screen refresh (headTick) so it moves smoothly between frames.
+// Pressing is done by the gestures: the one set to Select presses whatever button is under the ring, anywhere on the screen. Red (danger) buttons are left out.
+const HEAD = { u0: null, v0: null, n: 0, su: 0, sv: 0, off: null, x: 0, y: 0, have: false, el: null, hot: null, lostAt: 0, raf: 0, last: 0, stat: null, parked: false };
+const HEAD_REACH = { u: 0.12, v: 0.10 };   // nose offset (share of the face's width) that counts as a full turn / nod, about 20 degrees
+const HEAD_CAL_FRAMES = 8, HEAD_LOST_MS = 1200, HEAD_RECENTRE_MS = 4000;
+// Look to steer speed: 20 levels, each about a fifth faster than the one before, so the slow end has fine steps. The number is pixels a second
+// when looking a full turn away; looking less far is slower still (see headTick). Level 1 is 15, level 10 about 85, level 20 600.
+const HEAD_SPEEDS = 20, HEAD_SPEED_MIN = 15, HEAD_SPEED_MAX = 600, HEAD_SPEED_DEFAULT = 8;
+const headSpeedPx = lv => HEAD_SPEED_MIN * (HEAD_SPEED_MAX / HEAD_SPEED_MIN) ** ((lv - 1) / (HEAD_SPEEDS - 1));
+const HEAD_PRESS = 'button,a[href],[role="button"],summary';
+const headOn = () => ls.get('vheadpoint') === 'on';
+const headMode = () => ls.get('vheadmode') === 'follow' ? 'follow' : 'steer';
+const headNum = (k, lo, hi, d) => { const n = +ls.get(k); return n >= lo && n <= hi ? n : d; };
+const headGain = () => headNum('vheadgain', 25, 300, 100);   // Follows your head: how far the ring goes for a movement
+const headSpeed = () => Math.round(headNum('vheadspeed', 1, HEAD_SPEEDS, HEAD_SPEED_DEFAULT));   // Look to steer: the level
+const headStill = () => headNum('vheadstill', 5, 50, 20);
+function headPose(lm, w, h) {
+  const P = i => ({ x: lm[i].x * w, y: lm[i].y * h });
+  const nose = P(1), l = P(234), r = P(454), fw = Math.hypot(r.x - l.x, r.y - l.y);
+  if (!(fw > 8)) return null;
+  const roll = Math.atan2(r.y - l.y, r.x - l.x), c = Math.cos(-roll), sn = Math.sin(-roll), dx = nose.x - (l.x + r.x) / 2, dy = nose.y - (l.y + r.y) / 2;
+  return { u: (dx * c - dy * sn) / fw, v: (dx * sn + dy * c) / fw };
+}
+function headCentre() { HEAD.u0 = HEAD.v0 = null; HEAD.n = HEAD.su = HEAD.sv = 0; HEAD.off = null; }
+// once per camera frame that was looked at
+function headFeed(lm, now) {
+  const v = CAM.video, pose = lm && lm.length > 454 && v ? headPose(lm, v.videoWidth || 640, v.videoHeight || 480) : null;
+  if (!HEAD.have) { HEAD.x = innerWidth / 2; HEAD.y = innerHeight / 2; HEAD.have = true; }
+  headRun();
+  if (!pose) { HEAD.lostAt ||= now; HEAD.off = null; return; }
+  if (HEAD.lostAt && now - HEAD.lostAt > HEAD_RECENTRE_MS) headCentre();   // gone for a while: the head may be somewhere else now, so learn the middle again
+  HEAD.lostAt = 0;
+  if (HEAD.u0 == null) {   // the first few pictures give the middle (look straight ahead)
+    HEAD.n++; HEAD.su += pose.u; HEAD.sv += pose.v;
+    if (HEAD.n < HEAD_CAL_FRAMES) return;
+    HEAD.u0 = HEAD.su / HEAD.n; HEAD.v0 = HEAD.sv / HEAD.n;
+    if (headMode() === 'follow') { HEAD.x = innerWidth / 2; HEAD.y = innerHeight / 2; }
+  }
+  // the one mirror: the nose moving left in the camera's picture means the person turned to their right
+  const o = { x: -(pose.u - HEAD.u0) / HEAD_REACH.u, y: (pose.v - HEAD.v0) / HEAD_REACH.v };
+  HEAD.off = HEAD.off ? { x: HEAD.off.x + (o.x - HEAD.off.x) * 0.5, y: HEAD.off.y + (o.y - HEAD.off.y) * 0.5 } : o;   // takes the shake out of single frames
+}
+const headLost = () => !!HEAD.lostAt && performance.now() - HEAD.lostAt > HEAD_LOST_MS;
+function headRun() { if (!HEAD.raf) { HEAD.last = performance.now(); HEAD.raf = requestAnimationFrame(headTick); } }
+// once per screen refresh: move the ring, draw it, and mark what is under it
+function headTick(t) {
+  HEAD.raf = 0;
+  if (!headOn() || !CAM.on) return;
+  const dt = Math.min(0.05, Math.max(0, (t - HEAD.last) / 1000)), W = innerWidth, H = innerHeight, k = headGain() / 100, o = HEAD.off;
+  HEAD.last = t;
+  const waiting = HEAD.u0 == null, lost = headLost();
+  if (o && !waiting && !lost && !HEAD.parked) {
+    if (headMode() === 'follow') {
+      const tx = W / 2 + o.x * k * W / 2, ty = H / 2 + o.y * k * H / 2, d = Math.hypot(tx - HEAD.x, ty - HEAD.y);
+      const a = 1 - Math.exp(-dt / (d < 8 ? 0.25 : 0.07));   // steady when nearly still, quick when the head really moves
+      HEAD.x += (tx - HEAD.x) * a; HEAD.y += (ty - HEAD.y) * a;
+    } else {
+      const m = Math.hypot(o.x, o.y), dz = headStill() / 100;
+      if (m > dz) {
+        const f = Math.min(1, (m - dz) / (1 - dz)), sp = headSpeedPx(headSpeed()) * f ** 1.6;   // slow just outside the still zone, for fine aiming
+        HEAD.x += o.x / m * sp * dt; HEAD.y += o.y / m * sp * dt;
+      }
+    }
+    HEAD.x = Math.max(0, Math.min(W - 1, HEAD.x)); HEAD.y = Math.max(0, Math.min(H - 1, HEAD.y));
+  }
+  headDraw(waiting ? 'wait' : lost ? 'lost' : HEAD.parked ? 'parked' : '');
+  HEAD.raf = requestAnimationFrame(headTick);
+}
+function headMark(k) {
+  if (HEAD.hot === k) return;
+  HEAD.hot?.classList.remove('hp-hot');
+  HEAD.hot = k; k?.classList.add('hp-hot');
+}
+function headHit(x, y) {
+  const k = document.elementFromPoint(x, y)?.closest(HEAD_PRESS);
+  return k && !k.disabled && k.getAttribute('aria-disabled') !== 'true' && !k.classList.contains('danger') ? k : null;
+}
+function headDraw(state) {
+  if (!HEAD.el) { HEAD.el = h('div', { class: 'hp-cursor', 'aria-hidden': 'true' }); document.body.append(HEAD.el); }
+  const el = HEAD.el;
+  el.hidden = scanOn();   // a scanning board is driven by the scan, not by the ring
+  el.classList.toggle('wait', state === 'wait'); el.classList.toggle('lost', state === 'lost'); el.classList.toggle('parked', state === 'parked');
+  el.style.transform = `translate(${HEAD.x.toFixed(1)}px,${HEAD.y.toFixed(1)}px)`;
+  headMark(el.hidden || state ? null : headHit(HEAD.x, HEAD.y));
+}
+// the Select gesture with the head pointer on: press what the ring is on (true if the head pointer handled it)
+function headSelect() {
+  if (!headOn() || !HEAD.el || HEAD.el.hidden) return false;
+  if (HEAD.parked) { CAM.flash = 'Pointer parked, so nothing is pressed'; setTimeout(() => { CAM.flash = ''; camPaint(); }, 1800); camPaint(); return true; }   // said in the board's own status chip (a toast sits behind the board)
+  const k = HEAD.hot && HEAD.hot.isConnected ? HEAD.hot : null;
+  if (k) k.click();
+  return true;
+}
+// keep: the camera has only been taken for a while (it comes back by itself), so a parked pointer stays parked
+// The Tap gesture: a click on whatever the pointer is over. That is the head pointer's ring when it is on, otherwise the device's own pointer
+// (a mouse, or iPadOS Dwell Control's pointer), and any button counts, not only keys. On a board that scans by itself a tap picks the highlighted
+// item, as a real tap anywhere on the board does. Red (danger) buttons are left out, as for the ring.
+function gestureTap() {
+  if (scanOn()) { scanSelect(); return; }
+  if (headSelect()) return;
+  const p = G.open ? G.ptr : T.ptr, k = p && Date.now() - p.t < 20000 ? headHit(p.x, p.y) : null;
+  if (k) k.click();
+}
+function headStop(keep) {
+  cancelAnimationFrame(HEAD.raf);
+  headMark(null);
+  HEAD.el?.remove();
+  Object.assign(HEAD, { u0: null, v0: null, n: 0, su: 0, sv: 0, off: null, el: null, lostAt: 0, raf: 0 });
+  if (!keep) Object.assign(HEAD, { parked: false, have: false });   // kept, the ring comes back where it was
+}
+// The park gesture. Parked, the ring stays where it is and nothing is outlined or pressed, so the head can move freely (to rest, look at
+// someone, or have a drink). The same gesture again lets it move from where it was parked.
+function headPark(label) {
+  if (!headOn() || !CAM.on) return;
+  HEAD.parked = !HEAD.parked;
+  HEAD.off = null;   // a steer that was under way does not carry on after waking
+  tick();
+  CAM.flash = `${label} → ${HEAD.parked ? 'pointer parked' : 'pointer moving'}`; setTimeout(() => { CAM.flash = ''; camPaint(); }, 1400);
+  camPaint();
+}
+// how hard the face tracking is working, shown under the head pointer settings (CAM.rate and CAM.cost are measured in camLoop)
+function headStatText() {
+  if (!CAM.on || !CAM.rate) return '';
+  return `Following the face ${Math.round(CAM.rate)} times a second, about ${Math.max(1, Math.round(CAM.cost))} ms each time${CAM.halve ? ' (every second picture, to keep the screen smooth)' : ''}.`;
+}
+// the menu rows for both boards (each passes the way it builds a choice of buttons and a slider)
+function headRows(row, mkSeg, mkRange, redraw, actions) {
+  const kids = [
+    h('p', { class: 'muted tk-note' }, 'A ring on the screen that you move with your head, in place of the iPad’s own Head Tracking. Turn Head Tracking and Eye Tracking off in Settings → Accessibility first, because only one thing can use the camera. Look straight ahead when it starts, so the middle is right. The gesture set to Tap (or Select) presses whatever is under the ring.'),
+    row('Head pointer', mkSeg([['on', 'On'], ['off', 'Off']], () => headOn() ? 'on' : 'off', v => {
+      ls.set('vheadpoint', v);
+      if (v === 'on') { headCentre(); HEAD.have = false; if (!CAM.on) { camStart().then(redraw); return; } } else headStop();
+      redraw();
+    })),
+  ];
+  if (headOn()) {
+    const steer = headMode() === 'steer';
+    kids.push(row('How it moves', mkSeg([['steer', 'Look to steer'], ['follow', 'Follows your head']], headMode, v => { ls.set('vheadmode', v); headCentre(); redraw(); })));
+    kids.push(h('p', { class: 'muted tk-note' }, steer
+      ? 'Look to the left, right, up or down and the ring travels that way, faster the further you look. Look straight ahead and it stops.'
+      : 'The ring goes to where your head points. Look straight ahead and it goes back to the middle.'));
+    kids.push(steer
+      ? row('Speed', mkRange(1, HEAD_SPEEDS, 1, headSpeed, v => `${v} of ${HEAD_SPEEDS}${v <= 3 ? ', very slow' : v >= 17 ? ', very fast' : ''}`, v => ls.set('vheadspeed', String(v)), 'How fast the ring travels'))
+      : row('Sensitivity', mkRange(25, 300, 5, headGain, v => `${v}%`, v => ls.set('vheadgain', String(v)), 'How far the ring moves for a head movement')));
+    if (steer) kids.push(row('Still zone', mkRange(5, 50, 5, headStill, v => `${v}%`, v => ls.set('vheadstill', String(v)), 'How far you can look away before the ring moves')));
+    kids.push(h('div', { class: 'tk-set' }, h('label', {}, 'The middle'), h('button', { class: 'btn', type: 'button', onclick: () => { headCentre(); toast('Look straight ahead. The middle is set in a moment.'); } }, 'Set the middle now')));
+    kids.push(HEAD.stat = h('p', { class: 'muted tk-note hp-stat', role: 'status' }, headStatText()));
+    if (!Object.values(actions()).some(a => a === 'select' || a === 'tap')) kids.push(h('p', { class: 'tk-note tk-fault', role: 'status' }, 'No gesture is set to Tap or Select, so the ring can move but nothing will press. Choose Tap for one gesture below.'));
+    const parkBy = Object.entries(actions()).find(([, a]) => a === 'park');
+    kids.push(h('p', { class: 'muted tk-note' }, parkBy
+      ? `${GESTURE_LABELS[parkBy[0]]} parks the ring: it stays where it is and nothing is pressed, so the head can move freely. Do it again to move the ring.`
+      : 'To park the ring (keep it still while the head moves freely), choose “Park or move the head pointer” for one gesture below.'));
+  }
+  return kids;
 }
 
 // ----- inviting people: a first-class button on the board, with big targets and nothing to type -----
@@ -3062,6 +3409,7 @@ function openTalkMenu(refresh) {
         h('p', { class: 'muted tk-note' }, 'Uses this device’s front camera to notice a deliberate blink, eyebrow raise, smile, pursed lips, frown or open mouth. The pictures are processed on this device and never sent anywhere. Each gesture must be held for a moment, so ordinary blinking is ignored.'),
         row('Camera on this device', seg([['on', 'On'], ['off', 'Off']], () => onOff(CAM.on), v => { if (v === 'on') camStart().then(syncMenu); else { camStop(); syncMenu(); } })),
         ui.camStatus, ui.camBox,
+        ...headRows(row, seg, range, () => openTalkMenu(true), () => live().gestures.map),
         row('Hold a gesture for', range(150, 2000, 50, () => live().gestures.hold, v => `${(v / 1000).toFixed(2)} s`, v => talkSettings({ gestures: { hold: v } }), 'How long a gesture must be held')),
         h('div', { class: 'tk-gests' }, gestureRows),
         h('p', { class: 'muted tk-note' }, 'Tongue out and nose wrinkle are not offered: the face model used here cannot see either of them. On iPadOS 26 the iPad can do both itself, under Settings → Accessibility → Head Tracking (on supported iPads).'),
@@ -3097,7 +3445,7 @@ if (window.speechSynthesis) speechSynthesis.addEventListener?.('voiceschanged', 
 // needs: the letters A to Z, Delete, Clear and Guess. No suggestions, no numbers, no punctuation.
 // It lives outside #app, so the game screen refreshing underneath can never reset a scan or a dwell. Its settings are kept on
 // this device (the camera and how someone selects keys belong to the device), separately from any Talk board's.
-const GK_ACTIONS = { none: 'Do nothing', select: 'Select (scan, or click what the pointer is on)', enter: 'Guess (send the word; the word game only)', delete: 'Delete the last letter', clear: 'Clear the word', newgame: 'New game (only when the round is over)' };
+const GK_ACTIONS = { none: 'Do nothing', select: 'Select (scan, or click what the pointer is on)', tap: 'Tap (click whatever the pointer is over)', enter: 'Guess (send the word; the word game only)', delete: 'Delete the last letter', clear: 'Clear the word', newgame: 'New game (only when the round is over)', park: 'Park or move the head pointer' };
 const gkDefaults = () => ({ mode: 'grid', layout: 'abc', scanMs: 1200, gestures: { hold: 450,
   map: { blink: 'select', brow: 'none', smile: 'enter', pucker: 'delete', frown: 'clear', mouth: 'none' },
   thr: { blink: 0.6, brow: 0.5, smile: 0.6, pucker: 0.6, frown: 0.3, mouth: 0.5 } } });
@@ -3523,9 +3871,12 @@ function gameKeydown(e) {
 function gameGesture(g) {
   const a = G.set.gestures.map[g];
   if (!a || a === 'none') return;
+  if (a === 'park') { headPark(GESTURE_LABELS[g]); return; }
   CAM.flash = `${GESTURE_LABELS[g]} → ${GK_ACTIONS[a].split(' (')[0]}`; setTimeout(() => { CAM.flash = ''; camPaint(); }, 1400);
+  if (a === 'tap') { gestureTap(); return; }
   if (a === 'select') {
     if (scanOn()) { scanSelect(); return; }
+    if (headSelect()) return;
     const p = G.ptr, el = p && Date.now() - p.t < 20000 ? document.elementFromPoint(p.x, p.y) : null, k = el && el.closest('.tk-key');
     if (k && !k.disabled) k.click();
     return;
@@ -3591,6 +3942,7 @@ function gameMenu(refresh) {
         h('p', { class: 'muted tk-note' }, 'Uses this device’s front camera to notice a deliberate blink, eyebrow raise, smile, pursed lips, frown or open mouth, and turns each into an action such as picking the tile you are looking at. The pictures are processed on this device and never sent anywhere. Each gesture must be held for a moment, so ordinary blinking is ignored.'),
         row('Camera on this device', seg([['on', 'On'], ['off', 'Off']], CAM.on ? 'on' : 'off', v => { if (v === 'on') camStart().then(() => gameMenu(true)); else { camStop(); gameMenu(true); } })),
         ui.camStatus, ui.camBox,
+        ...headRows(row, (o, get, set) => seg(o, get(), set), (a, b, c, get, fmt, set, l) => range(a, b, c, get(), fmt, set, l), () => gameMenu(true), () => g.map),
         row('Hold a gesture for', range(150, 2000, 50, g.hold, v => `${(v / 1000).toFixed(2)} s`, v => { g.hold = v; gkSave(); }, 'How long a gesture must be held')),
         h('div', { class: 'tk-gests' }, gestureRows),
         h('p', { class: 'muted tk-note' }, 'Try each gesture and watch its bar. The marker is the level it must reach. Raise it if it fires by accident, lower it if it is hard to trigger.')),
@@ -3722,6 +4074,7 @@ function lightbox(pics, index, opts = {}) {
       } }) }, '🗑 Delete picture') : null);
   const onkey = e => { if (e.key === 'Escape') closeLb(); else if (e.key === 'ArrowLeft') prev(); else if (e.key === 'ArrowRight') next(); };
   const closeLb = () => {
+    OVERLAYS.delete(closeLb);
     document.removeEventListener('keydown', onkey);
     if (reduceMotion()) { box.remove(); return; }
     box.classList.add('closing');
@@ -3737,6 +4090,7 @@ function lightbox(pics, index, opts = {}) {
     const dx = e.clientX - touchX; touchX = null;
     if (Math.abs(dx) > 40) (dx < 0 ? next : prev)();
   });
+  OVERLAYS.add(closeLb);
   document.body.append(box);
 }
 
@@ -4354,7 +4708,13 @@ async function boot() {
     }
     S.user = me.user; KEY = me.user.key;
   }
-  await load();
+  // The address the page was opened on (a bookmark, a reload, a shared link). The tab is set before the first draw so the right screen appears
+  // at once; routeTo then loads what it needs and opens a game or board.
+  const r = parseRoute(location.pathname);
+  if (r.known && tabAllowed(r.tab)) { S.tab = r.tab; S.playTab = r.playTab; S.adminTab = r.adminTab; }
+  NAV.applying++;
+  try { await load(); } finally { NAV.applying--; }
+  await routeTo(r, true);
 }
 
 boot().catch(e => { $('#app').replaceChildren(h('p', {}, 'Could not load: ' + e.message)); });

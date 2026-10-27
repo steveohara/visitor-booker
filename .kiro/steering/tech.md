@@ -41,6 +41,26 @@
 - Phone width is the default design (a 430 px wide window). Wide screens and iPad on its side must also work.
 - Re-rendering the whole app must never wipe something the user is in the middle of typing or building.
 - Long timers and polls: stop them when the screen is left (`stopGamePoll`, `tgStop`). A page that keeps polling for ever is a bug.
+- **Every screen has an address** (standing instruction from the developer): moving around writes to the browser history so Back and Forward
+  work and a landing page can be bookmarked. A new screen, tab or section gets an address in `parseRoute`/`routePath` (and in `APP_PATH` in
+  `server.js`), and `syncUrl()` is called when it opens and closes. Back must never do more than a deliberate press would (see `routeTo`):
+  sheets and menus close first, boards take two presses, leaving a live game asks first. Cover it in `tests/history.test.js`.
+
+## Camera and face tracking (Talk, word game and Boggle boards)
+
+Standing guidance from the developer for anything that reads camera frames:
+
+- **Fire on new frames only.** Use `requestVideoFrameCallback` (Safari supports it), not `requestAnimationFrame`, so a frame is never
+  processed twice. Keep the `currentTime` check for the fallback.
+- **One model pass per frame.** Gestures (blendshapes) and the head pointer (landmarks) come from the same `detectForVideo` call. Do not add
+  a second pass or a second model.
+- **Allocate buffers once.** If custom WASM is ever added, do not `_malloc` every frame, and re-read `Module.HEAPU8` after any memory growth.
+- **Fit the frame budget.** The face model takes a few to about 15 ms a frame on recent iPads. `camLoop` measures it (`CAM.cost`) and drops to
+  every second frame above `CAM_HEAVY_MS`; the head pointer is drawn every screen refresh so it stays smooth. Next steps if the UI stutters:
+  a smaller copy of the frame (about 320 x 240) for the model, or a Web Worker (`createImageBitmap(video)` and `postMessage(bitmap, [bitmap])`),
+  keeping the cursor drawing on the main thread.
+- **Mirror once.** The model gets the unmirrored picture. Only the preview is mirrored (CSS), and x is turned round once when working out the
+  cursor position.
 
 ## Dependencies
 

@@ -119,8 +119,8 @@ const act = (p, name) => p.click(`.gk .tk-key[data-act="${name}"]`);
   await p2.click('.gk .tk-menu >> text=Back to the board'); await wait(300);
   const firstKeys = await p2.$$eval('.gk .tk-row.letters:first-of-type .tk-key, .gk .tk-row.letters .tk-key', e => e.slice(0, 7).map(x => x.dataset.ch).join(''));
   ok(firstKeys === 'etaoins', `“Commonest first” puts E T A O I N S first (${firstKeys})`);
-  await p2.reload(); await p2.waitForSelector('.tabs'); await p2.click('.tabs button[aria-label="Play"]'); await p2.waitForSelector('text=New game');
-  await p2.evaluate(() => { const b = [...document.querySelectorAll('.seg button')].find(x => /Games/.test(x.textContent)); b && b.click(); }); await wait(300); await enterGame(p2, 'g2'); await p2.waitForSelector('.gk .tk-key');
+  // a reload stays on the game (its address is /play/game/<id>) and opens its board again by itself
+  await p2.reload(); await p2.waitForSelector('.gk .tk-key'); ok(new URL(p2.url()).pathname === '/play/game/g2', 'a reload reopens the same game on its board'); await p2.waitForSelector('.gk .tk-key');
   const firstAfter = await p2.$$eval('.gk .tk-row.letters .tk-key', e => e.slice(0, 7).map(x => x.dataset.ch).join(''));
   ok(firstAfter === 'etaoins', 'the settings survive a reload (kept on the device)');
   // ---- scan mode ----

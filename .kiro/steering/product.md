@@ -28,8 +28,12 @@ sometimes by someone who is paralysed and using only their eyes. Build for that 
 - **Talk board:** the server owns the draft and every edit goes through one reducer, so everyone sees the same thing.
   Patients and everyone in the conversation must be able to see each other's messages. Live updates use Server-Sent Events
   with a polling fallback. Camera gestures use the in-page MediaPipe model (WebAssembly) vendored under `public/vendor`, not a CDN.
-  Tongue-out and nose-wrinkle were dropped because the model cannot detect them; the iPad's own Head Tracking is the answer
-  and is documented, not built.
+  Tongue-out and nose-wrinkle were dropped because the model cannot detect them; the iPad's own Head Tracking can do those.
+  Only one thing can use the iPad's front camera, so iPadOS Head Tracking or Eye Tracking stops the board's camera: the board says
+  "Camera in use elsewhere", keeps the choice and retries by itself. At the developer's request (October 2026) the boards have their
+  own **head pointer** (a ring moved by the head, used in place of iPadOS Head Tracking), driven by the same Face Landmarker pass.
+  "Look to steer" (look away and it travels, look ahead and it stops) is the default movement; "Follows your head" is the other.
+  Sensitivity and the movement method must stay adjustable by the user. The Select gesture presses what the ring is on, never a red button.
 - **Word game:** the alphabet board is the default way to play, with an explicit opt-out. Key colours follow the best result
   per letter and never go backwards. When a round ends, one big New game key replaces Delete/Guess/Clear.
 - **Letters and Numbers games:** played by everyone at once for 60 seconds, started by the host from a lobby. Answers stay hidden

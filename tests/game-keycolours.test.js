@@ -101,9 +101,7 @@ const diff = (got, want) => Object.keys(got).filter(c => got[c] !== (want[c] || 
   await p.click('.gk .tk-menu >> text=Back to the board'); await wait(300);
   ks = await keyState(p);
   ok(ks.a === 'hit' && ks.s === 'miss', 'colours are kept when the key order is changed');
-  await p.reload(); await p.waitForSelector('.tabs'); await p.click('.tabs button[aria-label="Play"]'); await p.waitForSelector('text=New game');
-  await p.evaluate(() => { const x = [...document.querySelectorAll('.seg button')].find(y => /Games/.test(y.textContent)); x && x.click(); }); await wait(300);
-  await p.click(`.wg-card >> nth=${(await api(p, '/api/game/mine')).games.findIndex(g => g.id === 'g4')}`); await p.waitForSelector('.gk .tk-key'); await wait(400);
+  await p.reload(); await p.waitForSelector('.gk .tk-key'); await wait(400);   // a reload reopens the game it was on (its address), on the board
   ks = await keyState(p);
   ok(ks.a === 'hit' && ks.s === 'miss' && ks.e === 'hit', 'and after a reload (the colours come from the saved guesses)');
   await wait(700); await guess(p, 'crane'); await p.waitForFunction(() => /solved/i.test(document.querySelector('.gk-msg').textContent), null, { timeout: 6000 });
@@ -118,9 +116,7 @@ const diff = (got, want) => Object.keys(got).filter(c => got[c] !== (want[c] || 
   // ---- 9. scan mode: the highlight is still clearly visible over a coloured key ----
   { const S2 = await startServer([{ id: 'gs', word: 'crane' }]); const q = await open(b, S2, 'gs'); await guess(q, 'slate');
     await q.evaluate(() => { const s = JSON.parse(localStorage.getItem('vgamekeys') || '{}'); s.mode = 'scan'; s.scanMs = 400; localStorage.setItem('vgamekeys', JSON.stringify(s)); });
-    await q.reload(); await q.waitForSelector('.tabs'); await q.click('.tabs button[aria-label="Play"]'); await q.waitForSelector('text=New game');
-    await q.evaluate(() => { const x = [...document.querySelectorAll('.seg button')].find(y => /Games/.test(y.textContent)); x && x.click(); }); await wait(300);
-    await q.click('.wg-card >> nth=0'); await q.waitForSelector('.gk .tk-key'); await wait(500);
+    await q.reload(); await q.waitForSelector('.gk .tk-key'); await wait(500);   // the reload reopens the same game, now scanning
     const lit = async () => q.evaluate(() => { const el = document.querySelector('.gk .scan-item'); return el ? { ch: el.dataset.ch, bg: getComputedStyle(el).backgroundColor } : null; });
     let hit = false; for (let i = 0; i < 80 && !hit; i++) { const row = await q.evaluate(() => { const r = document.querySelector('.gk .scan-row'); return r && !!r.querySelector('[data-ch="a"]'); }); if (row) { await q.click('.gk .tk-select'); hit = true; } await wait(60); }
     await wait(380); let l = null; for (let i = 0; i < 80; i++) { l = await lit(); if (l && l.ch === 'a') break; await wait(60); }

@@ -6,6 +6,7 @@ description: A quick, live, Wordle-style game between signed-in visitors.
 
 
 
+
 import Screenshot from '../../components/Screenshot.astro';
 import league from '../../assets/screenshots/league.png';
 import games from '../../assets/screenshots/play-games.png';
@@ -91,7 +92,7 @@ board** on the game screen brings it back.
   There are three key orders: A to Z, commonest first, or keyboard.
 - **Gestures.** In **Menu → Camera gestures**, turn the camera on and give each face gesture an action: **Guess**, **Delete**,
   **Clear**, **Select**, **New game** (see below), or nothing. A gesture must be held for a moment, and has a live bar and a level you can adjust, exactly as
-  on the Talk board. They start as: smile guesses, pursed lips delete, a frown clears, and blink selects.
+  on the Talk board. They start as: smile guesses, pursed lips delete, a frown clears, and blink selects. The same menu has a **Head pointer**: a ring you move by looking left, right, up or down, with a gesture set to **Tap** (or **Select**) pressing whatever is under it, and another that can park it (see [the Talk board page](/help/talk-board/#moving-a-ring-with-your-head)). If the iPad's Head Tracking or Eye Tracking is on, it has the camera, so the chip says **Camera in use elsewhere** and the gestures start again by themselves when it is turned off (see [the Talk board page](/help/talk-board/#when-the-ipads-head-tracking-or-eye-tracking-is-on)).
 - **Remembered on this device.** The board, its settings and the camera choice are kept on the device you set them up on, and
   are separate from any Talk board’s. **Menu → Use the device keyboard instead** turns the board off, and games then open on
   the normal screen with the device keyboard. **Open the alphabet board** turns it back on.
@@ -107,7 +108,8 @@ board** on the game screen brings it back.
 
 <Screenshot src={boardMenu} alt="The alphabet board's menu, with how keys are chosen and the camera gesture settings" caption="Menu on the alphabet board." width={640} />
 
-- **Closing** the board takes two presses (it says **Tap again to close**), so a stray glance can’t shut it. Closing the board does not take you out of the game; choosing **All games** on the game screen does (it asks first). It keeps the screen awake, and
+- **Closing** the board takes two presses (it says **Tap again to close**), so a stray glance can’t shut it. The
+  browser's **Back** button counts as a press of **Close board** too. Closing the board does not take you out of the game; choosing **All games** on the game screen does (it asks first). It keeps the screen awake, and
   the time left is shown at the top. When time runs out it says so and reveals the word.
 
 <Aside type="note">

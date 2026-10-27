@@ -152,7 +152,7 @@ async function run(t, S, users, browser, label) {
   await post('dev', '/api/game/admit', { id: other.id, userId: id('zoe') });
   await until(async () => await zoe.$('.gk .tk-key.bogtile'), 12000);
   // now in Dev's game: the list (after a reload) says no other game can be joined, and a new game cannot be started
-  await zoe.reload(); await goPlay(zoe);
+  await zoe.goto(S.base + '/play/games'); await wait(1200);   // the Games list itself (a reload would reopen the game, which now has its own address)
   t.ok(await until(async () => /You are in a game, so you cannot join another one until you leave it/.test(await zoe.innerText('body')), 8000), `${label}: while in a game, the list says you cannot join another one`);
   t.ok(await zoe.$$eval('.jn-open button', e => e.length > 0 && e.every(b => b.disabled)), `${label}: and the Ask to join buttons are switched off`);
   await newGameSheet(zoe);

@@ -41,8 +41,8 @@ If you cannot do one of these, say which one and why. Do not claim done.
 
 ## Backlog notes
 
-- `tests/` now holds the Boggle checks (`boggle-api`, `boggle-ui`), the admin test email and text checks (`messaging-api`, `messaging-ui`), the Numbers game screen (`numbers-ui`), the word game board checks (`game-board`, `game-board-2`,
-  `game-newgame`, `game-keycolours`) and four screenshot scripts (`tests/screenshots/boggle.js`, `games.js`, `messaging.js`, `numbers.js`). Camera-gesture checks
+- `tests/` now holds the Boggle checks (`boggle-api`, `boggle-ui`), the admin test email and text checks (`messaging-api`, `messaging-ui`), the Numbers game screen (`numbers-ui`), the camera being taken by iPad Head Tracking (`camera-busy`), addresses and Back/Forward (`history`), the head pointer in Chrome and WebKit (`head-pointer`, with `FACE_STUB` in `helpers.js` standing in for the face model), the word game board checks (`game-board`, `game-board-2`,
+  `game-newgame`, `game-keycolours`) and four screenshot scripts (`tests/screenshots/boggle.js`, `games.js`, `messaging.js`, `numbers.js`, `head-pointer.js` and others). Camera-gesture checks
   need recorded face videos that are not in the repository (`FACE_VIDEOS` folder); without them they are skipped.
 - Checks written during early sessions that are **still not in the repository** (they lived in a temporary folder): booking,
   accounts and admin, Talk board, Letters and Numbers (API and UI), leagues, account deletion (API and UI), invites, and the

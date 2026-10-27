@@ -6,6 +6,7 @@ description: What Visit booker is for and how this help site is organised.
 
 
 
+
 import {Card, CardGrid, LinkCard} from '@astrojs/starlight/components';
 
 Visit booker is a simple way to arrange visits without calling back and forth to find a free time: see
@@ -26,6 +27,22 @@ things as the admin (the person managing the schedule).
   <LinkCard title="SMS reminders" href="/help/sms-reminders/" description="Get a text on the morning of your visit." />
   <LinkCard title="Admin guide" href="/help/admin-guide/" description="Settings, blocking slots, and booking for someone else." />
 </CardGrid>
+
+## Back, Forward and bookmarks
+
+Every screen in the app has its own web address, so the browser's **Back** and **Forward** buttons work as you would
+expect, and you can bookmark a screen (or add it to the iPad's Home Screen) to open it straight away next time. For
+example, a bookmark of a Talk board opens that board, and a bookmark of **Play** opens the games.
+
+A few things are there to stop a stray press doing too much:
+
+- If a window is open over the screen (a booking form, a picture, a menu), **Back** closes it first and stays where you are.
+- On a Talk board or an alphabet board, **Back** works like the board's **Close board** button, so it takes two
+  separate presses. The first one makes the button say **Tap again to close**.
+- **Back** from a game you are still playing asks first, in the same way as **All games** does.
+
+If you open a bookmark while signed out, you sign in first and then go straight to that screen. If the bookmark is for a
+board or a game you can no longer see, the app says so and shows your list instead.
 
 ## Use the search
 

@@ -5,6 +5,7 @@ description: A shared alphabet board for someone who can't speak, with word sugg
 
 
 
+
 import Screenshot from '../../components/Screenshot.astro';
 import tab from '../../assets/screenshots/talk-tab.png';
 import boardShot from '../../assets/screenshots/talk-board.png';
@@ -13,6 +14,9 @@ import invite from '../../assets/screenshots/talk-invite.png';
 import inviteRole from '../../assets/screenshots/talk-invite-role.png';
 import menu from '../../assets/screenshots/talk-menu.png';
 import helper from '../../assets/screenshots/talk-helper-phone.png';
+import headPointer from '../../assets/screenshots/talk-head-pointer.png';
+import headPointerMenu from '../../assets/screenshots/talk-head-pointer-menu.png';
+import headPointerParked from '../../assets/screenshots/talk-head-pointer-parked.png';
 import {Aside, Steps} from '@astrojs/starlight/components';
 
 The **Talk** tab is an alphabet board for someone who can't speak or use their hands. They spell what they
@@ -158,7 +162,124 @@ permission to use the camera.
 
 Gesture settings belong to the board and are shared by every device, but the camera itself is switched on
 separately on each device, so normally only the patient's device uses it. A small note at the top of the board
-shows **Gestures ready** when the face is seen, or **Face not seen** if it isn't.
+shows **Gestures ready** when the face is seen, **Face not seen** if it isn't, or **Camera in use elsewhere** if
+something else on the iPad has the camera (see below).
+
+### Moving a ring with your head
+
+If the person points with their head, the board can follow the head itself. It uses the same front camera as the face
+gestures, so the iPad's own Head Tracking is not needed and should be turned off. This is the way to have head pointing
+and face gestures together.
+
+A ring moves across the screen when the head turns or nods. Whatever button is under the ring gets a thick outline: a
+key, a suggested word, or a button such as **Menu**, **History** or **Back to the board**. A gesture set to **Tap** clicks
+it. **Select** (a blink to begin with) does the same. The ring only works while the board is open and the camera is on.
+
+<Screenshot src={headPointer} alt="The Talk board with a round ring over the F key, which has a thick blue outline around it" caption="The ring is over F. The thick outline shows what a blink would press." width={640} />
+
+To set it up:
+
+<Steps>
+
+1. On the iPad, go to **Settings → Accessibility** and turn **Head Tracking** and **Eye Tracking** off. Only one thing
+   can use the camera, so they have to be off for the board to see the face.
+2. Open the board's **Menu** and go to **Camera gestures**.
+3. Turn **Head pointer** on. This also turns the camera on.
+4. Look straight ahead, with the head where it is comfortable, for a moment. The ring is dashed while the board learns
+   where the middle is. Then it turns solid.
+5. Choose **How it moves** (see below), and try it.
+6. Make sure one of the gestures is set to **Tap** or **Select**. If none is, the menu says so.
+7. If you want to be able to park the ring (see below), set another gesture to **Park or move the head pointer**.
+
+</Steps>
+
+<Screenshot src={headPointerMenu} alt="The Camera gestures part of the menu, with the Head pointer on, How it moves set to Look to steer, and sliders for Speed and Still zone" caption="The head pointer settings are under Camera gestures." width={640} />
+
+There are two ways for the ring to move:
+
+- **Look to steer** (the one it starts with). Look to the left, right, up or down and the ring travels that way. The
+  further you look, the faster it goes. Look straight ahead again and it stops where it is. To press something, steer
+  the ring onto it, look ahead, then blink. Try this one first: the head can rest while aiming, and the ring stays put while you blink.
+- **Follows your head.** The ring goes to where the head points: turn a little to the right and it sits a little to the
+  right. Look ahead and it goes back to the middle. This is quicker for someone with a good range of movement, but the
+  head has to be held still while pressing.
+
+The settings:
+
+- **Speed** (Look to steer). How fast the ring travels, from 1 to 20. It starts at 8. Each step is about a fifth faster
+  than the one before, so the slow end has small steps: at 1 the ring creeps across the screen. Start low and go up a
+  step at a time until it feels right.
+- **Sensitivity** (Follows your head). How far the ring goes for a movement. If the person can only move a little, raise
+  it. If the ring is hard to control, lower it.
+- **Still zone** (Look to steer only). How far the head can move from the middle before the ring starts to travel.
+  Raise it if the ring creeps when the person is trying to keep still. Lower it if they have to look a long way before it
+  moves.
+- **Set the middle now.** Press it if the person has moved or the iPad has been shifted, and look straight ahead for a
+  moment. If the face is not seen for a few seconds, the board learns the middle again by itself when it comes back.
+- A line under the settings says how often the face is being followed, for example 30 times a second. On a slower iPad
+  it may follow every second picture instead, to keep the screen smooth. The ring still moves smoothly.
+
+**Parking the ring.** Choose **Park or move the head pointer** for one gesture, for example **Mouth open**. Make that
+gesture and the ring is parked: it stays where it is and shows a pause sign, and the note at the top says **pointer
+parked**. While it is parked, the head can move freely (to rest, look at someone or have a drink), nothing is outlined, and
+a Tap or Select presses nothing. Make the gesture again and the ring moves again from where it was parked.
+
+<Screenshot src={headPointerParked} alt="The Talk board with a grey ring showing a pause sign over the F key, and a note at the top saying Gestures ready, pointer parked" caption="A parked ring. It stays where it is until the park gesture is made again." width={640} />
+
+**Tap and Select.** Both click whatever is under the ring. On a board that scans by itself, both pick the highlighted
+key, as a real tap on the board does. With the head pointer off, **Tap** clicks whatever the iPad's own pointer (for
+example Dwell Control's) is over, and that can be any button, not only a key.
+
+Things to know:
+
+- **Tilting the head,** sitting nearer or further away, smiling or opening the mouth do not move the ring. Only turning
+  and nodding do.
+- **If the face is not seen,** the ring fades and nothing is outlined, so nothing can be pressed.
+- **Red buttons are left out.** The ring never outlines a red button such as **Delete this board**, so a blink cannot start
+  deleting anything. Closing the board still takes two presses.
+- **Lists and sliders.** The ring presses buttons. It cannot open a drop-down list or move a slider, so a helper sets those.
+- **A board that scans by itself** does not show the ring, because the scan chooses the key.
+- **It is kept on this device.** The head pointer and its settings belong to the device, like the camera, and are the
+  same on the Talk board, the word game and Boggle. They are not shared with other people on the board.
+- **Pressing is done by a gesture** (Tap or Select). The ring only points. Resting on something does not press it.
+
+<Aside type="note">
+  This has been checked on a computer and in the engine iPad Safari uses, with a made-up head and a stand-in camera. The
+  face points it relies on were checked on a photograph. It has not been tried on a real iPad Air with a real person.
+  How well it follows a real head, and the best sensitivity and still zone, need trying on the actual iPad.
+</Aside>
+
+### When the iPad's Head Tracking or Eye Tracking is on
+
+The iPad's front camera can only be used by one thing at a time. Head Tracking and Eye Tracking both use it, so
+while either is on, the board cannot use it for face gestures. This is how the iPad works. A web page cannot share
+the camera with it, and there is no setting that changes that.
+
+The board copes with this by itself:
+
+- The note at the top of the board says **Camera in use elsewhere**, and **Menu → Camera gestures** explains why. The head pointer waits too.
+- Your choice to have the camera on is kept. It is not switched off.
+- The board checks again every few seconds. As soon as Head Tracking or Eye Tracking is turned off, the face
+  gestures start again with nothing to press.
+- If the camera is taken while the board is open, the board notices within a few seconds and says so in the same way.
+
+So you can have face gestures or the iPad's own Head Tracking, but not both at the same moment. There are three ways
+to set it up:
+
+1. **Let the board follow the head, and do the gestures.** Turn the iPad's Head Tracking and Eye Tracking off, and use the
+   head pointer described above. This gives both head pointing and face gestures.
+2. **Let the iPad do the pointing and the gestures.** Turn the board's camera off. Then in **Settings → Accessibility →
+   Head Tracking → Actions**, choose an expression (for example **Raise Eyebrows** or **Open Mouth**) and give it
+   the action **Single-Tap**. Head Tracking moves the pointer and the expression presses the key. Dwell Control is
+   another way to press without a gesture. The board needs no camera for this.
+3. **Let the board do the gestures only.** Turn Head Tracking and Eye Tracking off, and point with a finger, a switch,
+   a keyboard or a mouse. Then switch the board's camera on.
+
+<Aside type="note">
+  The way the board copes when the camera is taken away has been tested with a stand-in camera on a computer, where
+  something else took the camera and gave it back. It has not been tried on a real iPad Air with Head Tracking, so how
+  quickly the iPad lets go of the camera is not confirmed.
+</Aside>
 
 ### Tongue out and nose wrinkle
 
@@ -191,10 +312,9 @@ enough to work with, because the board already accepts taps:
 </Aside>
 
 <Aside type="caution">
-  Camera gestures need a secure (https) connection and a working front camera. Having the iPad's own Eye
-  Tracking or Head Tracking on at the same time may stop the camera being available to the web page. If the
-  board says the camera could not start, turn the camera gestures off here and use the iPad's own
-  features instead. Please test this on the actual iPad before relying on it.
+  Camera gestures need a secure (https) connection and a working front camera. If the board says **Camera in use
+  elsewhere**, the iPad's Eye Tracking or Head Tracking has the camera. See [When the iPad's Head Tracking or Eye
+  Tracking is on](#when-the-ipads-head-tracking-or-eye-tracking-is-on) above.
 </Aside>
 
 ## Watching and helping from another device
@@ -270,6 +390,10 @@ Choose **Close board** at the top right of the board (a ✕ on a phone). Closing
 button red and says **Tap again to close**, and a second tap a moment later closes it. If you leave it, it goes back
 to normal after a few seconds. The two taps are there so a stray glance or touch can't close the board on the person
 using it. You can also choose **Menu → Close board**.
+
+The browser's **Back** button works the same way: the first press turns **Close board** red, and a second press a
+moment later closes the board. If the menu or the invite screen is open, **Back** closes that first. Each board has
+its own web address, so you can bookmark it (or add it to the iPad's Home Screen) and it opens straight away.
 
 Closing only leaves your screen: the board and its history stay as they were, and other people still see it.
 
