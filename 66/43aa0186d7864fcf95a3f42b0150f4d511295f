@@ -1,0 +1,28 @@
+.kiro/steering/product.md
+  h_32373f709924d7 41
+.kiro/steering/tech.md
+  h_32373f709924d7 46-49,64-68
+.kiro/steering/workflow.md
+  h_32373f709924d7 44
+README.md
+  h_32373f709924d7 55,170,177,179-180,182
+help/src/content/docs/face-gestures.mdx
+  h_32373f709924d7 7,24,50-74,149-150,169-174
+public/index.html
+  h_32373f709924d7 50-54,1730-1734,2998,3004-3011,3023,3039,3050-3053,3061-3079,3083,3093,3157,3162,3176-3184,3286,3307,3324-3328,3397,3412,3420,3427
+tests/camera-load.test.js
+  h_32373f709924d7 1-171
+tests/helpers.js
+  h_32373f709924d7 139,142-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6643aa0186d7864fcf95a3f42b0150f4d511295f",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
