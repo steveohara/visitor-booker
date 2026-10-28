@@ -47,6 +47,11 @@ body::before,body::after{content:'';position:fixed;z-index:0;pointer-events:none
 body::before{width:60vmax;height:60vmax;left:-20vmax;top:-26vmax;background:radial-gradient(circle,var(--brand-1),transparent 65%);animation:drift1 22s ease-in-out infinite alternate}
 body::after{width:55vmax;height:55vmax;right:-22vmax;top:-10vmax;background:radial-gradient(circle,var(--brand-2),transparent 65%);animation:drift2 26s ease-in-out infinite alternate;opacity:.42}
 @media (prefers-color-scheme:dark){body::before,body::after{opacity:.38}}
+/* The decorative loops (the drifting backdrop, the glow in the header, the pulsing dot on a free slot) keep the screen redrawing on every refresh,
+   which on its own used about half a processor core. They stand still while face tracking is on (html.gx-still, see gxStill) and always on a touch
+   screen. Spinners, the loading shimmer, the text caret and the "listening" pulse tell the person something, so they keep moving. */
+html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before,html.gx-still .hero::after,html.gx-still .free .pill:not(.taken):not(.mine)::before{animation:none!important}
+@media (hover:none) and (pointer:coarse){body::before,body::after,.hero::before,.hero::after,.free .pill:not(.taken):not(.mine)::before{animation:none!important}}
 #app{position:relative;z-index:1;max-width:680px;margin:0 auto;padding:10px 14px 0;height:100%;display:flex;flex-direction:column}
 #app>*,.side>*{flex:none}
 .side{display:contents}
@@ -1722,6 +1727,11 @@ function gestureCard() {
     h('p', { class: 'muted tk-note' }, 'Uses this device’s front camera to notice a deliberate blink, eyebrow raise, smile, pursed lips, frown or open mouth, and turns each into an action anywhere in the app: a tap, a key such as Enter or Delete, going back, or scrolling. A head pointer can move a ring around the screen for the taps. The pictures are processed on this device and never sent anywhere. These settings are kept on this device.'),
     row('Camera on this device', seg([['on', 'On'], ['off', 'Off']], () => CAM.on ? 'on' : 'off', v => { if (v === 'on') camStart().then(redraw); else { camStop(); redraw(); } }, 'Camera on this device')),
     GX.status, GX.preview,
+    row('Tracking speed', seg([['auto', 'Automatic'], ['light', 'Lighter'], ['smooth', 'Smoother']], () => set.speed, v => { set.speed = v; gxSave(); camApplyRate(); redraw(); }, 'Tracking speed')),
+    h('p', { class: 'muted tk-note' }, set.speed === 'light' ? 'Lighter looks at the face 15 times a second. It uses the least battery and keeps the iPad cool, and it is fast enough for gestures and for steering with the head.'
+      : set.speed === 'smooth' ? 'Smoother looks at the face 30 times a second, which uses about twice as much battery and makes the iPad work harder. Use it if the ring feels slow to answer.'
+      : 'Automatic looks at the face 15 times a second, or 30 when the ring follows your head. While nobody is in front of the camera it checks only a few times a second.'),
+    HEAD.stat = h('p', { class: 'muted tk-note hp-stat', role: 'status' }, headStatText()),
     ...headRows(row, (o, get, put) => seg(o, get, put), range, redraw, () => set.map),
     row('Hold a gesture for', range(150, 2000, 50, () => set.hold, v => `${(v / 1000).toFixed(2)} s`, v => { set.hold = v; gxSave(); }, 'How long a gesture must be held')),
     h('div', { class: 'tk-gests' }, gestureRows),
@@ -2985,13 +2995,20 @@ function makeGestureEngine(fire) {
     },
   };
 }
-const CAM = { on: false, lm: null, stream: null, video: null, engine: null, faceAt: 0, vals: {}, lastT: 0, lastVT: -1, note: '', flash: '', busy: false, retry: null, muteT: null, watch: null, frameAt: 0, nth: 0, cost: 0, halve: false, done: 0, since: 0, rate: 0 };
+const CAM = { on: false, lm: null, stream: null, video: null, engine: null, faceAt: 0, vals: {}, due: 0, frameGap: 0, lastVT: -1, note: '', flash: '', busy: false, retry: null, muteT: null, watch: null, frameAt: 0, cost: 0, halve: false, idle: false, done: 0, since: 0, rate: 0 };
 // Only one thing can use the iPad's front camera at a time, and the iPad's own Head Tracking and Eye Tracking use it too. When they (or another app) take it,
 // the page cannot share it. So that is treated as an ordinary state: the board says why, the choice to have the camera on is kept, and the page tries again
 // every few seconds, so face gestures start again by themselves as soon as the camera is free.
 const CAM_BUSY = "The camera is being used by something else, such as the iPad's Head Tracking or Eye Tracking. Only one thing can use it at a time, so face gestures and the head pointer wait, and start again by themselves when it is free.";
 const CAM_RETRY_MS = 3000, CAM_LOST_MS = 4000, CAM_MUTE_MS = 2500;
-const CAM_MIN_MS = 30, CAM_HEAVY_MS = 14;   // at most about 33 looks a second; above 14 ms a look (half a 30 fps frame) only every second frame is looked at
+// How often the face model looks at the camera picture. Every look costs about 10 to 15 ms of the page's time and about as much of the graphics chip, so the
+// number of looks a second is what the CPU use goes with (measured: 30 a second used about 30% of a processor core, 15 about 18%, 4 under 10%).
+//   CAM_RATE_LIGHT   15 a second while a face is in view: plenty for a gesture held for a moment and for steering with the head (the ring is still drawn on every refresh)
+//   CAM_RATE_SMOOTH  30 a second, for "Follows your head" (the ring is placed from each look) or when asked for in Settings (Tracking speed: Smoother)
+//   CAM_RATE_IDLE    4 a second while no face has been seen for CAM_NOFACE_MS (nobody sat in front of the iPad): enough to notice a face arriving
+// Above CAM_HEAVY_MS a look on average (a slow device) the rate is held to CAM_RATE_LIGHT whatever was asked for.
+const CAM_RATE_LIGHT = 15, CAM_RATE_SMOOTH = 30, CAM_RATE_IDLE = 4, CAM_NOFACE_MS = 1500, CAM_HEAVY_MS = 14;
+const CAM_SPEEDS = ['auto', 'light', 'smooth'];
 const camUrl = '/vendor/mediapipe/';
 // ----- face gestures for the whole app -----
 // The camera, the gestures and the head pointer belong to the device, not to a board or a game: they work on every screen while the camera is on,
@@ -3003,7 +3020,7 @@ const GX_ACTIONS = { none: 'Do nothing', tap: 'Tap (what the pointer is over)', 
   escape: 'Escape key', back: 'Back (like the browser’s Back button)', forward: 'Forward (like the browser’s Forward button)', scrollUp: 'Scroll up', scrollDown: 'Scroll down',
   park: 'Park or move the head pointer' };
 const GX_REARM = 0.85;   // a gesture can fire again once it has dropped below 85% of its level (see the engine)
-const gxDefaults = () => ({ on: false, hold: 450,
+const gxDefaults = () => ({ on: false, hold: 450, speed: 'auto',
   map: { blink: 'tap', brow: 'none', smile: 'enter', pucker: 'delete', frown: 'none', mouth: 'none' },
   thr: { blink: 0.6, brow: 0.5, smile: 0.6, pucker: 0.6, frown: 0.3, mouth: 0.5 } });
 function gxLoad() {
@@ -3019,6 +3036,7 @@ function gxLoad() {
     n.on = on; n.carried = true;
   }
   d.on = n.on === true;
+  if (CAM_SPEEDS.includes(n.speed)) d.speed = n.speed;
   d.hold = Math.round(num(n.hold, 150, 2000, d.hold));
   for (const k of Object.keys(d.map)) {
     if (n.map && GX_ACTIONS[n.map[k]]) d.map[k] = n.map[k];
@@ -3029,6 +3047,10 @@ function gxLoad() {
 }
 const GX = { set: gxLoad(), hold: null, preview: null, status: null, chip: null, meters: null, ptr: null, flashT: null };
 const gxSave = () => ls.set('vgestures', JSON.stringify(GX.set));
+// Decorative animations stand still while the camera is wanted (see the CSS next to "aurora backdrop"). It follows the saved choice, not whether the
+// camera is running this moment, so a camera that is only taken for a while does not make the backdrop start and stop.
+const gxStill = () => document.documentElement.classList.toggle('gx-still', GX.set.on === true);
+gxStill();
 const camCfg = () => GX.set;
 // The video plays in a tiny hidden holder on the page, or in the preview on the Settings page while that is showing.
 function gxHold() { if (!GX.hold || !GX.hold.isConnected) { GX.hold = h('div', { class: 'tk-hidden', 'aria-hidden': 'true' }); document.body.append(GX.hold); } return GX.hold; }
@@ -3036,9 +3058,29 @@ const camHost = () => GX.preview && GX.preview.isConnected ? GX.preview : gxHold
 function camPlace() { if (CAM.video && CAM.video.parentNode !== camHost()) camHost().append(CAM.video); }   // moved in one step, so it keeps playing
 // where the device's own pointer (a mouse, or Dwell Control's) last was, for Tap when the head pointer is off
 document.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') GX.ptr = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
+// How many looks a second are wanted while a face is in view: 15, or 30 when the head pointer follows the head (Tracking speed: Automatic), or as chosen.
+function camRate() {
+  const s = GX.set.speed;
+  return s === 'smooth' || (s === 'auto' && headOn() && headMode() === 'follow') ? CAM_RATE_SMOOTH : CAM_RATE_LIGHT;
+}
+// How many looks a second there are right now: the wanted rate, held down on a slow device and while nobody is in view.
+function camLookRate(now) {
+  if (!CAM.faceAt || now - CAM.faceAt > CAM_NOFACE_MS) return CAM_RATE_IDLE;
+  const r = camRate();
+  return CAM.cost > CAM_HEAVY_MS ? Math.min(r, CAM_RATE_LIGHT) : r;
+}
+// What the camera is asked for. The picture stays 640 x 480: a smaller one hardly saves anything (the model shrinks it itself) and gives it less to see
+// with at the distance a tablet on a stand is used. The frame rate is only a request, to spare the camera's own work, and camLoop never looks more
+// often than camLookRate allows whatever the camera sends. The same list is used again by camApplyRate, because applying only a frame rate would reset the rest.
+const camConstraints = () => ({ facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: camRate() } });
+function camApplyRate() {
+  const track = CAM.stream && CAM.stream.getVideoTracks()[0];
+  if (track && track.applyConstraints) track.applyConstraints(camConstraints()).catch(() => {});
+}
 async function camStart() {
   if (CAM.on) return;
   CAM.on = true; if (!GX.set.on) { GX.set.on = true; gxSave(); }
+  gxStill();
   if (!CAM.busy) camNote('Starting the camera…');
   // Each start has its own number. The camera can be taken, or switched off, while a start is still waiting (for the camera, the model or the
   // video), and a later start may already be under way by then. A start that finds it is no longer the current one tidies up what it made
@@ -3048,7 +3090,7 @@ async function camStart() {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('The camera needs a secure (https) connection.');
     // The camera is asked for first: that is quick, and says at once if something else has it, so a busy camera does not make the page load the
     // face-tracking model again and again while it waits.
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    const stream = await navigator.mediaDevices.getUserMedia({ video: camConstraints(), audio: false });
     if (!current()) { stream.getTracks().forEach(t => t.stop()); return; }   // switched off or taken while waiting: let this camera go at once
     CAM.stream = stream;
     // The camera can be taken away while it is running. Some systems end the stream; others mute it, or just stop sending pictures, so all three are watched.
@@ -3112,11 +3154,12 @@ function camStop(keepPref) {
   if (!keepPref || !CAM.busy) CAM.busy = false;
   CAM.on = false;
   if (!keepPref && GX.set.on) { GX.set.on = false; gxSave(); }
+  gxStill();
   try { CAM.stream?.getTracks().forEach(t => t.stop()); } catch {}
   try { CAM.lm?.close(); } catch {}
   CAM.video?.remove();
   headStop(keepPref);
-  Object.assign(CAM, { lm: null, stream: null, video: null, engine: null, vals: {}, faceAt: 0, lastVT: -1, nth: 0, cost: 0, halve: false, done: 0, since: 0, rate: 0 });
+  Object.assign(CAM, { lm: null, stream: null, video: null, engine: null, vals: {}, faceAt: 0, due: 0, frameGap: 0, lastVT: -1, cost: 0, halve: false, idle: false, done: 0, since: 0, rate: 0 });
   if (!keepPref) camNote('');
   camPaint();
 }
@@ -3130,11 +3173,15 @@ function camLoop() {
     const now = performance.now(), v = CAM.video;
     // only a new camera frame is looked at (requestVideoFrameCallback fires once per frame; the time check covers the requestAnimationFrame fallback)
     const fresh = !document.hidden && v.readyState >= 2 && v.currentTime !== CAM.lastVT;
-    if (fresh) { CAM.lastVT = v.currentTime; CAM.frameAt = now; CAM.nth++; }
-    // if the model takes most of a frame's time, only every second frame is looked at; the head pointer is drawn smoothly in between anyway
-    CAM.halve = CAM.cost > CAM_HEAVY_MS;
-    if (fresh && (!CAM.halve || CAM.nth % 2 === 0) && now - CAM.lastT >= CAM_MIN_MS) {
-      CAM.lastT = now;
+    if (fresh) { const d = now - CAM.frameAt; if (d < 500) CAM.frameGap = CAM.frameGap ? CAM.frameGap * 0.9 + d * 0.1 : d; CAM.lastVT = v.currentTime; CAM.frameAt = now; }
+    // How often to look: see camLookRate. Looks are scheduled by time (CAM.due), not by counting frames, so the average comes out right whatever the camera sends:
+    // a camera that sends 20 pictures a second still gives 15 looks, not 10. A frame is taken if it is nearer to the due time than the next one would be.
+    // The head pointer is drawn smoothly in between anyway.
+    const rate = camLookRate(now), gap = 1000 / rate;
+    CAM.idle = rate === CAM_RATE_IDLE; CAM.halve = rate === CAM_RATE_LIGHT && camRate() > CAM_RATE_LIGHT;
+    CAM.due = Math.min(CAM.due, now + gap);   // a slower rate has just been replaced by a quicker one: do not wait out the old gap
+    if (fresh && now + CAM.frameGap / 2 >= CAM.due) {
+      CAM.due = now - CAM.due > gap ? now + gap : CAM.due + gap;   // after a stall, start again from now rather than catching up with a burst
       let res = null;
       const t0 = performance.now();
       try { res = CAM.lm.detectForVideo(v, now); } catch (x) { console.warn(x); }
@@ -3236,7 +3283,7 @@ function camPaint() {
 // the further you look, and it stops when you look ahead again (inside the still zone). 'follow' puts the ring where the head points.
 // The model runs once per new camera frame; the ring is drawn on every screen refresh (headTick) so it moves smoothly between frames.
 // Pressing is done by the gestures: the one set to Select presses whatever button is under the ring, anywhere on the screen. Red (danger) buttons are left out.
-const HEAD = { u0: null, v0: null, n: 0, su: 0, sv: 0, off: null, x: 0, y: 0, have: false, el: null, hot: null, lostAt: 0, raf: 0, last: 0, stat: null, parked: false };
+const HEAD = { u0: null, v0: null, n: 0, su: 0, sv: 0, off: null, x: 0, y: 0, have: false, el: null, hot: null, lostAt: 0, raf: 0, last: 0, fedAt: 0, stat: null, parked: false };
 const HEAD_REACH = { u: 0.12, v: 0.10 };   // nose offset (share of the face's width) that counts as a full turn / nod, about 20 degrees
 const HEAD_CAL_FRAMES = 8, HEAD_LOST_MS = 1200, HEAD_RECENTRE_MS = 4000;
 // Look to steer speed: 20 levels, each about a fifth faster than the one before, so the slow end has fine steps. The number is pixels a second
@@ -3257,7 +3304,7 @@ function headPose(lm, w, h) {
   const roll = Math.atan2(r.y - l.y, r.x - l.x), c = Math.cos(-roll), sn = Math.sin(-roll), dx = nose.x - (l.x + r.x) / 2, dy = nose.y - (l.y + r.y) / 2;
   return { u: (dx * c - dy * sn) / fw, v: (dx * sn + dy * c) / fw };
 }
-function headCentre() { HEAD.u0 = HEAD.v0 = null; HEAD.n = HEAD.su = HEAD.sv = 0; HEAD.off = null; }
+function headCentre() { HEAD.u0 = HEAD.v0 = null; HEAD.n = HEAD.su = HEAD.sv = 0; HEAD.off = null; HEAD.fedAt = 0; }
 // once per camera frame that was looked at
 function headFeed(lm, now) {
   const v = CAM.video, pose = lm && lm.length > 454 && v ? headPose(lm, v.videoWidth || 640, v.videoHeight || 480) : null;
@@ -3274,7 +3321,11 @@ function headFeed(lm, now) {
   }
   // the one mirror: the nose moving left in the camera's picture means the person turned to their right
   const o = { x: -(pose.u - HEAD.u0) / HEAD_REACH.u, y: (pose.v - HEAD.v0) / HEAD_REACH.v };
-  HEAD.off = HEAD.off ? { x: HEAD.off.x + (o.x - HEAD.off.x) * 0.5, y: HEAD.off.y + (o.y - HEAD.off.y) * 0.5 } : o;   // takes the shake out of single frames
+  // Takes the shake out of single looks. The share kept from the last look depends on the time between looks, so the smoothing lasts the same
+  // (half the way in about 33 ms) however often the face is looked at: a fixed half per look would feel twice as slow at 15 looks a second as at 30.
+  const dt = HEAD.fedAt ? Math.min(250, now - HEAD.fedAt) : 33, a = 1 - 0.5 ** (dt / 33);
+  HEAD.fedAt = now;
+  HEAD.off = HEAD.off ? { x: HEAD.off.x + (o.x - HEAD.off.x) * a, y: HEAD.off.y + (o.y - HEAD.off.y) * a } : o;
 }
 const headLost = () => !!HEAD.lostAt && performance.now() - HEAD.lostAt > HEAD_LOST_MS;
 function headRun() { if (!HEAD.raf) { HEAD.last = performance.now(); HEAD.raf = requestAnimationFrame(headTick); } }
@@ -3343,7 +3394,7 @@ function headStop(keep) {
   cancelAnimationFrame(HEAD.raf);
   headMark(null);
   HEAD.el?.remove();
-  Object.assign(HEAD, { u0: null, v0: null, n: 0, su: 0, sv: 0, off: null, el: null, lostAt: 0, raf: 0 });
+  Object.assign(HEAD, { u0: null, v0: null, n: 0, su: 0, sv: 0, off: null, el: null, lostAt: 0, raf: 0, fedAt: 0 });
   if (!keep) Object.assign(HEAD, { parked: false, have: false });   // kept, the ring comes back where it was
 }
 // The park gesture. Parked, the ring stays where it is and nothing is outlined or pressed, so the head can move freely (to rest, look at
@@ -3358,7 +3409,7 @@ function headPark(label) {
 // how hard the face tracking is working, shown under the head pointer settings (CAM.rate and CAM.cost are measured in camLoop)
 function headStatText() {
   if (!CAM.on || !CAM.rate) return '';
-  return `Following the face ${Math.round(CAM.rate)} times a second, about ${Math.max(1, Math.round(CAM.cost))} ms each time${CAM.halve ? ' (every second picture, to keep the screen smooth)' : ''}.`;
+  return `Following the face ${Math.round(CAM.rate)} times a second, about ${Math.max(1, Math.round(CAM.cost))} ms each time${CAM.idle ? ' (slowly, while no face is in view)' : CAM.halve ? ' (held to 15, to keep the screen smooth)' : ''}.`;
 }
 // the menu rows for both boards (each passes the way it builds a choice of buttons and a slider)
 function headRows(row, mkSeg, mkRange, redraw, actions) {
@@ -3366,13 +3417,14 @@ function headRows(row, mkSeg, mkRange, redraw, actions) {
     h('p', { class: 'muted tk-note' }, 'A ring on the screen that you move with your head, in place of the iPad’s own Head Tracking. Turn Head Tracking and Eye Tracking off in Settings → Accessibility first, because only one thing can use the camera. Look straight ahead when it starts, so the middle is right. The gesture set to Tap presses whatever is under the ring.'),
     row('Head pointer', mkSeg([['on', 'On'], ['off', 'Off']], () => headOn() ? 'on' : 'off', v => {
       ls.set('vheadpoint', v);
+      camApplyRate();   // Tracking speed: Automatic asks the camera for more when the ring follows the head
       if (v === 'on') { headCentre(); HEAD.have = false; if (!CAM.on) { camStart().then(redraw); return; } } else headStop();
       redraw();
     })),
   ];
   if (headOn()) {
     const steer = headMode() === 'steer';
-    kids.push(row('How it moves', mkSeg([['steer', 'Look to steer'], ['follow', 'Follows your head']], headMode, v => { ls.set('vheadmode', v); headCentre(); redraw(); })));
+    kids.push(row('How it moves', mkSeg([['steer', 'Look to steer'], ['follow', 'Follows your head']], headMode, v => { ls.set('vheadmode', v); headCentre(); camApplyRate(); redraw(); })));
     kids.push(h('p', { class: 'muted tk-note' }, steer
       ? 'Look to the left, right, up or down and the ring travels that way, faster the further you look. Look straight ahead and it stops.'
       : 'The ring goes to where your head points. Look straight ahead and it goes back to the middle.'));
@@ -3381,7 +3433,6 @@ function headRows(row, mkSeg, mkRange, redraw, actions) {
       : row('Sensitivity', mkRange(25, 300, 5, headGain, v => `${v}%`, v => ls.set('vheadgain', String(v)), 'How far the ring moves for a head movement')));
     if (steer) kids.push(row('Still zone', mkRange(5, 50, 5, headStill, v => `${v}%`, v => ls.set('vheadstill', String(v)), 'How far you can look away before the ring moves')));
     kids.push(h('div', { class: 'tk-set' }, h('label', {}, 'The middle'), h('button', { class: 'btn', type: 'button', onclick: () => { headCentre(); toast('Look straight ahead. The middle is set in a moment.'); } }, 'Set the middle now')));
-    kids.push(HEAD.stat = h('p', { class: 'muted tk-note hp-stat', role: 'status' }, headStatText()));
     if (!Object.values(actions()).includes('tap')) kids.push(h('p', { class: 'tk-note tk-fault', role: 'status' }, 'No gesture is set to Tap, so the ring can move but nothing will press. Choose Tap for one gesture below.'));
     const parkBy = Object.entries(actions()).find(([, a]) => a === 'park');
     kids.push(h('p', { class: 'muted tk-note' }, parkBy

@@ -43,6 +43,10 @@
 - Phone width is the default design (a 430 px wide window). Wide screens and iPad on its side must also work.
 - Re-rendering the whole app must never wipe something the user is in the middle of typing or building.
 - Long timers and polls: stop them when the screen is left (`stopGamePoll`, `tgStop`). A page that keeps polling for ever is a bug.
+- **No endless decorative animation.** A looping animation that is only decoration (the drifting backdrop, the glow, the pulsing dot) keeps the screen
+  redrawing on every refresh and was measured at about half a processor core. Add any new one to the `html.gx-still` and `(hover:none) and (pointer:coarse)`
+  rules next to the aurora backdrop in the CSS, so it stands still while face tracking is on and on every touch screen. An animation that tells the person
+  something (a spinner, a loading shimmer, the listening pulse) may keep moving. `tests/camera-load.test.js` checks both.
 - **Every screen has an address** (standing instruction from the developer): moving around writes to the browser history so Back and Forward
   work and a landing page can be bookmarked. A new screen, tab or section gets an address in `parseRoute`/`routePath` (and in `APP_PATH` in
   `server.js`), and `syncUrl()` is called when it opens and closes. Back must never do more than a deliberate press would (see `routeTo`):
@@ -57,10 +61,11 @@ Standing guidance from the developer for anything that reads camera frames:
 - **One model pass per frame.** Gestures (blendshapes) and the head pointer (landmarks) come from the same `detectForVideo` call. Do not add
   a second pass or a second model.
 - **Allocate buffers once.** If custom WASM is ever added, do not `_malloc` every frame, and re-read `Module.HEAPU8` after any memory growth.
-- **Fit the frame budget.** The face model takes a few to about 15 ms a frame on recent iPads. `camLoop` measures it (`CAM.cost`) and drops to
-  every second frame above `CAM_HEAVY_MS`; the head pointer is drawn every screen refresh so it stays smooth. Next steps if the UI stutters:
-  a smaller copy of the frame (about 320 x 240) for the model, or a Web Worker (`createImageBitmap(video)` and `postMessage(bitmap, [bitmap])`),
-  keeping the cursor drawing on the main thread.
+- **Fit the frame budget.** CPU use goes with the number of model looks a second (each is about 10 to 15 ms of the page and as much of the graphics
+  chip). The loop looks 15 times a second with a face in view, 30 when the head pointer follows the head or Settings says Smoother, and 4 while no
+  face is in view; a device where a look averages over `CAM_HEAVY_MS` is held to 15. Schedule looks by time (`CAM.due`), never by counting frames,
+  or a 20 pictures a second camera gives 10 looks. Keep the picture 640 x 480 (a smaller one was measured and saves almost nothing). Do not add a
+  second model pass. A Web Worker moves the cost off the main thread but does not reduce it: only do it if the screen stutters on the iPad.
 - **Mirror once.** The model gets the unmirrored picture. Only the preview is mirrored (CSS), and x is turned round once when working out the
   cursor position.
 

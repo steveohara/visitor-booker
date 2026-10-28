@@ -38,7 +38,7 @@ sometimes by someone who is paralysed and using only their eyes. Build for that 
   Space, Delete and Escape keys, Back, Forward, scroll up and down, and park the head pointer. Each screen gives the keys their meaning
   through its ordinary keyboard handling; do not add board-specific gesture actions. The head pointer (a ring moved by the head, used in
   place of iPadOS Head Tracking) defaults to "Look to steer" (look away and it travels, look ahead and it stops); "Follows your head" is
-  the other. Sensitivity and the movement method must stay adjustable by the user. Tap never presses a red button, and key gestures are
+  the other. Sensitivity and the movement method must stay adjustable by the user. **Tracking speed** (Settings → Gestures, developer's decision, October 2026) is Automatic, Lighter or Smoother: 15 looks a second by default, 30 when the ring follows the head, a few while nobody is in view. Do not remove a gesture or the head pointer to save CPU; lower the look rate instead. Tap never presses a red button, and key gestures are
   never sent to a focused button.
 - **Word game:** the alphabet board is the default way to play, with an explicit opt-out. Key colours follow the best result
   per letter and never go backwards. When a round ends, one big New game key replaces Delete/Guess/Clear.

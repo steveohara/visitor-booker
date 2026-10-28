@@ -4,6 +4,7 @@ description: Use a blink, a smile or another face movement in place of a tap or 
 ---
 
 
+
 import Screenshot from '../../components/Screenshot.astro';
 import settingsShot from '../../assets/screenshots/settings-gestures.png';
 import headPointer from '../../assets/screenshots/talk-head-pointer.png';
@@ -20,7 +21,7 @@ the iPad's own Head Tracking. A gesture then presses whatever the ring is on.
 This works on every screen of the app (booking, games, the Talk board, Settings) while the camera is on. It is set up
 once, in **Settings → Gestures**, and is kept on the device you set it up on.
 
-<Screenshot src={settingsShot} alt="The Face gestures and head pointer section of Settings: the camera and head pointer switches, how the pointer moves, its speed, and each gesture with a bar, an action and a level" caption="Settings → Gestures." />
+<Screenshot src={settingsShot} alt="The Face gestures and head pointer section of Settings: the camera switch, the tracking speed choice, the head pointer switch, how the pointer moves, its speed, and each gesture with a bar, an action and a level" caption="Settings → Gestures." />
 
 ## Turning it on
 
@@ -45,6 +46,31 @@ either in Settings or in a board's **Menu**.
 - **Only one gesture counts at a time.** If a smile also lifts the eyebrows, only the stronger one acts.
 - **A frown does not count while smiling.** A broad smile squints the eyes, which the camera can mistake for pulled-down
   brows.
+
+## Keeping the iPad cool and the battery going
+
+Watching the face is hard work for the iPad, and it is the main thing that uses the battery while the camera is on.
+**Tracking speed** in **Settings → Gestures** chooses how often the iPad looks at the face:
+
+| Choice | How often it looks | When to use it |
+|---|---|---|
+| **Automatic** (to begin with) | 15 times a second, or 30 times a second when the ring **follows your head** | Best for most people. |
+| **Lighter** | 15 times a second, always | The iPad gets warm, the battery runs down quickly, or the screen stutters. Fifteen is fast enough for gestures and for steering with the head. |
+| **Smoother** | 30 times a second, always | The ring feels slow to answer. It uses about twice as much battery. |
+
+<Aside type="note">
+  The line under **Tracking speed** says how often the face is really being followed. If it says the rate is held to 15,
+  the iPad is finding the work hard, so it is looking less often than you asked to keep the screen smooth.
+</Aside>
+
+Two more things save effort without changing how it works:
+
+- **When nobody is in front of the camera,** the app looks only a few times a second, and the line says it is resting.
+  As soon as a face appears, for example when the person sits down, it goes back to the normal speed within a moment.
+- **The moving background stops.** The slowly drifting colours behind the booking page, the glow in its header and the
+  pulsing dot on a free slot stand still while the camera is on, because they keep the screen redrawing all the time.
+  On an iPad, iPhone or any other touch screen they stand still all the time, whether the camera is on or not.
+  Everything else that moves for a reason, such as a spinner while something loads, still moves.
 
 ## What each gesture does
 
@@ -120,8 +146,8 @@ The settings:
   moves.
 - **Set the middle now.** Press it if the person has moved or the iPad has been shifted, and look straight ahead for a
   moment. If the face is not seen for a few seconds, the app learns the middle again by itself when it comes back.
-- A line under the settings says how often the face is being followed, for example 30 times a second. On a slower iPad
-  it may follow every second picture instead, to keep the screen smooth. The ring still moves smoothly.
+- A line under **Tracking speed** says how often the face is being followed (see the next section). The ring still moves
+  smoothly between those looks.
 
 **Parking the ring.** Choose **Park or move the head pointer** for one gesture, for example **Mouth open**. Make that
 gesture and the ring is parked: it stays where it is and shows a pause sign, and the note says **pointer parked**. While
@@ -139,6 +165,12 @@ Things to know:
   move a slider, so a helper sets those.
 - **A board that scans by itself** does not show the ring, because the scan chooses the key.
 - **Resting on something does not press it.** The ring only points; a gesture presses.
+
+<Aside type="note">
+  How hard it works the processor was measured on a computer with the real face model: looking 15 times a second uses
+  about 40% less of the page’s processing time than 30 times a second. It has not been measured on a real iPad Air, and a quick
+  real blink has not been tried at 15 looks a second. If a gesture seems to miss, try **Smoother**.
+</Aside>
 
 <Aside type="note">
   This has been checked on a computer and in the engine iPad Safari uses, with a made-up face and a stand-in camera. The

@@ -136,11 +136,11 @@ async function launch(kind = 'chrome', args = []) {
   if (kind === 'webkit') return webkit.launch({ headless: true });
   return chromium.launch({ channel: 'chrome', headless: true, args });
 }
-// A signed-in page. opts: { viewport, scale, scheme, init (function run on every page before it loads) }.
+// A signed-in page. opts: { viewport, scale, scheme, touch (a touch screen: finger and no hover), init (function run on every page before it loads) }.
 // face: true serves the stand-in face model (FACE_STUB) in place of the real one, from before the page loads (the camera can start as the app opens).
 // gestures / head: the face-gesture settings ('vgestures') and head pointer settings ('vhead…') to start with, set once before the first load.
-async function openAs(browser, S, user, { viewport = { width: 430, height: 900 }, scale = 2, scheme = 'light', init, path: startPath = '/', face = false, gestures, head } = {}) {
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: scale, colorScheme: scheme, permissions: ['camera'] });
+async function openAs(browser, S, user, { viewport = { width: 430, height: 900 }, scale = 2, scheme = 'light', init, path: startPath = '/', face = false, gestures, head, touch = false } = {}) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: scale, colorScheme: scheme, permissions: ['camera'], hasTouch: touch });
   if (user && user.cookie) await ctx.addCookies([{ name: 'vs', value: user.cookie.slice(3), url: S.base }]);
   await ctx.addInitScript(SPEECH_STUB);
   if (init) await ctx.addInitScript(init);
