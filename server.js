@@ -925,7 +925,7 @@ function stats() {
 
 
 // ---------- ICS feeds ----------
-const icsToken = () => crypto.createHash('sha256').update('ics:' + ADMIN_PASSWORD).digest('base64url').slice(0, 24);
+const icsToken = () => crypto.createHash('sha256').update('ics:' + (ADMIN_PASSWORD || db.secret)).digest('base64url').slice(0, 24);
 const icsEsc = s => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, m => '\\' + m);
 const icsDate = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 const visitTitle = () => db.config.personName ? `Visiting ${db.config.personName}` : db.config.title;
@@ -957,7 +957,8 @@ function body(req) {
 const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 const accessToken = () => crypto.createHash('sha256').update('access:' + ACCESS_CODE.toLowerCase()).digest('base64url');
 const hasAccess = req => (req.headers.cookie || '').split(/;\s*/).includes('vc=' + accessToken());
-const isAdmin = req => !!ADMIN_PASSWORD && safeEq(req.headers['x-admin'] || '', ADMIN_PASSWORD);
+// Is this request from the admin? With admin accounts (see MASTER_ACCOUNT), the signed-in person must be one; otherwise, the admin password header.
+const isAdmin = req => ADMIN_ROLES ? isAdminUser(req._me) : (!!ADMIN_PASSWORD && safeEq(req.headers['x-admin'] || '', ADMIN_PASSWORD));
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
 // Images are stored as data: URLs (already resized/compressed client-side) -- no file storage needed.
 // Returns '' to clear, the data URL if valid, or null if it's not an image / too big.
@@ -1013,8 +1014,16 @@ const scrypt = require('util').promisify(crypto.scrypt);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const normEmail = s => String(s ?? '').trim().toLowerCase();
 const findUser = email => db.users.find(u => u.email === email);
+// Admins. With email on (accounts) and MASTER_ACCOUNT set to an email address, the admin section is for admin accounts only, and the shared
+// ADMIN_PASSWORD is not used for it. The account with that address is the master admin: always an admin, and nobody can take that away or block
+// or delete it from the app. Admins make other people admins (and stop them being admins) from Admin → Users, but cannot change themselves.
+// Without MASTER_ACCOUNT (or without email) the admin section works as before, with ADMIN_PASSWORD.
+const MASTER_ACCOUNT = normEmail(process.env.MASTER_ACCOUNT);
+const ADMIN_ROLES = ACCOUNTS && EMAIL_RE.test(MASTER_ACCOUNT);
+const isMasterUser = u => ADMIN_ROLES && !!u && u.email === MASTER_ACCOUNT;
+const isAdminUser = u => ADMIN_ROLES && !!u && !!u.verified && !u.blocked && (u.email === MASTER_ACCOUNT || u.admin === true);
 const userForKey = key => (ACCOUNTS && key) ? db.users.find(u => u.key === key) : null;
-const publicUser = u => ({ id: u.id, email: u.email, name: u.name, key: u.key });
+const publicUser = u => ({ id: u.id, email: u.email, name: u.name, key: u.key, admin: isAdminUser(u), master: isMasterUser(u) });
 
 async function hashPw(pw) {
   const salt = crypto.randomBytes(16);
@@ -1189,6 +1198,34 @@ function mailCancel(u, bookings, req) {
     html: mailShell('Your visit is cancelled', mailP(`Hi ${esc(u.name)}, this visit to <b>${esc(who)}</b> has been cancelled.`) + card + mailP('The attached file removes it from your calendar.'), base),
     attachments: [{ filename: 'cancelled.ics', content: Buffer.from(icsDoc(bookings.map(b => icsEvent(b, visitTitle(), true)), 'CANCEL')).toString('base64'), content_type: 'text/calendar; charset=utf-8' }] });
 }
+// Tell every admin when a visit is booked or cancelled: who it is for, who did it, and which slots. Only with admin accounts (MASTER_ACCOUNT)
+// and email on. The person who made the change is not told about their own action (they know). Each admin gets their own email, sent in the
+// background, so a booking never waits for it or fails because of it. Contact details are in it: admins can see those in the app anyway.
+function mailAdmins(kind, bookings, { by, owner, req }) {
+  if (!ADMIN_ROLES || !bookings.length) return 0;
+  const to = db.users.filter(u => isAdminUser(u) && (!by || u.id !== by.id));
+  if (!to.length) return 0;
+  const cancel = kind === 'cancel', first = bookings[0], visitor = first.name, base = siteUrl(req), title = db.config.title;
+  const several = bookings.length > 1, when = several ? `${bookings.length} visits` : longWhen(first);
+  const doer = by && owner && by.id === owner.id ? null : by;   // someone acting for another person (an admin), named separately
+  const what = cancel ? (several ? 'cancelled these visits' : 'cancelled a visit') : (several ? 'booked these visits' : 'booked a visit');
+  const lead = doer ? `${doer.name} (an admin) ${what} for ${visitor}.` : `${visitor} ${what}.`;
+  const people = first.partySize > 1 ? `${first.partySize} people` : '1 person';
+  const rows = [
+    mailRow('Visitor', `<b>${esc(visitor)}</b>${owner ? `<br>${esc(owner.email)}` : ''}`),
+    ...bookings.map(b => mailRow(cancel ? 'Cancelled' : several ? 'Visit' : 'When', `<b>${esc(longDay(b))}</b><br>${b.start}–${endOf(b.start)}`)),
+    cancel ? null : mailRow('People', people),
+    first.contact ? mailRow('Phone', esc(first.contact)) : null,
+    !cancel && first.note ? mailRow('Note', esc(first.note)) : null,
+    doer ? mailRow(cancel ? 'Cancelled by' : 'Booked by', `${esc(doer.name)} (admin)`) : null].filter(Boolean);
+  const text = `${lead}\n\n${bookings.map(b => `- ${longWhen(b)}`).join('\n')}\n${cancel ? '' : `People: ${people}\n`}${first.contact ? `Phone: ${first.contact}\n` : ''}${!cancel && first.note ? `Note: ${first.note}\n` : ''}${owner ? `Account: ${owner.email}\n` : ''}\nYou get this email because you are an admin of ${title}.${textLink(base)}`;
+  const html = mailShell(cancel ? 'A visit was cancelled' : 'A visit was booked', mailP(esc(lead))
+    + (cancel ? mailCard(rows, '#fdeeee', '#c0392b') : mailCard(rows))
+    + `<p style="margin:0 0 16px;font-size:13px;color:#6b7390">You get this email because you are an admin of ${esc(title)}.</p>`, base);
+  const subject = `${cancel ? 'Cancelled' : 'Booked'}: ${visitor}, ${when}`;
+  for (const a of to) mailLater({ to: a.email, subject, text: `Hi ${a.name},\n\n${text}`, html });
+  return to.length;
+}
 // Same look as the booking confirmation, sent the morning of the visit. No req is available (this runs off a timer, not a
 // request), so the link back to the site only appears when PUBLIC_URL is set -- same as the other unattended mails.
 function mailReminder(u, bookings) {
@@ -1264,7 +1301,7 @@ async function authRoute(req, res, p) {
   if (!ACCOUNTS) return p === '/api/auth/me' ? send(res, 200, { enabled: false }) : send(res, 404, { error: 'not found' });
   if (req.method === 'GET' && p === '/api/auth/me') {
     const u = sessionUser(req);
-    return send(res, 200, { enabled: true, user: u ? publicUser(u) : null, title: db.config.title, personName: db.config.personName, personPhotoUrl: db.config.personPhotoUrl, needsAccessCode: !!ACCESS_CODE });
+    return send(res, 200, { enabled: true, adminRoles: ADMIN_ROLES, user: u ? publicUser(u) : null, title: db.config.title, personName: db.config.personName, personPhotoUrl: db.config.personPhotoUrl, needsAccessCode: !!ACCESS_CODE });
   }
   if (req.method !== 'POST') return send(res, 404, { error: 'not found' });
   const b = await body(req);
@@ -1897,7 +1934,7 @@ async function route(req, res) {
   if (m) {
     let feed;
     const who = db.config.personName || db.config.title;
-    if (ADMIN_PASSWORD && m[1] === 'all-' + icsToken()) feed = icsFeed(db.bookings, `All visits – ${who}`);
+    if ((ADMIN_PASSWORD || ADMIN_ROLES) && m[1] === 'all-' + icsToken()) feed = icsFeed(db.bookings, `All visits – ${who}`);
     else if (KEY_RE.test(m[1])) feed = icsFeed(db.bookings.filter(b => b.key === m[1]), `My visits – ${who}`);
     else return send(res, 404, { error: 'not found' });
     res.writeHead(200, { 'Content-Type': 'text/calendar; charset=utf-8' });
@@ -1931,7 +1968,7 @@ async function route(req, res) {
   if (ACCOUNTS) {
     me = sessionUser(req);
     if (!me) return send(res, 401, { error: 'login' });
-    key = me.key;
+    key = me.key; req._me = me;
   }
 
   if (req.method === 'GET' && p.startsWith('/vendor/')) return serveVendor(req, res, p);
@@ -2010,6 +2047,7 @@ async function route(req, res) {
     if (me && r.created.length) {
       const made = r.created.map(c => db.bookings.find(x => x.key === key && x.date === c.date && x.start === c.start)).filter(Boolean);
       mailBooking(me, made, req);
+      mailAdmins('book', made, { by: me, owner: me, req });
     }
     return send(res, r.created.length ? 200 : 409, { ...r, error: r.created.length ? undefined : `Couldn't book: ${r.skipped[0]?.reason}` });
   }
@@ -2030,6 +2068,7 @@ async function route(req, res) {
     save();
     const owner = userForKey(target.key), coming = gone.filter(x => x.date >= today);
     if (owner && !owner.blocked && coming.length) mailCancel(owner, coming, req);
+    mailAdmins('cancel', gone.slice().sort((x, y) => (x.date + x.start).localeCompare(y.date + y.start)), { by: me, owner, req });
     return send(res, 200, { cancelled: gone.length });
   }
 
@@ -2276,6 +2315,7 @@ async function route(req, res) {
   if (p.startsWith('/api/admin/')) {
     if (blocked(req)) return send(res, 429, { error: 'Too many wrong attempts. Try again in a few minutes.' });
     if (!isAdmin(req)) {
+      if (ADMIN_ROLES) return send(res, 403, { error: 'Only admins can open the admin section. Ask an admin to make you one.', notAdmin: true });
       if (ADMIN_PASSWORD && req.headers['x-admin']) noteFail(req);
       return send(res, 403, { error: ADMIN_PASSWORD ? 'Wrong password' : 'Admin is disabled (set ADMIN_PASSWORD)' });
     }
@@ -2286,8 +2326,9 @@ async function route(req, res) {
     if (req.method === 'GET' && p === '/api/admin/messaging') return send(res, 200, messagingStatus());
     if (req.method === 'GET' && p === '/api/admin/users') {
       const metrics = userMetrics();
-      return send(res, 200, { enabled: ACCOUNTS, users: db.users.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.createdAt - b.createdAt)
-        .map(u => ({ id: u.id, key: u.key, email: u.email, name: u.name, verified: !!u.verified, blocked: !!u.blocked, createdAt: u.createdAt, lastLogin: u.lastLogin || 0, ...metrics.get(u.id) })) });
+      return send(res, 200, { enabled: ACCOUNTS, roles: ADMIN_ROLES, me: me ? me.id : null, users: db.users.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.createdAt - b.createdAt)
+        .map(u => ({ id: u.id, key: u.key, email: u.email, name: u.name, verified: !!u.verified, blocked: !!u.blocked, createdAt: u.createdAt, lastLogin: u.lastLogin || 0,
+          admin: isMasterUser(u) || (ADMIN_ROLES && u.admin === true), master: isMasterUser(u), ...metrics.get(u.id) })) });
     }
     const b = await body(req);
     // Send one message to one account: an email to its address, or a text to the UK mobile number from its latest booking.
@@ -2376,12 +2417,12 @@ async function route(req, res) {
         if (!targetUser) return send(res, 400, { error: 'That visitor account was not found' });
         if (targetUser.blocked) return send(res, 400, { error: 'That account is blocked' });
       }
-      const r = makeBooking(targetUser ? targetUser.key : id(), b);
+      const bookKey = targetUser ? targetUser.key : id();
+      const r = makeBooking(bookKey, b);
       if (r.error) return send(res, 400, { error: r.error });
-      if (targetUser && targetUser.verified && r.created.length) {
-        const made = r.created.map(c => db.bookings.find(x => x.key === targetUser.key && x.date === c.date && x.start === c.start)).filter(Boolean);
-        mailBooking(targetUser, made, req);
-      }
+      const made = r.created.map(c => db.bookings.find(x => x.key === bookKey && x.date === c.date && x.start === c.start)).filter(Boolean);
+      if (targetUser && targetUser.verified && made.length) mailBooking(targetUser, made, req);
+      mailAdmins('book', made, { by: me, owner: targetUser, req });
       return send(res, r.created.length ? 200 : 409, { ...r, error: r.created.length ? undefined : `Couldn't book: ${r.skipped[0]?.reason}` });
     }
     if (req.method === 'POST' && p === '/api/admin/reset-bookings') {
@@ -2417,10 +2458,26 @@ async function route(req, res) {
       catch (e) { console.warn('email failed:', e.message); u.code = null; save(); return send(res, 502, { error: "The email couldn't be sent just now. Please try again in a minute." }); }
       return send(res, 200, { ok: true, email: u.email });
     }
+    // Make an account an admin, or stop it being one. Only an admin can (this is inside the admin section), never for their own account, and
+    // never for the master account (MASTER_ACCOUNT), which is always an admin.
+    if (req.method === 'POST' && p === '/api/admin/users/admin') {
+      if (!ADMIN_ROLES) return send(res, 400, { error: 'Admins are not chosen on this site: the admin section uses the admin password. Set MASTER_ACCOUNT on the server to choose admins.' });
+      const u = db.users.find(x => x.id === b.id);
+      if (!u) return send(res, 404, { error: 'Account not found' });
+      if (u.id === me.id) return send(res, 400, { error: 'You cannot change whether you are an admin yourself. Ask another admin.' });
+      if (isMasterUser(u)) return send(res, 400, { error: 'This is the master account. It is always an admin.' });
+      if (b.admin === true && (!u.verified || u.blocked)) return send(res, 400, { error: 'Only a confirmed account that is not blocked can be made an admin.' });
+      if (b.admin === true) u.admin = true; else delete u.admin;
+      save();
+      return send(res, 200, { ok: true, admin: !!u.admin });
+    }
+    // With admin accounts, nobody can block or delete their own account or the master account from here, so there is always an admin who can sign in.
+    const protectedAccount = u => ADMIN_ROLES && (u.id === me.id ? 'your own account' : isMasterUser(u) ? 'the master account' : '');
     // Block / unblock an account. A blocked user is signed out at once (their next request fails) and can't sign in again.
     if (req.method === 'POST' && p === '/api/admin/users/block') {
       const u = db.users.find(x => x.id === b.id);
       if (!u) return send(res, 404, { error: 'Account not found' });
+      if (b.blocked && protectedAccount(u)) return send(res, 400, { error: `You cannot block ${protectedAccount(u)}.` });
       u.blocked = !!b.blocked; u.tv = (u.tv || 0) + 1;
       save();
       return send(res, 200, { ok: true, blocked: u.blocked });
@@ -2442,6 +2499,7 @@ async function route(req, res) {
     if (req.method === 'POST' && p === '/api/admin/users/delete') {
       const u = db.users.find(x => x.id === b.id);
       if (!u) return send(res, 404, { error: 'Account not found' });
+      if (protectedAccount(u)) return send(res, 400, { error: `You cannot delete ${protectedAccount(u)}.` });
       if (b.confirm !== 'DELETE') return send(res, 400, { error: 'Confirmation missing' });
       const eraseBackups = b.eraseBackups !== false, key = u.key;
       save();
@@ -2476,7 +2534,13 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { flushSave(); pr
 
 http.createServer((req, res) => route(req, res).catch(e => { console.error(e); send(res, 500, { error: 'Something went wrong' }); }))
   .listen(PORT, () => {
-    console.log(`Visit booker on http://localhost:${PORT}${ADMIN_PASSWORD ? '' : '  (admin disabled: set ADMIN_PASSWORD)'}`);
+    console.log(`Visit booker on http://localhost:${PORT}${ADMIN_PASSWORD || ADMIN_ROLES ? '' : '  (admin disabled: set ADMIN_PASSWORD)'}`);
+    if (ADMIN_ROLES) {
+      const n = db.users.filter(u => u.admin === true && u.email !== MASTER_ACCOUNT).length, master = findUser(MASTER_ACCOUNT);
+      console.log(`Admins: the master account ${MASTER_ACCOUNT}${n ? ` and ${n} more` : ''}. The admin section is for admin accounts only; ADMIN_PASSWORD is not used for it.`);
+      if (!master || !master.verified) console.warn(`WARNING: there is no confirmed account for MASTER_ACCOUNT (${MASTER_ACCOUNT}) yet. Sign up with that address to become the master admin.`);
+    } else if (process.env.MASTER_ACCOUNT) console.warn(ACCOUNTS ? `WARNING: MASTER_ACCOUNT is not an email address (${JSON.stringify(process.env.MASTER_ACCOUNT)}), so the admin section uses ADMIN_PASSWORD.` : 'WARNING: MASTER_ACCOUNT needs email (RESEND_API_KEY) to be on, because admins are accounts. The admin section uses ADMIN_PASSWORD.');
+    else if (ACCOUNTS) console.log('Admin section: the shared ADMIN_PASSWORD. Set MASTER_ACCOUNT to an account\'s email to choose admin accounts instead (and send them booking emails).');
     if (ACCOUNTS && !MAIL_FROM_OK) console.error(`ERROR: MAIL_FROM is not a valid sender: ${JSON.stringify(MAIL_FROM_RAW)}. Use  you@yourdomain.com  or  Visit booker <you@yourdomain.com>  (quote the whole value if your shell or process manager needs it). Emails will fail until this is fixed.`);
     if (ACCOUNTS && !PUBLIC_URL) console.warn('WARNING: PUBLIC_URL is not set, so sign-up and password-reset emails have no link back to the site (booking emails still do). Set PUBLIC_URL, e.g. https://visits.example.com');
     if (ACCOUNTS) console.log(ACCESS_CODE ? 'Creating an account requires the ACCESS_CODE' : 'ACCESS_CODE not set: anyone who can reach the site may create an account');

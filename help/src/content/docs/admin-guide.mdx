@@ -7,6 +7,7 @@ description: Settings, blocking slots, booking on someone's behalf, and everythi
 
 
 
+
 import Screenshot from '../../components/Screenshot.astro';
 import adminSchedule from '../../assets/screenshots/admin-schedule.png';
 import adminSlot from '../../assets/screenshots/admin-slot-detail.png';
@@ -18,10 +19,35 @@ import adminInsights from '../../assets/screenshots/admin-insights.png';
 import checkMessages from '../../assets/screenshots/admin-check-messages.png';
 import checkProblem from '../../assets/screenshots/admin-check-messages-problem.png';
 import messageUser from '../../assets/screenshots/admin-message-user.png';
+import makeAdmin from '../../assets/screenshots/admin-make-admin.png';
 import {Aside, Steps} from '@astrojs/starlight/components';
 
-Sign in at `/admin` (or the **Admin** tab) with the admin password to manage the schedule, visitors and
-site settings. The browser remembers the password for the session; **Sign out** clears it.
+## Who can use the admin section
+
+How you get in depends on how the site is set up:
+
+- **With admin accounts** (the usual set-up when email is on): only people whose account is an **admin** can open the
+  admin section. They sign in to the site as normal, and the **Admin** tab is there; there is no separate password. Anyone
+  else does not see the tab, and going to `/admin` says *Only admins can open the admin section* and shows the booking page.
+- **Without admin accounts** (no email, or the server has not named a master account): sign in at `/admin` (or the
+  **Admin** tab) with the admin password. The browser remembers it for the session; **Sign out** clears it.
+
+**The master admin** is the account whose email address is set on the server (`MASTER_ACCOUNT`). It is always an admin. Nobody
+can stop it being one, block it or delete it from the app. To change who the master admin is, the server's setting has to be
+changed. Other admins are chosen in **Admin → Users** (see [Making someone an admin](#making-someone-an-admin)).
+
+## Emails about bookings
+
+With admin accounts, every admin gets an email whenever a visit is **booked** or **cancelled**, so you always know who is
+coming. The email says:
+
+- who the visit is for, and the email address of their account,
+- which slot or slots (a repeating booking is one email listing every visit),
+- how many people, their phone number and any note, and
+- if an admin booked or cancelled it on someone's behalf, which admin.
+
+You are not emailed about something you did yourself, and only admins get these emails. They need email to be set up on
+the site. Resetting all bookings (in the Danger zone) and deleting an account do not send them.
 
 ## Settings
 
@@ -96,7 +122,7 @@ Tap any slot to:
 
 ## Users
 
-<Screenshot src={adminUsers} alt="The Users list with unconfirmed and confirmed accounts and their action buttons" caption="Admin → Users, here sorted by visits. Each card shows the email, the phone number from their latest booking, and what they have contributed." />
+<Screenshot src={adminUsers} alt="The Users list: cards marked Admin, Master admin and You, each with buttons such as Make admin, Stop being admin, Block and Delete" caption="Admin → Users, here sorted by visits. Each card shows the email, the phone number from their latest booking, and what they have contributed." />
 
 With accounts switched on, **Admin → Users** lists every account. Each one shows:
 
@@ -120,6 +146,28 @@ From a card you can:
   that. Their bookings are kept either way. A blocked person also loses access to any
   [Talk board](/help/talk-board/) they were on, and a board they have open closes within about twenty seconds.
 - **Delete…**: remove the account for good, with everything it owns. See below.
+- **Make admin…** / **Stop being admin…**: with admin accounts, choose who else can use the admin section. See below.
+
+With admin accounts, your own card says **You** and the master admin's says **Master admin**. Neither has **Block…**, **Delete…** or an admin button, so there is always an admin who can get in.
+
+### Making someone an admin
+
+<Screenshot src={makeAdmin} alt="The Make Tom Becker an admin? box, saying he will be able to do everything you can and will get emails about bookings, with Cancel and Make admin buttons" caption="Making someone an admin asks first." width={320} />
+
+<Steps>
+
+1. In **Admin → Users**, find the person and choose **Make admin…**. Only a confirmed account that is not blocked can be made an admin.
+2. Read the box: they will be able to do everything you can here, including making and removing admins, and they will get the emails about bookings.
+3. Choose **Make admin**. Their card now says **Admin**. They see the **Admin** tab the next time they open or reload the app.
+
+</Steps>
+
+To take it away, choose **Stop being admin…** on their card. They can no longer open the admin section (straight away) and stop
+getting the emails. Their account and visits are not changed.
+
+- You cannot make yourself an admin, or stop being one yourself. Ask another admin.
+- Nobody can stop the master admin being an admin.
+- A blocked admin cannot sign in, so cannot use the admin section. If they are unblocked they are an admin again.
 
 ### Writing to someone
 

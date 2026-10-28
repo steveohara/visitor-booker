@@ -13,6 +13,7 @@
 | `data/` | Live data (`db.json`, `backups/`, `booking-photos/`, `thumbs/`). Git-ignored. Never read, edit or delete it. |
 | `Dockerfile`, `deploy.sh`, `ecosystem.config.js` | Deployment. Keep them in step with anything new the app needs at run time. |
 | `.run/` | IntelliJ run configurations. Add one when you add an npm script or a dev step people will run. |
+| `.kiro/steering/` | These rules: the **source of truth** for every coding agent. `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `opencode.json` and `.github/copilot-instructions.md` only point here (developer's decision). Never put rules in those files; when a steering file is added, renamed or removed, update both lists in `AGENTS.md` (`tests/agent-instructions.test.js` checks). |
 
 ## Backend conventions
 
@@ -20,7 +21,8 @@
   one dated copy a day in `data/backups/`). Do not add a second process, a database or a queue.
 - **The server is the judge.** Validate everything on the server (game answers, permissions, bookings). The client's checks are
   only for quick feedback. Never send other people's hidden data to the client (other players' answers, other people's contact details).
-- **Admin routes** are under `/api/admin/` and require the `x-admin` password. With accounts on, a signed-in user is needed too.
+- **Admin routes** are under `/api/admin/` and checked by `isAdmin(req)`. With `MASTER_ACCOUNT` set (and email on) that means a signed-in **admin
+  account** (`isAdminUser`); otherwise the `x-admin` password, and with accounts on a signed-in user too. Never check `ADMIN_PASSWORD` directly.
 - **Anything tied to a person needs three things:** show it in the admin Users list (`userMetrics`), remove it in `purgeUser`
   (account deletion, and the backup scrub uses the same function), and be counted in the delete sheet. If you add a new kind of
   per-account data and miss this, deletion silently leaves personal data behind.

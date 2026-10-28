@@ -37,7 +37,7 @@ If you cannot do one of these, say which one and why. Do not claim done.
 - List assumptions as assumptions, each one easy to reverse. Offer, do not impose, extras.
 - Mention that nothing is committed, and what needs restarting (the dev server) to see the change.
 - When the developer gives a standing instruction ("keep the Help up to date", "use Playwright"), add it to these steering files so it
-  survives into the next session.
+  survives into the next session. Put it in `.kiro/steering/`, never in `AGENTS.md`, `CLAUDE.md` or the other agents' files: they only point here.
 
 ## Backlog notes
 

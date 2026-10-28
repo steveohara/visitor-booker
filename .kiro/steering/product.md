@@ -31,6 +31,8 @@ sometimes by someone who is paralysed and using only their eyes. Build for that 
   Tongue-out and nose-wrinkle were dropped because the model cannot detect them; the iPad's own Head Tracking can do those.
   Only one thing can use the iPad's front camera, so iPadOS Head Tracking or Eye Tracking stops the app's camera: it says
   "Camera in use elsewhere", keeps the choice and retries by itself.
+  The history always starts closed when a board is opened, on every screen (developer's decision, October 2026); History opens it, and
+  it is not remembered between visits. Watch-only people always see it, because they have no keys.
 - **Face gestures and the head pointer** (developer's decision, October 2026): they belong to the **whole app on a device**, not to a
   board or a game. They are set up in **Settings** and kept in `localStorage`. The actions are general purpose only: Tap, the Enter,
   Space, Delete and Escape keys, Back, Forward, scroll up and down, and park the head pointer. Each screen gives the keys their meaning
@@ -46,6 +48,9 @@ sometimes by someone who is paralysed and using only their eyes. Build for that 
   of the data first.
 - **Accounts:** deleting an account removes everything it owns and takes it off everything shared. Its messages on other
   people's boards stay as "Former member". The saved daily backups are scrubbed too unless the admin opts out.
+- **Admins** (developer's decision, October 2026): with `MASTER_ACCOUNT` set, only admin accounts open the admin section. The master account
+  is always an admin and cannot be un-made, blocked or deleted from the app. Admins choose admins in Admin → Users, never for themselves. Every
+  admin except the one acting is emailed when a visit is booked or cancelled.
 - **Visit pictures:** stored as files in `DATA_DIR/booking-photos`; the booking record points to them.
 
 ## Scope
