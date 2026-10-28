@@ -1,0 +1,52 @@
+.github/copilot-instructions.md
+  h_32373f709924d7 1-7
+.kiro/steering/product.md
+  h_32373f709924d7 34-35,51-53
+.kiro/steering/tech.md
+  h_32373f709924d7 16,24-25
+.kiro/steering/workflow.md
+  h_32373f709924d7 40
+AGENTS.md
+  h_32373f709924d7 1-49
+CLAUDE.md
+  h_32373f709924d7 1-7
+GEMINI.md
+  h_32373f709924d7 1-7
+README.md
+  h_32373f709924d7 148-149,153,185-187,251,272-273,289-303,322-326
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 31,50
+help/src/content/docs/admin-guide.mdx
+  h_32373f709924d7 10,22,25-50,125,149-170
+help/src/content/docs/talk-board.mdx
+  h_32373f709924d7 10,95-96,158-167,187-189
+opencode.json
+  h_32373f709924d7 1-4
+public/index.html
+  h_32373f709924d7 347,565,781,783-785,1103,1183,1199,2155,2372,2403,2408-2409,2416,2428-2438,2441-2445,2451-2458,2472,2475,2613,2680-2684,2691,2721,2743-2744,2770-2774,2813,4216-4223,4250,4263-4264,4271-4278,4316-4318,4327-4331,4838,4849,4855
+server.js
+  h_32373f709924d7 928,960-961,1017-1024,1026,1201-1228,1304,1937,1971,2050,2071,2318,2329-2331,2420-2421,2423-2425,2461-2475,2480,2502,2537-2543
+tests/admins.test.js
+  h_32373f709924d7 1-188
+tests/agent-instructions.test.js
+  h_32373f709924d7 1-49
+tests/screenshots/messaging.js
+  h_32373f709924d7 3,20,25-26,28,60-61,64,69-72
+tests/talk-history.test.js
+  h_32373f709924d7 1-72
+tests/talk-open.test.js
+  h_32373f709924d7 1-85
+tests/talk-suggestions.test.js
+  h_32373f709924d7 1-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6d0169ce4a3efa0c980495f7347603b27dbc7a72",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
