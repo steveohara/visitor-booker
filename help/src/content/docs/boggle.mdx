@@ -6,6 +6,7 @@ description: Find as many words as you can in a grid of 16 letters before the ti
 
 
 
+
 import {Aside, Steps} from '@astrojs/starlight/components';
 import Screenshot from '../../components/Screenshot.astro';
 import board from '../../assets/screenshots/boggle-board.png';
@@ -100,10 +101,11 @@ The Boggle board works in all the same ways as the word game's board.
   chosen, scanning skips the rest.
 - **Face gestures and the head pointer:** these are set up in the app's **Settings → Gestures** and work everywhere, including here
   (see [Face gestures and head pointer](/help/face-gestures/)). **Tap** chooses the tile the pointer is on, or the one the scan
-  has reached. **Delete** takes back the last tile, and **Escape** starts the word again. The board's **Menu** has a switch to
-  turn the camera on or off on this device.
+  has reached. **Delete** takes back the last tile, and **Escape** starts the word again. The board's **Menu** has the whole
+  Face gestures and head pointer section (shared with the word game's board), and a gesture can be set to this board's own
+  **Clear the word** instead of its general action, just while this board is open.
 
-<Screenshot src={boardMenu} alt="The Boggle board's menu, with how tiles are chosen and a switch for the camera" caption="Menu on the Boggle board. The settings are shared with the word game's board." width={640} />
+<Screenshot src={boardMenu} alt="The Boggle board's menu, with how tiles are chosen, the camera switch, Tracking speed and the head pointer controls" caption="Menu on the Boggle board. The settings are shared with the word game's board." width={640} />
 
 Closing the board takes two presses (it says **Tap again to close**), so a stray glance cannot shut it. The browser's
 **Back** button counts as a press of **Close board**. The board keeps the screen awake, and the

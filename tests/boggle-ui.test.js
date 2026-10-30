@@ -113,7 +113,8 @@ async function run(t, S, users, browser, label) {
   await p.click('.gk >> text=Menu'); await p.waitForSelector('.gk .tk-menu');
   const menuText = await p.innerText('.gk .tk-menu');
   t.ok(/Boggle board/.test(menuText) && /Face gestures and head pointer/.test(menuText) && !/Key order/.test(menuText) && !/Use the device keyboard/.test(menuText), `${label}: the menu has the camera switch and the way keys are chosen, not the letter-key choices`);
-  t.ok(/in Settings/.test(menuText) && /Delete takes back the last tile and Escape clears the word/.test(menuText) && !(await p.$('.gk .tk-menu select')), `${label}: face gestures are set up in Settings for the whole app; the menu says what the keys do here and has no gesture lists`);
+  t.ok(/Delete takes back the last tile and Escape clears the word/.test(menuText), `${label}: the menu says what the keys do here`);
+  t.ok(/Tracking speed/.test(menuText) && (await p.$$('.gk .tk-menu .tk-gest')).length === 6, `${label}: the menu has the gesture quick controls, including the full per-gesture action list and the board's own overrides`);
   await p.click('.gk .tk-menu >> text=Back to the board'); await wait(300);
 
   // ---------- another player: own list, nobody else's while it is live

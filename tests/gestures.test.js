@@ -172,11 +172,61 @@ const MAP = { blink: 'tap', brow: 'back', smile: 'enter', pucker: 'delete', frow
     const hist = async () => (await call(S, '/api/talk/state?id=' + board.id, undefined, asUser(users.sam))).j.history.map(h2 => h2.text);
     t.ok(await until(async () => (await hist()).some(s => /^hi\b/i.test(s)), 4000), 'a smile (Enter) says the sentence, and it goes into the conversation: ' + JSON.stringify(await hist()));
     await k.click('.tk >> text=Menu'); await k.waitForSelector('.tk .tk-menu');
-    t.ok(/work across the whole app/.test(await k.$eval('.tk .tk-menu', e => e.innerText)), 'the board\'s menu says gestures are set up in Settings for the whole app');
+    t.ok(/Tracking speed/.test(await k.$eval('.tk .tk-menu', e => e.innerText)) && (await k.$$('.tk .tk-menu .tk-gest')).length === 6, 'the board\'s menu has the gesture quick controls, including the full per-gesture action list');
     await v.hold('frown');
     t.ok(await until(() => k.evaluate(() => !document.querySelector('.tk .tk-menu')), 3000), 'Escape closes the Talk board\'s menu');
     t.ok(k.errs.length === 0, 'no page errors on the Talk board ' + k.errs.join(' | '));
     await k.ctx.close();
+
+    // ================= a board can override one gesture's action just for itself, on top of the general setting =================
+    const board2 = (await call(S, '/api/talk/create', {}, asUser(users.sam))).j;
+    const game2 = (await call(S, '/api/game/create', { invited: [], minutes: 30 }, asUser(users.sam))).j;
+    const n = await open(users.sam, { path: '/talk/' + board2.id, gestures: { on: true, map: { ...MAP, brow: 'none' } } });
+    const w = tools(n);
+    await n.waitForSelector('.tk .tk-key'); await w.face(REST); await w.ready();
+    const sentence2 = () => n.$eval('.tk-sentence', e => e.innerText.replace(/\s+/g, ' ').trim().toLowerCase());
+    const press2 = async ch => { await n.evaluate(ch => [...document.querySelectorAll('.tk-key.letter')].find(x => x.textContent.trim().toLowerCase() === ch).click(), ch); await wait(400); };
+    await press2('h'); await press2('i');
+    await w.hold('brow');
+    await wait(500);
+    t.ok(await sentence2() === 'hi', 'with no override, eyebrows up (general action: none) does nothing on the Talk board: ' + await sentence2());
+    await n.click('.tk >> text=Menu'); await n.waitForSelector('.tk .tk-menu');
+    const overOpts = await n.$eval('.tk .tk-menu .tk-gest', e => [...e.querySelectorAll('select')].pop().options.length);
+    t.ok(overOpts === 3, 'the override list for a gesture on the Talk board offers "Use the general setting" plus its own actions (Say the sentence, Clear the word): ' + overOpts);
+    await n.evaluate(() => {
+      const gest = [...document.querySelectorAll('.tk .tk-menu .tk-gest')].find(x => x.querySelector('b').textContent.includes('Eyebrows'));
+      const overSel = [...gest.querySelectorAll('select')].pop();
+      [...overSel.options].find(o => /Clear the word/.test(o.textContent)).selected = true;
+      overSel.dispatchEvent(new Event('change'));
+    });
+    t.ok(await n.evaluate(() => JSON.parse(localStorage.getItem('vgestures')).over.talk.brow) === 'clearWord', 'the board\'s own override is kept, in vgestures.over.talk');
+    await n.click('.tk-menu .btn.primary'); await wait(300);
+    await w.hold('brow');
+    t.ok(await until(async () => (await sentence2()) === '', 3000), 'with the override set, the same gesture clears the word instead: "' + await sentence2() + '"');
+    t.ok(n.errs.length === 0, 'no page errors with the override ' + n.errs.join(' | '));
+    await n.ctx.close();
+
+    // ---------- the same override, this time on the word game's alphabet board, and it does not follow to the Talk board
+    const o = await open(users.sam, { path: '/play/game/' + game2.id, gestures: { on: true, map: { ...MAP, brow: 'none' }, over: { talk: { brow: 'clearWord' } } } });
+    const z2 = tools(o);
+    await o.waitForSelector('.gk .tk-key'); await z2.face(REST); await z2.ready();
+    const typed2 = () => o.evaluate(() => { const r = [...document.querySelectorAll('.gk-row')].find(r => r.querySelector('.gk-tile.typing')); return r ? [...r.querySelectorAll('.gk-tile')].map(e => e.textContent).join('').toLowerCase() : ''; });
+    for (const ch of 'crane') { await o.click(`.gk .tk-key[data-ch="${ch}"]`); await wait(280); }
+    await z2.hold('brow');
+    t.ok(await typed2() === 'crane', 'the Talk board\'s own override for eyebrows up does not apply here: the word game is untouched by it (' + await typed2() + ')');
+    await o.click('.gk >> text=Menu'); await o.waitForSelector('.gk .tk-menu');
+    await o.evaluate(() => {
+      const gest = [...document.querySelectorAll('.gk .tk-menu .tk-gest')].find(x => x.querySelector('b').textContent.includes('Eyebrows'));
+      const overSel = [...gest.querySelectorAll('select')].pop();
+      [...overSel.options].find(o2 => /Clear the word/.test(o2.textContent)).selected = true;
+      overSel.dispatchEvent(new Event('change'));
+    });
+    await o.click('.gk .tk-menu .btn.primary'); await wait(300);
+    await z2.hold('brow');
+    t.ok(await until(async () => (await typed2()) === '', 3000), 'the word game\'s own override for eyebrows up clears the word being typed here');
+    t.ok(await o.evaluate(() => JSON.parse(localStorage.getItem('vgestures')).over.talk.brow) === 'clearWord', 'and the earlier Talk board override set up before this page loaded is still there, kept separately');
+    t.ok(o.errs.length === 0, 'no page errors on the game board ' + o.errs.join(' | '));
+    await o.ctx.close();
   } catch (e) { console.error(e); t.ok(false, 'unexpected error: ' + e.message); }
   finally { await browser.close(); await S.close(); }
   process.exit(t.done() ? 1 : 0);

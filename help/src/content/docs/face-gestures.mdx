@@ -5,6 +5,7 @@ description: Use a blink, a smile or another face movement in place of a tap or 
 
 
 
+
 import Screenshot from '../../components/Screenshot.astro';
 import settingsShot from '../../assets/screenshots/settings-gestures.png';
 import headPointer from '../../assets/screenshots/talk-head-pointer.png';
@@ -20,6 +21,13 @@ the iPad's own Head Tracking. A gesture then presses whatever the ring is on.
 
 This works on every screen of the app (booking, games, the Talk board, Settings) while the camera is on. It is set up
 once, in **Settings → Gestures**, and is kept on the device you set it up on.
+
+<Aside type="tip">
+  While playing a game or using the Talk board, its own **Menu** has the full Face gestures and head pointer section too: the camera
+  switch, **Tracking speed**, the head pointer controls and every gesture's action and level, exactly as in Settings. A board can also
+  **override** one gesture's action just for itself (see below), so the same change made there is kept and also shows the next time you
+  open Settings → Gestures.
+</Aside>
 
 <Screenshot src={settingsShot} alt="The Face gestures and head pointer section of Settings: the camera switch, the tracking speed choice, the head pointer switch, how the pointer moves, its speed, and each gesture with a bar, an action and a level" caption="Settings → Gestures." />
 
@@ -96,6 +104,35 @@ lower the level if it's hard to trigger or raise it if it fires by accident.
 A gesture never presses a red button (such as **Delete this board**), so a stray blink can't start deleting
 anything. And a key gesture is not sent to a button that happens to have the keyboard focus, so it can't press
 something nobody is looking at.
+
+## Overriding a gesture on one board
+
+A gesture's action above is general purpose, and the same everywhere. A board can **override** it, so that one gesture does
+something that only makes sense on that kind of board instead, without changing what it does anywhere else.
+
+Open the board's own **Menu** and find the gesture in the **Face gestures and head pointer** section. Underneath its action and
+level, a second list offers **Use the general setting** (the default, shown with what that general setting currently is) or one
+of that board's own actions:
+
+| Board | Its own actions |
+|---|---|
+| Talk board | **Say the sentence**, **Clear the word** |
+| Word game and Boggle board (they share one set of board settings) | **Clear the word** |
+
+For example, if Smile is set to **Enter key** generally, it already says the sentence on the Talk board and sends the guess on the
+word game's board, because those boards already do that for Enter. An override is for when you want a *different* gesture to do a
+board's own thing: for example, keeping Smile as the general Enter everywhere, but also giving Eyebrows up its own job of
+**Clear the word**, just on the Talk board, without that spare gesture doing anything anywhere else.
+
+Each board's overrides are kept separately: changing one on the Talk board does not touch the word game's board, and the other
+way round. Choosing **Use the general setting** on a board removes that board's override and goes back to following the general
+action.
+
+<Aside type="note">
+  Annagram does not have a Menu or a quick panel yet, so a gesture there always follows the general setting from Settings →
+  Gestures. Letters and Numbers have no board-specific actions to override (there is no "Clear" or "Say it" concept on those
+  screens), so they are not offered either.
+</Aside>
 
 ## Moving a ring with your head
 

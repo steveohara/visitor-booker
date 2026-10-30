@@ -71,6 +71,31 @@ const { suite, startApp, call, makeUsers, asUser, launch, openAs, wait, until } 
     t.ok(c.errs.length === 0 && others.every(o => o.errs.length === 0), 'no page errors in any tab');
     await c.ctx.close();
 
+    // ---------- the board's menu: the Voice row has a Try button beside it, and changing the voice tests it at once
+    const voiceInit = () => {
+      window.__said = [];
+      const voices = [{ voiceURI: 'v1', name: 'Daniel', lang: 'en-GB' }, { voiceURI: 'v2', name: 'Martha', lang: 'en-GB' }];
+      Object.defineProperty(window, 'speechSynthesis', { value: { speaking: false, pending: false, paused: false,
+        speak(u) { window.__said.push(u.text); }, cancel() {}, resume() {}, getVoices() { return voices; }, addEventListener() {} }, configurable: true });
+      window.SpeechSynthesisUtterance = function (t2) { this.text = t2; };
+    };
+    const d = await openAs(browser, S, users.sam, { ...W, init: voiceInit });
+    await fromList(d);
+    await d.click('.tk >> text=Menu'); await d.waitForSelector('.tk .tk-menu');
+    t.ok(await d.evaluate(() => {
+      const sel = document.querySelector('.tk-menu select[aria-label="Voice"]'), btn = document.querySelector('.tk-menu button[aria-label="Try the voice"]');
+      return !!sel && !!btn && sel.parentElement === btn.parentElement;
+    }), 'the Voice dropdown has a Try button right beside it');
+    await d.click('.tk-menu button[aria-label="Try the voice"]'); await wait(300);
+    t.ok(await d.evaluate(() => window.__said.some(s => /how the board will sound/.test(s))), 'Try speaks the test sentence');
+    const saidBeforeChange = await d.evaluate(() => window.__said.length);
+    await d.evaluate(() => { const s = document.querySelector('.tk-menu select[aria-label="Voice"]'); s.value = 'v2'; s.dispatchEvent(new Event('change')); });
+    await wait(300);
+    t.ok(await d.evaluate(n => window.__said.length > n, saidBeforeChange), 'choosing a different voice says the test sentence automatically, without pressing Try');
+    t.ok(await d.evaluate(() => localStorage.getItem('vtalkvoice')) === 'v2', 'and the new voice is kept');
+    t.ok(d.errs.length === 0, 'no page errors ' + d.errs.join(' | '));
+    await d.ctx.close();
+
     // ---------- WebKit (iPad Safari)
     const wk = await launch('webkit');
     try {

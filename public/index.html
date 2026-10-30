@@ -80,6 +80,23 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .person{font-size:26px;line-height:1.1;font-weight:850;letter-spacing:-.02em;margin:0;text-shadow:0 1px 12px rgba(0,0,0,.18)}
 .hero-sub{margin:3px 0 0;font-size:13.5px;opacity:.92;line-height:1.3}
 .hero-sub b{font-weight:650}
+/* The slim bar (thumbnail, name, a chevron) that is always there; .hero-body is the rest, and only phone widths ever collapse it. */
+.hero-toggle{display:none;width:100%;align-items:center;gap:10px;border:0;background:none;padding:0;margin:0 0 2px;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.hero-toggle .ic{margin-left:auto;transition:transform .3s var(--ease)}
+.hero.open .hero-toggle .ic{transform:rotate(180deg)}
+.hero-thumb{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.8);transition:opacity .2s var(--ease)}
+.hero-thumb.ph{display:grid;place-items:center;background:rgba(255,255,255,.22);font-size:16px}
+.hero-toggle-name{font-size:16px;font-weight:700;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:opacity .2s var(--ease)}
+.hero.open .hero-thumb,.hero.open .hero-toggle-name{opacity:0;position:absolute;pointer-events:none}
+@media (max-width:899px){
+  .hero.signed-in .hero-toggle{display:flex}
+  .hero.signed-in .hero-body{display:grid;grid-template-rows:0fr;overflow:hidden;transition:grid-template-rows .3s var(--ease)}
+  .hero.signed-in .hero-body>*{min-height:0;overflow:hidden}
+  .hero.signed-in .hero-out{opacity:0;visibility:hidden;transition:opacity .3s var(--ease)}
+  .hero.signed-in.open .hero-body{grid-template-rows:1fr;margin-top:10px}
+  .hero.signed-in.open .hero-out{opacity:1;visibility:visible}
+}
+@media (max-width:899px) and (prefers-reduced-motion:reduce){.hero.signed-in .hero-body{transition:none}}
 .notice{margin:10px 0 0;font-size:13.5px;line-height:1.4;white-space:pre-wrap;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:12px;padding:8px 10px;backdrop-filter:blur(6px);cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .notice.open{-webkit-line-clamp:unset;display:block}
 @media (max-width:899px){.notice:not(.open){-webkit-line-clamp:1}}
@@ -784,7 +801,7 @@ const isAdminPath = /^\/admin(\/|$)/.test(location.pathname);   // /admin and it
 const S = { user: null, accounts: false, users: null, tab: isAdminPath ? 'admin' : 'book', from: null, data: null, mine: null, pictures: null, picTimes: {}, memories: null,
   view: ls.get('vview') === 'grid' ? 'grid' : 'list', grid: null, gridFrom: null, selDay: null,
   adminTab: 'schedule', userSort: { by: 'name', dir: 1 }, stats: null, adminPw: ss.get('adminpw'), adminInfo: null, adminRoles: false,
-  games: null, league: null, players: null, openGameId: null, game: null, playTab: 'league', setTab: null, talks: null };
+  games: null, league: null, players: null, openGameId: null, game: null, playTab: 'league', setTab: null, talks: null, heroOpen: false };
 // Is this person the admin? With admin accounts (MASTER_ACCOUNT on the server) it is a property of the signed-in account; otherwise whoever
 // has typed the admin password in this tab.
 const amAdmin = () => S.adminRoles ? !!(S.user && S.user.admin) : !!S.adminPw;
@@ -847,6 +864,7 @@ const ICONS = {
   speaker: '<path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
   face: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',
   mic: '<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>',
+  chevron: '<path d="M6 9l6 6 6-6"/>',
 };
 const SVGNS = 'http://www.w3.org/2000/svg';
 function ic(name) {
@@ -1120,18 +1138,25 @@ function render() {
   const mem = (S.pictures || []).slice(0, 3);
   const heading = config.personName || config.title;
   const playing = S.tab === 'play' && !!S.openGameId;
-  const hero = playing ? null : h('header', { class: 'hero' + (S.user ? ' signed-in' : '') },
-    S.user ? h('button', { class: 'hero-out', title: `Signed in as ${S.user.name} (${S.user.email})`, 'aria-label': `Sign out ${S.user.name}`, onclick: signOut }, ic('logout'), 'Sign out') : null,
-    h('div', { class: 'hero-top' },
-      config.personPhotoUrl ? h('img', { class: 'hero-photo', src: config.personPhotoUrl, alt: config.personName || '', role: 'button', tabindex: '0', 'aria-label': `View full picture of ${config.personName || 'this person'}`,
-        onclick: () => lightbox([config.personPhotoUrl], 0, { url: n => n }),
-        onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); lightbox([config.personPhotoUrl], 0, { url: n => n }); } } })
-        : h('div', { class: 'hero-photo ph', 'aria-hidden': 'true' }, '💛'),
-      h('div', { class: 'hero-text' },
-        h('h1', { class: 'person' }, heading),
-        (config.personName && config.title) || config.location ? h('p', { class: 'hero-sub' }, config.personName ? h('b', {}, config.title) : null, config.personName && config.location ? ' · ' : null, config.location) : null)),
-    mem.length ? h('div', { class: 'memory-stack', title: 'Latest photos' }, mem.map((n, i) => h('img', { src: galleryThumb(n), alt: '', style: `--r:${[-7, 4, -3][i]}deg`, onclick: () => selectTab('photos') }))) : null,
-    config.notice ? h('div', { class: 'notice', title: 'Tap to expand', onclick: e => e.currentTarget.classList.toggle('open') }, config.notice) : null);
+  const heroToggle = h('button', { class: 'hero-toggle', type: 'button', 'aria-expanded': String(S.heroOpen), 'aria-label': S.heroOpen ? 'Collapse the profile header' : 'Expand the profile header',
+    onclick: () => { S.heroOpen = !S.heroOpen; render(); } },
+    config.personPhotoUrl ? h('img', { class: 'hero-thumb', src: config.personPhotoUrl, alt: '' }) : h('div', { class: 'hero-thumb ph', 'aria-hidden': 'true' }, '💛'),
+    h('span', { class: 'hero-toggle-name' }, heading),
+    ic('chevron'));
+  const hero = playing ? null : h('header', { class: 'hero' + (S.user ? ' signed-in' : '') + (S.user && S.heroOpen ? ' open' : '') },
+    S.user ? heroToggle : null,
+    h('div', { class: 'hero-body' },
+      S.user ? h('button', { class: 'hero-out', title: `Signed in as ${S.user.name} (${S.user.email})`, 'aria-label': `Sign out ${S.user.name}`, onclick: signOut }, ic('logout'), 'Sign out') : null,
+      h('div', { class: 'hero-top' },
+        config.personPhotoUrl ? h('img', { class: 'hero-photo', src: config.personPhotoUrl, alt: config.personName || '', role: 'button', tabindex: '0', 'aria-label': `View full picture of ${config.personName || 'this person'}`,
+          onclick: () => lightbox([config.personPhotoUrl], 0, { url: n => n }),
+          onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); lightbox([config.personPhotoUrl], 0, { url: n => n }); } } })
+          : h('div', { class: 'hero-photo ph', 'aria-hidden': 'true' }, '💛'),
+        h('div', { class: 'hero-text' },
+          h('h1', { class: 'person' }, heading),
+          (config.personName && config.title) || config.location ? h('p', { class: 'hero-sub' }, config.personName ? h('b', {}, config.title) : null, config.personName && config.location ? ' · ' : null, config.location) : null)),
+      mem.length ? h('div', { class: 'memory-stack', title: 'Latest photos' }, mem.map((n, i) => h('img', { src: galleryThumb(n), alt: '', style: `--r:${[-7, 4, -3][i]}deg`, onclick: () => selectTab('photos') }))) : null,
+      config.notice ? h('div', { class: 'notice', title: 'Tap to expand', onclick: e => e.currentTarget.classList.toggle('open') }, config.notice) : null));
   const tabs = h('nav', { class: 'tabs', role: 'tablist', style: `--tab-count:${tabIds.length};--tab-index:${tabIndex}` },
     h('span', { class: 'tab-indicator', 'aria-hidden': 'true' }),
     tab('book', 'Book', 'cal'), tab('mine', 'My visits', 'ticket'), tab('photos', 'Photos', 'image'), S.user ? tab('play', 'Play', 'award') : null, S.user ? tab('talk', 'Talk', 'message') : null, tab('settings', 'Settings', 'gear'), showAdmin ? tab('admin', 'Admin', 'sliders') : null);
@@ -1702,6 +1727,32 @@ function settingsView() {
   return h('div', { class: 'list' }, h('div', { class: 'nav' }, seg), body);
 }
 // Face gestures and the head pointer, for the whole app on this device (see "face gestures for the whole app").
+// The meter + action + threshold row for every gesture (used by the full Settings card and by each board's quick panel). overScreen, if given,
+// adds a second dropdown to each row for that screen's own override (GX.set.over[overScreen]): 'use' falls back to the general action above, or the
+// screen's own action (GX_SCREENS[overScreen].actions) can be chosen instead, just while that screen is open.
+function gestureActionRows(redraw, overScreen) {
+  const set = GX.set;
+  const range = (min, max, step, get, fmt, put, label) => {
+    const out = h('output', {}, fmt(get()));
+    const input = h('input', { type: 'range', min, max, step, value: get(), 'aria-label': label, oninput: () => { out.textContent = fmt(+input.value); }, onchange: () => put(+input.value) });
+    return h('div', { class: 'tk-range' }, input, out);
+  };
+  GX.meters = {};
+  const screenActions = overScreen && GX_SCREENS[overScreen].actions;
+  return Object.keys(GESTURE_LABELS).map(k => {
+    const fill = h('i', {}), hold = h('i', { class: 'hold' }), mark = h('b', { style: `left:${set.thr[k] * 100}%` }), state = h('small', { class: 'gx-state', 'aria-live': 'polite' });
+    GX.meters[k] = { fill, hold, mark, state };
+    const over = screenActions ? h('select', { 'aria-label': `${GESTURE_LABELS[k]} on this screen`, onchange: e => { set.over[overScreen][k] = e.target.value; gxSave(); redraw(); } },
+      h('option', { value: 'use', selected: set.over[overScreen][k] === 'use' }, `Use the general setting (${GX_ACTIONS[set.map[k]].split(' (')[0]})`),
+      Object.entries(screenActions).map(([v, l]) => h('option', { value: v, selected: set.over[overScreen][k] === v }, l))) : null;
+    return h('div', { class: 'tk-gest' }, h('b', {}, GESTURE_LABELS[k]), h('div', { class: 'gx-meterbox' }, h('div', { class: 'tk-meter' }, fill, hold, mark), state),
+      h('select', { 'aria-label': `${GESTURE_LABELS[k]} does`, onchange: e => { set.map[k] = e.target.value; gxSave(); redraw(); } },
+        Object.entries(GX_ACTIONS).map(([v, l]) => h('option', { value: v, selected: set.map[k] === v }, l))),
+      range(10, 95, 5, () => Math.round(set.thr[k] * 100), v => `Needs ${v}%`, v => { set.thr[k] = v / 100; mark.style.left = v + '%'; gxSave(); }, `${GESTURE_LABELS[k]}: how hard it must be pulled`),
+      over);
+  });
+}
+// Face gestures and the head pointer, for the whole app on this device (see "face gestures for the whole app").
 function gestureCard() {
   const set = GX.set, redraw = () => render();
   const row = (label, ctl) => h('div', { class: 'tk-set' }, h('label', {}, label), ctl);
@@ -1711,15 +1762,7 @@ function gestureCard() {
     const input = h('input', { type: 'range', min, max, step, value: get(), 'aria-label': label, oninput: () => { out.textContent = fmt(+input.value); }, onchange: () => put(+input.value) });
     return h('div', { class: 'tk-range' }, input, out);
   };
-  GX.meters = {};
-  const gestureRows = Object.keys(GESTURE_LABELS).map(k => {
-    const fill = h('i', {}), hold = h('i', { class: 'hold' }), mark = h('b', { style: `left:${set.thr[k] * 100}%` }), state = h('small', { class: 'gx-state', 'aria-live': 'polite' });
-    GX.meters[k] = { fill, hold, mark, state };
-    return h('div', { class: 'tk-gest' }, h('b', {}, GESTURE_LABELS[k]), h('div', { class: 'gx-meterbox' }, h('div', { class: 'tk-meter' }, fill, hold, mark), state),
-      h('select', { 'aria-label': `${GESTURE_LABELS[k]} does`, onchange: e => { set.map[k] = e.target.value; gxSave(); redraw(); } },
-        Object.entries(GX_ACTIONS).map(([v, l]) => h('option', { value: v, selected: set.map[k] === v }, l))),
-      range(10, 95, 5, () => Math.round(set.thr[k] * 100), v => `Needs ${v}%`, v => { set.thr[k] = v / 100; mark.style.left = v + '%'; gxSave(); }, `${GESTURE_LABELS[k]}: how hard it must be pulled`));
-  });
+  const gestureRows = gestureActionRows(redraw);
   GX.status = h('p', { class: 'muted', role: 'status', style: 'margin:6px 0' }, CAM.note || (CAM.on ? '' : 'Off'));
   GX.preview = h('div', { class: 'tk-previewbox' });
   return h('div', { class: 'help gx-card', style: 'margin-top:0' },
@@ -3019,10 +3062,24 @@ const camUrl = '/vendor/mediapipe/';
 const GX_ACTIONS = { none: 'Do nothing', tap: 'Tap (what the pointer is over)', enter: 'Enter key', space: 'Space key', delete: 'Delete key (Backspace)',
   escape: 'Escape key', back: 'Back (like the browser’s Back button)', forward: 'Forward (like the browser’s Forward button)', scrollUp: 'Scroll up', scrollDown: 'Scroll down',
   park: 'Park or move the head pointer' };
+// A screen can offer its own extra actions (on top of the general ones above) and let one gesture override the general setting just while that
+// screen is open -- for example Smile can mean Enter everywhere, but Say the sentence on the Talk board. gxScreen() says which of these (if any)
+// is open right now; GX.set.over[screen][gesture] is 'use' (the general setting, the default) or one of that screen's own action keys.
+const GX_SCREENS = {
+  talk: { title: 'On this Talk board', actions: { speak: 'Say the sentence', clearWord: 'Clear the word' } },
+  word: { title: 'On this board', actions: { clear: 'Clear the word' } },   // the word game and Boggle share one set of board settings already
+  annagram: { title: 'On this board', actions: { clear: 'Clear the word' } },
+};
+function gxScreen() {
+  if (T.id) return 'talk';
+  if (G.open || S.openGameId) { const t = S.game && S.game.type; return t === 'annagram' ? 'annagram' : (t === 'letters' || t === 'numbers') ? null : 'word'; }
+  return null;
+}
 const GX_REARM = 0.85;   // a gesture can fire again once it has dropped below 85% of its level (see the engine)
 const gxDefaults = () => ({ on: false, hold: 450, speed: 'auto',
   map: { blink: 'tap', brow: 'none', smile: 'enter', pucker: 'delete', frown: 'none', mouth: 'none' },
-  thr: { blink: 0.6, brow: 0.5, smile: 0.6, pucker: 0.6, frown: 0.3, mouth: 0.5 } });
+  thr: { blink: 0.6, brow: 0.5, smile: 0.6, pucker: 0.6, frown: 0.3, mouth: 0.5 },
+  over: Object.fromEntries(Object.keys(GX_SCREENS).map(s => [s, { blink: 'use', brow: 'use', smile: 'use', pucker: 'use', frown: 'use', mouth: 'use' }])) });
 function gxLoad() {
   const d = gxDefaults(), num = (v, lo, hi, def) => Math.min(Math.max(Number.isFinite(+v) ? +v : def, lo), hi);
   let n = null; try { n = JSON.parse(ls.get('vgestures') || 'null'); } catch {}
@@ -3042,6 +3099,10 @@ function gxLoad() {
     if (n.map && GX_ACTIONS[n.map[k]]) d.map[k] = n.map[k];
     if (n.thr && k in n.thr) d.thr[k] = Math.round(num(n.thr[k], 0.1, 0.95, d.thr[k]) * 100) / 100;
   }
+  for (const s of Object.keys(d.over)) for (const k of Object.keys(d.over[s])) {
+    const v = n.over && n.over[s] && n.over[s][k];
+    if (v === 'use' || GX_ACTIONS[v] || (GX_SCREENS[s].actions && GX_SCREENS[s].actions[v])) d.over[s][k] = v;
+  }
   if (n.carried) ls.set('vgestures', JSON.stringify(d));   // saved straight away, so the old settings are only read this once
   return d;
 }
@@ -3051,7 +3112,14 @@ const gxSave = () => ls.set('vgestures', JSON.stringify(GX.set));
 // camera is running this moment, so a camera that is only taken for a while does not make the backdrop start and stop.
 const gxStill = () => document.documentElement.classList.toggle('gx-still', GX.set.on === true);
 gxStill();
-const camCfg = () => GX.set;
+// What a gesture actually does right now: the screen that is open can override the general setting for just this gesture (see GX_SCREENS);
+// 'use' (or no screen open) falls back to the general action. Read by both the engine (so an override is not filtered out as "none" before it
+// can fire) and camFire (so the override's own effect, not a general key press, is what actually runs).
+function gxEffectiveAction(g) {
+  const screen = gxScreen(), over = screen && GX.set.over[screen] && GX.set.over[screen][g];
+  return (over && over !== 'use') ? over : GX.set.map[g];
+}
+const camCfg = () => ({ ...GX.set, map: Object.fromEntries(Object.keys(GX.set.map).map(g => [g, gxEffectiveAction(g)])) });
 // The video plays in a tiny hidden holder on the page, or in the preview on the Settings page while that is showing.
 function gxHold() { if (!GX.hold || !GX.hold.isConnected) { GX.hold = h('div', { class: 'tk-hidden', 'aria-hidden': 'true' }); document.body.append(GX.hold); } return GX.hold; }
 const camHost = () => GX.preview && GX.preview.isConnected ? GX.preview : gxHold();
@@ -3202,14 +3270,23 @@ function camLoop() {
   };
   step();
 }
-// A gesture has fired: do what it is set to do, wherever the person is in the app.
+// A gesture has fired: do what it is set to do, wherever the person is in the app. A screen that is open can override the general setting
+// for this one gesture (GX.set.over), for example Smile saying the sentence here instead of doing the general Enter action.
 function camFire(g) {
-  const a = GX.set.map[g];
+  const a = gxEffectiveAction(g);
   if (!a || a === 'none') return;
-  gxAct(a, GESTURE_LABELS[g]);
+  gxAct(a, GESTURE_LABELS[g], gxScreen());
 }
 function gxFlash(text, ms = 1400) { CAM.flash = text; clearTimeout(GX.flashT); GX.flashT = setTimeout(() => { CAM.flash = ''; camPaint(); }, ms); camPaint(); }
-function gxAct(a, label) {
+// A board's own action (not one of the general ones): calls the real function the board's own button for it uses, so it behaves exactly the same way.
+const GX_SCREEN_FIRE = {
+  talk: { speak: () => talkAct('speak'), clearWord: () => talkAct('clearWord') },
+  word: { clear: () => gameClear() },   // gameClear already calls boggleClear for a Boggle game
+  annagram: { clear: () => agClear() },
+};
+function gxAct(a, label, screen) {
+  const screenLabel = screen && GX_SCREENS[screen].actions[a];
+  if (screenLabel) { gxFlash(`${label} → ${screenLabel}`); tick(); GX_SCREEN_FIRE[screen][a](); return; }
   if (a === 'park') { headPark(label); return; }
   gxFlash(`${label} → ${GX_ACTIONS[a].split(' (')[0]}`);
   if (a === 'tap') return gestureTap();   // a key that is tapped makes its own click sound
@@ -3294,7 +3371,7 @@ const HEAD_PRESS = 'button,a[href],[role="button"],summary,label,textarea,input:
 const headOn = () => ls.get('vheadpoint') === 'on';
 const headMode = () => ls.get('vheadmode') === 'follow' ? 'follow' : 'steer';
 const headNum = (k, lo, hi, d) => { const n = +ls.get(k); return n >= lo && n <= hi ? n : d; };
-const headGain = () => headNum('vheadgain', 25, 300, 100);   // Follows your head: how far the ring goes for a movement
+const headGain = () => headNum('vheadgain', 15, 150, 100);   // Follows your head: how far the ring goes for a movement
 const headSpeed = () => Math.round(headNum('vheadspeed', 1, HEAD_SPEEDS, HEAD_SPEED_DEFAULT));   // Look to steer: the level
 const headStill = () => headNum('vheadstill', 5, 50, 20);
 function headPose(lm, w, h) {
@@ -3430,7 +3507,7 @@ function headRows(row, mkSeg, mkRange, redraw, actions) {
       : 'The ring goes to where your head points. Look straight ahead and it goes back to the middle.'));
     kids.push(steer
       ? row('Speed', mkRange(1, HEAD_SPEEDS, 1, headSpeed, v => `${v} of ${HEAD_SPEEDS}${v <= 3 ? ', very slow' : v >= 17 ? ', very fast' : ''}`, v => ls.set('vheadspeed', String(v)), 'How fast the ring travels'))
-      : row('Sensitivity', mkRange(25, 300, 5, headGain, v => `${v}%`, v => ls.set('vheadgain', String(v)), 'How far the ring moves for a head movement')));
+      : row('Sensitivity', mkRange(15, 150, 5, headGain, v => `${v}%`, v => ls.set('vheadgain', String(v)), 'How far the ring moves for a head movement')));
     if (steer) kids.push(row('Still zone', mkRange(5, 50, 5, headStill, v => `${v}%`, v => ls.set('vheadstill', String(v)), 'How far you can look away before the ring moves')));
     kids.push(h('div', { class: 'tk-set' }, h('label', {}, 'The middle'), h('button', { class: 'btn', type: 'button', onclick: () => { headCentre(); toast('Look straight ahead. The middle is set in a moment.'); } }, 'Set the middle now')));
     if (!Object.values(actions()).includes('tap')) kids.push(h('p', { class: 'tk-note tk-fault', role: 'status' }, 'No gesture is set to Tap, so the ring can move but nothing will press. Choose Tap for one gesture below.'));
@@ -3440,6 +3517,28 @@ function headRows(row, mkSeg, mkRange, redraw, actions) {
       : 'To park the ring (keep it still while the head moves freely), choose “Park or move the head pointer” for one gesture below.'));
   }
   return kids;
+}
+// The quick-access "Face gestures and head pointer" section shown inside the Talk board's menu and the alphabet board's menu, so Tracking
+// speed and the head pointer can be adjusted without leaving the game or the board. Which gesture does what, and the per-gesture threshold
+// sliders, stay in Settings → Gestures (linked at the bottom) since that list is long and is not something a person changes mid-game.
+// seg and range are the menu's own builders, taking a plain current value rather than a getter (seg(opts, cur, set), range(min, max, step, val, fmt, set, label)).
+// seg and range take a getter function, matching gestureCard's and the Talk menu's own builders (seg(opts, get, set), range(min, max, step, get, fmt, set, label)).
+// statusEl is the caller's ui.camStatus paragraph (kept live by camLoop/camNote without a full menu rebuild); gestureQuickRows just fills its first text.
+// screen is this board's own key into GX_SCREENS (e.g. 'talk', 'word', 'annagram'), so each gesture can show an override for this screen's own actions.
+function gestureQuickRows(sec, row, seg, range, redraw, note, statusEl, screen) {
+  const set = GX.set;
+  statusEl.textContent = CAM.note || (CAM.on ? '' : 'Off');
+  const gestureRows = gestureActionRows(redraw, screen);
+  return sec('Face gestures and head pointer',
+    note ? h('p', { class: 'muted tk-note' }, note) : null,
+    row('Camera on this device', seg([['on', 'On'], ['off', 'Off']], () => CAM.on ? 'on' : 'off', v => { if (v === 'on') camStart().then(redraw); else { camStop(); redraw(); } })),
+    statusEl,
+    row('Tracking speed', seg([['auto', 'Automatic'], ['light', 'Lighter'], ['smooth', 'Smoother']], () => set.speed, v => { set.speed = v; gxSave(); camApplyRate(); redraw(); })),
+    ...headRows(row, seg, range, redraw, () => set.map),
+    row('Hold a gesture for', range(150, 2000, 50, () => set.hold, v => `${(v / 1000).toFixed(2)} s`, v => { set.hold = v; gxSave(); })),
+    h('div', { class: 'tk-gests' }, gestureRows),
+    h('p', { class: 'muted tk-note' }, 'Try each gesture and watch its bar. The marker is the level it must reach. After a gesture has worked, its bar says “Relax to use again” until the face has relaxed a little.'),
+    screen && GX_SCREENS[screen].actions ? h('p', { class: 'muted tk-note' }, GX_SCREENS[screen].title, ' lets a gesture override the general action above, just while this screen is open.') : null);
 }
 
 // ----- inviting people: a first-class button on the board, with big targets and nothing to type -----
@@ -3540,6 +3639,19 @@ async function talkSettings(patch) {
 const menuShape = st => JSON.stringify([st.role, st.settings.mode, st.ownerName, st.members.map(m => m.id + m.role)]);
 const englishVoices = () => (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => /^en/i.test(v.lang));
 function syncMenu() { if (T.ui && T.ui.sync) T.ui.sync.forEach(f => f()); }
+// Speaks the same test sentence as "Try the voice", used both by that button and automatically the moment a different voice is chosen,
+// so switching voices always says at once whether the new choice can be heard.
+function tryVoice() {
+  const out = T.ui && T.ui.voiceTest;
+  if (!out) return;
+  unlockVoice();
+  out.className = 'muted tk-note'; out.textContent = 'Trying the voice…';
+  const voiceCount = window.speechSynthesis ? speechSynthesis.getVoices().length : 0;
+  say('This is how the board will sound.', (T.st && T.st.settings.rate) || 1, 'sentence', {
+    start: () => { out.textContent = 'Speaking now. If you cannot hear it, turn the volume up' + (/iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? ' and check the silent switch.' : '.'); },
+    end: () => { if (out.isConnected) out.textContent = 'Finished. If you heard it, the voice is working on this device.'; },
+    fail: msg => { if (out.isConnected) { out.className = 'tk-note tk-fault'; out.textContent = msg + (voiceCount ? '' : ' This device reports no voices.'); } } });
+}
 function menuFocusKey() {
   const a = document.activeElement, m = T.ui && T.ui.menu;
   if (!a || !m || !m.contains(a)) return null;
@@ -3604,25 +3716,15 @@ function openTalkMenu(refresh) {
       sec('Voice',
         row('Speak on this device', seg([['on', 'On'], ['off', 'Off']], () => onOff(voiceOn()), v => { ls.set(`vtalkspeak:${T.id}`, v); if (v === 'on') unlockVoice(); renderChrome(); })),
         h('p', { class: 'muted tk-note' }, 'Turn this on for the device next to the patient. Other devices can stay quiet and just show the words.'),
-        voices.length ? row('Voice', h('select', { 'aria-label': 'Voice', onchange: e => { ls.set('vtalkvoice', e.target.value); } },
-          voices.map(v => h('option', { value: v.voiceURI, selected: (pickVoice() || {}).voiceURI === v.voiceURI }, `${v.name} (${v.lang})`)))) : null,
+        voices.length ? row('Voice', h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:nowrap' },
+          h('select', { 'aria-label': 'Voice', style: 'max-width:180px', onchange: e => { ls.set('vtalkvoice', e.target.value); tryVoice(); } },
+            voices.map(v => h('option', { value: v.voiceURI, selected: (pickVoice() || {}).voiceURI === v.voiceURI }, `${v.name} (${v.lang})`))),
+          h('button', { class: 'btn small', type: 'button', 'aria-label': 'Try the voice', style: 'flex:none', onclick: () => tryVoice() }, '🔊 Try'))) : null,
         can ? row('Say each word as it is finished', seg([['on', 'On'], ['off', 'Off']], () => onOff(live().speakWords), v => talkSettings({ speakWords: v === 'on' }))) : null,
         can ? row('Speed', range(50, 150, 5, () => Math.round(live().rate * 100), v => `${v}%`, v => talkSettings({ rate: v / 100 }), 'Speaking speed')) : null,
         row('Key clicks and message chime', seg([['on', 'On'], ['off', 'Off']], () => ls.get('vtalktick') === 'off' ? 'off' : 'on', v => { ls.set('vtalktick', v); })),
-        h('button', { class: 'btn', type: 'button', onclick: () => {
-          unlockVoice();
-          const out = ui.voiceTest; out.className = 'muted tk-note'; out.textContent = 'Trying the voice…';
-          const voiceCount = window.speechSynthesis ? speechSynthesis.getVoices().length : 0;
-          say('This is how the board will sound.', live().rate, 'sentence', {
-            start: () => { out.textContent = 'Speaking now. If you cannot hear it, turn the volume up' + (/iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? ' and check the silent switch.' : '.'); },
-            end: () => { if (out.isConnected) out.textContent = 'Finished. If you heard it, the voice is working on this device.'; },
-            fail: msg => { if (out.isConnected) { out.className = 'tk-note tk-fault'; out.textContent = msg + (voiceCount ? '' : ' This device reports no voices.'); } } });
-        } }, '🔊 Try the voice'),
         ui.voiceTest = h('p', { class: 'muted tk-note', role: 'status', style: 'margin-top:8px' }, '')),
-      sec('Face gestures and head pointer',
-        h('p', { class: 'muted tk-note' }, 'Face gestures and the head pointer work across the whole app on this device. Choose what each gesture does, and set up the head pointer, in Settings. On this board Enter says the sentence, Space finishes the word and Delete deletes.'),
-        row('Camera on this device', seg([['on', 'On'], ['off', 'Off']], () => onOff(CAM.on), v => { if (v === 'on') camStart().then(syncMenu); else { camStop(); syncMenu(); } })),
-        ui.camStatus),
+      gestureQuickRows(sec, row, seg, range, () => openTalkMenu(true), 'On this board Enter says the sentence, Space finishes the word and Delete deletes.', ui.camStatus, 'talk'),
       sec('People on this board', people, adder),
       sec('Leave', st.role === 'owner'
         ? h('button', { class: 'btn danger', type: 'button', onclick: () => { if (confirm('Delete this board and everything said on it for everyone?')) api('/api/talk/delete', { id: T.id }).then(() => { closeTalk(); toast('Board deleted'); }).catch(ex => toast(ex.message)); } }, 'Delete this board')
@@ -4112,10 +4214,7 @@ function gameMenu(refresh) {
         s.mode === 'scan' ? h('p', { class: 'muted tk-note' }, 'The board highlights a row, then each key in it. Touch anywhere on the board, press Space or Enter, or use a face gesture set to Tap, Space or Enter, to pick the highlighted row or key.')
           : h('p', { class: 'muted tk-note' }, 'Works with iPadOS Dwell Control and Switch Control, or just a finger. Keys are large and spaced apart so a stray glance does not hit the next one.'),
         bog ? null : row('Key order', seg([['abc', 'A to Z'], ['freq', 'Commonest first'], ['qwerty', 'Keyboard']], s.layout, v => { s.layout = v; gkSave(); gameMenu(true); renderGameKeys(); renderGameBoard(); }))),
-      sec('Face gestures and head pointer',
-        h('p', { class: 'muted tk-note' }, bog ? 'Face gestures and the head pointer work across the whole app on this device. Choose what each gesture does, and set up the head pointer, in Settings. Here Delete takes back the last tile and Escape clears the word.' : 'Face gestures and the head pointer work across the whole app on this device. Choose what each gesture does, and set up the head pointer, in Settings. Here Enter sends the guess, Delete takes back a letter and Escape clears the word.'),
-        row('Camera on this device', seg([['on', 'On'], ['off', 'Off']], CAM.on ? 'on' : 'off', v => { if (v === 'on') camStart().then(() => gameMenu(true)); else { camStop(); gameMenu(true); } })),
-        ui.camStatus),
+      gestureQuickRows(sec, row, (opts, get, put) => seg(opts, get(), put), (min, max, step, get, fmt, put, label) => range(min, max, step, get(), fmt, put, label), () => gameMenu(true), bog ? 'Here Delete takes back the last tile and Escape clears the word.' : 'Here Enter sends the guess, Delete takes back a letter and Escape clears the word.', ui.camStatus, S.game && S.game.type === 'annagram' ? 'annagram' : 'word'),
       bog ? sec('Keyboard', h('p', { class: 'muted tk-note' }, 'With a keyboard, Backspace takes back the last tile and Escape clears the whole word. In scan mode, Space or Enter picks the highlighted item.')) : sec('Keyboard',
         h('p', { class: 'muted tk-note' }, 'The game opens on this board next time. To go back to typing with the device’s own keyboard, use the button below.'),
         h('button', { class: 'btn', type: 'button', onclick: () => { ls.set('vgameboard', 'off'); closeGameBoard(); } }, 'Use the device keyboard instead'))));

@@ -212,7 +212,7 @@ async function travel(b, ms) { const a = await b.ring(); await wait(ms); const c
     await g.hold('blink', g.aim(menuBtn));
     t.ok(await until(() => q.evaluate(() => !!document.querySelector('.gk .tk-menu')), 3000), 'and a blink there opens the menu');
     const m0 = await q.$eval('.gk .tk-menu', e => e.innerText);
-    t.ok(/Face gestures and head pointer/.test(m0) && /in Settings/.test(m0) && !/Hold a gesture for/.test(m0), 'the board\'s menu says gestures are set up in Settings (the per-board gesture settings are gone)');
+    t.ok(/Face gestures and head pointer/.test(m0) && /Hold a gesture for/.test(m0) && /Tracking speed/.test(m0), 'the board\'s menu has the gesture quick controls, now including the per-gesture mapping and hold duration');
     const back = await g.centre('.gk .tk-menu .btn.primary');
     await g.face(g.aim(back));
     await until(async () => (await g.hot()) === 'back to the board', 4000); await wait(300);

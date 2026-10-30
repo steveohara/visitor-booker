@@ -23,6 +23,7 @@ Put the `import` lines directly under the page's front matter, with a blank line
 
 | Page | Screenshots |
 |---|---|
+| Welcome | `header-collapsed`, `header-expanded` (made by `tests/screenshots/header.js`) |
 | Booking a visit | `week-list-view`, `week-overview`, `book-sheet` |
 | Managing your visits | `my-visits`, `manage-visit` |
 | Pictures and memories | `photos-tab` |
@@ -34,7 +35,7 @@ Put the `import` lines directly under the page's front matter, with a blank line
 | Starting and joining games | `new-game-search`, `play-games`, `games-you-can-join`, `join-request`, `leave-game` |
 | Letters and Numbers | `countdown-new-game`, `countdown-lobby`, `letters-live`, `letters-results`, `numbers-live`, `numbers-results`, `countdown-league` |
 | Boggle | `boggle-new-game`, `boggle-board`, `boggle-menu`, `boggle-board-phone`, `boggle-game-screen`, `boggle-results`, `boggle-league` |
-| Talk board | `talk-tab`, `talk-board`, `talk-history`, `talk-invite`, `talk-invite-role`, `talk-menu`, `talk-helper-phone` |
+| Talk board | `talk-tab`, `talk-board`, `talk-history`, `talk-invite`, `talk-invite-role`, `talk-menu` (made by `tests/screenshots/talk-menu.js`), `talk-helper-phone` |
 | Settings (Accounts and email page) | `account-settings`, `settings-sounds` (made by `tests/screenshots/settings.js`) |
 | Face gestures and head pointer | `settings-gestures`, `talk-head-pointer`, `talk-head-pointer-parked` (made by `tests/screenshots/gestures.js`, which also retakes the word game's `game-board-menu`) |
 
@@ -51,6 +52,8 @@ node tests/screenshots/messaging.js # admin-settings, admin-check-messages, admi
 node tests/screenshots/numbers.js   # numbers-live
 node tests/screenshots/annagram.js  # annagram-new-game, annagram-playing, annagram-results, annagram-league
 node tests/screenshots/playing-together.js  # new-game-search, play-games, games-you-can-join, join-request, leave-game
+node tests/screenshots/header.js    # header-collapsed, header-expanded
+node tests/screenshots/talk-menu.js # talk-menu
 ```
 
 The other pictures were taken earlier by scripts that are not in the repository yet.

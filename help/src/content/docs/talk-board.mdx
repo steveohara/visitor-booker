@@ -8,6 +8,7 @@ description: A shared alphabet board for someone who can't speak, with word sugg
 
 
 
+
 import Screenshot from '../../components/Screenshot.astro';
 import tab from '../../assets/screenshots/talk-tab.png';
 import boardShot from '../../assets/screenshots/talk-board.png';
@@ -144,8 +145,12 @@ the whole app on that device. See [Face gestures and head pointer](/help/face-ge
 
 On the board, the key actions do what the board's keys do: **Enter** says the sentence, **Space** finishes the word,
 **Delete** deletes, and **Escape** closes the board's menu. **Tap** presses the key the pointer is on, or on a board that
-scans by itself picks the highlighted row or key. The board's **Menu** has a switch to turn the camera on or off on this
-device, and a note at the top of the board says **Gestures ready** when the face is seen.
+scans by itself picks the highlighted row or key. The board's **Menu** has the whole Face gestures and head pointer section:
+the camera switch, **Tracking speed**, the head pointer controls (how it moves, its speed or sensitivity, the still zone, and
+setting the middle) and every gesture's own action and level, so they can all be adjusted while on the board without going back
+to Settings. A gesture here can also be set to the board's own **Say the sentence** or **Clear the word**, overriding the
+general setting just on this board (see [Overriding a gesture on one board](/help/face-gestures/#overriding-a-gesture-on-one-board)).
+A note at the top of the board says **Gestures ready** when the face is seen.
 
 ## Watching and helping from another device
 
@@ -208,12 +213,13 @@ it again. Hover over a button, or hold it, for its name. Boards keep up to 1,000
 <Screenshot src={menu} alt="The board's menu: how keys are chosen, key order, number of suggested words and the voice settings" caption="Menu on the board." width={640} />
 
 Under **Menu → Voice** you can change the voice, the speed, whether each word is said as it is finished, and the
-small key-click sound (which lets someone who can't feel a key hear that it registered, and also controls the chime for new messages). **Try the voice**
-plays a sample.
+small key-click sound (which lets someone who can't feel a key hear that it registered, and also controls the chime for new messages). A
+**Try** button sits right beside the voice list, and choosing a different voice speaks the same test sentence at once, so you hear
+straight away whether the new choice works on this device.
 
 ### If you can't hear anything
 
-Open **Menu → Voice** and choose **Try the voice**. The board tells you what happened: it is speaking, it
+Open **Menu → Voice** and press **Try**, beside the voice list. The board tells you what happened: it is speaking, it
 finished, or why it could not. The small note at the top of the board shows the same thing whenever the voice
 is switched on, so a voice that isn't working is never silent without saying so.
 
