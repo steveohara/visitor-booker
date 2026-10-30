@@ -1,0 +1,52 @@
+help/src/content/docs/word-game.mdx
+  h_32373f709924d7 12,25
+README.md
+  h_32373f709924d7 82,92,94,106,141-152,268
+help/astro.config.mjs
+  h_32373f709924d7 48
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 35,55
+help/src/content/docs/accounts-and-email.mdx
+  h_32373f709924d7 9,24
+help/src/content/docs/admin-guide.mdx
+  h_32373f709924d7 11,202-203,239
+help/src/content/docs/connections.mdx
+  h_32373f709924d7 1-109
+help/src/content/docs/countdown-games.mdx
+  h_32373f709924d7 8,42,121-122
+help/src/content/docs/index.mdx
+  h_32373f709924d7 12,43
+help/src/content/docs/playing-together.mdx
+  h_32373f709924d7 8,16-18,26-27,29
+public/index.html
+  h_32373f709924d7 17,34,549-569,1390-1392,1862,1864-1865,1893-1894,1905-1908,1912,1937,1939,1941,1947,1958-1959,2011-2016,2039,2183,2216-2379,2398,2415-2420,2471
+server.js
+  h_32373f709924d7 427,440,459,471,492,552,867-948,954,2214,2224-2234,2375-2407
+tests/connections-api.test.js
+  h_32373f709924d7 1-131
+tests/connections-ui.test.js
+  h_32373f709924d7 1-128
+tests/connections-words.test.js
+  h_32373f709924d7 1-51
+tests/screenshots/connections.js
+  h_32373f709924d7 1-88
+words/README.md
+  h_32373f709924d7 40-67
+words/build-connections.js
+  h_32373f709924d7 1-77
+words/connections-categories.json
+  h_32373f709924d7 1-114
+words/connections-puzzles.json
+  h_32373f709924d7 1-10002
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "94e60a553d9ac0b54aedc5597b911dfcde9a61ee",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
