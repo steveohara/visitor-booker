@@ -1,0 +1,109 @@
+---
+title: Connections
+description: Sort 16 words into 4 connected groups with your whole team, against the clock and a shared mistake limit.
+---
+
+
+
+
+import {Aside, Steps} from '@astrojs/starlight/components';
+import Screenshot from '../../components/Screenshot.astro';
+import newGame from '../../assets/screenshots/connections-new-game.png';
+import lobby from '../../assets/screenshots/connections-lobby.png';
+import board from '../../assets/screenshots/connections-board.png';
+import results from '../../assets/screenshots/connections-results.png';
+import leagueShot from '../../assets/screenshots/connections-league.png';
+
+Connections sits beside the other games in the **Play** tab, based on the
+[New York Times game of the same name](https://www.nytimes.com/games/connections). You get a grid of **16 words** that
+sort into **4 groups of 4**, each connected in some way: a theme, a category, something they share. Unlike the other
+games here, Connections is **not** a race between players. Your whole team shares one board and solves it together,
+from your own devices, against the clock and a shared number of mistakes.
+
+Like the other games, you need to be signed in (see [Accounts and email](/help/accounts-and-email/)).
+
+## Starting a game
+
+<Steps>
+
+1. Open **Play → Games → New game** and choose **Connections**.
+2. Choose the **round length** in minutes (10 to start) and how many **mistakes the team can make** between them (4
+   to start). Both can be changed, from 1 minute up to 3 hours, and 1 to 20 mistakes.
+3. Tick the people to invite (or leave everyone unticked, because other people can ask to join), and choose
+   **Create game**.
+
+</Steps>
+
+<Screenshot src={newGame} alt="The New game sheet with Connections chosen, a round length of 10 minutes, a mistake limit of 4, and two people ticked to invite" caption="Choose the length and the mistake limit when you start the game." width={320} />
+
+This opens a **lobby**, the same as [Letters and Numbers](/help/countdown-games/): nothing is drawn and no clock is
+running yet. The people you invited find the game in their **Play → Games** list, open it and choose **Join**. When
+everyone on the team is there, whoever made the game chooses **Start the round**. The grid appears on every device at
+the same moment, with the clock running.
+
+<Screenshot src={lobby} alt="A Connections lobby: who has joined, how the game works and the Start the round button" caption="The lobby. Only the person who made the game sees the Start button." />
+
+Anyone else signed in can see the lobby under **Games you can join** and ask to join, and anyone already in the game
+can let them in (see [Starting and joining games](/help/playing-together/)). Someone let in after the round has
+started still joins the same shared board, with whatever time is left.
+
+## Playing
+
+The 16 words are jumbled up on the grid. **Tap four words** you think belong together, then choose **Connect**
+(pressing <kbd>Enter</kbd> on a keyboard does the same thing once four are picked). Tap a word again to put it back if
+you change your mind.
+
+- **Anyone on the team can guess.** It is one shared board: whoever presses Connect first, right or wrong, is seen by
+  everyone else on their own device within a few seconds.
+- **A correct group of four is locked in for the whole team straight away**, shown in its own colour with its words no
+  longer pickable. The four words slide up into the next free row from the top, and the rest of the grid closes up to
+  fill the gap, keeping everyone else's relative order, so the board fills downwards as the team gets things right.
+  What the connection actually is stays hidden until that group is found, or the round ends.
+- **A wrong guess** (the four are not all the same group) uses up one of the team's shared mistakes, shown as dots
+  under the grid. Guessing a group that has already been found again also counts as a mistake, not a free pass.
+
+<Screenshot src={board} alt="A Connections board in progress: a timer, 16 word tiles with one group already found and highlighted, a row of mistake dots with one used, and Clear and Connect buttons" caption="One group found, one mistake made. Everyone on the team sees this." width={320} />
+
+## When the round ends
+
+The round ends, whichever happens first:
+
+- **All 4 groups are found.** The team wins.
+- **The shared mistake limit is used up.**
+- **The clock runs out.**
+
+Either way, every group's label and the full answer are shown to everyone.
+
+<Screenshot src={results} alt="The end of a solved Connections round: the full grid coloured by group, the four group labels underneath, and a Play again with the same people button" caption="Solved it. The labels and the full grid are revealed." width={320} />
+
+A **Play again with the same people** button starts another round with the same team, the same length and the same
+mistake limit.
+
+## The league
+
+Connections has its own league on the **Play → League** page. Choose **Connections** above the table. Points from
+different games are never added together.
+
+Because Connections is a team game, **everyone who joined a finished round gets the same result**, whether or not they
+personally pressed the winning guess.
+
+<Screenshot src={leagueShot} alt="The Connections league table with a panel explaining how it is scored" caption="The Connections league. The panel under the table explains the scoring." />
+
+The team scores 25 points for each group found, minus 5 for every mistake. Finding all 4 wins the round and adds a
+further 50 points, plus up to 50 more for speed: the full 50 the moment the clock starts, falling steadily to 0 at the
+deadline. Running out of time or out of mistakes with groups still unfound is a loss, scored on whatever the team
+found before that happened. The columns are:
+
+- **Played:** the rounds you were in.
+- **Wins:** the rounds your team won.
+- **Avg groups:** how many of the 4 groups your team found, in each round you played.
+- **Points:** the total. Players are ranked by points, then by wins.
+
+An admin can clear the leagues; see the [Admin guide](/help/admin-guide/#clearing-the-league-tables).
+
+<Aside type="note">
+  Connections uses plain buttons that work with a finger, a mouse, a keyboard, and an iPad's Switch Control and Dwell
+  Control. [Face gestures and the head pointer](/help/face-gestures/) work here too: **Tap** picks a word, and once
+  four are picked, <kbd>Enter</kbd> (through a smile, if that is your Enter gesture) presses Connect. It does not have
+  the big-key alphabet board that the [word game](/help/word-game/) and [Boggle](/help/boggle/) have.
+</Aside>

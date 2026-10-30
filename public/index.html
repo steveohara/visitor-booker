@@ -14,6 +14,7 @@
   --brand-1:#2a78d6;--brand-2:#6250d6;--accent:#2a78d6;--accent-2:#6250d6;--accent-rgb:42,120,214;--accent-ink:#fff;
   --grad:linear-gradient(135deg,var(--brand-1),var(--brand-2));
   --aqua:#1baf7a;--aqua-ink:#0b6b49;--mine:rgba(27,175,122,.16);
+  --cg-1:#f4d35e;--cg-1-ink:#6b4e00;--cg-2:#58c47c;--cg-2-ink:#0d5c2b;--cg-3:#5a9cf0;--cg-3-ink:#17407e;--cg-4:#b48af0;--cg-4-ink:#4a1f8f;
   --free:rgba(42,120,214,.10);--free-ink:#1c5cab;--taken:rgba(12,18,48,.07);--blocked:rgba(12,18,48,.12);
   --booked:rgba(237,161,0,.22);--booked-ink:#6b4400;--booked-dot:#e09a0a;
   --danger:#d03b3b;--surface-chart:#fcfcfb;
@@ -30,6 +31,7 @@
   --ink:#eef1fb;--muted:#a3acd0;--line:rgba(255,255,255,.10);--line-strong:rgba(255,255,255,.2);
   --brand-1:#3987e5;--brand-2:#9085e9;--accent:#5a9cf0;--accent-2:#9085e9;--accent-rgb:90,156,240;--accent-ink:#06102a;
   --aqua:#199e70;--aqua-ink:#59dcaa;--mine:rgba(25,158,112,.24);
+  --cg-1:#caa63a;--cg-1-ink:#2a1f00;--cg-2:#3f9a60;--cg-2-ink:#eafff0;--cg-3:#3987e5;--cg-3-ink:#eaf2ff;--cg-4:#8a63d0;--cg-4-ink:#f3eaff;
   --free:rgba(90,156,240,.14);--free-ink:#9ec5f4;--taken:rgba(255,255,255,.07);--blocked:rgba(255,255,255,.12);
   --booked:rgba(237,161,0,.24);--booked-ink:#ffd37a;--booked-dot:#f0b43a;
   --danger:#e66767;--surface-chart:#1a1a19;
@@ -544,6 +546,27 @@ textarea{min-height:70px;resize:vertical}
 .tg-result .tg-w{font-size:22px;font-weight:850;letter-spacing:.04em;text-transform:uppercase}
 .tg-result ul{margin:4px 0 0;padding-left:20px;font-size:14px;color:var(--muted)}
 .kind-seg{display:flex;flex-wrap:wrap}
+/* ---- Connections ---- */
+.cg-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.cg-tile{min-height:56px;padding:6px 4px;border-radius:14px;border:2px solid var(--line-strong);background:var(--card);color:var(--ink);font:inherit;font-weight:700;font-size:clamp(9px,2.6vw,13px);line-height:1.15;cursor:pointer;display:grid;place-items:center;text-transform:uppercase;text-align:center;overflow-wrap:anywhere;hyphens:auto}
+.cg-tile.picked{outline:4px solid var(--accent);outline-offset:1px;background:var(--free)}
+.cg-tile.solved{cursor:default;border-color:transparent}
+.cg-tile.cg-g0{background:var(--cg-1);color:var(--cg-1-ink)}
+.cg-tile.cg-g1{background:var(--cg-2);color:var(--cg-2-ink)}
+.cg-tile.cg-g2{background:var(--cg-3);color:var(--cg-3-ink)}
+.cg-tile.cg-g3{background:var(--cg-4);color:var(--cg-4-ink)}
+.cg-grid-static .cg-tile{cursor:default}
+.cg-mistakes{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0}
+.cg-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--line-strong);background:transparent}
+.cg-dot.used{background:var(--danger);border-color:var(--danger)}
+.cg-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.cg-found{list-style:none;margin:6px 0;padding:0;text-align:center;font-weight:650}
+.cg-found li{padding:4px 0}
+.cg-found-all li{padding:6px 10px;border-radius:10px;margin:4px 0;font-weight:700}
+.cg-found-all li.cg-g0{background:var(--cg-1);color:var(--cg-1-ink)}
+.cg-found-all li.cg-g1{background:var(--cg-2);color:var(--cg-2-ink)}
+.cg-found-all li.cg-g2{background:var(--cg-3);color:var(--cg-3-ink)}
+.cg-found-all li.cg-g3{background:var(--cg-4);color:var(--cg-4-ink)}
 /* ---- Talk board ---- */
 .tk{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:var(--bg);color:var(--ink);touch-action:manipulation;-webkit-user-select:none;user-select:none;overscroll-behavior:none;-webkit-touch-callout:none}
 .tk button{font-family:inherit;-webkit-tap-highlight-color:transparent}
@@ -1364,9 +1387,9 @@ async function gamePlayAgain() {
   const g = S.game;
   if (!g) return;
   const others = Object.keys(g.players).filter(uid => uid !== S.user.id);   // the people who were in the game, not everyone who was invited
-  const timed = isTimedGame(g);
-  const minutes = timed ? undefined : Math.min(180, Math.max(1, Math.round((g.deadline - g.createdAt) / 60000)));
-  const r = await api('/api/game/create', { invited: others, minutes, type: g.type, theme: g.type === 'anagram' ? g.theme : undefined });
+  const timed = isTimedGame(g), fixedLength = g.type === 'letters' || g.type === 'numbers';
+  const minutes = fixedLength ? undefined : Math.min(180, Math.max(1, Math.round((g.deadline - g.createdAt) / 60000)));
+  const r = await api('/api/game/create', { invited: others, minutes, type: g.type, theme: g.type === 'anagram' ? g.theme : undefined, maxMistakes: g.type === 'connections' ? g.maxMistakes : undefined });
   sfx('done'); toast(timed ? 'New game ready: start the round when everyone has joined' : 'New game started 🎮');
   await openGame(r.id);
 }
@@ -1836,9 +1859,10 @@ const GAME_BLURBS = {
   numbers: 'Six numbers and a target. One minute to get as close to the target as you can with + − × ÷. You start the round when everyone has joined.',
   boggle: 'A grid of 16 letters. Join touching tiles to spell as many words as you can before time runs out. Every word is recognised as you spell it.',
   anagram: 'A jumbled word of 8 letters or more from a theme you choose, with a hint. Put the letters back in order before time runs out. The quicker you solve it, the more points you get.',
+  connections: 'A grid of 16 words that sort into 4 groups of 4, each connected in some way. Your whole team shares one board and plays it together, against the clock and a shared mistake limit. You start the round when everyone has joined.',
 };
-const GAME_MINUTES = { word: 5, boggle: 1, anagram: 5 };   // the length offered when starting a game that runs for a chosen time
-const timesLength = k => k === 'word' || k === 'boggle' || k === 'anagram';   // these run for a length of time chosen by whoever starts them
+const GAME_MINUTES = { word: 5, boggle: 1, anagram: 5, connections: 10 };   // the length offered when starting a game that runs for a chosen time
+const timesLength = k => k === 'word' || k === 'boggle' || k === 'anagram' || k === 'connections';   // these run for a length of time chosen by whoever starts them
 // A few playing facts about someone, as small symbols with the numbers beside them: games played, games won, games played with me, and whether
 // they are in a game right now. The words are there too (for screen readers and as a tooltip), so the symbols are never the only clue.
 function jnFacts(p) {
@@ -1866,6 +1890,8 @@ function inviteSheet() {
   const players = S.players || [];
   const picked = new Set();
   let type = GAME_KINDS[S.leagueGame] ? S.leagueGame : 'word';   // the game picked on the League page is the one offered here
+  const hasLobby = k => k === 'letters' || k === 'numbers' || k === 'connections';   // these open a lobby; the clock only starts when the host presses Start
+  const goLabel = k => hasLobby(k) ? 'Create game' : timesLength(k) ? 'Start game' : 'Create game';
   let edited = false;   // once the host has typed a length, choosing another game does not change it
   const minutes = h('input', { type: 'number', min: 1, max: 180, value: GAME_MINUTES[type] || 5, inputmode: 'numeric', oninput: () => { edited = true; } });
   const minutesLabel = h('label', { style: 'margin-top:8px;' + (timesLength(type) ? '' : 'display:none') }, 'Round length (minutes)', minutes);
@@ -1876,11 +1902,14 @@ function inviteSheet() {
     theme = k; themeBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === k)));
   }, 'data-theme': k }, label));
   const themeBox = h('div', { class: 'ag-themes', role: 'group', 'aria-label': 'Theme for the word', style: type === 'anagram' ? '' : 'display:none' }, h('b', {}, 'Theme'), h('div', { class: 'ag-theme-grid' }, themeBtns));
-  const go = h('button', { class: 'btn primary', type: 'submit' }, timesLength(type) ? 'Start game' : 'Create game');
+  // Connections only: the host chooses how many wrong guesses the whole team is allowed before the round ends.
+  const maxMistakes = h('input', { type: 'number', min: 1, max: 20, value: 4, inputmode: 'numeric' });
+  const maxMistakesLabel = h('label', { style: 'margin-top:8px;' + (type === 'connections' ? '' : 'display:none') }, 'Mistakes the team can make', maxMistakes);
+  const go = h('button', { class: 'btn primary', type: 'submit' }, goLabel(type));
   const err = h('p', { class: 'auth-err', role: 'alert' });
   const kinds = h('div', { class: 'seg kind-seg', role: 'group', 'aria-label': 'Which game' }, Object.entries(GAME_KINDS).map(([k, label]) =>
     h('button', { type: 'button', 'aria-pressed': k === type, onclick: () => {
-      type = k; if (!edited && GAME_MINUTES[k]) minutes.value = GAME_MINUTES[k]; blurb.textContent = GAME_BLURBS[k]; minutesLabel.style.display = timesLength(k) ? '' : 'none'; themeBox.style.display = k === 'anagram' ? '' : 'none'; go.textContent = timesLength(k) ? 'Start game' : 'Create game';
+      type = k; if (!edited && GAME_MINUTES[k]) minutes.value = GAME_MINUTES[k]; blurb.textContent = GAME_BLURBS[k]; minutesLabel.style.display = timesLength(k) ? '' : 'none'; themeBox.style.display = k === 'anagram' ? '' : 'none'; maxMistakesLabel.style.display = k === 'connections' ? '' : 'none'; go.textContent = goLabel(k);
       kinds.querySelectorAll('button').forEach(btn => btn.setAttribute('aria-pressed', String(btn === kinds._btns[k])));
     } }, label)));
   kinds._btns = Object.fromEntries(Object.keys(GAME_KINDS).map((k, i) => [k, kinds.children[i]]));
@@ -1905,16 +1934,17 @@ function inviteSheet() {
     err.textContent = '';
     go.disabled = true; go.textContent = 'Starting…';
     try {
-      const r = await api('/api/game/create', { invited: [...picked], minutes: minutes.value, type, theme: type === 'anagram' ? theme : undefined });
+      const r = await api('/api/game/create', { invited: [...picked], minutes: minutes.value, type, theme: type === 'anagram' ? theme : undefined, maxMistakes: type === 'connections' ? maxMistakes.value : undefined });
       if (type === 'anagram') ls.set('vanatheme', theme);
-      close(); sfx('done'); toast(timesLength(type) ? 'Game started 🎮' : 'Game created: start the round when everyone has joined');
+      close(); sfx('done'); toast(hasLobby(type) ? 'Game created: start the round when everyone has joined' : 'Game started 🎮');
       openGame(r.id);
-    } catch (ex) { err.textContent = ex.message; go.disabled = false; go.textContent = timesLength(type) ? 'Start game' : 'Create game'; }
+    } catch (ex) { err.textContent = ex.message; go.disabled = false; go.textContent = goLabel(type); }
   } },
     h('h3', {}, 'New game'),
     kinds, blurb,
     themeBox,
     minutesLabel,
+    maxMistakesLabel,
     h('div', { style: 'margin-top:8px' }, h('b', {}, 'Invite'), h('div', { style: 'margin-top:4px' }, rows)),
     err,
     h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), go));
@@ -1925,8 +1955,8 @@ function inviteSheet() {
 function guessRow(word, result) {
   return h('div', { class: 'wg-row' }, [...word.toUpperCase()].map((ch, i) => h('span', { class: 'wg-tile ' + (result ? result[i] : '') }, ch)));
 }
-const GAME_KINDS = { word: 'Word game', letters: 'Letters', numbers: 'Numbers', boggle: 'Boggle', anagram: 'Annagram' };
-const isTimedGame = g => !!g && (g.type === 'letters' || g.type === 'numbers');
+const GAME_KINDS = { word: 'Word game', letters: 'Letters', numbers: 'Numbers', boggle: 'Boggle', anagram: 'Annagram', connections: 'Connections' };
+const isTimedGame = g => !!g && (g.type === 'letters' || g.type === 'numbers' || g.type === 'connections');
 function gameCard(g) {
   const kind = g.type || 'word', timed = isTimedGame(g), n = Object.keys(g.players).length;
   const title = (g.hostId === S.user.id ? 'Your' : `${g.hostName}'s`) + (kind !== 'word' ? ` ${GAME_KINDS[kind]} game` : ' game');
@@ -1978,7 +2008,12 @@ async function tgPoll() {
     if (!S.openGameId) return;
     TG.skew = fresh.now - Date.now();
     if (JSON.stringify({ ...fresh, now: 0 }) === JSON.stringify({ ...S.game, now: 0 })) return;
-    S.game = fresh; tgRefresh();
+    // A teammate on another device may have just found a group: animate the same reorder here too, rather than the
+    // grid silently jumping to its new layout on the next poll.
+    const wasConnections = S.game && S.game.type === 'connections' && fresh.type === 'connections';
+    const newlySolved = wasConnections && fresh.status === 'live' && fresh.solved.length > S.game.solved.length;
+    S.game = fresh;
+    if (newlySolved) cgAnimateReorder(cgOrderFor(fresh)); else tgRefresh();
   } catch {}
 }
 function tgTick() {
@@ -2001,6 +2036,7 @@ function tgContent() {
   const me = g.players[S.user.id], mine = g.hostId === S.user.id, kind = GAME_KINDS[g.type];
   const out = [h('div', { class: 'nav' }, h('button', { class: 'btn small', onclick: closeGame }, '‹ All games'),
     h('div', { class: 'wg-head' }, h('b', {}, `${kind} · ${mine ? 'your game' : `${g.hostName}'s game`}`)))];
+  if (g.type === 'connections') return [...out, ...cgContent(g, me, mine)];
   out.push(jnRequests(g), tgPlayers(g));
   if (g.status === 'lobby') out.push(...tgLobby(g, me, mine));
   else if (g.status === 'live') out.push(...(me ? (g.type === 'letters' ? tgLetters(g, me) : tgNumbers(g, me)) : tgLate(g)));
@@ -2144,6 +2180,7 @@ async function tgSaveSteps() {
 
 function tgKey(e) {
   const g = S.game;
+  if (g && g.type === 'connections') return cgKey(e);
   if (!g || g.type !== 'letters' || g.status !== 'live' || !g.players[S.user.id] || g.players[S.user.id].done || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.sheet')) return;
   if (/^[a-z]$/i.test(e.key)) {
     const i = g.letters.findIndex((c, n) => c === e.key.toUpperCase() && !TG.picked.includes(n));
@@ -2176,6 +2213,170 @@ function tgResults(g, me) {
 }
 const tgAgain = () => h('button', { class: 'btn primary', style: 'margin:10px 0', onclick: async e => { const b = e.currentTarget; b.disabled = true; try { await gamePlayAgain(); } catch (ex) { toast(ex.message); b.disabled = false; } } }, '▶ Play again with the same people');
 
+// ----- Connections -----
+// A 4 x 4 grid of 16 words shared by the whole team: pick four tiles you think belong together and press Connect (or Enter) to try
+// them. A correct guess locks that group in for everyone; a wrong one uses up one of the team's shared mistakes. It is co-operative:
+// the team is not scored against each other, only against the clock and the mistake limit, so there is one shared board, not a
+// per-player one. `CG.picked` (the tile numbers chosen so far, in the order tapped) lives outside the page for the same reason TG
+// does: a redraw while someone is mid-guess must not lose what they have chosen.
+// `order[slot] = grid index`: where each original tile currently sits on screen. The grid starts in the server's shuffled
+// order; each time a group is found its four tiles move to the next free row from the top, and the remaining tiles close up
+// to fill the gaps, keeping their relative order, so the board fills downwards as the team gets things right.
+const CG = { id: null, picked: [], busy: false, flash: null, order: null };
+function cgOrderFor(g) {
+  const found = new Set(g.solved.flatMap(s => s.words).map(w => g.grid.indexOf(w)));
+  const bySlot = i => g.solved.findIndex(s => s.words.includes(g.grid[i]));
+  const solvedTiles = g.grid.map((w, i) => i).filter(i => found.has(i)).sort((a, b) => bySlot(a) - bySlot(b) || a - b);
+  const restTiles = g.grid.map((w, i) => i).filter(i => !found.has(i));
+  return [...solvedTiles, ...restTiles];
+}
+function cgContent(g, me, mine) {
+  if (CG.id !== g.id) Object.assign(CG, { id: g.id, picked: [], busy: false, flash: null, order: null });
+  if (g.grid && (!CG.order || CG.order.length !== g.grid.length)) CG.order = cgOrderFor(g);
+  const out = [jnRequests(g), cgTeam(g)];
+  if (g.status === 'lobby') out.push(...cgLobby(g, me, mine));
+  else if (g.status === 'live') out.push(...(me ? cgBoard(g, me) : tgLate(g)));
+  else out.push(...cgResults(g));
+  return out;
+}
+// A simple "who is on the team" list for a shared-board game: there is nothing per-player to show except whether they have joined,
+// because everyone plays the same board together.
+function cgTeam(g) {
+  const rows = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p }));
+  const waiting = g.invited.filter(p => !p.joined).map(p => p.name);
+  return h('div', {}, h('div', { class: 'wg-standings' }, rows.map(p => h('div', { class: 'wg-standing-row' },
+    h('span', {}, p.name, p.uid === S.user.id ? ' (you)' : ''), h('span', { class: 'muted' }, 'On the team')))),
+    waiting.length && g.status !== 'ended' ? h('p', { class: 'muted', style: 'font-size:13px' }, `Waiting to join: ${waiting.join(', ')}`) : null);
+}
+function cgLobby(g, me, mine) {
+  const out = [h('p', { class: 'muted' },
+    `You get 16 words that sort into 4 groups of 4, each connected in some way. Pick four you think belong together and press Connect. Your whole team shares one board: anyone can make a guess, and a correct one is locked in for everyone. You have ${plural(g.maxMistakes, 'mistake', 'mistakes')} between you.`)];
+  if (!me) out.push(h('button', { class: 'btn primary', onclick: tgJoin }, `Join ${g.hostName}'s game`));
+  else if (mine) {
+    out.push(h('p', {}, 'When everyone on the team has joined, start the round. The clock starts straight away.'));
+    out.push(h('button', { class: 'btn primary', onclick: async e => {
+      e.currentTarget.disabled = true;
+      try { S.game = await api('/api/game/connections/start', { id: g.id }); TG.skew = S.game.now - Date.now(); sfx('done'); tgRefresh(); }
+      catch (ex) { toast(ex.message); e.currentTarget.disabled = false; }
+    } }, '▶ Start the round'));
+  } else out.push(h('p', { class: 'loading-pulse' }, `Waiting for ${g.hostName} to start the round…`));
+  return out;
+}
+// Which solved group (if any) a grid position belongs to, and the colour class for it.
+const CG_GROUP_CLASS = ['cg-g0', 'cg-g1', 'cg-g2', 'cg-g3'];
+function cgSolvedGroupAt(g, i) {
+  const word = g.grid[i];
+  return g.solved.find(s => s.words.includes(word));
+}
+function cgTile(g, i, disabled) {
+  const word = g.grid[i], solved = cgSolvedGroupAt(g, i), picked = CG.picked.includes(i);
+  const cls = 'cg-tile' + (solved ? ' solved ' + CG_GROUP_CLASS[solved.group] : '') + (picked ? ' picked' : '');
+  return h('button', { type: 'button', class: cls, disabled: !!solved || disabled, 'data-key': String(i),
+    'aria-pressed': picked, 'aria-label': `${word}${picked ? ', chosen' : ''}${solved ? ', found: ' + solved.label : ''}`,
+    onclick: () => cgTap(i) }, word);
+}
+function cgTap(i) {
+  const g = S.game;
+  if (cgSolvedGroupAt(g, i) || CG.busy) return;
+  const at = CG.picked.indexOf(i);
+  if (at !== -1) { CG.picked.splice(at, 1); return cgRefresh(); }
+  if (CG.picked.length >= CONNECTIONS_GROUP_SIZE) return;
+  CG.picked.push(i);
+  if (CG.picked.length === CONNECTIONS_GROUP_SIZE) return cgConnect();
+  cgRefresh();
+}
+const CONNECTIONS_GROUP_SIZE = 4;
+function cgRefresh() { const root = document.getElementById('cg-root'); if (root) root.replaceChildren(...cgBoardOnly(S.game, S.game.players[S.user.id]).filter(Boolean)); }
+// FLIP: record where every tile is now (keyed by its grid index, which never changes), update `CG.order` and redraw, then
+// transform each tile straight back to its old spot and transition it to the new one. Skipped under "reduce motion" (the
+// browser then runs the transition in under a millisecond anyway, so this just avoids the measuring work).
+function cgAnimateReorder(newOrder) {
+  const grid = document.getElementById('cg-grid');
+  if (!grid || reduceMotion()) { CG.order = newOrder; return cgRefresh(); }
+  const before = new Map();
+  for (const el of grid.children) before.set(el.dataset.key, el.getBoundingClientRect());
+  CG.order = newOrder;
+  cgRefresh();
+  const after = document.getElementById('cg-grid');
+  if (!after) return;
+  const moved = [];
+  for (const el of after.children) {
+    const prev = before.get(el.dataset.key);
+    if (!prev) continue;
+    const now = el.getBoundingClientRect(), dx = prev.left - now.left, dy = prev.top - now.top;
+    if (!dx && !dy) continue;
+    el.style.transition = 'none';
+    el.style.transform = `translate(${dx}px, ${dy}px)`;
+    el.style.zIndex = '1';   // lift a moving tile above the ones it passes over, so it does not look clipped mid-flight
+    moved.push(el);
+  }
+  if (!moved.length) return;
+  moved[0].offsetHeight;   // force the browser to apply the starting position before the transition is turned back on
+  // Two frames, not one: the first rAF fires before the browser has actually painted the starting transform, so clearing
+  // it there would still collapse into a single jump. Waiting for a second rAF guarantees a paint has happened in between.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    for (const el of moved) { el.style.transition = 'transform .45s var(--spring)'; el.style.transform = ''; }
+    setTimeout(() => { for (const el of moved) el.style.zIndex = ''; }, 480);
+  }));
+}
+async function cgConnect() {
+  const g = S.game;
+  if (CG.picked.length !== CONNECTIONS_GROUP_SIZE || CG.busy) return;
+  CG.busy = true;
+  const tiles = CG.picked.slice();
+  let animated = false;
+  try {
+    const r = await api('/api/game/connections/guess', { id: g.id, tiles });
+    S.game = r;
+    CG.flash = r.result.kind === 'group' ? { kind: 'group', label: r.result.label } : { kind: 'wrong' };
+    sfx(r.result.kind === 'group' ? 'done' : 'remove');
+    CG.picked = [];
+    if (r.result.kind === 'group' && r.status === 'live') { cgAnimateReorder(cgOrderFor(r)); animated = true; }
+  } catch (ex) { toast(ex.message); }
+  CG.busy = false;
+  // cgAnimateReorder already redrew the board with the move under way; redrawing it again here would wipe that out
+  // before it has a chance to play, so only the ordinary games end up re-rendering through the plain cgRefresh().
+  if (S.game.status === 'ended') { tgRefresh(); } else { if (!animated) cgRefresh(); setTimeout(() => { CG.flash = null; cgRefresh(); }, 1600); }
+}
+function cgBoard(g, me) {
+  return [tgTimerEl(g), h('div', { id: 'cg-root' }, cgBoardOnly(g, me))];
+}
+// Just the parts that redraw on every tap/guess (the grid, the message, the Connect button and the mistakes), separated from the
+// timer so a tap does not have to rebuild the whole screen.
+function cgBoardOnly(g, me) {
+  const solvedLabels = g.solved.map(s => s.label);
+  const msg = CG.flash
+    ? (CG.flash.kind === 'group' ? h('p', { class: 'tg-msg', role: 'status' }, `Found it: ${CG.flash.label}`) : h('p', { class: 'tg-msg err', role: 'status' }, 'Not a group. Try again.'))
+    : h('p', { class: 'tg-sub' }, 'Pick four words you think belong together.');
+  return [
+    msg,
+    h('div', { class: 'cg-grid', role: 'group', 'aria-label': 'The word grid', id: 'cg-grid' }, CG.order.map(i => cgTile(g, i, CG.busy))),
+    h('div', { class: 'cg-mistakes', role: 'status', 'aria-label': 'Mistakes made' },
+      Array.from({ length: g.maxMistakes }, (_, i) => h('span', { class: 'cg-dot' + (i < g.mistakes ? ' used' : ''), 'aria-hidden': 'true' })),
+      h('span', { class: 'cg-sr' }, `${g.mistakes} of ${g.maxMistakes} mistakes used`)),
+    solvedLabels.length ? h('ul', { class: 'cg-found', 'aria-label': 'Groups found so far' }, solvedLabels.map(l => h('li', {}, '✓ ', l))) : null,
+    h('div', { class: 'tg-actions' },
+      h('button', { class: 'btn', type: 'button', onclick: () => { CG.picked = []; cgRefresh(); }, disabled: !CG.picked.length || CG.busy }, 'Clear'),
+      h('button', { class: 'btn primary', type: 'button', onclick: cgConnect, disabled: CG.picked.length !== CONNECTIONS_GROUP_SIZE || CG.busy }, 'Connect')),
+  ];
+}
+function cgKey(e) {
+  if (e.key === 'Enter' && S.game && S.game.type === 'connections' && S.game.status === 'live' && CG.picked.length === CONNECTIONS_GROUP_SIZE && !document.querySelector('.sheet')) { e.preventDefault(); cgConnect(); }
+}
+function cgResults(g) {
+  const won = g.won;
+  const out = [h('p', { class: 'tg-best', style: 'text-align:center' },
+    won ? `Solved it! Your team found all four groups, with ${g.mistakes} mistake${g.mistakes === 1 ? '' : 's'}.`
+      : `Time's up, or out of mistakes. Your team found ${plural(g.solved.length, 'group', 'groups')} of 4.`)];
+  if (Array.isArray(g.labels) && Array.isArray(g.answer)) {
+    const byRow = g.grid.map((w, i) => i).sort((a, b) => g.answer[a] - g.answer[b] || a - b);
+    out.push(h('div', { class: 'cg-grid cg-grid-static' }, byRow.map(i => h('span', { class: 'cg-tile solved ' + CG_GROUP_CLASS[g.answer[i]] }, g.grid[i]))));
+    out.push(h('ul', { class: 'cg-found cg-found-all' }, g.labels.map((l, gi) => h('li', { class: CG_GROUP_CLASS[gi] }, l))));
+  }
+  out.push(tgAgain());
+  return out;
+}
+
 // While the games list is showing, look for new invitations and for rounds that have started or ended, so a lobby appears without a refresh.
 function listPoll() {
   stopGamePoll();
@@ -2194,7 +2395,7 @@ function listPoll() {
   }, 4000);
 }
 
-const LEAGUE_COLUMNS = { word: 'Avg guesses', letters: 'Avg letters', numbers: 'Avg distance', boggle: 'Avg words', anagram: 'Avg seconds' };
+const LEAGUE_COLUMNS = { word: 'Avg guesses', letters: 'Avg letters', numbers: 'Avg distance', boggle: 'Avg words', anagram: 'Avg seconds', connections: 'Avg groups' };
 function leagueView() {
   const game = S.leagueGame || 'word', L = (S.leagues || {})[game] || { rows: [], scoring: null }, rows = L.rows;
   const pick = h('div', { class: 'seg kind-seg', role: 'group', 'aria-label': 'League for' }, Object.entries(GAME_KINDS).map(([k, label]) =>
@@ -2211,6 +2412,12 @@ function leagueView() {
 function leagueScoring(game, sc, rowCount) {
   if (!sc) return null;
   const open = !rowCount;
+  if (game === 'connections') return h('details', { class: 'wg-score', open },
+    h('summary', {}, 'How the Connections league is scored'),
+    h('p', {}, 'The whole team shares one grid of 16 words and one result: everyone who joined the round gets the same outcome, whether or not they pressed the winning guess themselves.'),
+    h('p', {}, h('b', {}, `${sc.groupPoints} points for each of the ${sc.groups} groups the team finds `), `(found 2 of ${sc.groups}? That is ${sc.groupPoints * 2}), minus 5 for every mistake. `, h('b', {}, `Finding all ${sc.groups} wins the round `), `and adds a further ${sc.solveBonus} points, plus up to ${sc.speedMax} more for speed: the full ${sc.speedMax} the moment the clock starts, shrinking steadily to 0 at the deadline.`),
+    h('p', {}, h('b', {}, 'Running out of time or out of mistakes with groups still unfound is a loss for the whole team, '), 'scored on whatever was found before that happened.'),
+    h('p', { class: 'muted' }, h('b', {}, 'Columns. '), 'Played is the rounds you were in. Wins is the rounds your team won. Avg groups is how many of the 4 groups your team found, in each round you played. Points is the total. Players are ranked by points, then by wins.'));
   if (game === 'anagram') return h('details', { class: 'wg-score', open },
     h('summary', {}, 'How the Annagram league is scored'),
     h('p', {}, `Everyone gets the same jumbled word of ${sc.minLength} letters or more, from the theme the host chose, with a hint, and the same time to put the letters back in order.`),
@@ -2261,7 +2468,7 @@ async function clearLeagueSheet() {
   confirmSheet({
     title: 'Clear the league tables?',
     preview: h('div', { class: 'confirm-card' }, lines.length ? lines.map((l, i) => h('div', { class: i ? 'muted' : '' }, l)) : h('b', {}, 'The tables are already empty')),
-    body: ["Everyone's totals in the Word game, Letters, Numbers, Boggle and Annagram leagues go back to nothing, for everybody.", 'Past games stay as they are, and rounds still in progress count once they finish. A copy of the data as it is now is saved in the backups folder on the server.'],
+    body: ["Everyone's totals in the Word game, Letters, Numbers, Boggle, Annagram and Connections leagues go back to nothing, for everybody.", 'Past games stay as they are, and rounds still in progress count once they finish. A copy of the data as it is now is saved in the backups folder on the server.'],
     confirmLabel: 'Clear the leagues', keepLabel: 'Cancel',
     onConfirm: async () => {
       const r = await api('/api/admin/league/reset', {});

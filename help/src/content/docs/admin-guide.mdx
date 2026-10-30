@@ -8,6 +8,7 @@ description: Settings, blocking slots, booking on someone's behalf, and everythi
 
 
 
+
 import Screenshot from '../../components/Screenshot.astro';
 import adminSchedule from '../../assets/screenshots/admin-schedule.png';
 import adminSlot from '../../assets/screenshots/admin-slot-detail.png';
@@ -198,8 +199,8 @@ The sheet that opens lists exactly what will be removed for that person, using t
 
 - the account and its sign-in (the person is signed out straight away),
 - all of their visits, and the pictures attached to them,
-- their league records (word game, Letters, Numbers, Boggle and Annagram),
-- the games they started (word game, Letters, Numbers, Boggle or Annagram), including every player's guesses or answers in them, and
+- their league records (word game, Letters, Numbers, Boggle, Annagram and Connections),
+- the games they started (word game, Letters, Numbers, Boggle, Annagram or Connections), including every player's guesses or answers in them, and
 - the Talk boards they own, with their whole history. Everyone on those boards loses them, including the patient.
 
 **What stays, because it belongs to other people**
@@ -235,7 +236,7 @@ page while you are signed in as admin, and in **Settings & hours → Danger zone
 
 <Screenshot src={clearLeague} alt="The Clear the league tables sheet, showing how many players are on each table and who leads" caption="The confirmation shows who is on each table and who leads." />
 
-- **What it does:** it clears the Word game, Letters, Numbers, Boggle and Annagram leagues together. Everyone's games played, wins, average
+- **What it does:** it clears the Word game, Letters, Numbers, Boggle, Annagram and Connections leagues together. Everyone's games played, wins, average
   and points go back to nothing, for everybody. Each League page then says *Counting rounds finished since* the date you
   cleared it.
 - **What stays:** the games themselves, with their guesses and answers and the points each player scored in them. A round

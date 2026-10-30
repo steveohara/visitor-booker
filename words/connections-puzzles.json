@@ -1,0 +1,10002 @@
+[
+ {
+  "groups": [
+   {
+    "label": "Units of weight",
+    "words": [
+     "carat",
+     "stone",
+     "grain",
+     "ounce"
+    ]
+   },
+   {
+    "label": "Shades of green",
+    "words": [
+     "sage",
+     "mint",
+     "lime",
+     "olive"
+    ]
+   },
+   {
+    "label": "Pastry and baking terms",
+    "words": [
+     "dust",
+     "fold",
+     "knead",
+     "glaze"
+    ]
+   },
+   {
+    "label": "Colours of hair",
+    "words": [
+     "ginger",
+     "ash",
+     "silver",
+     "sandy"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Things you do with a secret",
+    "words": [
+     "keep",
+     "guard",
+     "betray",
+     "harbour"
+    ]
+   },
+   {
+    "label": "Units of length",
+    "words": [
+     "fathom",
+     "chain",
+     "span",
+     "cubit"
+    ]
+   },
+   {
+    "label": "Sheep breeds",
+    "words": [
+     "jacob",
+     "dorset",
+     "suffolk",
+     "herdwick"
+    ]
+   },
+   {
+    "label": "Street kids, old-fashioned slang",
+    "words": [
+     "waif",
+     "ragamuffin",
+     "rascal",
+     "tyke"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Card games",
+    "words": [
+     "canasta",
+     "bridge",
+     "rummy",
+     "solitaire"
+    ]
+   },
+   {
+    "label": "Colours of hair",
+    "words": [
+     "jet",
+     "ash",
+     "mousy",
+     "chestnut"
+    ]
+   },
+   {
+    "label": "Words for fog and mist",
+    "words": [
+     "vapour",
+     "murk",
+     "brume",
+     "smudge"
+    ]
+   },
+   {
+    "label": "Dairy products",
+    "words": [
+     "quark",
+     "custard",
+     "buttermilk",
+     "cream"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Prison slang",
+    "words": [
+     "porridge",
+     "slammer",
+     "pen",
+     "clink"
+    ]
+   },
+   {
+    "label": "Card suits in old games",
+    "words": [
+     "diamonds",
+     "spades",
+     "jokers",
+     "clubs"
+    ]
+   },
+   {
+    "label": "Kitchen utensils",
+    "words": [
+     "colander",
+     "grater",
+     "tongs",
+     "peeler"
+    ]
+   },
+   {
+    "label": "Ballroom dances",
+    "words": [
+     "samba",
+     "paso",
+     "tango",
+     "jive"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Named winds",
+    "words": [
+     "chinook",
+     "monsoon",
+     "mistral",
+     "gale"
+    ]
+   },
+   {
+    "label": "Words for fog and mist",
+    "words": [
+     "vapour",
+     "murk",
+     "steam",
+     "smog"
+    ]
+   },
+   {
+    "label": "Farm and harvest tools",
+    "words": [
+     "pitchfork",
+     "rake",
+     "flail",
+     "hoe"
+    ]
+   },
+   {
+    "label": "Sea creatures",
+    "words": [
+     "jellyfish",
+     "starfish",
+     "cuttlefish",
+     "seahorse"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Parts of a piano",
+    "words": [
+     "string",
+     "stool",
+     "key",
+     "lid"
+    ]
+   },
+   {
+    "label": "Types of cheese",
+    "words": [
+     "gouda",
+     "edam",
+     "brie",
+     "ricotta"
+    ]
+   },
+   {
+    "label": "Parts of the face",
+    "words": [
+     "chin",
+     "cheek",
+     "brow",
+     "lip"
+    ]
+   },
+   {
+    "label": "Birds of prey",
+    "words": [
+     "falcon",
+     "buzzard",
+     "harrier",
+     "kestrel"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "American football teams",
+    "words": [
+     "colt",
+     "panther",
+     "eagle",
+     "bronco"
+    ]
+   },
+   {
+    "label": "Gemstones",
+    "words": [
+     "emerald",
+     "sapphire",
+     "jade",
+     "garnet"
+    ]
+   },
+   {
+    "label": "Sewing terms",
+    "words": [
+     "yoke",
+     "tuck",
+     "dart",
+     "seam"
+    ]
+   },
+   {
+    "label": "Kinds of paper",
+    "words": [
+     "card",
+     "vellum",
+     "blotting",
+     "foolscap"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Beer styles",
+    "words": [
+     "wheat",
+     "pale",
+     "porter",
+     "pilsner"
+    ]
+   },
+   {
+    "label": "Citrus fruits",
+    "words": [
+     "clementine",
+     "yuzu",
+     "mandarin",
+     "orange"
+    ]
+   },
+   {
+    "label": "Card suits in old games",
+    "words": [
+     "jokers",
+     "majors",
+     "spades",
+     "trumps"
+    ]
+   },
+   {
+    "label": "Window parts",
+    "words": [
+     "catch",
+     "sill",
+     "lintel",
+     "sash"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Greek letters",
+    "words": [
+     "alpha",
+     "delta",
+     "omega",
+     "sigma"
+    ]
+   },
+   {
+    "label": "Rock music styles",
+    "words": [
+     "indie",
+     "grunge",
+     "psychedelic",
+     "glam"
+    ]
+   },
+   {
+    "label": "Places of worship",
+    "words": [
+     "shrine",
+     "mosque",
+     "temple",
+     "minster"
+    ]
+   },
+   {
+    "label": "Kinds of hat",
+    "words": [
+     "beanie",
+     "fedora",
+     "boater",
+     "deerstalker"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Parts of a tree",
+    "words": [
+     "bark",
+     "trunk",
+     "leaf",
+     "bough"
+    ]
+   },
+   {
+    "label": "Types of pasta",
+    "words": [
+     "linguine",
+     "gnocchi",
+     "orzo",
+     "tortellini"
+    ]
+   },
+   {
+    "label": "Kinds of cooking pot",
+    "words": [
+     "casserole",
+     "skillet",
+     "wok",
+     "tagine"
+    ]
+   },
+   {
+    "label": "Things you do with a secret",
+    "words": [
+     "divulge",
+     "keep",
+     "betray",
+     "share"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Prison slang",
+    "words": [
+     "nick",
+     "cooler",
+     "porridge",
+     "pen"
+    ]
+   },
+   {
+    "label": "Whisky styles",
+    "words": [
+     "bourbon",
+     "malt",
+     "single",
+     "blended"
+    ]
+   },
+   {
+    "label": "Ways to travel",
+    "words": [
+     "tram",
+     "shuttle",
+     "plane",
+     "sleigh"
+    ]
+   },
+   {
+    "label": "Table tennis terms",
+    "words": [
+     "smash",
+     "serve",
+     "rally",
+     "chop"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Turtle and tortoise kinds",
+    "words": [
+     "terrapin",
+     "hawksbill",
+     "snapping",
+     "painted"
+    ]
+   },
+   {
+    "label": "Family members, informally",
+    "words": [
+     "cousin",
+     "nan",
+     "sis",
+     "bro"
+    ]
+   },
+   {
+    "label": "Fencing terms",
+    "words": [
+     "salute",
+     "riposte",
+     "parry",
+     "guard"
+    ]
+   },
+   {
+    "label": "American football teams",
+    "words": [
+     "jaguar",
+     "raven",
+     "eagle",
+     "colt"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Musical instruments",
+    "words": [
+     "viola",
+     "tuba",
+     "ukulele",
+     "trombone"
+    ]
+   },
+   {
+    "label": "Farm and harvest tools",
+    "words": [
+     "sickle",
+     "flail",
+     "scythe",
+     "plough"
+    ]
+   },
+   {
+    "label": "Types of ink",
+    "words": [
+     "indelible",
+     "permanent",
+     "sepia",
+     "invisible"
+    ]
+   },
+   {
+    "label": "Planets",
+    "words": [
+     "jupiter",
+     "uranus",
+     "mercury",
+     "saturn"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Park features",
+    "words": [
+     "grotto",
+     "gazebo",
+     "pergola",
+     "folly"
+    ]
+   },
+   {
+    "label": "Birds of prey",
+    "words": [
+     "eagle",
+     "harrier",
+     "merlin",
+     "buzzard"
+    ]
+   },
+   {
+    "label": "Flowering plants",
+    "words": [
+     "daffodil",
+     "primrose",
+     "crocus",
+     "tulip"
+    ]
+   },
+   {
+    "label": "Kinds of bell",
+    "words": [
+     "tinkerbell",
+     "handbell",
+     "churchbell",
+     "sleighbell"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Types of tea",
+    "words": [
+     "jasmine",
+     "rooibos",
+     "oolong",
+     "sencha"
+    ]
+   },
+   {
+    "label": "Types of bread",
+    "words": [
+     "focaccia",
+     "sourdough",
+     "brioche",
+     "bagel"
+    ]
+   },
+   {
+    "label": "Parts of a castle",
+    "words": [
+     "bailey",
+     "keep",
+     "portcullis",
+     "rampart"
+    ]
+   },
+   {
+    "label": "Types of cheese",
+    "words": [
+     "cheddar",
+     "mozzarella",
+     "edam",
+     "feta"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Types of knot",
+    "words": [
+     "reef",
+     "sheepshank",
+     "clove",
+     "bowline"
+    ]
+   },
+   {
+    "label": "Colours of a rainbow",
+    "words": [
+     "blue",
+     "green",
+     "violet",
+     "red"
+    ]
+   },
+   {
+    "label": "Parts of the face",
+    "words": [
+     "cheek",
+     "temple",
+     "lip",
+     "bridge"
+    ]
+   },
+   {
+    "label": "Fencing terms",
+    "words": [
+     "parry",
+     "thrust",
+     "riposte",
+     "guard"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Mountain ranges",
+    "words": [
+     "cascades",
+     "himalayas",
+     "rockies",
+     "pyrenees"
+    ]
+   },
+   {
+    "label": "Table tennis terms",
+    "words": [
+     "serve",
+     "smash",
+     "chop",
+     "spin"
+    ]
+   },
+   {
+    "label": "Family members, informally",
+    "words": [
+     "pop",
+     "bro",
+     "nan",
+     "cousin"
+    ]
+   },
+   {
+    "label": "Sailing terms",
+    "words": [
+     "knot",
+     "tack",
+     "starboard",
+     "boom"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Shakespeare plays",
+    "words": [
+     "richard",
+     "pericles",
+     "macbeth",
+     "lear"
+    ]
+   },
+   {
+    "label": "European capital cities",
+    "words": [
+     "helsinki",
+     "athens",
+     "madrid",
+     "lisbon"
+    ]
+   },
+   {
+    "label": "Types of tea",
+    "words": [
+     "chamomile",
+     "sencha",
+     "jasmine",
+     "rooibos"
+    ]
+   },
+   {
+    "label": "Sailing terms",
+    "words": [
+     "starboard",
+     "helm",
+     "boom",
+     "knot"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Ways to travel",
+    "words": [
+     "coach",
+     "ferry",
+     "tram",
+     "shuttle"
+    ]
+   },
+   {
+    "label": "Colours of hair",
+    "words": [
+     "ash",
+     "auburn",
+     "sandy",
+     "silver"
+    ]
+   },
+   {
+    "label": "Kinds of sword",
+    "words": [
+     "machete",
+     "rapier",
+     "broadsword",
+     "scimitar"
+    ]
+   },
+   {
+    "label": "Types of cheese",
+    "words": [
+     "gouda",
+     "mozzarella",
+     "edam",
+     "ricotta"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Words for fog and mist",
+    "words": [
+     "haze",
+     "vapour",
+     "fog",
+     "steam"
+    ]
+   },
+   {
+    "label": "Domestic cat breeds",
+    "words": [
+     "bengal",
+     "burmese",
+     "manx",
+     "siamese"
+    ]
+   },
+   {
+    "label": "Parts of a ship",
+    "words": [
+     "deck",
+     "anchor",
+     "stern",
+     "hull"
+    ]
+   },
+   {
+    "label": "Garden birds",
+    "words": [
+     "sparrow",
+     "jay",
+     "starling",
+     "finch"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Classic cocktails",
+    "words": [
+     "mimosa",
+     "martini",
+     "mojito",
+     "daiquiri"
+    ]
+   },
+   {
+    "label": "Types of biscuit",
+    "words": [
+     "garibaldi",
+     "ginger",
+     "digestive",
+     "wafer"
+    ]
+   },
+   {
+    "label": "Lock and key terms",
+    "words": [
+     "deadbolt",
+     "latch",
+     "clasp",
+     "catch"
+    ]
+   },
+   {
+    "label": "Words for fog and mist",
+    "words": [
+     "vapour",
+     "haze",
+     "brume",
+     "steam"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Chess pieces",
+    "words": [
+     "bishop",
+     "piece",
+     "rook",
+     "pawn"
+    ]
+   },
+   {
+    "label": "Prison slang",
+    "words": [
+     "stretch",
+     "clink",
+     "pen",
+     "porridge"
+    ]
+   },
+   {
+    "label": "Icing and frosting terms",
+    "words": [
+     "royal",
+     "glaze",
+     "piping",
+     "drizzle"
+    ]
+   },
+   {
+    "label": "Colours of a rainbow",
+    "words": [
+     "green",
+     "yellow",
+     "orange",
+     "violet"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Boxing weight classes",
+    "words": [
+     "heavy",
+     "flyweight",
+     "welter",
+     "bantam"
+    ]
+   },
+   {
+    "label": "Chess pieces",
+    "words": [
+     "piece",
+     "queen",
+     "castle",
+     "pawn"
+    ]
+   },
+   {
+    "label": "Boxing moves",
+    "words": [
+     "jab",
+     "feint",
+     "hook",
+     "block"
+    ]
+   },
+   {
+    "label": "Trees",
+    "words": [
+     "rowan",
+     "elder",
+     "beech",
+     "sycamore"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "British coins",
+    "words": [
+     "groat",
+     "sovereign",
+     "crown",
+     "penny"
+    ]
+   },
+   {
+    "label": "Named deserts",
+    "words": [
+     "arabian",
+     "kalahari",
+     "sahara",
+     "sonoran"
+    ]
+   },
+   {
+    "label": "Trees",
+    "words": [
+     "plane",
+     "rowan",
+     "sycamore",
+     "willow"
+    ]
+   },
+   {
+    "label": "Boxing weight classes",
+    "words": [
+     "welter",
+     "heavy",
+     "light",
+     "feather"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Ways to travel",
+    "words": [
+     "glider",
+     "coach",
+     "barge",
+     "shuttle"
+    ]
+   },
+   {
+    "label": "Card games",
+    "words": [
+     "cribbage",
+     "euchre",
+     "solitaire",
+     "bridge"
+    ]
+   },
+   {
+    "label": "Rivers of the UK",
+    "words": [
+     "severn",
+     "tyne",
+     "clyde",
+     "mersey"
+    ]
+   },
+   {
+    "label": "Units of weight",
+    "words": [
+     "kilogram",
+     "stone",
+     "carat",
+     "ounce"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Units of weight",
+    "words": [
+     "gram",
+     "pound",
+     "grain",
+     "kilogram"
+    ]
+   },
+   {
+    "label": "Farm and harvest tools",
+    "words": [
+     "hoe",
+     "scythe",
+     "flail",
+     "rake"
+    ]
+   },
+   {
+    "label": "Words for fog and mist",
+    "words": [
+     "fog",
+     "smudge",
+     "smog",
+     "brume"
+    ]
+   },
+   {
+    "label": "Weather-related sayings",
+    "words": [
+     "clammy",
+     "sunny",
+     "overcast",
+     "stormy"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Boxing weight classes",
+    "words": [
+     "bantam",
+     "light",
+     "heavy",
+     "welter"
+    ]
+   },
+   {
+    "label": "Words for fog and mist",
+    "words": [
+     "steam",
+     "fog",
+     "smudge",
+     "haze"
+    ]
+   },
+   {
+    "label": "Kinds of hat",
+    "words": [
+     "fedora",
+     "beret",
+     "deerstalker",
+     "bowler"
+    ]
+   },
+   {
+    "label": "Sewing terms",
+    "words": [
+     "dart",
+     "yoke",
+     "hem",
+     "seam"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Cheesemaking terms",
+    "words": [
+     "rennet",
+     "whey",
+     "curd",
+     "brine"
+    ]
+   },
+   {
+    "label": "Film genres",
+    "words": [
+     "western",
+     "fantasy",
+     "thriller",
+     "musical"
+    ]
+   },
+   {
+    "label": "Types of biscuit",
+    "words": [
+     "shortbread",
+     "wafer",
+     "custard",
+     "rich"
+    ]
+   },
+   {
+    "label": "Dog breeds",
+    "words": [
+     "poodle",
+     "terrier",
+     "husky",
+     "spaniel"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Types of bread",
+    "words": [
+     "ciabatta",
+     "rye",
+     "baguette",
+     "naan"
+    ]
+   },
+   {
+    "label": "Knitting terms",
+    "words": [
+     "stitch",
+     "yarn",
+     "purl",
+     "gauge"
+    ]
+   },
+   {
+    "label": "Units of time",
+    "words": [
+     "jiffy",
+     "eon",
+     "decade",
+     "millennium"
+    ]
+   },
+   {
+    "label": "Currency, old and new",
+    "words": [
+     "crown",
+     "franc",
+     "rouble",
+     "mark"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Sea creatures",
+    "words": [
+     "cuttlefish",
+     "starfish",
+     "barnacle",
+     "coral"
+    ]
+   },
+   {
+    "label": "Prison slang",
+    "words": [
+     "slammer",
+     "clink",
+     "cooler",
+     "pen"
+    ]
+   },
+   {
+    "label": "Kinds of sword",
+    "words": [
+     "rapier",
+     "machete",
+     "scimitar",
+     "sabre"
+    ]
+   },
+   {
+    "label": "Sheep breeds",
+    "words": [
+     "merino",
+     "texel",
+     "suffolk",
+     "jacob"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Items of furniture",
+    "words": [
+     "sideboard",
+     "settee",
+     "bureau",
+     "ottoman"
+    ]
+   },
+   {
+    "label": "Pond and stream creatures",
+    "words": [
+     "newt",
+     "toad",
+     "pondskater",
+     "minnow"
+    ]
+   },
+   {
+    "label": "Wrestling moves",
+    "words": [
+     "hold",
+     "suplex",
+     "pin",
+     "takedown"
+    ]
+   },
+   {
+    "label": "Kinds of paper",
+    "words": [
+     "card",
+     "tracing",
+     "foolscap",
+     "tissue"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Parts of a tree",
+    "words": [
+     "bough",
+     "branch",
+     "twig",
+     "leaf"
+    ]
+   },
+   {
+    "label": "Dog breeds",
+    "words": [
+     "beagle",
+     "corgi",
+     "pointer",
+     "spaniel"
+    ]
+   },
+   {
+    "label": "Constellations",
+    "words": [
+     "pegasus",
+     "hydra",
+     "cassiopeia",
+     "perseus"
+    ]
+   },
+   {
+    "label": "Parts of the face",
+    "words": [
+     "jaw",
+     "lid",
+     "lip",
+     "temple"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Units of length",
+    "words": [
+     "cubit",
+     "ell",
+     "rod",
+     "chain"
+    ]
+   },
+   {
+    "label": "Shades of blue",
+    "words": [
+     "navy",
+     "azure",
+     "sapphire",
+     "teal"
+    ]
+   },
+   {
+    "label": "Trees",
+    "words": [
+     "beech",
+     "elder",
+     "sycamore",
+     "plane"
+    ]
+   },
+   {
+    "label": "Sheep breeds",
+    "words": [
+     "romney",
+     "cheviot",
+     "dorset",
+     "suffolk"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Types of biscuit",
+    "words": [
+     "garibaldi",
+     "rich",
+     "wafer",
+     "custard"
+    ]
+   },
+   {
+    "label": "Shoe styles",
+    "words": [
+     "sandal",
+     "wedge",
+     "loafer",
+     "plimsoll"
+    ]
+   },
+   {
+    "label": "Weather-related sayings",
+    "words": [
+     "overcast",
+     "sunny",
+     "silverlining",
+     "clammy"
+    ]
+   },
+   {
+    "label": "Words for fog and mist",
+    "words": [
+     "murk",
+     "smog",
+     "fog",
+     "steam"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Words for fog and mist",
+    "words": [
+     "vapour",
+     "haze",
+     "fog",
+     "smog"
+    ]
+   },
+   {
+    "label": "Types of pasta",
+    "words": [
+     "orzo",
+     "fusilli",
+     "farfalle",
+     "tortellini"
+    ]
+   },
+   {
+    "label": "Sewing terms",
+    "words": [
+     "tuck",
+     "seam",
+     "yoke",
+     "gusset"
+    ]
+   },
+   {
+    "label": "Pottery terms",
+    "words": [
+     "glaze",
+     "bisque",
+     "kiln",
+     "firing"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Musical instruments",
+    "words": [
+     "ukulele",
+     "clarinet",
+     "tuba",
+     "cello"
+    ]
+   },
+   {
+    "label": "Whisky styles",
+    "words": [
+     "rye",
+     "peated",
+     "malt",
+     "single"
+    ]
+   },
+   {
+    "label": "Parts of a clock",
+    "words": [
+     "chime",
+     "cog",
+     "face",
+     "gear"
+    ]
+   },
+   {
+    "label": "Icing and frosting terms",
+    "words": [
+     "ganache",
+     "glaze",
+     "marzipan",
+     "royal"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Types of bread",
+    "words": [
+     "bagel",
+     "sourdough",
+     "focaccia",
+     "baguette"
+    ]
+   },
+   {
+    "label": "Rivers of the UK",
+    "words": [
+     "clyde",
+     "thames",
+     "trent",
+     "avon"
+    ]
+   },
+   {
+    "label": "Colours of a rainbow",
+    "words": [
+     "scarlet",
+     "violet",
+     "blue",
+     "red"
+    ]
+   },
+   {
+    "label": "Window parts",
+    "words": [
+     "pane",
+     "sill",
+     "mullion",
+     "catch"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Parts of the face",
+    "words": [
+     "brow",
+     "bridge",
+     "temple",
+     "cheek"
+    ]
+   },
+   {
+    "label": "Types of biscuit",
+    "words": [
+     "ginger",
+     "bourbon",
+     "garibaldi",
+     "digestive"
+    ]
+   },
+   {
+    "label": "Rivers of the UK",
+    "words": [
+     "avon",
+     "tyne",
+     "severn",
+     "trent"
+    ]
+   },
+   {
+    "label": "Camping equipment",
+    "words": [
+     "peg",
+     "bivouac",
+     "stove",
+     "lantern"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Words for fog and mist",
+    "words": [
+     "brume",
+     "murk",
+     "smog",
+     "fog"
+    ]
+   },
+   {
+    "label": "Types of pasta",
+    "words": [
+     "farfalle",
+     "tortellini",
+     "linguine",
+     "fusilli"
+    ]
+   },
+   {
+    "label": "Pond and stream creatures",
+    "words": [
+     "stickleback",
+     "tadpole",
+     "minnow",
+     "pondskater"
+    ]
+   },
+   {
+    "label": "Kinds of road",
+    "words": [
+     "boulevard",
+     "bypass",
+     "highway",
+     "sliproad"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Items of furniture",
+    "words": [
+     "chaise",
+     "bureau",
+     "dresser",
+     "sideboard"
+    ]
+   },
+   {
+    "label": "Kinds of hat",
+    "words": [
+     "fedora",
+     "boater",
+     "panama",
+     "bowler"
+    ]
+   },
+   {
+    "label": "Herbs",
+    "words": [
+     "oregano",
+     "basil",
+     "rosemary",
+     "thyme"
+    ]
+   },
+   {
+    "label": "Things you do with a secret",
+    "words": [
+     "share",
+     "divulge",
+     "harbour",
+     "betray"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Gemstones",
+    "words": [
+     "ruby",
+     "opal",
+     "jade",
+     "garnet"
+    ]
+   },
+   {
+    "label": "Mountain ranges",
+    "words": [
+     "andes",
+     "himalayas",
+     "alps",
+     "urals"
+    ]
+   },
+   {
+    "label": "Kinds of paper",
+    "words": [
+     "tracing",
+     "crepe",
+     "parchment",
+     "tissue"
+    ]
+   },
+   {
+    "label": "Kinds of cloud",
+    "words": [
+     "lenticular",
+     "cumulonimbus",
+     "cirrus",
+     "cumulus"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Icing and frosting terms",
+    "words": [
+     "ganache",
+     "marzipan",
+     "royal",
+     "piping"
+    ]
+   },
+   {
+    "label": "Weather-related sayings",
+    "words": [
+     "silverlining",
+     "balmy",
+     "sunny",
+     "breezy"
+    ]
+   },
+   {
+    "label": "Mountain ranges",
+    "words": [
+     "urals",
+     "alps",
+     "atlas",
+     "rockies"
+    ]
+   },
+   {
+    "label": "Units of length",
+    "words": [
+     "furlong",
+     "ell",
+     "cubit",
+     "span"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Birds of prey",
+    "words": [
+     "buzzard",
+     "eagle",
+     "osprey",
+     "kestrel"
+    ]
+   },
+   {
+    "label": "Parts of a piano",
+    "words": [
+     "soundboard",
+     "string",
+     "lid",
+     "stool"
+    ]
+   },
+   {
+    "label": "Kinds of bell",
+    "words": [
+     "bluebell",
+     "cowbell",
+     "sleighbell",
+     "doorbell"
+    ]
+   },
+   {
+    "label": "Insect kinds",
+    "words": [
+     "cicada",
+     "beetle",
+     "termite",
+     "aphid"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Boxing moves",
+    "words": [
+     "cross",
+     "hook",
+     "block",
+     "feint"
+    ]
+   },
+   {
+    "label": "Types of ink",
+    "words": [
+     "indelible",
+     "washable",
+     "permanent",
+     "india"
+    ]
+   },
+   {
+    "label": "Currency, old and new",
+    "words": [
+     "rouble",
+     "sovereign",
+     "peso",
+     "pound"
+    ]
+   },
+   {
+    "label": "Birds of prey",
+    "words": [
+     "osprey",
+     "hawk",
+     "buzzard",
+     "merlin"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Parts of a tree",
+    "words": [
+     "canopy",
+     "leaf",
+     "branch",
+     "root"
+    ]
+   },
+   {
+    "label": "Turtle and tortoise kinds",
+    "words": [
+     "hawksbill",
+     "loggerhead",
+     "snapping",
+     "leatherback"
+    ]
+   },
+   {
+    "label": "Whisky styles",
+    "words": [
+     "peated",
+     "blended",
+     "single",
+     "grain"
+    ]
+   },
+   {
+    "label": "Types of bread",
+    "words": [
+     "bagel",
+     "rye",
+     "baguette",
+     "ciabatta"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Units of time",
+    "words": [
+     "millennium",
+     "instant",
+     "eon",
+     "decade"
+    ]
+   },
+   {
+    "label": "Words for fog and mist",
+    "words": [
+     "vapour",
+     "smudge",
+     "steam",
+     "fog"
+    ]
+   },
+   {
+    "label": "Sea creatures",
+    "words": [
+     "starfish",
+     "coral",
+     "urchin",
+     "seahorse"
+    ]
+   },
+   {
+    "label": "Kinds of paper",
+    "words": [
+     "card",
+     "parchment",
+     "crepe",
+     "tracing"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Sewing terms",
+    "words": [
+     "hem",
+     "yoke",
+     "gusset",
+     "dart"
+    ]
+   },
+   {
+    "label": "Weather-related sayings",
+    "words": [
+     "balmy",
+     "clammy",
+     "muggy",
+     "silverlining"
+    ]
+   },
+   {
+    "label": "Beer styles",
+    "words": [
+     "stout",
+     "pale",
+     "ale",
+     "pilsner"
+    ]
+   },
+   {
+    "label": "Domestic cat breeds",
+    "words": [
+     "siamese",
+     "ragdoll",
+     "persian",
+     "sphynx"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Trees",
+    "words": [
+     "rowan",
+     "willow",
+     "elder",
+     "sycamore"
+    ]
+   },
+   {
+    "label": "Pottery terms",
+    "words": [
+     "slip",
+     "wheel",
+     "bisque",
+     "clay"
+    ]
+   },
+   {
+    "label": "River features",
+    "words": [
+     "rapids",
+     "bank",
+     "source",
+     "mouth"
+    ]
+   },
+   {
+    "label": "Weather phenomena",
+    "words": [
+     "drizzle",
+     "thunder",
+     "squall",
+     "blizzard"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Types of biscuit",
+    "words": [
+     "bourbon",
+     "ginger",
+     "wafer",
+     "custard"
+    ]
+   },
+   {
+    "label": "Shades of green",
+    "words": [
+     "olive",
+     "emerald",
+     "sage",
+     "jade"
+    ]
+   },
+   {
+    "label": "Dog breeds",
+    "words": [
+     "husky",
+     "corgi",
+     "whippet",
+     "poodle"
+    ]
+   },
+   {
+    "label": "Types of knot",
+    "words": [
+     "bowline",
+     "sheepshank",
+     "granny",
+     "figure"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Types of cheese",
+    "words": [
+     "mozzarella",
+     "stilton",
+     "brie",
+     "cheddar"
+    ]
+   },
+   {
+    "label": "Sheep breeds",
+    "words": [
+     "texel",
+     "suffolk",
+     "cheviot",
+     "romney"
+    ]
+   },
+   {
+    "label": "Pottery terms",
+    "words": [
+     "firing",
+     "throw",
+     "clay",
+     "bisque"
+    ]
+   },
+   {
+    "label": "Shakespeare plays",
+    "words": [
+     "tempest",
+     "lear",
+     "hamlet",
+     "othello"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Places of worship",
+    "words": [
+     "cathedral",
+     "abbey",
+     "shrine",
+     "minster"
+    ]
+   },
+   {
+    "label": "Currency, old and new",
+    "words": [
+     "crown",
+     "franc",
+     "lira",
+     "sovereign"
+    ]
+   },
+   {
+    "label": "Units of weight",
+    "words": [
+     "ounce",
+     "grain",
+     "stone",
+     "gram"
+    ]
+   },
+   {
+    "label": "Window parts",
+    "words": [
+     "pane",
+     "lintel",
+     "mullion",
+     "sill"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Sewing terms",
+    "words": [
+     "dart",
+     "seam",
+     "placket",
+     "pleat"
+    ]
+   },
+   {
+    "label": "Camping equipment",
+    "words": [
+     "peg",
+     "stove",
+     "pole",
+     "groundsheet"
+    ]
+   },
+   {
+    "label": "European capital cities",
+    "words": [
+     "athens",
+     "paris",
+     "oslo",
+     "warsaw"
+    ]
+   },
+   {
+    "label": "Boxing moves",
+    "words": [
+     "jab",
+     "hook",
+     "cross",
+     "upper"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Pottery terms",
+    "words": [
+     "wheel",
+     "kiln",
+     "glaze",
+     "clay"
+    ]
+   },
+   {
+    "label": "Types of pasta",
+    "words": [
+     "rigatoni",
+     "fusilli",
+     "orzo",
+     "gnocchi"
+    ]
+   },
+   {
+    "label": "Boxing weight classes",
+    "words": [
+     "flyweight",
+     "super",
+     "light",
+     "heavy"
+    ]
+   },
+   {
+    "label": "Sea creatures",
+    "words": [
+     "urchin",
+     "starfish",
+     "barnacle",
+     "seahorse"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Classic cakes",
+    "words": [
+     "fruitcake",
+     "ginger",
+     "victoria",
+     "sponge"
+    ]
+   },
+   {
+    "label": "Items of furniture",
+    "words": [
+     "chaise",
+     "wardrobe",
+     "dresser",
+     "bureau"
+    ]
+   },
+   {
+    "label": "Chess pieces",
+    "words": [
+     "pawn",
+     "bishop",
+     "castle",
+     "king"
+    ]
+   },
+   {
+    "label": "Sheep breeds",
+    "words": [
+     "cheviot",
+     "jacob",
+     "merino",
+     "dorset"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Street kids, old-fashioned slang",
+    "words": [
+     "rascal",
+     "imp",
+     "scallywag",
+     "ragamuffin"
+    ]
+   },
+   {
+    "label": "British coins",
+    "words": [
+     "sovereign",
+     "florin",
+     "farthing",
+     "shilling"
+    ]
+   },
+   {
+    "label": "Dog breeds",
+    "words": [
+     "corgi",
+     "pointer",
+     "husky",
+     "beagle"
+    ]
+   },
+   {
+    "label": "Naval ranks",
+    "words": [
+     "midshipman",
+     "commander",
+     "commodore",
+     "lieutenant"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Shades of blue",
+    "words": [
+     "sapphire",
+     "cyan",
+     "cobalt",
+     "azure"
+    ]
+   },
+   {
+    "label": "Words for bird calls",
+    "words": [
+     "chirp",
+     "warble",
+     "tweet",
+     "squawk"
+    ]
+   },
+   {
+    "label": "Table tennis terms",
+    "words": [
+     "loop",
+     "smash",
+     "spin",
+     "chop"
+    ]
+   },
+   {
+    "label": "Sea creatures",
+    "words": [
+     "coral",
+     "jellyfish",
+     "barnacle",
+     "cuttlefish"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Cheesemaking terms",
+    "words": [
+     "mould",
+     "brine",
+     "rennet",
+     "ripen"
+    ]
+   },
+   {
+    "label": "Knitting terms",
+    "words": [
+     "cast",
+     "tension",
+     "stitch",
+     "gauge"
+    ]
+   },
+   {
+    "label": "Parts of a shoe",
+    "words": [
+     "toecap",
+     "lace",
+     "tongue",
+     "upper"
+    ]
+   },
+   {
+    "label": "Classic cars",
+    "words": [
+     "fiesta",
+     "beetle",
+     "spitfire",
+     "cougar"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Kitchen utensils",
+    "words": [
+     "grater",
+     "ladle",
+     "colander",
+     "peeler"
+    ]
+   },
+   {
+    "label": "Words for fog and mist",
+    "words": [
+     "brume",
+     "fog",
+     "smudge",
+     "haze"
+    ]
+   },
+   {
+    "label": "Types of knot in wood",
+    "words": [
+     "whorl",
+     "grain",
+     "burr",
+     "ring"
+    ]
+   },
+   {
+    "label": "Classic cakes",
+    "words": [
+     "madeira",
+     "carrot",
+     "ginger",
+     "battenberg"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Kinds of road",
+    "words": [
+     "highway",
+     "lane",
+     "causeway",
+     "bypass"
+    ]
+   },
+   {
+    "label": "Birds of prey",
+    "words": [
+     "hawk",
+     "harrier",
+     "falcon",
+     "osprey"
+    ]
+   },
+   {
+    "label": "Cheesemaking terms",
+    "words": [
+     "rennet",
+     "brine",
+     "rind",
+     "whey"
+    ]
+   },
+   {
+    "label": "Musical instruments",
+    "words": [
+     "tuba",
+     "cello",
+     "oboe",
+     "trombone"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Parts of an umbrella",
+    "words": [
+     "spoke",
+     "canopy",
+     "tip",
+     "rib"
+    ]
+   },
+   {
+    "label": "Butterflies",
+    "words": [
+     "orange",
+     "comma",
+     "brimstone",
+     "tortoiseshell"
+    ]
+   },
+   {
+    "label": "Units of time",
+    "words": [
+     "instant",
+     "eon",
+     "fortnight",
+     "millennium"
+    ]
+   },
+   {
+    "label": "Types of bread",
+    "words": [
+     "ciabatta",
+     "naan",
+     "brioche",
+     "sourdough"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Shades of blue",
+    "words": [
+     "azure",
+     "periwinkle",
+     "teal",
+     "cobalt"
+    ]
+   },
+   {
+    "label": "Boxing moves",
+    "words": [
+     "feint",
+     "jab",
+     "block",
+     "upper"
+    ]
+   },
+   {
+    "label": "Pastry and baking terms",
+    "words": [
+     "rest",
+     "knead",
+     "whisk",
+     "fold"
+    ]
+   },
+   {
+    "label": "Window parts",
+    "words": [
+     "frame",
+     "mullion",
+     "sill",
+     "lintel"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Rock music styles",
+    "words": [
+     "psychedelic",
+     "metal",
+     "grunge",
+     "folk"
+    ]
+   },
+   {
+    "label": "Board games",
+    "words": [
+     "ludo",
+     "checkers",
+     "risk",
+     "scrabble"
+    ]
+   },
+   {
+    "label": "Sea creatures",
+    "words": [
+     "barnacle",
+     "cuttlefish",
+     "urchin",
+     "starfish"
+    ]
+   },
+   {
+    "label": "Table tennis terms",
+    "words": [
+     "paddle",
+     "let",
+     "spin",
+     "chop"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Named deserts",
+    "words": [
+     "arabian",
+     "namib",
+     "sahara",
+     "gobi"
+    ]
+   },
+   {
+    "label": "Shades of blue",
+    "words": [
+     "sapphire",
+     "periwinkle",
+     "azure",
+     "navy"
+    ]
+   },
+   {
+    "label": "Musical instruments",
+    "words": [
+     "oboe",
+     "clarinet",
+     "viola",
+     "ukulele"
+    ]
+   },
+   {
+    "label": "Garden birds",
+    "words": [
+     "sparrow",
+     "wren",
+     "robin",
+     "jay"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Kitchen utensils",
+    "words": [
+     "spatula",
+     "sieve",
+     "grater",
+     "whisk"
+    ]
+   },
+   {
+    "label": "River features",
+    "words": [
+     "estuary",
+     "meander",
+     "source",
+     "bank"
+    ]
+   },
+   {
+    "label": "American football teams",
+    "words": [
+     "colt",
+     "panther",
+     "charger",
+     "bronco"
+    ]
+   },
+   {
+    "label": "Parts of a tree",
+    "words": [
+     "leaf",
+     "trunk",
+     "branch",
+     "twig"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Icing and frosting terms",
+    "words": [
+     "ganache",
+     "glaze",
+     "drizzle",
+     "marzipan"
+    ]
+   },
+   {
+    "label": "Ways to travel",
+    "words": [
+     "plane",
+     "tram",
+     "glider",
+     "coach"
+    ]
+   },
+   {
+    "label": "Park features",
+    "words": [
+     "pavilion",
+     "fountain",
+     "gazebo",
+     "arbour"
+    ]
+   },
+   {
+    "label": "Units of length",
+    "words": [
+     "rod",
+     "cubit",
+     "league",
+     "furlong"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Fencing terms",
+    "words": [
+     "lunge",
+     "feint",
+     "touche",
+     "salute"
+    ]
+   },
+   {
+    "label": "Card games",
+    "words": [
+     "cribbage",
+     "bridge",
+     "rummy",
+     "solitaire"
+    ]
+   },
+   {
+    "label": "Fishing gear",
+    "words": [
+     "net",
+     "float",
+     "reel",
+     "lure"
+    ]
+   },
+   {
+    "label": "Types of pasta",
+    "words": [
+     "linguine",
+     "tortellini",
+     "orzo",
+     "gnocchi"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Constellations",
+    "words": [
+     "orion",
+     "perseus",
+     "lyra",
+     "draco"
+    ]
+   },
+   {
+    "label": "Park features",
+    "words": [
+     "bandstand",
+     "pavilion",
+     "folly",
+     "pergola"
+    ]
+   },
+   {
+    "label": "Weather-related sayings",
+    "words": [
+     "stormy",
+     "clammy",
+     "breezy",
+     "balmy"
+    ]
+   },
+   {
+    "label": "Pottery terms",
+    "words": [
+     "slip",
+     "kiln",
+     "wheel",
+     "clay"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Kinds of paper",
+    "words": [
+     "vellum",
+     "tissue",
+     "blotting",
+     "tracing"
+    ]
+   },
+   {
+    "label": "Greek letters",
+    "words": [
+     "beta",
+     "omega",
+     "lambda",
+     "delta"
+    ]
+   },
+   {
+    "label": "Weather phenomena",
+    "words": [
+     "monsoon",
+     "thunder",
+     "drizzle",
+     "hailstorm"
+    ]
+   },
+   {
+    "label": "Dog breeds",
+    "words": [
+     "poodle",
+     "beagle",
+     "husky",
+     "terrier"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Spider kinds",
+    "words": [
+     "crab",
+     "jumping",
+     "orb",
+     "trapdoor"
+    ]
+   },
+   {
+    "label": "Units of time",
+    "words": [
+     "moment",
+     "instant",
+     "decade",
+     "fortnight"
+    ]
+   },
+   {
+    "label": "Parts of a ship",
+    "words": [
+     "rudder",
+     "deck",
+     "anchor",
+     "hull"
+    ]
+   },
+   {
+    "label": "Parts of the face",
+    "words": [
+     "lip",
+     "chin",
+     "lid",
+     "bridge"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Ballroom dances",
+    "words": [
+     "quickstep",
+     "foxtrot",
+     "waltz",
+     "paso"
+    ]
+   },
+   {
+    "label": "Units of length",
+    "words": [
+     "chain",
+     "rod",
+     "cubit",
+     "league"
+    ]
+   },
+   {
+    "label": "Lock and key terms",
+    "words": [
+     "clasp",
+     "padlock",
+     "latch",
+     "catch"
+    ]
+   },
+   {
+    "label": "Parts of a clock",
+    "words": [
+     "pendulum",
+     "gear",
+     "face",
+     "spring"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Kinds of sword",
+    "words": [
+     "scimitar",
+     "rapier",
+     "foil",
+     "machete"
+    ]
+   },
+   {
+    "label": "Flowering plants",
+    "words": [
+     "peony",
+     "tulip",
+     "anemone",
+     "crocus"
+    ]
+   },
+   {
+    "label": "Insect kinds",
+    "words": [
+     "aphid",
+     "cicada",
+     "termite",
+     "earwig"
+    ]
+   },
+   {
+    "label": "Whisky styles",
+    "words": [
+     "single",
+     "malt",
+     "scotch",
+     "rye"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Street dance styles",
+    "words": [
+     "voguing",
+     "breaking",
+     "footwork",
+     "popping"
+    ]
+   },
+   {
+    "label": "Types of bread",
+    "words": [
+     "focaccia",
+     "brioche",
+     "ciabatta",
+     "sourdough"
+    ]
+   },
+   {
+    "label": "Whisky styles",
+    "words": [
+     "peated",
+     "rye",
+     "bourbon",
+     "blended"
+    ]
+   },
+   {
+    "label": "Currency, old and new",
+    "words": [
+     "lira",
+     "mark",
+     "rouble",
+     "pound"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Parts of an umbrella",
+    "words": [
+     "canopy",
+     "shaft",
+     "spoke",
+     "tip"
+    ]
+   },
+   {
+    "label": "Fencing terms",
+    "words": [
+     "parry",
+     "guard",
+     "touche",
+     "lunge"
+    ]
+   },
+   {
+    "label": "Citrus fruits",
+    "words": [
+     "yuzu",
+     "orange",
+     "clementine",
+     "lemon"
+    ]
+   },
+   {
+    "label": "Butterflies",
+    "words": [
+     "admiral",
+     "gatekeeper",
+     "peacock",
+     "tortoiseshell"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Sailing terms",
+    "words": [
+     "tack",
+     "jib",
+     "boom",
+     "rigging"
+    ]
+   },
+   {
+    "label": "Street kids, old-fashioned slang",
+    "words": [
+     "scamp",
+     "imp",
+     "waif",
+     "urchin"
+    ]
+   },
+   {
+    "label": "Units of length",
+    "words": [
+     "chain",
+     "span",
+     "furlong",
+     "league"
+    ]
+   },
+   {
+    "label": "Shades of green",
+    "words": [
+     "mint",
+     "sage",
+     "jade",
+     "emerald"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Ballroom dances",
+    "words": [
+     "waltz",
+     "rumba",
+     "foxtrot",
+     "quickstep"
+    ]
+   },
+   {
+    "label": "Sheep breeds",
+    "words": [
+     "herdwick",
+     "jacob",
+     "cheviot",
+     "texel"
+    ]
+   },
+   {
+    "label": "Mountain ranges",
+    "words": [
+     "himalayas",
+     "urals",
+     "cascades",
+     "atlas"
+    ]
+   },
+   {
+    "label": "Prison slang",
+    "words": [
+     "cooler",
+     "nick",
+     "porridge",
+     "stretch"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Classic cars",
+    "words": [
+     "beetle",
+     "mustang",
+     "spitfire",
+     "jaguar"
+    ]
+   },
+   {
+    "label": "Camping equipment",
+    "words": [
+     "groundsheet",
+     "peg",
+     "bivouac",
+     "stove"
+    ]
+   },
+   {
+    "label": "Named deserts",
+    "words": [
+     "sonoran",
+     "gobi",
+     "sahara",
+     "mojave"
+    ]
+   },
+   {
+    "label": "Types of cheese",
+    "words": [
+     "brie",
+     "edam",
+     "cheddar",
+     "ricotta"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Fishing gear",
+    "words": [
+     "bait",
+     "net",
+     "hook",
+     "reel"
+    ]
+   },
+   {
+    "label": "Street dance styles",
+    "words": [
+     "voguing",
+     "krumping",
+     "freestyle",
+     "popping"
+    ]
+   },
+   {
+    "label": "Board games",
+    "words": [
+     "othello",
+     "checkers",
+     "cluedo",
+     "risk"
+    ]
+   },
+   {
+    "label": "Camping equipment",
+    "words": [
+     "pole",
+     "groundsheet",
+     "lantern",
+     "peg"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Printing terms",
+    "words": [
+     "kerning",
+     "folio",
+     "galley",
+     "leading"
+    ]
+   },
+   {
+    "label": "Mountain ranges",
+    "words": [
+     "pyrenees",
+     "andes",
+     "alps",
+     "rockies"
+    ]
+   },
+   {
+    "label": "Named winds",
+    "words": [
+     "gale",
+     "monsoon",
+     "mistral",
+     "breeze"
+    ]
+   },
+   {
+    "label": "Insect kinds",
+    "words": [
+     "cricket",
+     "earwig",
+     "termite",
+     "beetle"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Sheep breeds",
+    "words": [
+     "dorset",
+     "merino",
+     "cheviot",
+     "suffolk"
+    ]
+   },
+   {
+    "label": "Parts of a piano",
+    "words": [
+     "hammer",
+     "stool",
+     "key",
+     "string"
+    ]
+   },
+   {
+    "label": "Types of ink",
+    "words": [
+     "invisible",
+     "permanent",
+     "gel",
+     "washable"
+    ]
+   },
+   {
+    "label": "Shades of green",
+    "words": [
+     "khaki",
+     "lime",
+     "jade",
+     "sage"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Horse breeds",
+    "words": [
+     "mustang",
+     "clydesdale",
+     "palomino",
+     "arab"
+    ]
+   },
+   {
+    "label": "Wrestling moves",
+    "words": [
+     "takedown",
+     "hold",
+     "throw",
+     "clinch"
+    ]
+   },
+   {
+    "label": "Sandwich fillings",
+    "words": [
+     "pastrami",
+     "tuna",
+     "egg",
+     "bacon"
+    ]
+   },
+   {
+    "label": "Parts of a ship",
+    "words": [
+     "keel",
+     "rudder",
+     "anchor",
+     "hull"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Sewing terms",
+    "words": [
+     "yoke",
+     "seam",
+     "gusset",
+     "placket"
+    ]
+   },
+   {
+    "label": "Film genres",
+    "words": [
+     "fantasy",
+     "comedy",
+     "horror",
+     "thriller"
+    ]
+   },
+   {
+    "label": "Wrestling moves",
+    "words": [
+     "slam",
+     "suplex",
+     "takedown",
+     "pin"
+    ]
+   },
+   {
+    "label": "Named deserts",
+    "words": [
+     "kalahari",
+     "gobi",
+     "namib",
+     "arabian"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "River features",
+    "words": [
+     "meander",
+     "delta",
+     "estuary",
+     "bank"
+    ]
+   },
+   {
+    "label": "American football teams",
+    "words": [
+     "falcon",
+     "jaguar",
+     "panther",
+     "raven"
+    ]
+   },
+   {
+    "label": "Boxing weight classes",
+    "words": [
+     "heavy",
+     "welter",
+     "bantam",
+     "cruiser"
+    ]
+   },
+   {
+    "label": "Big cats",
+    "words": [
+     "lion",
+     "lynx",
+     "cheetah",
+     "cougar"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Types of biscuit",
+    "words": [
+     "shortbread",
+     "garibaldi",
+     "bourbon",
+     "rich"
+    ]
+   },
+   {
+    "label": "European capital cities",
+    "words": [
+     "helsinki",
+     "madrid",
+     "oslo",
+     "lisbon"
+    ]
+   },
+   {
+    "label": "Rock music styles",
+    "words": [
+     "metal",
+     "psychedelic",
+     "glam",
+     "indie"
+    ]
+   },
+   {
+    "label": "Camping equipment",
+    "words": [
+     "pole",
+     "bivouac",
+     "tent",
+     "guyline"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Camping equipment",
+    "words": [
+     "peg",
+     "tent",
+     "pole",
+     "guyline"
+    ]
+   },
+   {
+    "label": "Prison slang",
+    "words": [
+     "stretch",
+     "jug",
+     "pen",
+     "nick"
+    ]
+   },
+   {
+    "label": "Turtle and tortoise kinds",
+    "words": [
+     "hawksbill",
+     "box",
+     "giant",
+     "terrapin"
+    ]
+   },
+   {
+    "label": "Card suits in old games",
+    "words": [
+     "clubs",
+     "trumps",
+     "spades",
+     "hearts"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Board games",
+    "words": [
+     "monopoly",
+     "sorry",
+     "scrabble",
+     "checkers"
+    ]
+   },
+   {
+    "label": "Cheesemaking terms",
+    "words": [
+     "brine",
+     "rennet",
+     "press",
+     "rind"
+    ]
+   },
+   {
+    "label": "Words for bird calls",
+    "words": [
+     "trill",
+     "squawk",
+     "chirp",
+     "hoot"
+    ]
+   },
+   {
+    "label": "Parts of a piano",
+    "words": [
+     "key",
+     "hammer",
+     "pedal",
+     "pin"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Currency, old and new",
+    "words": [
+     "franc",
+     "peso",
+     "mark",
+     "sovereign"
+    ]
+   },
+   {
+    "label": "Musical instruments",
+    "words": [
+     "flute",
+     "oboe",
+     "cello",
+     "tuba"
+    ]
+   },
+   {
+    "label": "Gemstones",
+    "words": [
+     "amethyst",
+     "sapphire",
+     "emerald",
+     "jade"
+    ]
+   },
+   {
+    "label": "Kinds of hat",
+    "words": [
+     "trilby",
+     "fedora",
+     "panama",
+     "boater"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "British coins",
+    "words": [
+     "guinea",
+     "shilling",
+     "sovereign",
+     "groat"
+    ]
+   },
+   {
+    "label": "Camping equipment",
+    "words": [
+     "peg",
+     "guyline",
+     "pole",
+     "groundsheet"
+    ]
+   },
+   {
+    "label": "Farm and harvest tools",
+    "words": [
+     "plough",
+     "sickle",
+     "pitchfork",
+     "flail"
+    ]
+   },
+   {
+    "label": "Chess pieces",
+    "words": [
+     "knight",
+     "bishop",
+     "piece",
+     "pawn"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Classic cars",
+    "words": [
+     "fiesta",
+     "cortina",
+     "beetle",
+     "cougar"
+    ]
+   },
+   {
+    "label": "Parts of a castle",
+    "words": [
+     "drawbridge",
+     "rampart",
+     "moat",
+     "portcullis"
+    ]
+   },
+   {
+    "label": "Spider kinds",
+    "words": [
+     "huntsman",
+     "tarantula",
+     "widow",
+     "crab"
+    ]
+   },
+   {
+    "label": "Currency, old and new",
+    "words": [
+     "lira",
+     "sovereign",
+     "franc",
+     "crown"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Constellations",
+    "words": [
+     "draco",
+     "cygnus",
+     "pegasus",
+     "perseus"
+    ]
+   },
+   {
+    "label": "Park features",
+    "words": [
+     "pavilion",
+     "fountain",
+     "arbour",
+     "pergola"
+    ]
+   },
+   {
+    "label": "Shakespeare plays",
+    "words": [
+     "othello",
+     "henry",
+     "richard",
+     "tempest"
+    ]
+   },
+   {
+    "label": "Flowering plants",
+    "words": [
+     "primrose",
+     "crocus",
+     "peony",
+     "foxglove"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Dairy products",
+    "words": [
+     "butter",
+     "kefir",
+     "cream",
+     "yoghurt"
+    ]
+   },
+   {
+    "label": "Kinds of bell",
+    "words": [
+     "doorbell",
+     "dinnerbell",
+     "handbell",
+     "bluebell"
+    ]
+   },
+   {
+    "label": "Types of pasta",
+    "words": [
+     "orzo",
+     "fusilli",
+     "rigatoni",
+     "tortellini"
+    ]
+   },
+   {
+    "label": "Table tennis terms",
+    "words": [
+     "let",
+     "paddle",
+     "serve",
+     "spin"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Prison slang",
+    "words": [
+     "jug",
+     "clink",
+     "nick",
+     "slammer"
+    ]
+   },
+   {
+    "label": "Window parts",
+    "words": [
+     "lintel",
+     "frame",
+     "sill",
+     "latch"
+    ]
+   },
+   {
+    "label": "Kinds of bell",
+    "words": [
+     "doorbell",
+     "churchbell",
+     "sleighbell",
+     "handbell"
+    ]
+   },
+   {
+    "label": "Classic cocktails",
+    "words": [
+     "negroni",
+     "mimosa",
+     "daiquiri",
+     "spritz"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Constellations",
+    "words": [
+     "orion",
+     "hydra",
+     "draco",
+     "lyra"
+    ]
+   },
+   {
+    "label": "Family members, informally",
+    "words": [
+     "gran",
+     "nan",
+     "sis",
+     "pop"
+    ]
+   },
+   {
+    "label": "Weather phenomena",
+    "words": [
+     "hailstorm",
+     "squall",
+     "blizzard",
+     "gale"
+    ]
+   },
+   {
+    "label": "Kinds of cooking pot",
+    "words": [
+     "skillet",
+     "saucepan",
+     "stockpot",
+     "griddle"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Knitting terms",
+    "words": [
+     "stitch",
+     "needle",
+     "cast",
+     "yarn"
+    ]
+   },
+   {
+    "label": "Named winds",
+    "words": [
+     "breeze",
+     "monsoon",
+     "chinook",
+     "gust"
+    ]
+   },
+   {
+    "label": "Kinds of road",
+    "words": [
+     "bypass",
+     "avenue",
+     "motorway",
+     "highway"
+    ]
+   },
+   {
+    "label": "Cheesemaking terms",
+    "words": [
+     "brine",
+     "whey",
+     "rennet",
+     "rind"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Named deserts",
+    "words": [
+     "arabian",
+     "kalahari",
+     "sahara",
+     "sonoran"
+    ]
+   },
+   {
+    "label": "Classic cocktails",
+    "words": [
+     "mimosa",
+     "daiquiri",
+     "martini",
+     "sidecar"
+    ]
+   },
+   {
+    "label": "Types of knot in wood",
+    "words": [
+     "whorl",
+     "pith",
+     "burr",
+     "resin"
+    ]
+   },
+   {
+    "label": "Sea creatures",
+    "words": [
+     "seahorse",
+     "coral",
+     "cuttlefish",
+     "jellyfish"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Classic cakes",
+    "words": [
+     "battenberg",
+     "angel",
+     "fruitcake",
+     "sponge"
+    ]
+   },
+   {
+    "label": "Knitting terms",
+    "words": [
+     "cast",
+     "tension",
+     "ribbing",
+     "purl"
+    ]
+   },
+   {
+    "label": "Musical instruments",
+    "words": [
+     "tuba",
+     "cello",
+     "flute",
+     "clarinet"
+    ]
+   },
+   {
+    "label": "Sea creatures",
+    "words": [
+     "barnacle",
+     "jellyfish",
+     "seahorse",
+     "cuttlefish"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Parts of a tree",
+    "words": [
+     "bough",
+     "canopy",
+     "branch",
+     "leaf"
+    ]
+   },
+   {
+    "label": "Kinds of road",
+    "words": [
+     "causeway",
+     "motorway",
+     "lane",
+     "sliproad"
+    ]
+   },
+   {
+    "label": "Types of cheese",
+    "words": [
+     "ricotta",
+     "gouda",
+     "stilton",
+     "feta"
+    ]
+   },
+   {
+    "label": "British coins",
+    "words": [
+     "penny",
+     "crown",
+     "guinea",
+     "groat"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Card games",
+    "words": [
+     "euchre",
+     "bridge",
+     "poker",
+     "cribbage"
+    ]
+   },
+   {
+    "label": "Fishing gear",
+    "words": [
+     "hook",
+     "float",
+     "sinker",
+     "reel"
+    ]
+   },
+   {
+    "label": "Parts of a shoe",
+    "words": [
+     "upper",
+     "lace",
+     "insole",
+     "tongue"
+    ]
+   },
+   {
+    "label": "Parts of a ship",
+    "words": [
+     "hull",
+     "stern",
+     "bow",
+     "anchor"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Words for fog and mist",
+    "words": [
+     "fog",
+     "vapour",
+     "murk",
+     "smudge"
+    ]
+   },
+   {
+    "label": "Garden birds",
+    "words": [
+     "jay",
+     "peacock",
+     "robin",
+     "starling"
+    ]
+   },
+   {
+    "label": "Board games",
+    "words": [
+     "othello",
+     "scrabble",
+     "ludo",
+     "monopoly"
+    ]
+   },
+   {
+    "label": "Chess pieces",
+    "words": [
+     "rook",
+     "king",
+     "pawn",
+     "queen"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Gemstones",
+    "words": [
+     "sapphire",
+     "topaz",
+     "jade",
+     "ruby"
+    ]
+   },
+   {
+    "label": "Family members, informally",
+    "words": [
+     "gran",
+     "pop",
+     "nan",
+     "bro"
+    ]
+   },
+   {
+    "label": "Parts of a clock",
+    "words": [
+     "chime",
+     "pendulum",
+     "spring",
+     "face"
+    ]
+   },
+   {
+    "label": "Parts of the face",
+    "words": [
+     "brow",
+     "chin",
+     "lip",
+     "bridge"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Parts of a piano",
+    "words": [
+     "soundboard",
+     "string",
+     "hammer",
+     "pin"
+    ]
+   },
+   {
+    "label": "Pastry and baking terms",
+    "words": [
+     "fold",
+     "crumb",
+     "rest",
+     "dust"
+    ]
+   },
+   {
+    "label": "Parts of an umbrella",
+    "words": [
+     "canopy",
+     "handle",
+     "tip",
+     "rib"
+    ]
+   },
+   {
+    "label": "Parts of the face",
+    "words": [
+     "jaw",
+     "chin",
+     "lip",
+     "lid"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Prison slang",
+    "words": [
+     "porridge",
+     "clink",
+     "jug",
+     "nick"
+    ]
+   },
+   {
+    "label": "Classic cars",
+    "words": [
+     "mustang",
+     "viper",
+     "beetle",
+     "cortina"
+    ]
+   },
+   {
+    "label": "Things you do with a secret",
+    "words": [
+     "betray",
+     "spill",
+     "divulge",
+     "harbour"
+    ]
+   },
+   {
+    "label": "Items of furniture",
+    "words": [
+     "ottoman",
+     "chest",
+     "bureau",
+     "wardrobe"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Types of ink",
+    "words": [
+     "india",
+     "sepia",
+     "permanent",
+     "cuttlefish"
+    ]
+   },
+   {
+    "label": "Parts of a clock",
+    "words": [
+     "gear",
+     "face",
+     "mechanism",
+     "hand"
+    ]
+   },
+   {
+    "label": "Family members, informally",
+    "words": [
+     "bro",
+     "gran",
+     "pop",
+     "cousin"
+    ]
+   },
+   {
+    "label": "Named deserts",
+    "words": [
+     "gobi",
+     "sonoran",
+     "mojave",
+     "kalahari"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Whisky styles",
+    "words": [
+     "grain",
+     "single",
+     "peated",
+     "malt"
+    ]
+   },
+   {
+    "label": "Greek letters",
+    "words": [
+     "beta",
+     "omega",
+     "theta",
+     "gamma"
+    ]
+   },
+   {
+    "label": "Butterflies",
+    "words": [
+     "brimstone",
+     "orange",
+     "tortoiseshell",
+     "gatekeeper"
+    ]
+   },
+   {
+    "label": "Rivers of the UK",
+    "words": [
+     "trent",
+     "thames",
+     "severn",
+     "tyne"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Sea creatures",
+    "words": [
+     "coral",
+     "jellyfish",
+     "seahorse",
+     "cuttlefish"
+    ]
+   },
+   {
+    "label": "British coins",
+    "words": [
+     "crown",
+     "sovereign",
+     "shilling",
+     "penny"
+    ]
+   },
+   {
+    "label": "Classic cars",
+    "words": [
+     "spitfire",
+     "mustang",
+     "cortina",
+     "viper"
+    ]
+   },
+   {
+    "label": "Sheep breeds",
+    "words": [
+     "romney",
+     "suffolk",
+     "jacob",
+     "herdwick"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Pond and stream creatures",
+    "words": [
+     "pondskater",
+     "leech",
+     "waterboatman",
+     "toad"
+    ]
+   },
+   {
+    "label": "Named deserts",
+    "words": [
+     "sahara",
+     "atacama",
+     "kalahari",
+     "gobi"
+    ]
+   },
+   {
+    "label": "Dog breeds",
+    "words": [
+     "poodle",
+     "terrier",
+     "corgi",
+     "beagle"
+    ]
+   },
+   {
+    "label": "Horse breeds",
+    "words": [
+     "palomino",
+     "arab",
+     "shetland",
+     "appaloosa"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "River features",
+    "words": [
+     "meander",
+     "source",
+     "rapids",
+     "delta"
+    ]
+   },
+   {
+    "label": "Units of time",
+    "words": [
+     "jiffy",
+     "instant",
+     "century",
+     "millennium"
+    ]
+   },
+   {
+    "label": "Park features",
+    "words": [
+     "bandstand",
+     "gazebo",
+     "pergola",
+     "folly"
+    ]
+   },
+   {
+    "label": "Dog breeds",
+    "words": [
+     "corgi",
+     "whippet",
+     "husky",
+     "poodle"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Trees",
+    "words": [
+     "chestnut",
+     "willow",
+     "rowan",
+     "beech"
+    ]
+   },
+   {
+    "label": "Insect kinds",
+    "words": [
+     "termite",
+     "cicada",
+     "weevil",
+     "mantis"
+    ]
+   },
+   {
+    "label": "Street dance styles",
+    "words": [
+     "footwork",
+     "breaking",
+     "freestyle",
+     "tutting"
+    ]
+   },
+   {
+    "label": "Card games",
+    "words": [
+     "solitaire",
+     "whist",
+     "euchre",
+     "cribbage"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Shades of blue",
+    "words": [
+     "cyan",
+     "sapphire",
+     "teal",
+     "azure"
+    ]
+   },
+   {
+    "label": "Colours of hair",
+    "words": [
+     "silver",
+     "sandy",
+     "auburn",
+     "ginger"
+    ]
+   },
+   {
+    "label": "Sheep breeds",
+    "words": [
+     "jacob",
+     "merino",
+     "suffolk",
+     "dorset"
+    ]
+   },
+   {
+    "label": "Units of time",
+    "words": [
+     "instant",
+     "moment",
+     "decade",
+     "eon"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Pond and stream creatures",
+    "words": [
+     "stickleback",
+     "minnow",
+     "newt",
+     "waterboatman"
+    ]
+   },
+   {
+    "label": "Parts of the face",
+    "words": [
+     "brow",
+     "jaw",
+     "chin",
+     "temple"
+    ]
+   },
+   {
+    "label": "Currency, old and new",
+    "words": [
+     "pound",
+     "lira",
+     "mark",
+     "franc"
+    ]
+   },
+   {
+    "label": "Lock and key terms",
+    "words": [
+     "latch",
+     "hinge",
+     "bolt",
+     "catch"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Whisky styles",
+    "words": [
+     "blended",
+     "rye",
+     "grain",
+     "scotch"
+    ]
+   },
+   {
+    "label": "Sheep breeds",
+    "words": [
+     "merino",
+     "texel",
+     "cheviot",
+     "suffolk"
+    ]
+   },
+   {
+    "label": "Colours of a rainbow",
+    "words": [
+     "green",
+     "red",
+     "blue",
+     "orange"
+    ]
+   },
+   {
+    "label": "Insect kinds",
+    "words": [
+     "cricket",
+     "cicada",
+     "aphid",
+     "mantis"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Classic cocktails",
+    "words": [
+     "mimosa",
+     "negroni",
+     "mojito",
+     "daiquiri"
+    ]
+   },
+   {
+    "label": "Constellations",
+    "words": [
+     "cygnus",
+     "cassiopeia",
+     "lyra",
+     "pegasus"
+    ]
+   },
+   {
+    "label": "Horse breeds",
+    "words": [
+     "shire",
+     "appaloosa",
+     "clydesdale",
+     "pony"
+    ]
+   },
+   {
+    "label": "Dog breeds",
+    "words": [
+     "terrier",
+     "beagle",
+     "corgi",
+     "whippet"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Kinds of bell",
+    "words": [
+     "churchbell",
+     "bluebell",
+     "tinkerbell",
+     "dinnerbell"
+    ]
+   },
+   {
+    "label": "Cheesemaking terms",
+    "words": [
+     "rennet",
+     "press",
+     "whey",
+     "brine"
+    ]
+   },
+   {
+    "label": "Insect kinds",
+    "words": [
+     "cicada",
+     "weevil",
+     "termite",
+     "beetle"
+    ]
+   },
+   {
+    "label": "Spider kinds",
+    "words": [
+     "widow",
+     "wolf",
+     "orb",
+     "jumping"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Items of furniture",
+    "words": [
+     "chest",
+     "settee",
+     "chaise",
+     "bureau"
+    ]
+   },
+   {
+    "label": "Table tennis terms",
+    "words": [
+     "smash",
+     "let",
+     "rally",
+     "chop"
+    ]
+   },
+   {
+    "label": "Colours of hair",
+    "words": [
+     "jet",
+     "auburn",
+     "chestnut",
+     "silver"
+    ]
+   },
+   {
+    "label": "Kinds of sword",
+    "words": [
+     "cutlass",
+     "sabre",
+     "broadsword",
+     "scimitar"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Sheep breeds",
+    "words": [
+     "merino",
+     "jacob",
+     "romney",
+     "dorset"
+    ]
+   },
+   {
+    "label": "Pond and stream creatures",
+    "words": [
+     "stickleback",
+     "waterboatman",
+     "leech",
+     "newt"
+    ]
+   },
+   {
+    "label": "Types of tea",
+    "words": [
+     "rooibos",
+     "builders",
+     "chamomile",
+     "sencha"
+    ]
+   },
+   {
+    "label": "Shakespeare plays",
+    "words": [
+     "tempest",
+     "richard",
+     "pericles",
+     "othello"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Trees",
+    "words": [
+     "beech",
+     "elder",
+     "sycamore",
+     "rowan"
+    ]
+   },
+   {
+    "label": "Domestic cat breeds",
+    "words": [
+     "sphynx",
+     "persian",
+     "bengal",
+     "manx"
+    ]
+   },
+   {
+    "label": "Ballroom dances",
+    "words": [
+     "rumba",
+     "samba",
+     "quickstep",
+     "tango"
+    ]
+   },
+   {
+    "label": "Parts of a piano",
+    "words": [
+     "lid",
+     "key",
+     "soundboard",
+     "string"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Places of worship",
+    "words": [
+     "abbey",
+     "temple",
+     "shrine",
+     "synagogue"
+    ]
+   },
+   {
+    "label": "Units of weight",
+    "words": [
+     "ounce",
+     "kilogram",
+     "tonne",
+     "carat"
+    ]
+   },
+   {
+    "label": "Kinds of hat",
+    "words": [
+     "trilby",
+     "beret",
+     "boater",
+     "bowler"
+    ]
+   },
+   {
+    "label": "Horse breeds",
+    "words": [
+     "clydesdale",
+     "mustang",
+     "shire",
+     "appaloosa"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Types of ink",
+    "words": [
+     "permanent",
+     "washable",
+     "indelible",
+     "india"
+    ]
+   },
+   {
+    "label": "Units of weight",
+    "words": [
+     "gram",
+     "grain",
+     "stone",
+     "pound"
+    ]
+   },
+   {
+    "label": "Dog breeds",
+    "words": [
+     "husky",
+     "whippet",
+     "terrier",
+     "spaniel"
+    ]
+   },
+   {
+    "label": "Rivers of the UK",
+    "words": [
+     "thames",
+     "severn",
+     "trent",
+     "avon"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Types of ink",
+    "words": [
+     "gel",
+     "cuttlefish",
+     "india",
+     "invisible"
+    ]
+   },
+   {
+    "label": "American football teams",
+    "words": [
+     "raven",
+     "jaguar",
+     "bronco",
+     "eagle"
+    ]
+   },
+   {
+    "label": "Sandwich fillings",
+    "words": [
+     "pickle",
+     "ham",
+     "tuna",
+     "cheese"
+    ]
+   },
+   {
+    "label": "Types of biscuit",
+    "words": [
+     "ginger",
+     "custard",
+     "bourbon",
+     "digestive"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Card games",
+    "words": [
+     "rummy",
+     "solitaire",
+     "bridge",
+     "whist"
+    ]
+   },
+   {
+    "label": "Colours of a rainbow",
+    "words": [
+     "scarlet",
+     "green",
+     "yellow",
+     "red"
+    ]
+   },
+   {
+    "label": "Rock music styles",
+    "words": [
+     "psychedelic",
+     "indie",
+     "metal",
+     "folk"
+    ]
+   },
+   {
+    "label": "Garden birds",
+    "words": [
+     "starling",
+     "peacock",
+     "wren",
+     "jay"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Shades of green",
+    "words": [
+     "forest",
+     "jade",
+     "khaki",
+     "lime"
+    ]
+   },
+   {
+    "label": "Table tennis terms",
+    "words": [
+     "smash",
+     "loop",
+     "spin",
+     "rally"
+    ]
+   },
+   {
+    "label": "Parts of a tree",
+    "words": [
+     "canopy",
+     "root",
+     "leaf",
+     "bark"
+    ]
+   },
+   {
+    "label": "Horse breeds",
+    "words": [
+     "clydesdale",
+     "shire",
+     "shetland",
+     "appaloosa"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Cheesemaking terms",
+    "words": [
+     "whey",
+     "rennet",
+     "brine",
+     "curd"
+    ]
+   },
+   {
+    "label": "Classic cars",
+    "words": [
+     "jaguar",
+     "viper",
+     "fiesta",
+     "mustang"
+    ]
+   },
+   {
+    "label": "Musical instruments",
+    "words": [
+     "oboe",
+     "viola",
+     "clarinet",
+     "cello"
+    ]
+   },
+   {
+    "label": "Window parts",
+    "words": [
+     "pane",
+     "lintel",
+     "sill",
+     "catch"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Shades of blue",
+    "words": [
+     "cobalt",
+     "navy",
+     "cyan",
+     "azure"
+    ]
+   },
+   {
+    "label": "Sheep breeds",
+    "words": [
+     "texel",
+     "jacob",
+     "cheviot",
+     "romney"
+    ]
+   },
+   {
+    "label": "Kinds of bell",
+    "words": [
+     "handbell",
+     "doorbell",
+     "sleighbell",
+     "churchbell"
+    ]
+   },
+   {
+    "label": "Ways to travel",
+    "words": [
+     "sleigh",
+     "glider",
+     "barge",
+     "coach"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Units of time",
+    "words": [
+     "decade",
+     "century",
+     "instant",
+     "moment"
+    ]
+   },
+   {
+    "label": "European capital cities",
+    "words": [
+     "oslo",
+     "paris",
+     "athens",
+     "helsinki"
+    ]
+   },
+   {
+    "label": "Parts of the face",
+    "words": [
+     "lip",
+     "brow",
+     "lid",
+     "cheek"
+    ]
+   },
+   {
+    "label": "Items of furniture",
+    "words": [
+     "bureau",
+     "settee",
+     "chest",
+     "chaise"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Types of cheese",
+    "words": [
+     "cheddar",
+     "feta",
+     "edam",
+     "stilton"
+    ]
+   },
+   {
+    "label": "Types of knot",
+    "words": [
+     "slip",
+     "sheepshank",
+     "bowline",
+     "figure"
+    ]
+   },
+   {
+    "label": "Ways to travel",
+    "words": [
+     "tram",
+     "barge",
+     "coach",
+     "glider"
+    ]
+   },
+   {
+    "label": "Insect kinds",
+    "words": [
+     "cicada",
+     "cricket",
+     "beetle",
+     "aphid"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Knitting terms",
+    "words": [
+     "tension",
+     "stitch",
+     "ribbing",
+     "yarn"
+    ]
+   },
+   {
+    "label": "Items of furniture",
+    "words": [
+     "dresser",
+     "settee",
+     "chaise",
+     "bureau"
+    ]
+   },
+   {
+    "label": "Fencing terms",
+    "words": [
+     "guard",
+     "salute",
+     "lunge",
+     "parry"
+    ]
+   },
+   {
+    "label": "Kinds of sword",
+    "words": [
+     "broadsword",
+     "cutlass",
+     "katana",
+     "foil"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Spider kinds",
+    "words": [
+     "tarantula",
+     "widow",
+     "jumping",
+     "wolf"
+    ]
+   },
+   {
+    "label": "Flowering plants",
+    "words": [
+     "crocus",
+     "peony",
+     "anemone",
+     "primrose"
+    ]
+   },
+   {
+    "label": "Street dance styles",
+    "words": [
+     "voguing",
+     "footwork",
+     "popping",
+     "breaking"
+    ]
+   },
+   {
+    "label": "Farm and harvest tools",
+    "words": [
+     "pitchfork",
+     "rake",
+     "flail",
+     "hoe"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Board games",
+    "words": [
+     "scrabble",
+     "cluedo",
+     "ludo",
+     "checkers"
+    ]
+   },
+   {
+    "label": "Musical instruments",
+    "words": [
+     "ukulele",
+     "trombone",
+     "flute",
+     "clarinet"
+    ]
+   },
+   {
+    "label": "Types of pasta",
+    "words": [
+     "farfalle",
+     "gnocchi",
+     "linguine",
+     "tortellini"
+    ]
+   },
+   {
+    "label": "Insect kinds",
+    "words": [
+     "earwig",
+     "weevil",
+     "mantis",
+     "aphid"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Colours of hair",
+    "words": [
+     "silver",
+     "chestnut",
+     "sandy",
+     "ash"
+    ]
+   },
+   {
+    "label": "Ballroom dances",
+    "words": [
+     "quickstep",
+     "paso",
+     "tango",
+     "jive"
+    ]
+   },
+   {
+    "label": "Butterflies",
+    "words": [
+     "tortoiseshell",
+     "painted",
+     "brimstone",
+     "gatekeeper"
+    ]
+   },
+   {
+    "label": "Planets",
+    "words": [
+     "mars",
+     "neptune",
+     "saturn",
+     "uranus"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Whisky styles",
+    "words": [
+     "rye",
+     "blended",
+     "scotch",
+     "malt"
+    ]
+   },
+   {
+    "label": "Knitting terms",
+    "words": [
+     "tension",
+     "purl",
+     "needle",
+     "stitch"
+    ]
+   },
+   {
+    "label": "Beer styles",
+    "words": [
+     "stout",
+     "porter",
+     "wheat",
+     "bitter"
+    ]
+   },
+   {
+    "label": "Flowering plants",
+    "words": [
+     "primrose",
+     "peony",
+     "daffodil",
+     "anemone"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Naval ranks",
+    "words": [
+     "captain",
+     "commodore",
+     "petty",
+     "midshipman"
+    ]
+   },
+   {
+    "label": "Greek letters",
+    "words": [
+     "lambda",
+     "omega",
+     "beta",
+     "theta"
+    ]
+   },
+   {
+    "label": "Kinds of road",
+    "words": [
+     "bypass",
+     "lane",
+     "motorway",
+     "boulevard"
+    ]
+   },
+   {
+    "label": "Camping equipment",
+    "words": [
+     "tent",
+     "lantern",
+     "stove",
+     "groundsheet"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "European capital cities",
+    "words": [
+     "warsaw",
+     "vienna",
+     "lisbon",
+     "helsinki"
+    ]
+   },
+   {
+    "label": "Kinds of road",
+    "words": [
+     "boulevard",
+     "sliproad",
+     "bypass",
+     "lane"
+    ]
+   },
+   {
+    "label": "Window parts",
+    "words": [
+     "lintel",
+     "frame",
+     "pane",
+     "latch"
+    ]
+   },
+   {
+    "label": "Weather-related sayings",
+    "words": [
+     "overcast",
+     "balmy",
+     "clammy",
+     "muggy"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Park features",
+    "words": [
+     "pavilion",
+     "folly",
+     "fountain",
+     "gazebo"
+    ]
+   },
+   {
+    "label": "Types of cheese",
+    "words": [
+     "ricotta",
+     "feta",
+     "stilton",
+     "gouda"
+    ]
+   },
+   {
+    "label": "Table tennis terms",
+    "words": [
+     "paddle",
+     "rally",
+     "spin",
+     "loop"
+    ]
+   },
+   {
+    "label": "Types of tea",
+    "words": [
+     "earlgrey",
+     "oolong",
+     "sencha",
+     "jasmine"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Kitchen utensils",
+    "words": [
+     "tongs",
+     "ladle",
+     "grater",
+     "colander"
+    ]
+   },
+   {
+    "label": "Types of pasta",
+    "words": [
+     "orzo",
+     "linguine",
+     "gnocchi",
+     "rigatoni"
+    ]
+   },
+   {
+    "label": "Farm and harvest tools",
+    "words": [
+     "flail",
+     "hoe",
+     "plough",
+     "pitchfork"
+    ]
+   },
+   {
+    "label": "Classic cakes",
+    "words": [
+     "carrot",
+     "angel",
+     "victoria",
+     "fruitcake"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Constellations",
+    "words": [
+     "perseus",
+     "hydra",
+     "orion",
+     "draco"
+    ]
+   },
+   {
+    "label": "Weather-related sayings",
+    "words": [
+     "sunny",
+     "stormy",
+     "clammy",
+     "balmy"
+    ]
+   },
+   {
+    "label": "Whisky styles",
+    "words": [
+     "bourbon",
+     "single",
+     "blended",
+     "malt"
+    ]
+   },
+   {
+    "label": "Fishing gear",
+    "words": [
+     "float",
+     "reel",
+     "net",
+     "bait"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Sandwich fillings",
+    "words": [
+     "pickle",
+     "tuna",
+     "bacon",
+     "egg"
+    ]
+   },
+   {
+    "label": "American football teams",
+    "words": [
+     "jaguar",
+     "colt",
+     "falcon",
+     "charger"
+    ]
+   },
+   {
+    "label": "Types of biscuit",
+    "words": [
+     "bourbon",
+     "garibaldi",
+     "rich",
+     "ginger"
+    ]
+   },
+   {
+    "label": "Parts of an umbrella",
+    "words": [
+     "ferrule",
+     "shaft",
+     "spoke",
+     "handle"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Planets",
+    "words": [
+     "pluto",
+     "neptune",
+     "mercury",
+     "venus"
+    ]
+   },
+   {
+    "label": "Kinds of paper",
+    "words": [
+     "crepe",
+     "tissue",
+     "parchment",
+     "vellum"
+    ]
+   },
+   {
+    "label": "Rivers of the UK",
+    "words": [
+     "thames",
+     "tyne",
+     "tweed",
+     "clyde"
+    ]
+   },
+   {
+    "label": "Kinds of road",
+    "words": [
+     "highway",
+     "lane",
+     "bypass",
+     "avenue"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Film genres",
+    "words": [
+     "musical",
+     "comedy",
+     "western",
+     "horror"
+    ]
+   },
+   {
+    "label": "Parts of a tree",
+    "words": [
+     "leaf",
+     "root",
+     "canopy",
+     "bark"
+    ]
+   },
+   {
+    "label": "Boxing weight classes",
+    "words": [
+     "welter",
+     "heavy",
+     "super",
+     "feather"
+    ]
+   },
+   {
+    "label": "Chess terms",
+    "words": [
+     "mate",
+     "fork",
+     "gambit",
+     "pawn"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Street dance styles",
+    "words": [
+     "krumping",
+     "voguing",
+     "freestyle",
+     "breaking"
+    ]
+   },
+   {
+    "label": "Chess terms",
+    "words": [
+     "pawn",
+     "rook",
+     "mate",
+     "castle"
+    ]
+   },
+   {
+    "label": "Planets",
+    "words": [
+     "mercury",
+     "saturn",
+     "neptune",
+     "venus"
+    ]
+   },
+   {
+    "label": "Prison slang",
+    "words": [
+     "cooler",
+     "jug",
+     "stretch",
+     "nick"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Types of pasta",
+    "words": [
+     "gnocchi",
+     "orzo",
+     "fusilli",
+     "rigatoni"
+    ]
+   },
+   {
+    "label": "Types of bread",
+    "words": [
+     "focaccia",
+     "baguette",
+     "sourdough",
+     "naan"
+    ]
+   },
+   {
+    "label": "Kinds of bell",
+    "words": [
+     "handbell",
+     "tinkerbell",
+     "doorbell",
+     "cowbell"
+    ]
+   },
+   {
+    "label": "Trees",
+    "words": [
+     "rowan",
+     "chestnut",
+     "willow",
+     "birch"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Pottery terms",
+    "words": [
+     "glaze",
+     "wheel",
+     "firing",
+     "clay"
+    ]
+   },
+   {
+    "label": "Parts of a ship",
+    "words": [
+     "rudder",
+     "deck",
+     "bow",
+     "mast"
+    ]
+   },
+   {
+    "label": "Card suits in old games",
+    "words": [
+     "majors",
+     "diamonds",
+     "clubs",
+     "spades"
+    ]
+   },
+   {
+    "label": "Items of furniture",
+    "words": [
+     "dresser",
+     "bureau",
+     "sideboard",
+     "chest"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Boxing moves",
+    "words": [
+     "jab",
+     "hook",
+     "block",
+     "feint"
+    ]
+   },
+   {
+    "label": "Classic cars",
+    "words": [
+     "cougar",
+     "spitfire",
+     "cortina",
+     "viper"
+    ]
+   },
+   {
+    "label": "Units of length",
+    "words": [
+     "furlong",
+     "league",
+     "cubit",
+     "ell"
+    ]
+   },
+   {
+    "label": "Types of bread",
+    "words": [
+     "naan",
+     "rye",
+     "bagel",
+     "focaccia"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Naval ranks",
+    "words": [
+     "commander",
+     "captain",
+     "lieutenant",
+     "admiral"
+    ]
+   },
+   {
+    "label": "Dairy products",
+    "words": [
+     "buttermilk",
+     "cream",
+     "custard",
+     "kefir"
+    ]
+   },
+   {
+    "label": "Sea creatures",
+    "words": [
+     "seahorse",
+     "cuttlefish",
+     "starfish",
+     "barnacle"
+    ]
+   },
+   {
+    "label": "Parts of a ship",
+    "words": [
+     "hull",
+     "anchor",
+     "keel",
+     "stern"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Herbs",
+    "words": [
+     "sage",
+     "basil",
+     "dill",
+     "oregano"
+    ]
+   },
+   {
+    "label": "Film genres",
+    "words": [
+     "horror",
+     "thriller",
+     "drama",
+     "noir"
+    ]
+   },
+   {
+    "label": "Sailing terms",
+    "words": [
+     "port",
+     "rigging",
+     "jib",
+     "tack"
+    ]
+   },
+   {
+    "label": "Flowering plants",
+    "words": [
+     "peony",
+     "crocus",
+     "daffodil",
+     "iris"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Chess pieces",
+    "words": [
+     "castle",
+     "pawn",
+     "king",
+     "queen"
+    ]
+   },
+   {
+    "label": "Rivers of the UK",
+    "words": [
+     "clyde",
+     "mersey",
+     "tyne",
+     "severn"
+    ]
+   },
+   {
+    "label": "European capital cities",
+    "words": [
+     "warsaw",
+     "madrid",
+     "paris",
+     "athens"
+    ]
+   },
+   {
+    "label": "Window parts",
+    "words": [
+     "mullion",
+     "lintel",
+     "pane",
+     "sill"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Parts of a tree",
+    "words": [
+     "twig",
+     "leaf",
+     "canopy",
+     "bough"
+    ]
+   },
+   {
+    "label": "Items of furniture",
+    "words": [
+     "chaise",
+     "ottoman",
+     "settee",
+     "bureau"
+    ]
+   },
+   {
+    "label": "Musical instruments",
+    "words": [
+     "viola",
+     "oboe",
+     "flute",
+     "tuba"
+    ]
+   },
+   {
+    "label": "Planets",
+    "words": [
+     "mercury",
+     "venus",
+     "pluto",
+     "saturn"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Units of weight",
+    "words": [
+     "carat",
+     "grain",
+     "stone",
+     "kilogram"
+    ]
+   },
+   {
+    "label": "Knitting terms",
+    "words": [
+     "cast",
+     "purl",
+     "stitch",
+     "ribbing"
+    ]
+   },
+   {
+    "label": "Shakespeare plays",
+    "words": [
+     "hamlet",
+     "tempest",
+     "pericles",
+     "othello"
+    ]
+   },
+   {
+    "label": "Parts of a clock",
+    "words": [
+     "cog",
+     "chime",
+     "pendulum",
+     "spring"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Fishing gear",
+    "words": [
+     "reel",
+     "hook",
+     "rod",
+     "bait"
+    ]
+   },
+   {
+    "label": "Ballroom dances",
+    "words": [
+     "jive",
+     "tango",
+     "paso",
+     "quickstep"
+    ]
+   },
+   {
+    "label": "Boxing weight classes",
+    "words": [
+     "cruiser",
+     "bantam",
+     "flyweight",
+     "light"
+    ]
+   },
+   {
+    "label": "Shades of blue",
+    "words": [
+     "azure",
+     "cyan",
+     "indigo",
+     "teal"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Kinds of cloud",
+    "words": [
+     "nimbus",
+     "cumulus",
+     "cirrus",
+     "lenticular"
+    ]
+   },
+   {
+    "label": "Classic cars",
+    "words": [
+     "beetle",
+     "viper",
+     "fiesta",
+     "mustang"
+    ]
+   },
+   {
+    "label": "Chess pieces",
+    "words": [
+     "pawn",
+     "bishop",
+     "rook",
+     "king"
+    ]
+   },
+   {
+    "label": "Kitchen utensils",
+    "words": [
+     "tongs",
+     "peeler",
+     "sieve",
+     "grater"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Kitchen utensils",
+    "words": [
+     "spatula",
+     "peeler",
+     "ladle",
+     "colander"
+    ]
+   },
+   {
+    "label": "Film genres",
+    "words": [
+     "comedy",
+     "fantasy",
+     "thriller",
+     "noir"
+    ]
+   },
+   {
+    "label": "Mountain ranges",
+    "words": [
+     "alps",
+     "atlas",
+     "himalayas",
+     "rockies"
+    ]
+   },
+   {
+    "label": "Birds of prey",
+    "words": [
+     "kestrel",
+     "harrier",
+     "osprey",
+     "falcon"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Types of knot",
+    "words": [
+     "bight",
+     "slip",
+     "granny",
+     "figure"
+    ]
+   },
+   {
+    "label": "Words for fog and mist",
+    "words": [
+     "brume",
+     "murk",
+     "steam",
+     "vapour"
+    ]
+   },
+   {
+    "label": "Farm and harvest tools",
+    "words": [
+     "pitchfork",
+     "harrow",
+     "flail",
+     "rake"
+    ]
+   },
+   {
+    "label": "Camping equipment",
+    "words": [
+     "stove",
+     "bivouac",
+     "tent",
+     "pole"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Shades of green",
+    "words": [
+     "emerald",
+     "khaki",
+     "olive",
+     "jade"
+    ]
+   },
+   {
+    "label": "Birds of prey",
+    "words": [
+     "osprey",
+     "buzzard",
+     "harrier",
+     "merlin"
+    ]
+   },
+   {
+    "label": "Parts of a ship",
+    "words": [
+     "mast",
+     "hull",
+     "deck",
+     "bow"
+    ]
+   },
+   {
+    "label": "Colours of a rainbow",
+    "words": [
+     "scarlet",
+     "green",
+     "red",
+     "yellow"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Parts of a ship",
+    "words": [
+     "rudder",
+     "stern",
+     "bow",
+     "hull"
+    ]
+   },
+   {
+    "label": "Lock and key terms",
+    "words": [
+     "latch",
+     "clasp",
+     "padlock",
+     "hinge"
+    ]
+   },
+   {
+    "label": "Parts of the face",
+    "words": [
+     "cheek",
+     "brow",
+     "lid",
+     "temple"
+    ]
+   },
+   {
+    "label": "Icing and frosting terms",
+    "words": [
+     "glaze",
+     "royal",
+     "buttercream",
+     "marzipan"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Whisky styles",
+    "words": [
+     "bourbon",
+     "malt",
+     "blended",
+     "scotch"
+    ]
+   },
+   {
+    "label": "Pastry and baking terms",
+    "words": [
+     "proof",
+     "whisk",
+     "fold",
+     "glaze"
+    ]
+   },
+   {
+    "label": "Turtle and tortoise kinds",
+    "words": [
+     "painted",
+     "hawksbill",
+     "loggerhead",
+     "giant"
+    ]
+   },
+   {
+    "label": "Rivers of the UK",
+    "words": [
+     "severn",
+     "thames",
+     "avon",
+     "clyde"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Ballroom dances",
+    "words": [
+     "quickstep",
+     "jive",
+     "samba",
+     "tango"
+    ]
+   },
+   {
+    "label": "Kinds of sword",
+    "words": [
+     "cutlass",
+     "machete",
+     "foil",
+     "katana"
+    ]
+   },
+   {
+    "label": "American football teams",
+    "words": [
+     "jaguar",
+     "panther",
+     "bronco",
+     "raven"
+    ]
+   },
+   {
+    "label": "Butterflies",
+    "words": [
+     "tortoiseshell",
+     "comma",
+     "orange",
+     "peacock"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Items of furniture",
+    "words": [
+     "chaise",
+     "sideboard",
+     "bureau",
+     "wardrobe"
+    ]
+   },
+   {
+    "label": "Fishing gear",
+    "words": [
+     "hook",
+     "reel",
+     "lure",
+     "rod"
+    ]
+   },
+   {
+    "label": "Kinds of cloud",
+    "words": [
+     "lenticular",
+     "stratus",
+     "cirrus",
+     "altostratus"
+    ]
+   },
+   {
+    "label": "Classic cocktails",
+    "words": [
+     "margarita",
+     "negroni",
+     "sidecar",
+     "mimosa"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Cheesemaking terms",
+    "words": [
+     "rind",
+     "press",
+     "ripen",
+     "whey"
+    ]
+   },
+   {
+    "label": "Weather phenomena",
+    "words": [
+     "drizzle",
+     "hailstorm",
+     "frost",
+     "gale"
+    ]
+   },
+   {
+    "label": "Colours of hair",
+    "words": [
+     "auburn",
+     "ash",
+     "jet",
+     "chestnut"
+    ]
+   },
+   {
+    "label": "Units of time",
+    "words": [
+     "instant",
+     "century",
+     "millennium",
+     "fortnight"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Named winds",
+    "words": [
+     "breeze",
+     "gale",
+     "monsoon",
+     "chinook"
+    ]
+   },
+   {
+    "label": "Named deserts",
+    "words": [
+     "arabian",
+     "gobi",
+     "atacama",
+     "mojave"
+    ]
+   },
+   {
+    "label": "Types of knot in wood",
+    "words": [
+     "grain",
+     "whorl",
+     "sapwood",
+     "pith"
+    ]
+   },
+   {
+    "label": "Lock and key terms",
+    "words": [
+     "hasp",
+     "hinge",
+     "deadbolt",
+     "clasp"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Units of time",
+    "words": [
+     "eon",
+     "instant",
+     "moment",
+     "millennium"
+    ]
+   },
+   {
+    "label": "Named winds",
+    "words": [
+     "zephyr",
+     "chinook",
+     "gust",
+     "monsoon"
+    ]
+   },
+   {
+    "label": "British coins",
+    "words": [
+     "shilling",
+     "sovereign",
+     "crown",
+     "groat"
+    ]
+   },
+   {
+    "label": "Parts of a shoe",
+    "words": [
+     "sole",
+     "toecap",
+     "insole",
+     "lace"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Fishing gear",
+    "words": [
+     "net",
+     "float",
+     "reel",
+     "bait"
+    ]
+   },
+   {
+    "label": "Items of furniture",
+    "words": [
+     "dresser",
+     "settee",
+     "sideboard",
+     "ottoman"
+    ]
+   },
+   {
+    "label": "Kinds of paper",
+    "words": [
+     "crepe",
+     "foolscap",
+     "tissue",
+     "parchment"
+    ]
+   },
+   {
+    "label": "Parts of a castle",
+    "words": [
+     "bailey",
+     "parapet",
+     "rampart",
+     "drawbridge"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Kinds of sword",
+    "words": [
+     "broadsword",
+     "sabre",
+     "katana",
+     "cutlass"
+    ]
+   },
+   {
+    "label": "Pond and stream creatures",
+    "words": [
+     "newt",
+     "pondskater",
+     "stickleback",
+     "leech"
+    ]
+   },
+   {
+    "label": "Sailing terms",
+    "words": [
+     "starboard",
+     "rigging",
+     "jib",
+     "tack"
+    ]
+   },
+   {
+    "label": "Citrus fruits",
+    "words": [
+     "mandarin",
+     "yuzu",
+     "satsuma",
+     "clementine"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Beer styles",
+    "words": [
+     "bitter",
+     "ale",
+     "pale",
+     "wheat"
+    ]
+   },
+   {
+    "label": "Musical instruments",
+    "words": [
+     "viola",
+     "flute",
+     "cello",
+     "ukulele"
+    ]
+   },
+   {
+    "label": "European capital cities",
+    "words": [
+     "lisbon",
+     "athens",
+     "helsinki",
+     "vienna"
+    ]
+   },
+   {
+    "label": "Boxing moves",
+    "words": [
+     "weave",
+     "upper",
+     "block",
+     "duck"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Parts of a castle",
+    "words": [
+     "turret",
+     "keep",
+     "drawbridge",
+     "bailey"
+    ]
+   },
+   {
+    "label": "Mountain ranges",
+    "words": [
+     "pyrenees",
+     "atlas",
+     "andes",
+     "rockies"
+    ]
+   },
+   {
+    "label": "Dairy products",
+    "words": [
+     "quark",
+     "buttermilk",
+     "ghee",
+     "butter"
+    ]
+   },
+   {
+    "label": "European capital cities",
+    "words": [
+     "paris",
+     "madrid",
+     "helsinki",
+     "lisbon"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Kinds of hat",
+    "words": [
+     "beanie",
+     "bowler",
+     "trilby",
+     "deerstalker"
+    ]
+   },
+   {
+    "label": "Boxing weight classes",
+    "words": [
+     "super",
+     "feather",
+     "flyweight",
+     "bantam"
+    ]
+   },
+   {
+    "label": "Kinds of sword",
+    "words": [
+     "sabre",
+     "rapier",
+     "machete",
+     "cutlass"
+    ]
+   },
+   {
+    "label": "Types of bread",
+    "words": [
+     "rye",
+     "focaccia",
+     "bagel",
+     "baguette"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Sewing terms",
+    "words": [
+     "gusset",
+     "placket",
+     "seam",
+     "pleat"
+    ]
+   },
+   {
+    "label": "Rock music styles",
+    "words": [
+     "prog",
+     "metal",
+     "indie",
+     "glam"
+    ]
+   },
+   {
+    "label": "Boxing weight classes",
+    "words": [
+     "welter",
+     "bantam",
+     "flyweight",
+     "super"
+    ]
+   },
+   {
+    "label": "Flowering plants",
+    "words": [
+     "tulip",
+     "peony",
+     "iris",
+     "daffodil"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Kinds of cloud",
+    "words": [
+     "cirrus",
+     "altostratus",
+     "stratus",
+     "nimbus"
+    ]
+   },
+   {
+    "label": "Sheep breeds",
+    "words": [
+     "dorset",
+     "cheviot",
+     "herdwick",
+     "jacob"
+    ]
+   },
+   {
+    "label": "Prison slang",
+    "words": [
+     "porridge",
+     "clink",
+     "nick",
+     "stretch"
+    ]
+   },
+   {
+    "label": "Rivers of the UK",
+    "words": [
+     "trent",
+     "avon",
+     "thames",
+     "severn"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Table tennis terms",
+    "words": [
+     "paddle",
+     "let",
+     "rally",
+     "serve"
+    ]
+   },
+   {
+    "label": "Units of weight",
+    "words": [
+     "tonne",
+     "pound",
+     "carat",
+     "grain"
+    ]
+   },
+   {
+    "label": "Ballroom dances",
+    "words": [
+     "waltz",
+     "paso",
+     "foxtrot",
+     "tango"
+    ]
+   },
+   {
+    "label": "Camping equipment",
+    "words": [
+     "groundsheet",
+     "bivouac",
+     "peg",
+     "guyline"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Dairy products",
+    "words": [
+     "buttermilk",
+     "yoghurt",
+     "butter",
+     "custard"
+    ]
+   },
+   {
+    "label": "Card suits in old games",
+    "words": [
+     "minors",
+     "clubs",
+     "majors",
+     "hearts"
+    ]
+   },
+   {
+    "label": "Pond and stream creatures",
+    "words": [
+     "pondskater",
+     "tadpole",
+     "leech",
+     "stickleback"
+    ]
+   },
+   {
+    "label": "Knitting terms",
+    "words": [
+     "purl",
+     "needle",
+     "ribbing",
+     "gauge"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Table tennis terms",
+    "words": [
+     "smash",
+     "let",
+     "chop",
+     "loop"
+    ]
+   },
+   {
+    "label": "European capital cities",
+    "words": [
+     "athens",
+     "lisbon",
+     "vienna",
+     "warsaw"
+    ]
+   },
+   {
+    "label": "Kinds of sword",
+    "words": [
+     "katana",
+     "scimitar",
+     "cutlass",
+     "machete"
+    ]
+   },
+   {
+    "label": "Words for fog and mist",
+    "words": [
+     "murk",
+     "brume",
+     "steam",
+     "smudge"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Kinds of bell",
+    "words": [
+     "doorbell",
+     "bluebell",
+     "cowbell",
+     "tinkerbell"
+    ]
+   },
+   {
+    "label": "Boxing moves",
+    "words": [
+     "duck",
+     "feint",
+     "hook",
+     "jab"
+    ]
+   },
+   {
+    "label": "Types of knot in wood",
+    "words": [
+     "sapwood",
+     "burr",
+     "whorl",
+     "heartwood"
+    ]
+   },
+   {
+    "label": "Big cats",
+    "words": [
+     "lion",
+     "lynx",
+     "leopard",
+     "panther"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "European capital cities",
+    "words": [
+     "warsaw",
+     "athens",
+     "madrid",
+     "lisbon"
+    ]
+   },
+   {
+    "label": "Herbs",
+    "words": [
+     "mint",
+     "rosemary",
+     "basil",
+     "thyme"
+    ]
+   },
+   {
+    "label": "Parts of a piano",
+    "words": [
+     "soundboard",
+     "pin",
+     "pedal",
+     "lid"
+    ]
+   },
+   {
+    "label": "Sea creatures",
+    "words": [
+     "barnacle",
+     "anemone",
+     "starfish",
+     "cuttlefish"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Sea creatures",
+    "words": [
+     "cuttlefish",
+     "seahorse",
+     "starfish",
+     "jellyfish"
+    ]
+   },
+   {
+    "label": "Classic cakes",
+    "words": [
+     "victoria",
+     "angel",
+     "fruitcake",
+     "battenberg"
+    ]
+   },
+   {
+    "label": "Parts of an umbrella",
+    "words": [
+     "tip",
+     "spoke",
+     "shaft",
+     "ferrule"
+    ]
+   },
+   {
+    "label": "Sewing terms",
+    "words": [
+     "placket",
+     "dart",
+     "gusset",
+     "yoke"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Units of time",
+    "words": [
+     "instant",
+     "decade",
+     "fortnight",
+     "millennium"
+    ]
+   },
+   {
+    "label": "Film genres",
+    "words": [
+     "thriller",
+     "drama",
+     "western",
+     "horror"
+    ]
+   },
+   {
+    "label": "Shades of blue",
+    "words": [
+     "navy",
+     "cobalt",
+     "cyan",
+     "sapphire"
+    ]
+   },
+   {
+    "label": "Shakespeare plays",
+    "words": [
+     "pericles",
+     "tempest",
+     "lear",
+     "hamlet"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Camping equipment",
+    "words": [
+     "guyline",
+     "groundsheet",
+     "pole",
+     "lantern"
+    ]
+   },
+   {
+    "label": "Words for fog and mist",
+    "words": [
+     "smudge",
+     "murk",
+     "haze",
+     "vapour"
+    ]
+   },
+   {
+    "label": "European capital cities",
+    "words": [
+     "oslo",
+     "paris",
+     "vienna",
+     "athens"
+    ]
+   },
+   {
+    "label": "Parts of a piano",
+    "words": [
+     "soundboard",
+     "hammer",
+     "pedal",
+     "key"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Board games",
+    "words": [
+     "sorry",
+     "othello",
+     "scrabble",
+     "risk"
+    ]
+   },
+   {
+    "label": "Places of worship",
+    "words": [
+     "minster",
+     "shrine",
+     "synagogue",
+     "chapel"
+    ]
+   },
+   {
+    "label": "Birds of prey",
+    "words": [
+     "eagle",
+     "osprey",
+     "hawk",
+     "kestrel"
+    ]
+   },
+   {
+    "label": "Types of tea",
+    "words": [
+     "chamomile",
+     "sencha",
+     "oolong",
+     "earlgrey"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Greek letters",
+    "words": [
+     "sigma",
+     "delta",
+     "lambda",
+     "beta"
+    ]
+   },
+   {
+    "label": "Street dance styles",
+    "words": [
+     "tutting",
+     "popping",
+     "footwork",
+     "locking"
+    ]
+   },
+   {
+    "label": "Sandwich fillings",
+    "words": [
+     "pickle",
+     "ham",
+     "cheese",
+     "tuna"
+    ]
+   },
+   {
+    "label": "Flowering plants",
+    "words": [
+     "iris",
+     "foxglove",
+     "peony",
+     "tulip"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Parts of a piano",
+    "words": [
+     "pedal",
+     "pin",
+     "lid",
+     "string"
+    ]
+   },
+   {
+    "label": "Kinds of paper",
+    "words": [
+     "crepe",
+     "tissue",
+     "foolscap",
+     "card"
+    ]
+   },
+   {
+    "label": "Dairy products",
+    "words": [
+     "quark",
+     "yoghurt",
+     "custard",
+     "butter"
+    ]
+   },
+   {
+    "label": "Parts of a castle",
+    "words": [
+     "parapet",
+     "rampart",
+     "moat",
+     "turret"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Kinds of bell",
+    "words": [
+     "sleighbell",
+     "bluebell",
+     "handbell",
+     "doorbell"
+    ]
+   },
+   {
+    "label": "Garden birds",
+    "words": [
+     "finch",
+     "wren",
+     "starling",
+     "sparrow"
+    ]
+   },
+   {
+    "label": "Boxing moves",
+    "words": [
+     "hook",
+     "jab",
+     "block",
+     "upper"
+    ]
+   },
+   {
+    "label": "Cheesemaking terms",
+    "words": [
+     "ripen",
+     "curd",
+     "whey",
+     "brine"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Prison slang",
+    "words": [
+     "slammer",
+     "pen",
+     "jug",
+     "nick"
+    ]
+   },
+   {
+    "label": "Pond and stream creatures",
+    "words": [
+     "pondskater",
+     "minnow",
+     "toad",
+     "leech"
+    ]
+   },
+   {
+    "label": "Kinds of road",
+    "words": [
+     "highway",
+     "motorway",
+     "bypass",
+     "sliproad"
+    ]
+   },
+   {
+    "label": "Shades of blue",
+    "words": [
+     "azure",
+     "cobalt",
+     "sapphire",
+     "navy"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Things with a span",
+    "words": [
+     "attention",
+     "arch",
+     "gulf",
+     "lifespan"
+    ]
+   },
+   {
+    "label": "Window parts",
+    "words": [
+     "lintel",
+     "sill",
+     "frame",
+     "mullion"
+    ]
+   },
+   {
+    "label": "Kitchen utensils",
+    "words": [
+     "ladle",
+     "tongs",
+     "colander",
+     "spatula"
+    ]
+   },
+   {
+    "label": "Colours of a rainbow",
+    "words": [
+     "scarlet",
+     "yellow",
+     "blue",
+     "green"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Card suits in old games",
+    "words": [
+     "minors",
+     "diamonds",
+     "jokers",
+     "trumps"
+    ]
+   },
+   {
+    "label": "Mountain ranges",
+    "words": [
+     "alps",
+     "cascades",
+     "andes",
+     "pyrenees"
+    ]
+   },
+   {
+    "label": "Currency, old and new",
+    "words": [
+     "franc",
+     "crown",
+     "mark",
+     "peso"
+    ]
+   },
+   {
+    "label": "Items of furniture",
+    "words": [
+     "chaise",
+     "sideboard",
+     "ottoman",
+     "wardrobe"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Family members, informally",
+    "words": [
+     "sibling",
+     "gran",
+     "bro",
+     "nan"
+    ]
+   },
+   {
+    "label": "Street dance styles",
+    "words": [
+     "krumping",
+     "voguing",
+     "freestyle",
+     "footwork"
+    ]
+   },
+   {
+    "label": "Street kids, old-fashioned slang",
+    "words": [
+     "scamp",
+     "ragamuffin",
+     "scallywag",
+     "rascal"
+    ]
+   },
+   {
+    "label": "Table tennis terms",
+    "words": [
+     "rally",
+     "spin",
+     "serve",
+     "paddle"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Shades of blue",
+    "words": [
+     "azure",
+     "cyan",
+     "navy",
+     "teal"
+    ]
+   },
+   {
+    "label": "Dairy products",
+    "words": [
+     "quark",
+     "buttermilk",
+     "cream",
+     "kefir"
+    ]
+   },
+   {
+    "label": "Card games",
+    "words": [
+     "bridge",
+     "euchre",
+     "poker",
+     "cribbage"
+    ]
+   },
+   {
+    "label": "European capital cities",
+    "words": [
+     "madrid",
+     "oslo",
+     "helsinki",
+     "vienna"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Colours of a rainbow",
+    "words": [
+     "violet",
+     "blue",
+     "yellow",
+     "orange"
+    ]
+   },
+   {
+    "label": "Named winds",
+    "words": [
+     "breeze",
+     "sirocco",
+     "monsoon",
+     "chinook"
+    ]
+   },
+   {
+    "label": "Fencing terms",
+    "words": [
+     "parry",
+     "guard",
+     "lunge",
+     "feint"
+    ]
+   },
+   {
+    "label": "Units of length",
+    "words": [
+     "span",
+     "fathom",
+     "ell",
+     "league"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Kitchen utensils",
+    "words": [
+     "spatula",
+     "colander",
+     "peeler",
+     "grater"
+    ]
+   },
+   {
+    "label": "Sheep breeds",
+    "words": [
+     "jacob",
+     "suffolk",
+     "dorset",
+     "texel"
+    ]
+   },
+   {
+    "label": "Types of ink",
+    "words": [
+     "invisible",
+     "indelible",
+     "permanent",
+     "india"
+    ]
+   },
+   {
+    "label": "Items of furniture",
+    "words": [
+     "sideboard",
+     "dresser",
+     "ottoman",
+     "bureau"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Spider kinds",
+    "words": [
+     "tarantula",
+     "trapdoor",
+     "wolf",
+     "orb"
+    ]
+   },
+   {
+    "label": "Types of knot in wood",
+    "words": [
+     "sapwood",
+     "pith",
+     "resin",
+     "heartwood"
+    ]
+   },
+   {
+    "label": "Boxing weight classes",
+    "words": [
+     "heavy",
+     "bantam",
+     "welter",
+     "flyweight"
+    ]
+   },
+   {
+    "label": "Pastry and baking terms",
+    "words": [
+     "whisk",
+     "dust",
+     "rest",
+     "crumb"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Card games",
+    "words": [
+     "poker",
+     "canasta",
+     "cribbage",
+     "whist"
+    ]
+   },
+   {
+    "label": "Shades of green",
+    "words": [
+     "lime",
+     "khaki",
+     "mint",
+     "jade"
+    ]
+   },
+   {
+    "label": "Units of weight",
+    "words": [
+     "stone",
+     "ounce",
+     "pound",
+     "tonne"
+    ]
+   },
+   {
+    "label": "Dog breeds",
+    "words": [
+     "poodle",
+     "pointer",
+     "spaniel",
+     "beagle"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Parts of a shoe",
+    "words": [
+     "insole",
+     "lace",
+     "tongue",
+     "toecap"
+    ]
+   },
+   {
+    "label": "Dog breeds",
+    "words": [
+     "pointer",
+     "husky",
+     "poodle",
+     "spaniel"
+    ]
+   },
+   {
+    "label": "Types of knot in wood",
+    "words": [
+     "sapwood",
+     "grain",
+     "whorl",
+     "heartwood"
+    ]
+   },
+   {
+    "label": "Herbs",
+    "words": [
+     "thyme",
+     "chervil",
+     "sage",
+     "oregano"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Things with a span",
+    "words": [
+     "lifespan",
+     "chasm",
+     "gap",
+     "gulf"
+    ]
+   },
+   {
+    "label": "Camping equipment",
+    "words": [
+     "peg",
+     "guyline",
+     "bivouac",
+     "groundsheet"
+    ]
+   },
+   {
+    "label": "Currency, old and new",
+    "words": [
+     "lira",
+     "peso",
+     "mark",
+     "crown"
+    ]
+   },
+   {
+    "label": "Units of time",
+    "words": [
+     "moment",
+     "decade",
+     "millennium",
+     "instant"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Kinds of road",
+    "words": [
+     "highway",
+     "motorway",
+     "sliproad",
+     "avenue"
+    ]
+   },
+   {
+    "label": "Units of weight",
+    "words": [
+     "tonne",
+     "carat",
+     "ounce",
+     "stone"
+    ]
+   },
+   {
+    "label": "Colours of a rainbow",
+    "words": [
+     "yellow",
+     "blue",
+     "indigo",
+     "red"
+    ]
+   },
+   {
+    "label": "Constellations",
+    "words": [
+     "orion",
+     "hydra",
+     "draco",
+     "perseus"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Printing terms",
+    "words": [
+     "margin",
+     "galley",
+     "serif",
+     "proof"
+    ]
+   },
+   {
+    "label": "Spider kinds",
+    "words": [
+     "orb",
+     "crab",
+     "trapdoor",
+     "widow"
+    ]
+   },
+   {
+    "label": "Insect kinds",
+    "words": [
+     "cricket",
+     "mantis",
+     "weevil",
+     "aphid"
+    ]
+   },
+   {
+    "label": "Street kids, old-fashioned slang",
+    "words": [
+     "scamp",
+     "tyke",
+     "urchin",
+     "ragamuffin"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Shades of green",
+    "words": [
+     "jade",
+     "mint",
+     "sage",
+     "emerald"
+    ]
+   },
+   {
+    "label": "Parts of a shoe",
+    "words": [
+     "lace",
+     "tongue",
+     "upper",
+     "heel"
+    ]
+   },
+   {
+    "label": "Lock and key terms",
+    "words": [
+     "catch",
+     "bolt",
+     "latch",
+     "hasp"
+    ]
+   },
+   {
+    "label": "Boxing moves",
+    "words": [
+     "feint",
+     "jab",
+     "block",
+     "weave"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Pond and stream creatures",
+    "words": [
+     "stickleback",
+     "leech",
+     "waterboatman",
+     "tadpole"
+    ]
+   },
+   {
+    "label": "Wrestling moves",
+    "words": [
+     "throw",
+     "suplex",
+     "lock",
+     "hold"
+    ]
+   },
+   {
+    "label": "Cheesemaking terms",
+    "words": [
+     "brine",
+     "curd",
+     "mould",
+     "rennet"
+    ]
+   },
+   {
+    "label": "Items of furniture",
+    "words": [
+     "ottoman",
+     "sideboard",
+     "chest",
+     "chaise"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Kinds of cloud",
+    "words": [
+     "cumulonimbus",
+     "cumulus",
+     "nimbus",
+     "altostratus"
+    ]
+   },
+   {
+    "label": "Fencing terms",
+    "words": [
+     "lunge",
+     "salute",
+     "riposte",
+     "feint"
+    ]
+   },
+   {
+    "label": "Types of bread",
+    "words": [
+     "bagel",
+     "baguette",
+     "rye",
+     "naan"
+    ]
+   },
+   {
+    "label": "Colours of hair",
+    "words": [
+     "jet",
+     "chestnut",
+     "ginger",
+     "mousy"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Types of ink",
+    "words": [
+     "invisible",
+     "cuttlefish",
+     "indelible",
+     "gel"
+    ]
+   },
+   {
+    "label": "Rivers of the UK",
+    "words": [
+     "clyde",
+     "trent",
+     "tyne",
+     "severn"
+    ]
+   },
+   {
+    "label": "Types of knot in wood",
+    "words": [
+     "resin",
+     "sapwood",
+     "grain",
+     "burr"
+    ]
+   },
+   {
+    "label": "Types of knot",
+    "words": [
+     "reef",
+     "sheepshank",
+     "slip",
+     "figure"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Types of tea",
+    "words": [
+     "rooibos",
+     "jasmine",
+     "builders",
+     "oolong"
+    ]
+   },
+   {
+    "label": "Spider kinds",
+    "words": [
+     "jumping",
+     "crab",
+     "widow",
+     "orb"
+    ]
+   },
+   {
+    "label": "Colours of a rainbow",
+    "words": [
+     "indigo",
+     "green",
+     "blue",
+     "scarlet"
+    ]
+   },
+   {
+    "label": "Citrus fruits",
+    "words": [
+     "mandarin",
+     "clementine",
+     "yuzu",
+     "satsuma"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Printing terms",
+    "words": [
+     "kerning",
+     "galley",
+     "proof",
+     "margin"
+    ]
+   },
+   {
+    "label": "Words for fog and mist",
+    "words": [
+     "murk",
+     "steam",
+     "brume",
+     "smudge"
+    ]
+   },
+   {
+    "label": "Constellations",
+    "words": [
+     "lyra",
+     "orion",
+     "pegasus",
+     "hydra"
+    ]
+   },
+   {
+    "label": "Things you do with a secret",
+    "words": [
+     "spill",
+     "guard",
+     "keep",
+     "betray"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Weather-related sayings",
+    "words": [
+     "silverlining",
+     "sunny",
+     "breezy",
+     "stormy"
+    ]
+   },
+   {
+    "label": "Parts of a ship",
+    "words": [
+     "stern",
+     "bow",
+     "deck",
+     "mast"
+    ]
+   },
+   {
+    "label": "Dairy products",
+    "words": [
+     "custard",
+     "quark",
+     "kefir",
+     "buttermilk"
+    ]
+   },
+   {
+    "label": "Dog breeds",
+    "words": [
+     "corgi",
+     "pointer",
+     "husky",
+     "poodle"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Naval ranks",
+    "words": [
+     "midshipman",
+     "ensign",
+     "captain",
+     "petty"
+    ]
+   },
+   {
+    "label": "Parts of a castle",
+    "words": [
+     "moat",
+     "parapet",
+     "portcullis",
+     "keep"
+    ]
+   },
+   {
+    "label": "Types of cheese",
+    "words": [
+     "stilton",
+     "ricotta",
+     "feta",
+     "gouda"
+    ]
+   },
+   {
+    "label": "Prison slang",
+    "words": [
+     "jug",
+     "cooler",
+     "porridge",
+     "clink"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Whisky styles",
+    "words": [
+     "bourbon",
+     "scotch",
+     "peated",
+     "grain"
+    ]
+   },
+   {
+    "label": "Shakespeare plays",
+    "words": [
+     "pericles",
+     "macbeth",
+     "hamlet",
+     "othello"
+    ]
+   },
+   {
+    "label": "Sandwich fillings",
+    "words": [
+     "cheese",
+     "bacon",
+     "chicken",
+     "pickle"
+    ]
+   },
+   {
+    "label": "Units of weight",
+    "words": [
+     "carat",
+     "tonne",
+     "ounce",
+     "gram"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Things with a span",
+    "words": [
+     "lifespan",
+     "attention",
+     "gulf",
+     "gap"
+    ]
+   },
+   {
+    "label": "Horse breeds",
+    "words": [
+     "mustang",
+     "shire",
+     "palomino",
+     "arab"
+    ]
+   },
+   {
+    "label": "Card games",
+    "words": [
+     "bridge",
+     "whist",
+     "euchre",
+     "solitaire"
+    ]
+   },
+   {
+    "label": "Printing terms",
+    "words": [
+     "leading",
+     "margin",
+     "serif",
+     "galley"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Naval ranks",
+    "words": [
+     "commander",
+     "lieutenant",
+     "admiral",
+     "captain"
+    ]
+   },
+   {
+    "label": "Sheep breeds",
+    "words": [
+     "suffolk",
+     "herdwick",
+     "dorset",
+     "cheviot"
+    ]
+   },
+   {
+    "label": "Named deserts",
+    "words": [
+     "sahara",
+     "kalahari",
+     "namib",
+     "sonoran"
+    ]
+   },
+   {
+    "label": "Parts of an umbrella",
+    "words": [
+     "spoke",
+     "canopy",
+     "rib",
+     "runner"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Rock music styles",
+    "words": [
+     "indie",
+     "punk",
+     "grunge",
+     "glam"
+    ]
+   },
+   {
+    "label": "Constellations",
+    "words": [
+     "cassiopeia",
+     "draco",
+     "lyra",
+     "orion"
+    ]
+   },
+   {
+    "label": "Sheep breeds",
+    "words": [
+     "texel",
+     "cheviot",
+     "dorset",
+     "jacob"
+    ]
+   },
+   {
+    "label": "Types of cheese",
+    "words": [
+     "cheddar",
+     "feta",
+     "ricotta",
+     "mozzarella"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Words for fog and mist",
+    "words": [
+     "smudge",
+     "vapour",
+     "fog",
+     "steam"
+    ]
+   },
+   {
+    "label": "Park features",
+    "words": [
+     "pergola",
+     "arbour",
+     "bandstand",
+     "pavilion"
+    ]
+   },
+   {
+    "label": "Parts of a piano",
+    "words": [
+     "pedal",
+     "lid",
+     "pin",
+     "string"
+    ]
+   },
+   {
+    "label": "Parts of a ship",
+    "words": [
+     "anchor",
+     "hull",
+     "keel",
+     "stern"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Spider kinds",
+    "words": [
+     "widow",
+     "wolf",
+     "huntsman",
+     "orb"
+    ]
+   },
+   {
+    "label": "Big cats",
+    "words": [
+     "lion",
+     "panther",
+     "cheetah",
+     "lynx"
+    ]
+   },
+   {
+    "label": "Wrestling moves",
+    "words": [
+     "clinch",
+     "takedown",
+     "hold",
+     "lock"
+    ]
+   },
+   {
+    "label": "Sheep breeds",
+    "words": [
+     "herdwick",
+     "texel",
+     "romney",
+     "suffolk"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Types of biscuit",
+    "words": [
+     "shortbread",
+     "ginger",
+     "wafer",
+     "bourbon"
+    ]
+   },
+   {
+    "label": "Types of tea",
+    "words": [
+     "assam",
+     "chamomile",
+     "earlgrey",
+     "sencha"
+    ]
+   },
+   {
+    "label": "Greek letters",
+    "words": [
+     "alpha",
+     "theta",
+     "lambda",
+     "omega"
+    ]
+   },
+   {
+    "label": "Units of length",
+    "words": [
+     "fathom",
+     "league",
+     "span",
+     "chain"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Greek letters",
+    "words": [
+     "lambda",
+     "beta",
+     "gamma",
+     "theta"
+    ]
+   },
+   {
+    "label": "Citrus fruits",
+    "words": [
+     "grapefruit",
+     "lime",
+     "lemon",
+     "orange"
+    ]
+   },
+   {
+    "label": "Currency, old and new",
+    "words": [
+     "sovereign",
+     "crown",
+     "mark",
+     "lira"
+    ]
+   },
+   {
+    "label": "Types of biscuit",
+    "words": [
+     "shortbread",
+     "wafer",
+     "bourbon",
+     "digestive"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Prison slang",
+    "words": [
+     "stretch",
+     "nick",
+     "pen",
+     "slammer"
+    ]
+   },
+   {
+    "label": "Lock and key terms",
+    "words": [
+     "catch",
+     "clasp",
+     "latch",
+     "padlock"
+    ]
+   },
+   {
+    "label": "Sea creatures",
+    "words": [
+     "jellyfish",
+     "coral",
+     "barnacle",
+     "seahorse"
+    ]
+   },
+   {
+    "label": "Turtle and tortoise kinds",
+    "words": [
+     "hawksbill",
+     "loggerhead",
+     "terrapin",
+     "giant"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Items of furniture",
+    "words": [
+     "sideboard",
+     "chest",
+     "dresser",
+     "bureau"
+    ]
+   },
+   {
+    "label": "Types of ink",
+    "words": [
+     "india",
+     "permanent",
+     "invisible",
+     "gel"
+    ]
+   },
+   {
+    "label": "Ways to travel",
+    "words": [
+     "sleigh",
+     "coach",
+     "glider",
+     "shuttle"
+    ]
+   },
+   {
+    "label": "Garden birds",
+    "words": [
+     "wren",
+     "jay",
+     "robin",
+     "blackbird"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Units of weight",
+    "words": [
+     "kilogram",
+     "gram",
+     "tonne",
+     "ounce"
+    ]
+   },
+   {
+    "label": "Camping equipment",
+    "words": [
+     "peg",
+     "bivouac",
+     "tent",
+     "groundsheet"
+    ]
+   },
+   {
+    "label": "Types of ink",
+    "words": [
+     "permanent",
+     "gel",
+     "invisible",
+     "indelible"
+    ]
+   },
+   {
+    "label": "Flowering plants",
+    "words": [
+     "peony",
+     "primrose",
+     "tulip",
+     "iris"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Classic cakes",
+    "words": [
+     "sponge",
+     "fruitcake",
+     "ginger",
+     "angel"
+    ]
+   },
+   {
+    "label": "Types of cheese",
+    "words": [
+     "gouda",
+     "mozzarella",
+     "brie",
+     "stilton"
+    ]
+   },
+   {
+    "label": "Parts of a piano",
+    "words": [
+     "soundboard",
+     "string",
+     "key",
+     "pin"
+    ]
+   },
+   {
+    "label": "American football teams",
+    "words": [
+     "eagle",
+     "charger",
+     "jaguar",
+     "colt"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Shakespeare plays",
+    "words": [
+     "lear",
+     "macbeth",
+     "richard",
+     "tempest"
+    ]
+   },
+   {
+    "label": "European capital cities",
+    "words": [
+     "madrid",
+     "warsaw",
+     "oslo",
+     "helsinki"
+    ]
+   },
+   {
+    "label": "Types of pasta",
+    "words": [
+     "gnocchi",
+     "farfalle",
+     "fusilli",
+     "rigatoni"
+    ]
+   },
+   {
+    "label": "Gemstones",
+    "words": [
+     "opal",
+     "garnet",
+     "amethyst",
+     "emerald"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Weather phenomena",
+    "words": [
+     "frost",
+     "drizzle",
+     "thunder",
+     "hailstorm"
+    ]
+   },
+   {
+    "label": "Types of biscuit",
+    "words": [
+     "custard",
+     "shortbread",
+     "rich",
+     "ginger"
+    ]
+   },
+   {
+    "label": "Words for bird calls",
+    "words": [
+     "coo",
+     "warble",
+     "trill",
+     "hoot"
+    ]
+   },
+   {
+    "label": "Greek letters",
+    "words": [
+     "delta",
+     "beta",
+     "lambda",
+     "gamma"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Card suits in old games",
+    "words": [
+     "diamonds",
+     "jokers",
+     "trumps",
+     "clubs"
+    ]
+   },
+   {
+    "label": "Musical instruments",
+    "words": [
+     "flute",
+     "viola",
+     "cello",
+     "clarinet"
+    ]
+   },
+   {
+    "label": "Sewing terms",
+    "words": [
+     "hem",
+     "gusset",
+     "yoke",
+     "placket"
+    ]
+   },
+   {
+    "label": "Film genres",
+    "words": [
+     "thriller",
+     "western",
+     "fantasy",
+     "drama"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Big cats",
+    "words": [
+     "jaguar",
+     "panther",
+     "cougar",
+     "cheetah"
+    ]
+   },
+   {
+    "label": "Lock and key terms",
+    "words": [
+     "padlock",
+     "latch",
+     "hasp",
+     "clasp"
+    ]
+   },
+   {
+    "label": "Sandwich fillings",
+    "words": [
+     "egg",
+     "chicken",
+     "pastrami",
+     "pickle"
+    ]
+   },
+   {
+    "label": "Kinds of cooking pot",
+    "words": [
+     "wok",
+     "skillet",
+     "cauldron",
+     "casserole"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Kinds of sword",
+    "words": [
+     "machete",
+     "cutlass",
+     "katana",
+     "rapier"
+    ]
+   },
+   {
+    "label": "Family members, informally",
+    "words": [
+     "cousin",
+     "nan",
+     "pop",
+     "sis"
+    ]
+   },
+   {
+    "label": "Parts of a ship",
+    "words": [
+     "hull",
+     "stern",
+     "rudder",
+     "bow"
+    ]
+   },
+   {
+    "label": "Dog breeds",
+    "words": [
+     "pointer",
+     "spaniel",
+     "husky",
+     "terrier"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Kinds of cooking pot",
+    "words": [
+     "casserole",
+     "saucepan",
+     "cauldron",
+     "wok"
+    ]
+   },
+   {
+    "label": "Types of knot in wood",
+    "words": [
+     "sapwood",
+     "burr",
+     "pith",
+     "heartwood"
+    ]
+   },
+   {
+    "label": "Greek letters",
+    "words": [
+     "delta",
+     "lambda",
+     "beta",
+     "gamma"
+    ]
+   },
+   {
+    "label": "Types of cheese",
+    "words": [
+     "brie",
+     "gouda",
+     "cheddar",
+     "stilton"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Icing and frosting terms",
+    "words": [
+     "marzipan",
+     "drizzle",
+     "glaze",
+     "buttercream"
+    ]
+   },
+   {
+    "label": "Units of weight",
+    "words": [
+     "pound",
+     "stone",
+     "tonne",
+     "kilogram"
+    ]
+   },
+   {
+    "label": "Window parts",
+    "words": [
+     "sash",
+     "catch",
+     "latch",
+     "frame"
+    ]
+   },
+   {
+    "label": "Table tennis terms",
+    "words": [
+     "loop",
+     "smash",
+     "spin",
+     "let"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Park features",
+    "words": [
+     "grotto",
+     "pergola",
+     "pavilion",
+     "bandstand"
+    ]
+   },
+   {
+    "label": "Butterflies",
+    "words": [
+     "admiral",
+     "orange",
+     "brimstone",
+     "gatekeeper"
+    ]
+   },
+   {
+    "label": "Kinds of bell",
+    "words": [
+     "dinnerbell",
+     "doorbell",
+     "tinkerbell",
+     "cowbell"
+    ]
+   },
+   {
+    "label": "Ballroom dances",
+    "words": [
+     "rumba",
+     "foxtrot",
+     "quickstep",
+     "paso"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Domestic cat breeds",
+    "words": [
+     "burmese",
+     "siamese",
+     "bengal",
+     "tabby"
+    ]
+   },
+   {
+    "label": "Trees",
+    "words": [
+     "birch",
+     "plane",
+     "beech",
+     "rowan"
+    ]
+   },
+   {
+    "label": "Park features",
+    "words": [
+     "grotto",
+     "bandstand",
+     "folly",
+     "pergola"
+    ]
+   },
+   {
+    "label": "British coins",
+    "words": [
+     "shilling",
+     "penny",
+     "guinea",
+     "sovereign"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Beer styles",
+    "words": [
+     "stout",
+     "bitter",
+     "pilsner",
+     "lager"
+    ]
+   },
+   {
+    "label": "Parts of an umbrella",
+    "words": [
+     "rib",
+     "runner",
+     "ferrule",
+     "shaft"
+    ]
+   },
+   {
+    "label": "Boxing moves",
+    "words": [
+     "cross",
+     "duck",
+     "upper",
+     "hook"
+    ]
+   },
+   {
+    "label": "Boxing weight classes",
+    "words": [
+     "feather",
+     "cruiser",
+     "super",
+     "bantam"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Farm and harvest tools",
+    "words": [
+     "harrow",
+     "sickle",
+     "plough",
+     "pitchfork"
+    ]
+   },
+   {
+    "label": "Colours of hair",
+    "words": [
+     "mousy",
+     "ginger",
+     "chestnut",
+     "auburn"
+    ]
+   },
+   {
+    "label": "Units of weight",
+    "words": [
+     "stone",
+     "gram",
+     "pound",
+     "ounce"
+    ]
+   },
+   {
+    "label": "Colours of a rainbow",
+    "words": [
+     "indigo",
+     "orange",
+     "green",
+     "violet"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Street dance styles",
+    "words": [
+     "krumping",
+     "popping",
+     "breaking",
+     "locking"
+    ]
+   },
+   {
+    "label": "Types of knot",
+    "words": [
+     "bowline",
+     "granny",
+     "slip",
+     "bight"
+    ]
+   },
+   {
+    "label": "Items of furniture",
+    "words": [
+     "settee",
+     "wardrobe",
+     "chest",
+     "sideboard"
+    ]
+   },
+   {
+    "label": "Parts of a shoe",
+    "words": [
+     "tongue",
+     "heel",
+     "sole",
+     "insole"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Musical instruments",
+    "words": [
+     "tuba",
+     "clarinet",
+     "flute",
+     "oboe"
+    ]
+   },
+   {
+    "label": "Family members, informally",
+    "words": [
+     "sibling",
+     "gran",
+     "sis",
+     "bro"
+    ]
+   },
+   {
+    "label": "Park features",
+    "words": [
+     "grotto",
+     "gazebo",
+     "pavilion",
+     "bandstand"
+    ]
+   },
+   {
+    "label": "Colours of a rainbow",
+    "words": [
+     "green",
+     "red",
+     "scarlet",
+     "indigo"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Pastry and baking terms",
+    "words": [
+     "rest",
+     "crumb",
+     "proof",
+     "whisk"
+    ]
+   },
+   {
+    "label": "Parts of a piano",
+    "words": [
+     "key",
+     "pedal",
+     "stool",
+     "lid"
+    ]
+   },
+   {
+    "label": "Shades of green",
+    "words": [
+     "lime",
+     "mint",
+     "sage",
+     "jade"
+    ]
+   },
+   {
+    "label": "Gemstones",
+    "words": [
+     "ruby",
+     "emerald",
+     "opal",
+     "sapphire"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Kitchen utensils",
+    "words": [
+     "peeler",
+     "whisk",
+     "spatula",
+     "grater"
+    ]
+   },
+   {
+    "label": "Kinds of hat",
+    "words": [
+     "panama",
+     "deerstalker",
+     "beret",
+     "trilby"
+    ]
+   },
+   {
+    "label": "Pond and stream creatures",
+    "words": [
+     "tadpole",
+     "waterboatman",
+     "leech",
+     "stickleback"
+    ]
+   },
+   {
+    "label": "Flowering plants",
+    "words": [
+     "iris",
+     "daffodil",
+     "peony",
+     "foxglove"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Parts of a ship",
+    "words": [
+     "rudder",
+     "deck",
+     "bow",
+     "stern"
+    ]
+   },
+   {
+    "label": "Icing and frosting terms",
+    "words": [
+     "glaze",
+     "fondant",
+     "buttercream",
+     "marzipan"
+    ]
+   },
+   {
+    "label": "Big cats",
+    "words": [
+     "tiger",
+     "panther",
+     "lion",
+     "leopard"
+    ]
+   },
+   {
+    "label": "Words for fog and mist",
+    "words": [
+     "murk",
+     "haze",
+     "smog",
+     "steam"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Types of knot in wood",
+    "words": [
+     "heartwood",
+     "burr",
+     "ring",
+     "sapwood"
+    ]
+   },
+   {
+    "label": "Shades of blue",
+    "words": [
+     "periwinkle",
+     "cobalt",
+     "indigo",
+     "teal"
+    ]
+   },
+   {
+    "label": "Words for fog and mist",
+    "words": [
+     "smudge",
+     "fog",
+     "steam",
+     "murk"
+    ]
+   },
+   {
+    "label": "Naval ranks",
+    "words": [
+     "lieutenant",
+     "admiral",
+     "captain",
+     "ensign"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Lock and key terms",
+    "words": [
+     "deadbolt",
+     "bolt",
+     "catch",
+     "hinge"
+    ]
+   },
+   {
+    "label": "Beer styles",
+    "words": [
+     "porter",
+     "stout",
+     "ale",
+     "pilsner"
+    ]
+   },
+   {
+    "label": "Sheep breeds",
+    "words": [
+     "romney",
+     "texel",
+     "jacob",
+     "suffolk"
+    ]
+   },
+   {
+    "label": "Dairy products",
+    "words": [
+     "custard",
+     "butter",
+     "cream",
+     "yoghurt"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Words for bird calls",
+    "words": [
+     "caw",
+     "warble",
+     "hoot",
+     "tweet"
+    ]
+   },
+   {
+    "label": "Types of knot in wood",
+    "words": [
+     "sapwood",
+     "grain",
+     "pith",
+     "resin"
+    ]
+   },
+   {
+    "label": "Shoe styles",
+    "words": [
+     "oxford",
+     "wedge",
+     "moccasin",
+     "plimsoll"
+    ]
+   },
+   {
+    "label": "Parts of the face",
+    "words": [
+     "temple",
+     "cheek",
+     "brow",
+     "chin"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Classic cakes",
+    "words": [
+     "fruitcake",
+     "ginger",
+     "victoria",
+     "madeira"
+    ]
+   },
+   {
+    "label": "Dog breeds",
+    "words": [
+     "husky",
+     "corgi",
+     "whippet",
+     "spaniel"
+    ]
+   },
+   {
+    "label": "Lock and key terms",
+    "words": [
+     "catch",
+     "hasp",
+     "hinge",
+     "clasp"
+    ]
+   },
+   {
+    "label": "Card games",
+    "words": [
+     "bridge",
+     "cribbage",
+     "poker",
+     "euchre"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Garden birds",
+    "words": [
+     "starling",
+     "wren",
+     "finch",
+     "sparrow"
+    ]
+   },
+   {
+    "label": "Domestic cat breeds",
+    "words": [
+     "sphynx",
+     "bengal",
+     "tabby",
+     "siamese"
+    ]
+   },
+   {
+    "label": "Rock music styles",
+    "words": [
+     "glam",
+     "grunge",
+     "prog",
+     "punk"
+    ]
+   },
+   {
+    "label": "Parts of a piano",
+    "words": [
+     "pin",
+     "soundboard",
+     "pedal",
+     "key"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Parts of a shoe",
+    "words": [
+     "sole",
+     "eyelet",
+     "tongue",
+     "insole"
+    ]
+   },
+   {
+    "label": "Classic cakes",
+    "words": [
+     "angel",
+     "ginger",
+     "victoria",
+     "sponge"
+    ]
+   },
+   {
+    "label": "Shades of green",
+    "words": [
+     "olive",
+     "emerald",
+     "khaki",
+     "forest"
+    ]
+   },
+   {
+    "label": "Pastry and baking terms",
+    "words": [
+     "knead",
+     "crumb",
+     "proof",
+     "glaze"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Fishing gear",
+    "words": [
+     "sinker",
+     "float",
+     "lure",
+     "reel"
+    ]
+   },
+   {
+    "label": "Musical instruments",
+    "words": [
+     "trombone",
+     "tuba",
+     "clarinet",
+     "viola"
+    ]
+   },
+   {
+    "label": "Kinds of hat",
+    "words": [
+     "beret",
+     "panama",
+     "bowler",
+     "deerstalker"
+    ]
+   },
+   {
+    "label": "Units of weight",
+    "words": [
+     "carat",
+     "pound",
+     "stone",
+     "kilogram"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Weather-related sayings",
+    "words": [
+     "balmy",
+     "stormy",
+     "sunny",
+     "silverlining"
+    ]
+   },
+   {
+    "label": "Parts of a tree",
+    "words": [
+     "bough",
+     "branch",
+     "bark",
+     "root"
+    ]
+   },
+   {
+    "label": "Icing and frosting terms",
+    "words": [
+     "glaze",
+     "royal",
+     "buttercream",
+     "marzipan"
+    ]
+   },
+   {
+    "label": "Sheep breeds",
+    "words": [
+     "texel",
+     "romney",
+     "suffolk",
+     "herdwick"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Film genres",
+    "words": [
+     "horror",
+     "fantasy",
+     "comedy",
+     "drama"
+    ]
+   },
+   {
+    "label": "Shoe styles",
+    "words": [
+     "clog",
+     "sandal",
+     "oxford",
+     "plimsoll"
+    ]
+   },
+   {
+    "label": "Trees",
+    "words": [
+     "beech",
+     "willow",
+     "birch",
+     "sycamore"
+    ]
+   },
+   {
+    "label": "Sea creatures",
+    "words": [
+     "barnacle",
+     "urchin",
+     "coral",
+     "cuttlefish"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Units of weight",
+    "words": [
+     "gram",
+     "grain",
+     "stone",
+     "pound"
+    ]
+   },
+   {
+    "label": "Parts of a clock",
+    "words": [
+     "pendulum",
+     "mechanism",
+     "cog",
+     "face"
+    ]
+   },
+   {
+    "label": "Units of length",
+    "words": [
+     "rod",
+     "league",
+     "furlong",
+     "fathom"
+    ]
+   },
+   {
+    "label": "European capital cities",
+    "words": [
+     "vienna",
+     "oslo",
+     "athens",
+     "lisbon"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Types of knot in wood",
+    "words": [
+     "grain",
+     "heartwood",
+     "whorl",
+     "resin"
+    ]
+   },
+   {
+    "label": "Weather-related sayings",
+    "words": [
+     "silverlining",
+     "stormy",
+     "muggy",
+     "overcast"
+    ]
+   },
+   {
+    "label": "Kinds of cooking pot",
+    "words": [
+     "cauldron",
+     "skillet",
+     "saucepan",
+     "wok"
+    ]
+   },
+   {
+    "label": "Named deserts",
+    "words": [
+     "sahara",
+     "namib",
+     "atacama",
+     "mojave"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Types of tea",
+    "words": [
+     "jasmine",
+     "oolong",
+     "rooibos",
+     "earlgrey"
+    ]
+   },
+   {
+    "label": "Cheesemaking terms",
+    "words": [
+     "rind",
+     "mould",
+     "press",
+     "brine"
+    ]
+   },
+   {
+    "label": "Parts of an umbrella",
+    "words": [
+     "spoke",
+     "canopy",
+     "rib",
+     "runner"
+    ]
+   },
+   {
+    "label": "Parts of a piano",
+    "words": [
+     "lid",
+     "pedal",
+     "soundboard",
+     "hammer"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Colours of hair",
+    "words": [
+     "chestnut",
+     "ash",
+     "ginger",
+     "sandy"
+    ]
+   },
+   {
+    "label": "Dairy products",
+    "words": [
+     "ghee",
+     "butter",
+     "quark",
+     "kefir"
+    ]
+   },
+   {
+    "label": "Items of furniture",
+    "words": [
+     "sideboard",
+     "dresser",
+     "wardrobe",
+     "settee"
+    ]
+   },
+   {
+    "label": "Lock and key terms",
+    "words": [
+     "bolt",
+     "hinge",
+     "clasp",
+     "padlock"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Board games",
+    "words": [
+     "checkers",
+     "othello",
+     "risk",
+     "sorry"
+    ]
+   },
+   {
+    "label": "Insect kinds",
+    "words": [
+     "termite",
+     "weevil",
+     "earwig",
+     "cicada"
+    ]
+   },
+   {
+    "label": "Trees",
+    "words": [
+     "sycamore",
+     "elder",
+     "chestnut",
+     "willow"
+    ]
+   },
+   {
+    "label": "Greek letters",
+    "words": [
+     "alpha",
+     "delta",
+     "beta",
+     "lambda"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Words for bird calls",
+    "words": [
+     "tweet",
+     "caw",
+     "trill",
+     "hoot"
+    ]
+   },
+   {
+    "label": "Window parts",
+    "words": [
+     "latch",
+     "mullion",
+     "sill",
+     "sash"
+    ]
+   },
+   {
+    "label": "Things you do with a secret",
+    "words": [
+     "guard",
+     "harbour",
+     "spill",
+     "keep"
+    ]
+   },
+   {
+    "label": "Gemstones",
+    "words": [
+     "sapphire",
+     "ruby",
+     "amethyst",
+     "emerald"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Pottery terms",
+    "words": [
+     "slip",
+     "throw",
+     "bisque",
+     "firing"
+    ]
+   },
+   {
+    "label": "Wrestling moves",
+    "words": [
+     "clinch",
+     "lock",
+     "takedown",
+     "suplex"
+    ]
+   },
+   {
+    "label": "Naval ranks",
+    "words": [
+     "midshipman",
+     "lieutenant",
+     "captain",
+     "ensign"
+    ]
+   },
+   {
+    "label": "Prison slang",
+    "words": [
+     "clink",
+     "nick",
+     "jug",
+     "porridge"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Shades of green",
+    "words": [
+     "khaki",
+     "olive",
+     "forest",
+     "jade"
+    ]
+   },
+   {
+    "label": "Words for fog and mist",
+    "words": [
+     "haze",
+     "smog",
+     "fog",
+     "steam"
+    ]
+   },
+   {
+    "label": "Birds of prey",
+    "words": [
+     "osprey",
+     "hawk",
+     "harrier",
+     "eagle"
+    ]
+   },
+   {
+    "label": "Things with a span",
+    "words": [
+     "gulf",
+     "chasm",
+     "bridge",
+     "attention"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Types of pasta",
+    "words": [
+     "gnocchi",
+     "farfalle",
+     "tortellini",
+     "penne"
+    ]
+   },
+   {
+    "label": "Parts of a castle",
+    "words": [
+     "portcullis",
+     "drawbridge",
+     "moat",
+     "bailey"
+    ]
+   },
+   {
+    "label": "Naval ranks",
+    "words": [
+     "captain",
+     "commander",
+     "lieutenant",
+     "ensign"
+    ]
+   },
+   {
+    "label": "Classic cakes",
+    "words": [
+     "carrot",
+     "ginger",
+     "madeira",
+     "fruitcake"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Types of tea",
+    "words": [
+     "chamomile",
+     "sencha",
+     "rooibos",
+     "jasmine"
+    ]
+   },
+   {
+    "label": "Classic cocktails",
+    "words": [
+     "margarita",
+     "mojito",
+     "mimosa",
+     "sidecar"
+    ]
+   },
+   {
+    "label": "Citrus fruits",
+    "words": [
+     "orange",
+     "lime",
+     "yuzu",
+     "grapefruit"
+    ]
+   },
+   {
+    "label": "Types of cheese",
+    "words": [
+     "cheddar",
+     "stilton",
+     "edam",
+     "brie"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Boxing moves",
+    "words": [
+     "jab",
+     "hook",
+     "upper",
+     "duck"
+    ]
+   },
+   {
+    "label": "Types of ink",
+    "words": [
+     "washable",
+     "india",
+     "invisible",
+     "permanent"
+    ]
+   },
+   {
+    "label": "Park features",
+    "words": [
+     "pergola",
+     "gazebo",
+     "fountain",
+     "folly"
+    ]
+   },
+   {
+    "label": "Shades of green",
+    "words": [
+     "olive",
+     "jade",
+     "sage",
+     "lime"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Pastry and baking terms",
+    "words": [
+     "rest",
+     "whisk",
+     "knead",
+     "proof"
+    ]
+   },
+   {
+    "label": "Parts of the face",
+    "words": [
+     "chin",
+     "jaw",
+     "brow",
+     "bridge"
+    ]
+   },
+   {
+    "label": "Horse breeds",
+    "words": [
+     "mustang",
+     "pony",
+     "arab",
+     "appaloosa"
+    ]
+   },
+   {
+    "label": "Chess terms",
+    "words": [
+     "castle",
+     "pin",
+     "fork",
+     "gambit"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Kinds of road",
+    "words": [
+     "motorway",
+     "highway",
+     "causeway",
+     "avenue"
+    ]
+   },
+   {
+    "label": "Types of bread",
+    "words": [
+     "bagel",
+     "sourdough",
+     "ciabatta",
+     "focaccia"
+    ]
+   },
+   {
+    "label": "American football teams",
+    "words": [
+     "bronco",
+     "eagle",
+     "falcon",
+     "charger"
+    ]
+   },
+   {
+    "label": "Domestic cat breeds",
+    "words": [
+     "burmese",
+     "manx",
+     "persian",
+     "ragdoll"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Family members, informally",
+    "words": [
+     "sis",
+     "pop",
+     "nan",
+     "gran"
+    ]
+   },
+   {
+    "label": "Pottery terms",
+    "words": [
+     "throw",
+     "glaze",
+     "firing",
+     "kiln"
+    ]
+   },
+   {
+    "label": "Kinds of hat",
+    "words": [
+     "panama",
+     "beanie",
+     "beret",
+     "fedora"
+    ]
+   },
+   {
+    "label": "Lock and key terms",
+    "words": [
+     "bolt",
+     "hasp",
+     "deadbolt",
+     "hinge"
+    ]
+   }
+  ]
+ },
+ {
+  "groups": [
+   {
+    "label": "Butterflies",
+    "words": [
+     "admiral",
+     "comma",
+     "brimstone",
+     "painted"
+    ]
+   },
+   {
+    "label": "Printing terms",
+    "words": [
+     "proof",
+     "typeface",
+     "leading",
+     "kerning"
+    ]
+   },
+   {
+    "label": "Street kids, old-fashioned slang",
+    "words": [
+     "tyke",
+     "ragamuffin",
+     "scamp",
+     "imp"
+    ]
+   },
+   {
+    "label": "Dairy products",
+    "words": [
+     "kefir",
+     "yoghurt",
+     "custard",
+     "quark"
+    ]
+   }
+  ]
+ }
+]
