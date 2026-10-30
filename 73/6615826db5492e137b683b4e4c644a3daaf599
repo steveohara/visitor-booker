@@ -1,0 +1,42 @@
+help/src/content/docs/talk-board.mdx
+  h_32373f709924d7 11,148-153,216-218,222
+help/src/content/docs/word-game.mdx
+  h_32373f709924d7 11,98-101,115
+help/src/content/docs/boggle.mdx
+  h_32373f709924d7 9,104-106,108
+help/src/content/docs/index.mdx
+  h_32373f709924d7 11,13-15,24-33
+  h_32373f709924d7 34
+help/src/content/docs/face-gestures.mdx
+  h_32373f709924d7 8,25-30,108-135
+  h_32373f709924d7 31,136
+README.md
+  h_32373f709924d7 55,152
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 26,38,55-56
+public/index.html
+  h_32373f709924d7 83-99,804,867,1141-1159,1730-1734,1741-1742,1745-1747,1751-1752,1754-1765,3065-3077,3081-3082,3102-3105,3115-3122,3273-3274,3276,3278,3281-3289,3374,3510,3521-3542,3642-3654,3719-3722,3727,4217
+tests/boggle-ui.test.js
+  h_32373f709924d7 116-117
+tests/gestures.test.js
+  h_32373f709924d7 175,180-229
+tests/head-pointer.test.js
+  h_32373f709924d7 215
+tests/screenshots/header.js
+  h_32373f709924d7 1-28
+tests/screenshots/talk-menu.js
+  h_32373f709924d7 1-36
+tests/talk-open.test.js
+  h_32373f709924d7 74-98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "736615826db5492e137b683b4e4c644a3daaf599",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
