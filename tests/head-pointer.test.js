@@ -74,7 +74,7 @@ async function travel(b, ms) { const a = await b.ring(); await wait(ms); const c
     t.ok(await p.evaluate(() => getComputedStyle(document.querySelector('.hp-cursor')).pointerEvents) === 'none', 'the ring never gets in the way of a tap or a click');
     const c1 = await b.card();
     t.ok(/How it moves/.test(c1) && /Speed/.test(c1) && /Still zone/.test(c1) && /Set the middle now/.test(c1), 'once on, Settings has how it moves, speed, the still zone and the middle');
-    t.ok(JSON.stringify(await b.pressed('How it moves')) === '["true","false"]', '"Look to steer" is the way it moves to begin with');
+    t.ok(JSON.stringify(await b.pressed('How it moves')) === '["true","false","false"]', '"Look to steer" is the way it moves to begin with, of the three choices');
     t.ok(await p.$eval('input[aria-label="How fast the ring travels"]', e => [e.min, e.max, e.value].join()) === '1,20,8' && /Speed\s*8 of 20/.test(c1), 'its speed is a level from 1 to 20, starting at 8');
     t.ok(await until(async () => /Following the face \d+ times a second, about \d+ ms each time/.test(await b.card()), 5000), 'Settings says how often the face is followed and how long each look takes');
     const fr = await p.evaluate(() => { const f = window.__frames || []; return { n: f.length, dup: f.length - new Set(f).size }; });
@@ -156,6 +156,179 @@ async function travel(b, ms) { const a = await b.ring(); await wait(ms); const c
     t.ok(await b.settle(W * 3 / 4, H / 2), 'at 200% half the turn goes as far');
     await b.slider('How far the ring moves for a head movement', 100);
     await b.face(look());
+
+    // ---------- Nudge on nod: the ring sits still until a clear nod, then jumps once to the nearest target that way
+    await b.seg('How it moves', 2);
+    t.ok(await until(async () => /jumps once to the nearest button or key that way/.test(await b.card()), 3000), 'the third way, "Nudge on nod", can be chosen and is explained');
+    const c2 = await b.card();
+    t.ok(/Minimum movement/.test(c2) && /Vigour/.test(c2) && /Dead time/.test(c2) && !/Still zone/.test(c2) && !/Speed\s*\d/.test(c2), 'nudge mode shows minimum movement, vigour and dead time sliders, not a speed level or a still zone');
+    await b.face(look()); await wait(400);
+    t.ok(await b.solid(), 'the ring learns the middle, as the other ways do');
+    // it should start on whichever pressable thing is nearest the screen's own middle, not necessarily sat exactly on that point
+    const nearestToCentre = await p.evaluate(([w, h]) => {
+      const sel = 'button,a[href],[role="button"],summary,label,textarea,input:not([type="hidden"]):not([type="range"])';
+      let best = null, bestD = Infinity;
+      for (const k of document.querySelectorAll(sel)) {
+        const r = k.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) continue;
+        const x = r.left + r.width / 2, y = r.top + r.height / 2, d = Math.hypot(x - w / 2, y - h / 2);
+        if (d < bestD) { bestD = d; best = { x, y }; }
+      }
+      return best;
+    }, [W, H]);
+    const start = await b.ring();
+    t.ok(!!nearestToCentre && Math.abs(start.x - nearestToCentre.x) < 2 && Math.abs(start.y - nearestToCentre.y) < 2, 'it starts on whatever is nearest the middle of the screen (ring at ' + JSON.stringify(start) + ', nearest target at ' + JSON.stringify(nearestToCentre) + ')');
+    t.ok((await travel(b, 500)).dx === 0 && (await b.ring()).y === start.y, 'with the head ahead, the ring does not creep');
+    // a clear nod right: the ring jumps once, not gradually
+    await b.face(look(1, 0)); await wait(250);
+    const afterNod = await b.ring();
+    t.ok(afterNod.x !== start.x || afterNod.y !== start.y, 'a clear nod to the right makes the ring jump once (from ' + JSON.stringify(start) + ' to ' + JSON.stringify(afterNod) + ')');
+    const jump1 = (await travel(b, 150));
+    t.ok(jump1.dx === 0 && jump1.dy === 0, 'and it does not keep travelling while the head stays turned: it waits for the next nod');
+    // about 400ms have passed since the nod fired, well inside the 600ms default dead time: an attempted nod now must be ignored
+    const duringDead = await b.ring();
+    await b.face(look(-1, 0)); await wait(60);
+    t.ok(JSON.stringify(await b.ring()) === JSON.stringify(duringDead), 'a nod attempted during the dead time right after the last one is ignored');
+    await b.face(look()); await wait(700);   // past the dead time, and back near the middle, ready to arm again
+    const beforeNod2 = await b.ring();
+    await b.face(look(-1, 0)); await wait(250);   // nod back the other way: proves the gate has re-armed, since the only target that way is the one it started from
+    const afterNod2 = await b.ring();
+    t.ok(afterNod2.x < beforeNod2.x, 'a second clear nod after the dead time has passed jumps again (from ' + JSON.stringify(beforeNod2) + ' to ' + JSON.stringify(afterNod2) + ')');
+    await b.face(look()); await wait(700);
+    // a target that starts below the fold: nodding towards it must bring it into view, not land the ring on off-screen coordinates. Earlier
+    // nods above may themselves have needed a target below the fold (the page is taller with the three nudge-only sliders shown), so the
+    // page is put back at the top deliberately rather than assuming it already is, before checking that a nod scrolls it there itself.
+    const viewScroll = () => p.evaluate(() => document.querySelector('.view')?.scrollTop || 0);
+    await p.evaluate(() => { const v = document.querySelector('.view'); if (v) v.scrollTop = 0; });
+    t.ok(await viewScroll() === 0, 'starts scrolled to the top');
+    // Repeated downward nods: each jump must land very close to the same x as the one before (a straight vertical lane, not a diagonal
+    // drift sideways), because a sideways nod is rarely made in a single plane and the ring must still favour the straighter target over a
+    // nearer-but-diagonal one (headNudgeNearest's off-axis weighting). The row of sliders here is tall enough that several nods in a row
+    // scroll the page before running out of targets in that lane.
+    let steps = [await b.ring()];
+    for (let i = 0; i < 10; i++) {
+      await b.face(look(0, 1)); await wait(300);
+      await b.face(look()); await wait(500);
+      steps.push(await b.ring());
+      if (JSON.stringify(steps[steps.length - 1]) === JSON.stringify(steps[steps.length - 2])) break;   // reached the end of the lane
+    }
+    t.ok(steps.length > 3, 'repeated downward nods keep finding a next target down the page (' + (steps.length - 1) + ' jumps)');
+    const maxDx = Math.max(...steps.slice(1).map((s, i) => Math.abs(s.x - steps[i].x)));
+    t.ok(maxDx < 80, 'each downward nod lands roughly below the one before it, not sharply off to one side (largest sideways step ' + maxDx + 'px, screen width ' + W + 'px)');
+    t.ok(await viewScroll() > 0, 'and the page actually scrolled to bring later targets into view, rather than leaving the ring on an off-screen point (scrollTop ' + await viewScroll() + ')');
+    await b.face(look()); await wait(500);
+    // a small movement, inside the sensitivity zone, does not jump it
+    const beforeSmall = await b.ring();
+    await b.face(look(0.1, 0)); await wait(400);
+    t.ok(JSON.stringify(await b.ring()) === JSON.stringify(beforeSmall), 'a small movement inside the sensitivity zone does not jump the ring');
+    await b.face(look()); await wait(400);
+    // nodding into empty space (no target further that way) leaves the ring exactly where it was
+    await b.face(look(-1, -1)); await wait(400);   // a few nods toward a screen corner, away from any target
+    for (let i = 0; i < 6; i++) { await b.face(look()); await wait(450); await b.face(look(-1, -1)); await wait(400); }
+    const stuck1 = await b.ring();
+    await b.face(look()); await wait(450);
+    await b.face(look(-1, -1)); await wait(400);
+    t.ok(JSON.stringify(await b.ring()) === JSON.stringify(stuck1), 'repeatedly nodding past the last target in a direction leaves the ring exactly where it is (no wrapping round)');
+    await b.slider('How far the head must move before it counts as an attempt at a nod: higher needs a bigger movement', 50);
+    await b.face(look()); await wait(400);
+    const beforeHigh = await b.ring();
+    await b.face(look(0.4, 0)); await wait(300);
+    t.ok(JSON.stringify(await b.ring()) === JSON.stringify(beforeHigh), 'raising the minimum movement needs a bigger nod before it jumps');
+    await b.slider('How far the head must move before it counts as an attempt at a nod: higher needs a bigger movement', 20);
+    // a real tilt also shifts the nose sideways a little (the nose is not on the neck's rotation axis), which a pure 2D roll-correction cannot
+    // remove; on its own that must not look like a left/right nod
+    await b.face(look()); await wait(500);
+    const beforeTilt = await b.ring();
+    await b.face(look(0, 0, { roll: 15, foreshorten: -0.04 })); await wait(400);
+    t.ok(JSON.stringify(await b.ring()) === JSON.stringify(beforeTilt), 'a tilt with the sideways shift a real tilt causes does not jump the ring on its own');
+    await b.face(look()); await wait(400);
+    // the try-out area: five real targets and a live reading of what the nod detector sees, right here in Settings
+    t.ok(await p.evaluate(() => !!document.querySelector('.hp-try') && [...document.querySelectorAll('.hp-try-btn')].length === 5), 'a try-out area with five targets (up, down, left, right, middle) is offered once the head pointer is on');
+    const tryDiag = () => p.evaluate(() => document.querySelector('.hp-try')?.lastElementChild?.textContent || '');
+    await b.face(look()); await wait(500);
+    t.ok(/Ready for a nod/.test(await tryDiag()), 'it says the ring is ready for a nod, while the head is near the middle: "' + await tryDiag() + '"');
+    await b.face(look(1, 0)); await wait(300);
+    t.ok(/Dead time/.test(await tryDiag()), 'and that it is in the dead time, right after a nod: "' + await tryDiag() + '"');
+    await b.face(look()); await wait(500);
+    // scroll its middle target to the centre of the view, re-centre so the ring picks whichever of the five is now nearest there, then press it
+    await p.evaluate(() => document.querySelector('.hp-try-btn.mid').scrollIntoView({ block: 'center', inline: 'center' }));
+    await wait(300);
+    await p.evaluate(() => [...document.querySelectorAll('.gx-card button')].find(btn => /Set the middle now/.test(btn.textContent)).click());
+    await b.face(look()); await wait(600);
+    const whichHot = await until(() => p.evaluate(() => { const e = document.querySelector('.hp-hot'); return !!e && e.classList.contains('hp-try-btn'); }), 4000) &&
+      await p.evaluate(() => [...document.querySelector('.hp-hot').classList].find(c => c !== 'hp-try-btn' && c !== 'hit'));
+    t.ok(!!whichHot, 'after re-centring near the try area, the ring lands on one of its five targets (' + whichHot + ')');
+    await b.hold('blink', look());
+    t.ok(await p.evaluate(c => document.querySelector('.hp-try-btn.' + c + ' .hp-try-count').textContent, whichHot) === '1', 'pressing a try-out target from here, without opening a board, counts the press');
+    await p.evaluate(() => document.querySelector('.hp-try .btn').click());
+    t.ok(await p.evaluate(c => document.querySelector('.hp-try-btn.' + c + ' .hp-try-count').textContent, whichHot) === '0', 'and Reset the count clears it again');
+    // a head that settles back near, but not exactly on, the middle (as a real one does) must still be able to nod again straight away: an
+    // earlier build needed it almost exactly centred to re-arm, so it worked once and then never again
+    await b.face(look()); await wait(500);
+    await b.face(look(1, 0)); await wait(250);
+    const settled1 = await b.ring();
+    await b.face(look(0.15, 0)); await wait(400);   // not exactly centred, well short of the old 0.6x rule but inside the real one
+    await b.face(look(0.6, 0)); await wait(250);
+    const settled2 = await b.ring();
+    t.ok(JSON.stringify(settled2) !== JSON.stringify(settled1), 'and nods again even though the head only came back close to the middle, not exactly onto it (from ' + JSON.stringify(settled1) + ' to ' + JSON.stringify(settled2) + ')');
+    await b.face(look()); await wait(500);
+    t.ok(await p.evaluate(() => localStorage.getItem('vheadmode')) === 'nudge' && await p.evaluate(() => localStorage.getItem('vheadnudge')) === '20', 'the mode and sensitivity are kept on this device');
+
+    // ---------- geometry: every direction reachable from every starting position, including awkward layouts (far left with one target
+    // straight above and another above but far over to the right; a close diagonal target competing with a further straight one)
+    // The real Settings page has plenty of its own buttons that would otherwise be nearer than a deliberately placed synthetic target and
+    // win on distance alone (correct behaviour, but it would make the check about the wrong thing), so everything except the synthetic
+    // targets is disabled once the ring has settled, after any mode switch (switching modes rebuilds the nudge-only rows, including the
+    // try-out area, so disabling before that rebuild would be undone by it).
+    const geoDisableOthers = () => p.evaluate(() => {
+      const sel = 'button,a[href],[role="button"],summary,label,textarea,input:not([type="hidden"]):not([type="range"])';
+      window.__geoRestore = [...document.querySelectorAll(sel)].filter(e => !e.disabled && !e.classList.contains('hp-geo'));
+      for (const e of window.__geoRestore) e.disabled = true;
+    });
+    const geoLayout = targets => p.evaluate(targets => {
+      document.querySelectorAll('.hp-geo').forEach(e => e.remove());
+      for (const [id, x, y] of targets) {
+        const el = document.createElement('button');
+        el.type = 'button'; el.className = 'hp-geo'; el.id = id; el.textContent = id;
+        el.style = `position:fixed;left:${x}px;top:${y}px;width:40px;height:40px;z-index:999`;
+        document.body.append(el);
+      }
+    }, targets);
+    const geoClear = () => p.evaluate(() => { document.querySelectorAll('.hp-geo').forEach(e => e.remove()); (window.__geoRestore || []).forEach(e => { e.disabled = false; }); window.__geoRestore = null; });
+    // "geoFocus" sits exactly at the screen's own middle, so headNudgeStart (which picks whatever is nearest that point when nudge mode's
+    // calibration finishes) always starts the ring there, deterministically.
+    const cx = Math.round(W / 2), cy = Math.round(H / 2);
+    // layout 1: a far-left focus (simulated here by the focus itself sitting at the screen's own middle, where nudge mode starts, since
+    // that is the one point placement is guaranteed), one target directly above it, and another above but far over to the right.
+    await geoLayout([['geoFocus', cx - 5, cy - 20], ['geoAbove', cx, cy - 400], ['geoDiag', cx + 480, cy - 200]]);
+    await b.face(look()); await wait(400);   // neutral before switching modes, so the next calibration is clean
+    await b.seg('How it moves', 1); await wait(300); await b.seg('How it moves', 2);   // away and back, so nudge mode's own calibration runs fresh against the new layout
+    await b.solid(); await wait(300);
+    await geoDisableOthers();   // only now, once the real rows for this mode exist, so they can be disabled and stay that way
+    t.ok(/geofocus/.test(await b.hot()), 'nudge mode starts on the synthetic focus point placed at the screen\'s own middle (' + await b.hot() + ')');
+    // nod up: must reach the directly-above target, not the far-right diagonal one
+    await b.face(look(0, -1)); await wait(300);
+    t.ok(/geoabove/.test(await b.hot()), 'from a far-left focus, nodding up reaches the target directly above it, not the one far to the right (' + await b.hot() + ')');
+    await b.face(look()); await wait(500);
+    // nod right from there: must reach the diagonal target, the only thing to the right
+    await b.face(look(1, 0)); await wait(300);
+    t.ok(/geodiag/.test(await b.hot()), 'nodding right from there reaches the diagonal target that is the only thing to the right (' + await b.hot() + ')');
+    await b.face(look()); await wait(500);
+    await geoClear();
+    // layout 2: a target close by but diagonal, competing with one further away but more directly above: the straighter one must win, since
+    // a sideways nod rarely stays in a single plane and a close-but-diagonal target would otherwise make nudges feel diagonal
+    await geoLayout([['geoFocus2', cx - 5, cy - 20], ['geoNear45', cx + 145, cy - 220], ['geoFarAbove', cx, cy - 410]]);
+    await b.face(look()); await wait(400);
+    await b.seg('How it moves', 1); await wait(300); await b.seg('How it moves', 2);   // re-centre nudge mode onto the new layout
+    await b.solid(); await wait(300);
+    await geoDisableOthers();
+    t.ok(/geofocus2/.test(await b.hot()), 'the ring starts on the second layout\'s focus point too (' + await b.hot() + ')');
+    await b.face(look(0, -1)); await wait(300);
+    t.ok(/geofarabove/.test(await b.hot()), 'a straighter target wins over a closer but more diagonal one: a sideways nod rarely stays in one plane, so straightness matters more than raw distance (' + await b.hot() + ')');
+    await geoClear();
+    await b.face(look()); await wait(400);
+    await b.seg('How it moves', 1); await wait(300);   // back to "Follows your head", for the next section's setup
+    t.ok(await b.solid() && await b.settle(W / 2, H / 2), 'and it settles back in the middle');
 
     // ---------- the warning when nothing presses
     await b.pick('Blink (both eyes)', 'none'); await wait(300); await b.pick('Eyebrows up', 'none'); await wait(300);

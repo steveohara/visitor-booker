@@ -574,8 +574,8 @@ textarea{min-height:70px;resize:vertical}
 .tk-top{flex:none;display:flex;align-items:center;gap:10px}
 .tk-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .tk-title{font-size:20px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tk-chips{display:flex;flex-wrap:wrap;gap:6px}
-.tk-chip{font-size:14px;line-height:1.2;padding:3px 11px;border-radius:999px;background:var(--glass-strong);border:1px solid var(--line);color:var(--muted)}
+.tk-chips{display:flex;flex-wrap:nowrap;overflow:hidden;gap:6px}
+.tk-chip{font-size:14px;line-height:1.2;padding:3px 11px;border-radius:999px;background:var(--glass-strong);border:1px solid var(--line);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;flex:0 1 auto}
 .tk-chip.live{color:var(--aqua-ink);border-color:var(--aqua)}
 .tk-chip.live::before{content:'●';margin-right:6px;color:var(--aqua)}
 .tk-chip.warn{color:#8a5a00;background:rgba(237,161,0,.18);border-color:rgba(237,161,0,.6)}
@@ -660,7 +660,7 @@ textarea{min-height:70px;resize:vertical}
   .tk--hist:not(.tk--view) .tk-boardwrap{display:none}}   /* on a narrow screen History takes the place of the keys; press it again to get them back */
 /* a phone on its side: not enough height for every row at full size, so the rows are compacted and the board scrolls if it must */
 @media (max-height:520px){.tk-board{overflow-y:auto;-webkit-overflow-scrolling:touch}.tk-sentence{min-height:50px;max-height:none;font-size:26px;padding:6px 12px}.tk-sugg{min-height:44px}.tk-keys{flex:none;overflow:visible;gap:6px}.tk-row{gap:6px}.tk-row.letters{flex:0 0 44px}.tk-row.main,.tk-row.extra{flex:0 0 46px}.tk-btn{min-height:44px}.tk-last{font-size:14px;padding:2px 10px}}
-@media (max-width:600px){.tk-top{flex-wrap:wrap;row-gap:6px}.tk-top>.tk-btn:first-child{margin-right:auto}.tk-who{order:5;flex:1 0 100%}.tk-chips{flex-wrap:wrap}.tk-chip{white-space:nowrap}.tk-keys,.tk-row{gap:6px}.tk-row.main,.tk-row.extra{flex-basis:clamp(48px,8vh,64px)}}
+@media (max-width:600px){.tk-top{flex-wrap:wrap;row-gap:6px}.tk-top>.tk-btn:first-child{margin-right:auto}.tk-who{order:5;flex:1 0 100%}.tk-keys,.tk-row{gap:6px}.tk-row.main,.tk-row.extra{flex-basis:clamp(48px,8vh,64px)}}
 .tk-hidden{position:fixed;left:-9999px;top:0;width:2px;height:2px;overflow:hidden}
 /* menu */
 .tk-menu{position:absolute;inset:0;z-index:5;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;-webkit-user-select:text;user-select:text;padding:0 16px 40px}
@@ -775,6 +775,15 @@ textarea{min-height:70px;resize:vertical}
 .hp-cursor.parked::before,.hp-cursor.parked::after{content:"";position:absolute;top:9px;width:6px;height:18px;border-radius:2px;background:var(--card)}
 .hp-cursor.parked::before{left:9px}
 .hp-cursor.parked::after{right:9px}
+.hp-try{display:grid;grid-template-columns:72px 1fr 72px;grid-template-rows:auto 72px 72px 72px auto auto;grid-template-areas:"info info info" ". up ." "left mid right" ". down ." "reset reset reset" "diag diag diag";gap:10px;margin-top:14px;max-width:360px}
+.hp-try p{margin:0}
+.hp-try>p:first-child{grid-area:info}
+.hp-try-btn{border-radius:14px;border:2px solid var(--line-strong);background:var(--card);color:var(--ink);font-weight:650;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px}
+.hp-try-btn.up{grid-area:up}.hp-try-btn.down{grid-area:down}.hp-try-btn.left{grid-area:left}.hp-try-btn.right{grid-area:right}.hp-try-btn.mid{grid-area:mid}
+.hp-try-btn.hit{background:var(--grad);color:#fff;border-color:transparent}
+.hp-try>.btn{grid-area:reset;justify-self:start}
+.hp-try>.hp-try-diag{grid-area:diag}
+.hp-try-count{font-size:13px;font-weight:650;opacity:.7}
 .hp-hot{outline:7px solid var(--accent);outline-offset:3px;box-shadow:0 0 0 14px rgba(var(--accent-rgb),.25)}
 .tk-gests{display:grid;gap:10px;margin-top:8px}
 .gx-chip{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));z-index:9;pointer-events:none;box-shadow:var(--shadow-sm);max-width:calc(100vw - 20px)}
@@ -1799,6 +1808,7 @@ function gestureCard() {
       : 'Automatic looks at the face 15 times a second, or 30 when the ring follows your head. While nobody is in front of the camera it checks only a few times a second.'),
     HEAD.stat = h('p', { class: 'muted tk-note hp-stat', role: 'status' }, headStatText()),
     ...headRows(row, (o, get, put) => seg(o, get, put), range, redraw, () => set.map),
+    headOn() ? headTryArea() : null,
     row('Hold a gesture for', range(150, 2000, 50, () => set.hold, v => `${(v / 1000).toFixed(2)} s`, v => { set.hold = v; gxSave(); }, 'How long a gesture must be held')),
     h('div', { class: 'tk-gests' }, gestureRows),
     h('p', { class: 'muted tk-note' }, 'Try each gesture and watch its bar. The marker is the level it must reach. Raise it if it fires by accident, lower it if it is hard to trigger. After a gesture has worked, its bar says “Relax to use again” until the face has relaxed a little.'),
@@ -3565,30 +3575,43 @@ function camPaint() {
 // The picture is never mirrored for the model; x is turned round once, in headFeed (turn to your right and the ring goes right).
 // Two ways of moving (vheadmode): 'steer' (default) treats the head like a joystick: look away from the middle and the ring travels that way, faster
 // the further you look, and it stops when you look ahead again (inside the still zone). 'follow' puts the ring where the head points.
+// A third way, 'nudge', does not glide at all: the ring sits still until a clear nod or turn one of the four cardinal directions (left, right,
+// up, down) jumps it once to the nearest pressable thing that way, then it waits for the head to come back near the middle before the next nod
+// (see headNudgeTick). It is for someone who finds a moving ring tiring or too sensitive to steer or follow with.
 // The model runs once per new camera frame; the ring is drawn on every screen refresh (headTick) so it moves smoothly between frames.
 // Pressing is done by the gestures: the one set to Select presses whatever button is under the ring, anywhere on the screen. Red (danger) buttons are left out.
-const HEAD = { u0: null, v0: null, n: 0, su: 0, sv: 0, off: null, x: 0, y: 0, have: false, el: null, hot: null, lostAt: 0, raf: 0, last: 0, fedAt: 0, stat: null, parked: false };
+const HEAD = { u0: null, v0: null, n: 0, su: 0, sv: 0, off: null, x: 0, y: 0, have: false, el: null, hot: null, lostAt: 0, raf: 0, last: 0, fedAt: 0, stat: null, parked: false, armed: true, lastO: null, lastOAt: 0, vel: null, firedAt: -1e9, stuckAt: 0, diag: null, base: null, baseAt: 0, roll: 0, rollBase: null };
 const HEAD_REACH = { u: 0.12, v: 0.10 };   // nose offset (share of the face's width) that counts as a full turn / nod, about 20 degrees
-const HEAD_CAL_FRAMES = 8, HEAD_LOST_MS = 1200, HEAD_RECENTRE_MS = 4000;
+const HEAD_CAL_FRAMES = 8, HEAD_LOST_MS = 1200, HEAD_RECENTRE_MS = 4000, HEAD_STUCK_MS = 2500;
 // Look to steer speed: 20 levels, each about a fifth faster than the one before, so the slow end has fine steps. The number is pixels a second
 // when looking a full turn away; looking less far is slower still (see headTick). Level 1 is 15, level 10 about 85, level 20 600.
 const HEAD_SPEEDS = 20, HEAD_SPEED_MIN = 15, HEAD_SPEED_MAX = 600, HEAD_SPEED_DEFAULT = 8;
 const headSpeedPx = lv => HEAD_SPEED_MIN * (HEAD_SPEED_MAX / HEAD_SPEED_MIN) ** ((lv - 1) / (HEAD_SPEEDS - 1));
 const HEAD_PRESS = 'button,a[href],[role="button"],summary,label,textarea,input:not([type="hidden"]):not([type="range"])';
 const headOn = () => ls.get('vheadpoint') === 'on';
-const headMode = () => ls.get('vheadmode') === 'follow' ? 'follow' : 'steer';
-const headNum = (k, lo, hi, d) => { const n = +ls.get(k); return n >= lo && n <= hi ? n : d; };
+const headMode = () => ['follow', 'nudge'].includes(ls.get('vheadmode')) ? ls.get('vheadmode') : 'steer';
+const headNum = (k, lo, hi, d) => { const raw = ls.get(k); if (raw == null) return d; const n = +raw; return n >= lo && n <= hi ? n : d; };
 const headGain = () => headNum('vheadgain', 15, 150, 100);   // Follows your head: how far the ring goes for a movement
 const headSpeed = () => Math.round(headNum('vheadspeed', 1, HEAD_SPEEDS, HEAD_SPEED_DEFAULT));   // Look to steer: the level
 const headStill = () => headNum('vheadstill', 5, 50, 20);
+// Nudge on nod has four separate tunables, because a nod is a quick, deliberate movement followed by a slower, unintentional drift back
+// toward the middle, and the two must not be judged by the same rule:
+//   headNudgeSens   how far the head must move from where it was resting before it counts as reaching for something at all (a distance)
+//   headNudgeVigour how fast that movement has to be, in the same units per second, to count as a nod rather than just drifting there (a speed).
+//                   The slow return after a nod is far below this, by design, so it never reads as a second nod.
+//   headNudgeDead   how long nothing is read at all right after a nod fires, while the head is expected to be on its way back (milliseconds).
+//                   Long enough and the whole return trip happens inside it; the exact moment the head settles does not need to be caught.
+const headNudgeSens = () => headNum('vheadnudge', 5, 200, 20);   // how big a movement counts as reaching for something, as % of a full nod
+const headNudgeVigour = () => headNum('vheadvigour', 0, 400, 60);   // how fast that movement must be, as % of a full nod per second (0 = any speed)
+const headNudgeDead = () => headNum('vheaddead', 0, 2000, 600);   // dead time after a nod fires, in ms, before the next one can be read
 function headPose(lm, w, h) {
   const P = i => ({ x: lm[i].x * w, y: lm[i].y * h });
   const nose = P(1), l = P(234), r = P(454), fw = Math.hypot(r.x - l.x, r.y - l.y);
   if (!(fw > 8)) return null;
   const roll = Math.atan2(r.y - l.y, r.x - l.x), c = Math.cos(-roll), sn = Math.sin(-roll), dx = nose.x - (l.x + r.x) / 2, dy = nose.y - (l.y + r.y) / 2;
-  return { u: (dx * c - dy * sn) / fw, v: (dx * sn + dy * c) / fw };
+  return { u: (dx * c - dy * sn) / fw, v: (dx * sn + dy * c) / fw, roll };
 }
-function headCentre() { HEAD.u0 = HEAD.v0 = null; HEAD.n = HEAD.su = HEAD.sv = 0; HEAD.off = null; HEAD.fedAt = 0; }
+function headCentre() { HEAD.u0 = HEAD.v0 = null; HEAD.n = HEAD.su = HEAD.sv = 0; HEAD.off = null; HEAD.fedAt = 0; HEAD.armed = true; HEAD.lastO = null; HEAD.lastOAt = 0; HEAD.vel = null; HEAD.firedAt = -1e9; HEAD.stuckAt = 0; HEAD.base = null; HEAD.baseAt = 0; HEAD.rollBase = null; }
 // once per camera frame that was looked at
 function headFeed(lm, now) {
   const v = CAM.video, pose = lm && lm.length > 454 && v ? headPose(lm, v.videoWidth || 640, v.videoHeight || 480) : null;
@@ -3602,6 +3625,7 @@ function headFeed(lm, now) {
     if (HEAD.n < HEAD_CAL_FRAMES) return;
     HEAD.u0 = HEAD.su / HEAD.n; HEAD.v0 = HEAD.sv / HEAD.n;
     if (headMode() === 'follow') { HEAD.x = innerWidth / 2; HEAD.y = innerHeight / 2; }
+    else if (headMode() === 'nudge') headNudgeStart();
   }
   // the one mirror: the nose moving left in the camera's picture means the person turned to their right
   const o = { x: -(pose.u - HEAD.u0) / HEAD_REACH.u, y: (pose.v - HEAD.v0) / HEAD_REACH.v };
@@ -3610,6 +3634,41 @@ function headFeed(lm, now) {
   const dt = HEAD.fedAt ? Math.min(250, now - HEAD.fedAt) : 33, a = 1 - 0.5 ** (dt / 33);
   HEAD.fedAt = now;
   HEAD.off = HEAD.off ? { x: HEAD.off.x + (o.x - HEAD.off.x) * a, y: HEAD.off.y + (o.y - HEAD.off.y) * a } : o;
+  // Nudge on nod only: where the head has really been resting lately, found with a much slower filter (about 2 seconds to halve) than the one
+  // above, plus how fast the offset is moving right now (HEAD.vel), used by headNudgeTick to tell a quick deliberate nod from the slower,
+  // unintentional drift back to the middle that follows one (see the comment by headNudgeVigour).
+  //   - Re-arming (HEAD.armed back to true) happens once the dead time after the last nod has passed (headNudgeDead), not from where the head
+  //     now is: the dead time is exactly the gap meant to cover that return trip, so nothing needs to be read during it at all.
+  //   - If the head's real resting place has moved a long way (a drift over a visit, or settling somewhere new), the base would otherwise
+  //     never come near the head again. headStuckAt tracks how long the offset has gone without being near the current base; past
+  //     HEAD_STUCK_MS of sitting still out there, the base is allowed to jump straight to wherever the head now actually is.
+  // A single calibration sample taken once at the start drifts out of date on a real face (posture settles, the chair moves a little), so the
+  // trigger zone measures from this base instead of from the fixed HEAD.u0/v0, or the ring reads "always moving" even sat still, because the
+  // one-off middle no longer matches where the head actually rests.
+  // Roll (the head tilting, ear to shoulder) is tracked the same way: on a real face, tilting the head shifts the nose sideways a little too,
+  // because the nose is not on the neck's rotation axis, so the roll-correction above cannot fully tell a tilt from a genuine left/right turn.
+  // headNudgeTick uses how much roll there is right now, against its own resting amount, to tell the two apart.
+  if (headMode() === 'nudge') {
+    const db = HEAD.baseAt ? Math.min(250, now - HEAD.baseAt) : 33, ab = 1 - 0.5 ** (db / 2000);
+    HEAD.baseAt = now;
+    // speed of the raw offset right now, in offset-units per second, smoothed a little (half the way in about 60ms) so one noisy look does
+    // not read as a sudden lurch; HEAD.lastO/lastOAt are this filter's own memory, separate from HEAD.off's own (slower) smoothing above,
+    // because that one is tuned for moving the ring smoothly, not for judging how fast a nod was.
+    if (HEAD.lastO) {
+      const dtv = Math.max(1, now - HEAD.lastOAt) / 1000, v = Math.hypot(o.x - HEAD.lastO.x, o.y - HEAD.lastO.y) / dtv;
+      const av = 1 - 0.5 ** (Math.min(250, now - HEAD.lastOAt) / 60);
+      HEAD.vel = HEAD.vel == null ? v : HEAD.vel + (v - HEAD.vel) * av;
+    }
+    HEAD.lastO = { x: o.x, y: o.y }; HEAD.lastOAt = now;
+    if (!HEAD.armed && now - HEAD.firedAt >= headNudgeDead()) HEAD.armed = true;   // the ordinary path: the dead time after the last nod has passed
+    const dz = headNudgeSens() / 100, nearBase = !HEAD.base || Math.hypot(o.x - HEAD.base.x, o.y - HEAD.base.y) < dz;
+    if (nearBase) HEAD.stuckAt = 0; else HEAD.stuckAt ||= now;
+    const stuck = HEAD.stuckAt && now - HEAD.stuckAt >= HEAD_STUCK_MS;
+    if (stuck) { HEAD.base = { x: o.x, y: o.y }; HEAD.armed = true; HEAD.stuckAt = 0; }   // the backstop: sat still, but away from the old base for a while, so adopt here as the new base
+    else if (HEAD.armed && nearBase) HEAD.base = HEAD.base ? { x: HEAD.base.x + (o.x - HEAD.base.x) * ab, y: HEAD.base.y + (o.y - HEAD.base.y) * ab } : { x: o.x, y: o.y };
+    HEAD.rollBase = HEAD.rollBase == null ? pose.roll : HEAD.rollBase + (pose.roll - HEAD.rollBase) * ab;
+  } else if (headMode() === 'nudge') HEAD.baseAt = now;
+  HEAD.roll = pose.roll;
 }
 const headLost = () => !!HEAD.lostAt && performance.now() - HEAD.lostAt > HEAD_LOST_MS;
 function headRun() { if (!HEAD.raf) { HEAD.last = performance.now(); HEAD.raf = requestAnimationFrame(headTick); } }
@@ -3625,6 +3684,8 @@ function headTick(t) {
       const tx = W / 2 + o.x * k * W / 2, ty = H / 2 + o.y * k * H / 2, d = Math.hypot(tx - HEAD.x, ty - HEAD.y);
       const a = 1 - Math.exp(-dt / (d < 8 ? 0.25 : 0.07));   // steady when nearly still, quick when the head really moves
       HEAD.x += (tx - HEAD.x) * a; HEAD.y += (ty - HEAD.y) * a;
+    } else if (headMode() === 'nudge') {
+      headNudgeTick(o, t);
     } else {
       const m = Math.hypot(o.x, o.y), dz = headStill() / 100;
       if (m > dz) {
@@ -3646,6 +3707,84 @@ function headHit(x, y) {
   const k = document.elementFromPoint(x, y)?.closest(HEAD_PRESS);
   return k && !k.disabled && k.getAttribute('aria-disabled') !== 'true' && !k.classList.contains('danger') ? k : null;
 }
+// Nudge on nod: every pressable, visible, enabled target on screen right now, with its centre. Scanning boards hide the ring (headDraw), so this
+// is not asked for then; a hidden or zero-size element (an off-screen tab, a closed menu) is left out by the width/height check.
+function headTargets() {
+  return [...document.querySelectorAll(HEAD_PRESS)].filter(k => !k.disabled && k.getAttribute('aria-disabled') !== 'true' && !k.classList.contains('danger')).map(k => {
+    const r = k.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 ? { k, x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+  }).filter(Boolean);
+}
+// First time nudge mode gets a steady middle, or whenever it is re-centred: start on whatever target is nearest the screen's own middle, not
+// necessarily the geometric centre (there may be nothing exactly there).
+function headNudgeStart() {
+  const W = innerWidth, H = innerHeight, list = headTargets();
+  let best = null, bestD = Infinity;
+  for (const t of list) { const d = Math.hypot(t.x - W / 2, t.y - H / 2); if (d < bestD) { bestD = d; best = t; } }
+  if (!best) { HEAD.x = W / 2; HEAD.y = H / 2; return; }
+  best.k.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const r = best.k.getBoundingClientRect();
+  HEAD.x = r.left + r.width / 2; HEAD.y = r.top + r.height / 2;
+}
+// Nudge on nod: how far the head is from where it has really been resting (HEAD.base, not the fixed calibrated middle), with the left/right
+// share zeroed while the head is clearly tilted (see headNudgeTick for why). Shared with the Settings try-out area's diagnostic line, so the
+// two can never disagree about what counts as "moving".
+function headNudgeRel(o) {
+  const base = HEAD.base || { x: 0, y: 0 }, rel = { x: o.x - base.x, y: o.y - base.y };
+  const rollRel = HEAD.rollBase == null ? 0 : HEAD.roll - HEAD.rollBase;
+  if (Math.abs(rollRel) > HEAD_ROLL_TILTED) rel.x = 0;
+  return rel;
+}
+// Nudge on nod: the ring sits still until a nod clears the sensitivity, then it jumps once to the nearest target in that direction (up, down,
+// left or right only, whichever the nod leant toward most) and waits for the head to come back near the middle before it can fire again. No
+// wrapping: a nod toward empty space (already on the edge-most target that way) leaves the ring where it is.
+// Tilting the head (ear toward a shoulder) is not meant to move the ring (see headPose), but on a real face a tilt also shifts the nose a
+// little sideways, because the nose is not on the neck's rotation axis, so a tilt can look like a left/right turn, sometimes a big one. Left
+// and right are ignored outright while the head is clearly tilted from its own resting roll: a deliberate turn while already tilted is an
+// unusual thing to ask someone to do, and a held tilt only has to relax a little, not come level, before left/right work again.
+const HEAD_ROLL_TILTED = 6 * Math.PI / 180;   // how far from the resting roll counts as "clearly tilted", about 6 degrees
+function headNudgeTick(o, now) {
+  // Re-arming (HEAD.armed going back to true) is decided in headFeed, from the dead time since the last nod (headNudgeDead), or from the
+  // head having clearly settled somewhere else for a while if it never comes back near the old base. headNudgeTick only has to act while armed.
+  if (!HEAD.armed) return;
+  const rel = headNudgeRel(o), m = Math.hypot(rel.x, rel.y), dz = headNudgeSens() / 100;
+  if (m <= dz) return;
+  // A nod is a quick, deliberate movement; the slower drift back to the middle afterwards must not itself be read as a nod. HEAD.vel (set in
+  // headFeed, in offset-units per second, where 1.0 is a full reach) is compared against headNudgeVigour (a %-of-a-full-reach-per-second
+  // figure, matching how Minimum movement is shown): 0 accepts any speed (distance alone decides), useful for someone whose movements are
+  // slow but still deliberate.
+  const minVel = headNudgeVigour() / 100;
+  if (minVel > 0 && (HEAD.vel || 0) < minVel) return;
+  HEAD.armed = false; HEAD.firedAt = now;
+  const dir = Math.abs(rel.x) >= Math.abs(rel.y) ? (rel.x > 0 ? 'right' : 'left') : (rel.y > 0 ? 'down' : 'up');
+  const target = headNudgeNearest(dir);
+  if (target) {
+    target.k.scrollIntoView({ block: 'nearest', inline: 'nearest' });   // may be off-screen (the page scrolled, a sheet taller than the window): bring it into view first
+    const r = target.k.getBoundingClientRect();   // re-measured after any scroll, so the ring lands where the target now actually is, not where it was
+    HEAD.x = r.left + r.width / 2; HEAD.y = r.top + r.height / 2;
+  } else gxFlash('Nothing that way', 1000);
+}
+// The nearest target in one of the four directions from where the ring is now. A nod's direction is already locked to one compass point
+// (headNudgeTick picks whichever of left/right/up/down the movement leant towards most), but someone nodding sideways rarely moves their
+// head in a single plane, so candidates are also scored by how far off that axis they sit, not just by raw straight-line distance: the
+// along-axis distance matters most, and any sideways offset is weighted much more heavily, so a target that is actually off to one side
+// does not win over a further but straighter one just because it happens to be a little nearer overall. This is what stops a sideways nod
+// from landing on a target that is really above or below as well as to the side.
+function headNudgeNearest(dir) {
+  const x0 = HEAD.x, y0 = HEAD.y, list = headTargets();
+  const horiz = dir === 'left' || dir === 'right';
+  let best = null, bestScore = Infinity;
+  for (const t of list) {
+    const dx = t.x - x0, dy = t.y - y0;
+    // along: how far the target is in the nodded direction; off: how far it strays from that straight line
+    const along = horiz ? dx * (dir === 'right' ? 1 : -1) : dy * (dir === 'down' ? 1 : -1);
+    const off = horiz ? dy : dx;
+    if (along <= 4 || Math.abs(off) > along + 20) continue;   // still on the right side, with the same generous cone as before
+    const score = along + Math.abs(off) * 4;   // an off-axis target has to be a lot nearer along the axis to still win
+    if (score < bestScore) { bestScore = score; best = t; }
+  }
+  return best;
+}
 function headDraw(state) {
   if (!HEAD.el) { HEAD.el = h('div', { class: 'hp-cursor', 'aria-hidden': 'true' }); document.body.append(HEAD.el); }
   const el = HEAD.el;
@@ -3653,6 +3792,14 @@ function headDraw(state) {
   el.classList.toggle('wait', state === 'wait'); el.classList.toggle('lost', state === 'lost'); el.classList.toggle('parked', state === 'parked');
   el.style.transform = `translate(${HEAD.x.toFixed(1)}px,${HEAD.y.toFixed(1)}px)`;
   headMark(el.hidden || state ? null : headHit(HEAD.x, HEAD.y));
+  if (HEAD.diag && HEAD.diag.isConnected) {
+    const o = HEAD.off, dz = headNudgeSens() / 100, minVel = headNudgeVigour(), dead = headNudgeDead(), left = HEAD.firedAt != null ? dead - (performance.now() - HEAD.firedAt) : 0;
+    const rel = o && headMode() === 'nudge' ? headNudgeRel(o) : null, m = rel ? Math.hypot(rel.x, rel.y) : 0, vel = Math.round((HEAD.vel || 0) * 100);
+    const t = !headOn() ? '' : headMode() !== 'nudge' ? '' : !o ? 'No face seen right now.'
+      : !HEAD.armed && left > 0 ? `Dead time: ${(left / 1000).toFixed(1)} s left before the next nod can be read.`
+      : `Moving ${Math.round(m * 100)}% of a full nod at ${vel}%/s, needs ${Math.round(dz * 100)}% at ${minVel}%/s or more. Ready for a nod.`;
+    if (HEAD.diag.textContent !== t) HEAD.diag.textContent = t;
+  }
 }
 // the Select gesture with the head pointer on: press what the ring is on (true if the head pointer handled it)
 function headSelect() {
@@ -3678,7 +3825,7 @@ function headStop(keep) {
   cancelAnimationFrame(HEAD.raf);
   headMark(null);
   HEAD.el?.remove();
-  Object.assign(HEAD, { u0: null, v0: null, n: 0, su: 0, sv: 0, off: null, el: null, lostAt: 0, raf: 0, fedAt: 0 });
+  Object.assign(HEAD, { u0: null, v0: null, n: 0, su: 0, sv: 0, off: null, el: null, lostAt: 0, raf: 0, fedAt: 0, armed: true, lastO: null, lastOAt: 0, vel: null, firedAt: -1e9, stuckAt: 0, base: null, baseAt: 0, rollBase: null });
   if (!keep) Object.assign(HEAD, { parked: false, have: false });   // kept, the ring comes back where it was
 }
 // The park gesture. Parked, the ring stays where it is and nothing is outlined or pressed, so the head can move freely (to rest, look at
@@ -3707,15 +3854,24 @@ function headRows(row, mkSeg, mkRange, redraw, actions) {
     })),
   ];
   if (headOn()) {
-    const steer = headMode() === 'steer';
-    kids.push(row('How it moves', mkSeg([['steer', 'Look to steer'], ['follow', 'Follows your head']], headMode, v => { ls.set('vheadmode', v); headCentre(); camApplyRate(); redraw(); })));
+    const mode = headMode(), steer = mode === 'steer', nudge = mode === 'nudge';
+    kids.push(row('How it moves', mkSeg([['steer', 'Look to steer'], ['follow', 'Follows your head'], ['nudge', 'Nudge on nod']], headMode, v => { ls.set('vheadmode', v); headCentre(); camApplyRate(); redraw(); })));
     kids.push(h('p', { class: 'muted tk-note' }, steer
       ? 'Look to the left, right, up or down and the ring travels that way, faster the further you look. Look straight ahead and it stops.'
+      : nudge
+      ? 'The ring sits still. Nod or turn the head clearly left, right, up or down and the ring jumps once to the nearest button or key that way, then waits. Look back to the middle before the next nod.'
       : 'The ring goes to where your head points. Look straight ahead and it goes back to the middle.'));
     kids.push(steer
       ? row('Speed', mkRange(1, HEAD_SPEEDS, 1, headSpeed, v => `${v} of ${HEAD_SPEEDS}${v <= 3 ? ', very slow' : v >= 17 ? ', very fast' : ''}`, v => ls.set('vheadspeed', String(v)), 'How fast the ring travels'))
+      : nudge
+      ? row('Minimum movement', mkRange(5, 200, 5, headNudgeSens, v => `${v}%${v <= 20 ? ', small movements fire it' : v >= 100 ? ', needs a big, deliberate movement' : ''}`, v => ls.set('vheadnudge', String(v)), 'How far the head must move before it counts as an attempt at a nod: higher needs a bigger movement'))
       : row('Sensitivity', mkRange(15, 150, 5, headGain, v => `${v}%`, v => ls.set('vheadgain', String(v)), 'How far the ring moves for a head movement')));
     if (steer) kids.push(row('Still zone', mkRange(5, 50, 5, headStill, v => `${v}%`, v => ls.set('vheadstill', String(v)), 'How far you can look away before the ring moves')));
+    if (nudge) {
+      kids.push(h('p', { class: 'muted tk-note' }, 'A nod is a quick, deliberate movement. Minimum movement says how far the head has to move at all; Vigour says how fast that movement has to be, so a slow drift (such as the head settling back after a nod) is not read as another one. For both, a higher number needs a bigger or faster movement before it counts, so the ring is harder to set off by accident.'));
+      kids.push(row('Vigour', mkRange(0, 400, 10, headNudgeVigour, v => v === 0 ? 'Any speed, no matter how slow' : `${v}%/s${v <= 40 ? ', a gentle movement is enough' : v >= 200 ? ', needs a fast, vigorous movement' : ''}`, v => ls.set('vheadvigour', String(v)), 'How fast the movement must be to count as a nod: higher needs a faster movement, or Any speed to go by distance alone')));
+      kids.push(row('Dead time', mkRange(0, 2000, 100, headNudgeDead, v => v === 0 ? 'None' : `${(v / 1000).toFixed(1)} s`, v => ls.set('vheaddead', String(v)), 'How long to ignore the head after a nod, while it settles back: higher waits longer before the next nod can be read')));
+    }
     kids.push(h('div', { class: 'tk-set' }, h('label', {}, 'The middle'), h('button', { class: 'btn', type: 'button', onclick: () => { headCentre(); toast('Look straight ahead. The middle is set in a moment.'); } }, 'Set the middle now')));
     if (!Object.values(actions()).includes('tap')) kids.push(h('p', { class: 'tk-note tk-fault', role: 'status' }, 'No gesture is set to Tap, so the ring can move but nothing will press. Choose Tap for one gesture below.'));
     const parkBy = Object.entries(actions()).find(([, a]) => a === 'park');
@@ -3724,6 +3880,26 @@ function headRows(row, mkSeg, mkRange, redraw, actions) {
       : 'To park the ring (keep it still while the head moves freely), choose “Park or move the head pointer” for one gesture below.'));
   }
   return kids;
+}
+// A small try-out area in Settings, so the ring can be tried against five real targets (up, down, left, right, middle) without leaving the
+// page or opening a board. It presses itself (gxPress) exactly as any other button would, so it is a true test of whatever mode and
+// sensitivity are chosen above, including Nudge on nod's own direction-finding. A little counter on each button says how many times it has
+// been pressed, cleared by the Reset button, so it is easy to see a press really landed rather than just hovering.
+function headTryArea() {
+  const counts = { up: 0, down: 0, left: 0, right: 0, mid: 0 };
+  const mk = (cls, label, glyph) => {
+    const count = h('span', { class: 'hp-try-count' }, '0');
+    const btn = h('button', { class: 'hp-try-btn ' + cls, type: 'button', onclick: () => { counts[cls]++; count.textContent = String(counts[cls]); btn.classList.add('hit'); setTimeout(() => btn.classList.remove('hit'), 300); } },
+      h('span', { 'aria-hidden': 'true' }, glyph), h('small', {}, label), count);
+    return btn;
+  };
+  const reset = h('button', { class: 'btn', type: 'button', onclick: () => { for (const k of Object.keys(counts)) counts[k] = 0; for (const b of area.querySelectorAll('.hp-try-btn')) b.querySelector('.hp-try-count').textContent = '0'; } }, 'Reset the count');
+  HEAD.diag = h('p', { class: 'muted tk-note hp-try-diag', role: 'status' });
+  const area = h('div', { class: 'hp-try' },
+    h('p', { class: 'muted tk-note' }, 'Try it here, on this page: move the ring onto one of these and press it (whatever is set to Tap below), without opening a board. Each press adds to that button’s count.'),
+    mk('up', 'Up', '↑'), mk('left', 'Left', '←'), mk('mid', 'Middle', '●'), mk('right', 'Right', '→'), mk('down', 'Down', '↓'));
+  area.append(reset, HEAD.diag);
+  return area;
 }
 // The quick-access "Face gestures and head pointer" section shown inside the Talk board's menu and the alphabet board's menu, so Tracking
 // speed and the head pointer can be adjusted without leaving the game or the board. Which gesture does what, and the per-gesture threshold

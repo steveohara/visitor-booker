@@ -6,6 +6,7 @@ description: Use a blink, a smile or another face movement in place of a tap or 
 
 
 
+
 import Screenshot from '../../components/Screenshot.astro';
 import settingsShot from '../../assets/screenshots/settings-gestures.png';
 import headPointer from '../../assets/screenshots/talk-head-pointer.png';
@@ -161,7 +162,15 @@ To set it up:
 
 </Steps>
 
-There are two ways for the ring to move:
+**Try it without leaving Settings.** Once the head pointer is on, a small area further down the page offers five
+targets of its own (Up, Left, Middle, Right, Down). Move the ring onto one and make the Tap gesture: its count goes up
+by one, so it is easy to tell a real press from just hovering, and this works for all three ways of moving described
+below, so it is the quickest way to try a new speed, sensitivity or way of moving before using it on a real board.
+**Reset the count** clears all five back to zero. While **Nudge on nod** is chosen, a line underneath also says what
+the nod detector is seeing right now: how big the current head movement is, how fast it is moving, and whether it is
+ready for the next nod or still in the dead time right after the last one.
+
+There are three ways for the ring to move:
 
 - **Look to steer** (the one it starts with). Look to the left, right, up or down and the ring travels that way. The
   further you look, the faster it goes. Look straight ahead again and it stops where it is. To press something, steer
@@ -170,6 +179,10 @@ There are two ways for the ring to move:
 - **Follows your head.** The ring goes to where the head points: turn a little to the right and it sits a little to the
   right. Look ahead and it goes back to the middle. This is quicker for someone with a good range of movement, but the
   head has to be held still while pressing.
+- **Nudge on nod.** The ring sits still. Nod or turn the head clearly left, right, up or down and it jumps once to the
+  nearest button, key or box that way, then waits for a short dead time before it can jump again. There is no gliding
+  to tire the neck or overshoot to correct. If there is nothing further that way, the ring simply stays where it is.
+  Try this one if steering or following feels tiring, or the ring is too quick to control.
 
 The settings:
 
@@ -178,6 +191,20 @@ The settings:
   step at a time until it feels right.
 - **Sensitivity** (Follows your head). How far the ring goes for a movement. If the person can only move a little, raise
   it. If the ring is hard to control, lower it.
+- **Minimum movement** (Nudge on nod). How far the head has to move before it counts as an attempt at a nod at all,
+  from 5 to 200%. A higher number needs a bigger, more deliberate movement, so raise it if the ring jumps by accident
+  while the head is only settling or turning to talk to someone. Lower it if a real nod has to be bigger than feels
+  natural. The live reading in the try-out area below shows what a typical movement reaches, so it is easy to see
+  how far above or below the current setting it falls.
+- **Vigour** (Nudge on nod). A real nod is a quick, deliberate movement, followed by a slower drift back to the
+  middle that should not count as a second nod. A higher number needs a faster movement before it counts, so raise
+  it if a slow settling movement is being read as a nod, or if the ring moves too easily and needs a really
+  vigorous nod to be sure. Lower it, or choose **Any speed**, if the person's nods are deliberate but not quick, so
+  a gentler movement still works.
+- **Dead time** (Nudge on nod). How long to wait, after a nod, before the next one can be read, from 0 up to 2
+  seconds. A higher number waits longer before the next nod can register. This covers the moment the head drifts
+  back towards the middle, so that movement is never mistaken for another nod. Raise it if a single nod sometimes
+  fires twice; lower it if nodding again soon after feels slow to respond.
 - **Still zone** (Look to steer only). How far the head can move from the middle before the ring starts to travel.
   Raise it if the ring creeps when the person is trying to keep still. Lower it if they have to look a long way before it
   moves.
@@ -202,6 +229,10 @@ Things to know:
   move a slider, so a helper sets those.
 - **A board that scans by itself** does not show the ring, because the scan chooses the key.
 - **Resting on something does not press it.** The ring only points; a gesture presses.
+- **Nudge on nod settles to a new middle by itself.** If the person's resting head position shifts during a visit (a
+  more comfortable seat, leaning in), nodding may stop working for a few seconds while the app notices and learns the
+  new middle. There is no need to press **Set the middle now** every time; it is there for when a change is sudden
+  rather than gradual.
 
 <Aside type="note">
   How hard it works the processor was measured on a computer with the real face model: looking 15 times a second uses
