@@ -1,0 +1,31 @@
+public/index.html
+  h_32373f709924d7 321-341,850-854,1168,1171,1174,1178-1180,1184-1186,1369-1371,1374-1375,1380-1381,2479-2570
+  h_32373f709924d7 342-345,571,855-860,1077,1088,1166-1167,1169-1170,1177,1187,1190-1192,1201,1257,1372,1376-1377,1386-1387,1399,1475,1693,1987-1988,2022,2281-2283,2571-2584,2828,2871,3559-3562,4361,4911,4928,5458,5578
+.kiro/steering/workflow.md
+  h_32373f709924d7 31-35,49,53
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 36,54,57
+help/src/content/docs/countdown-games.mdx
+  h_32373f709924d7 9,70,78-81
+help/src/content/docs/playing-together.mdx
+  h_32373f709924d7 9,14,77-95
+server.js
+  h_32373f709924d7 595-604,657,692
+tests/countdown-games.test.js
+  h_32373f709924d7 1-86
+tests/screenshots/countdown.js
+  h_32373f709924d7 1-75
+tests/screenshots/playing-together.js
+  h_32373f709924d7 3,93-103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8d143395f9b56497e0118f1349eb065da5258f99",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
