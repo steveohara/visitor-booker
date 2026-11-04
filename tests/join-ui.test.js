@@ -31,6 +31,27 @@ async function run(t, S, users, browser, label) {
   const firstFacts = await facts(sam, 'Adam Brown');
   t.ok(firstFacts.chips.join() === 'New' && firstFacts.words === 'New to the games', `${label}: someone who has never played shows as New: ${firstFacts.chips.join(' ')}`);
   t.ok((await sam.$$eval('.sheet .jn-list label.check', e => e.map(x => Math.round(x.getBoundingClientRect().height)))).every(h => h >= 36 && h <= 46), `${label}: the rows are compact (about 40px each) but still easy to hit`);
+  // ---------- the list scrolls, the buttons stay put (a short window forces the point: 6 names and the rest of the
+  // form do not fit under 560px tall, so without this the list used to spill over the Cancel/Start buttons, or push
+  // them below the screen)
+  await sam.setViewportSize({ width: 430, height: 560 });
+  await wait(300);
+  const layout = () => sam.evaluate(() => {
+    const list = document.querySelector('.sheet .jn-list').getBoundingClientRect();
+    const listEl = document.querySelector('.sheet .jn-list');
+    const actions = document.querySelector('.sheet .actions').getBoundingClientRect();
+    return {
+      listScrolls: listEl.scrollHeight > list.height + 1,
+      actionsOnScreen: actions.bottom <= window.innerHeight + 1 && actions.top >= 0,
+      overlapsList: list.bottom > actions.top + 0.5,
+    };
+  });
+  let l = await layout();
+  t.ok(l.listScrolls, `${label}: on a short window the invite list itself scrolls (it does not just get taller): ${JSON.stringify(l)}`);
+  t.ok(l.actionsOnScreen, `${label}: Cancel and Start game stay on screen, not pushed below the fold: ${JSON.stringify(l)}`);
+  t.ok(!l.overlapsList, `${label}: and the buttons never sit on top of the list: ${JSON.stringify(l)}`);
+  await sam.setViewportSize(view);
+  await wait(300);
   t.ok(!/@|example\.com|\d{5,}/.test(await sam.innerText('.sheet')), `${label}: no email address or phone number is shown`);
   await sam.click('.sheet .jn-list label.check:has-text("Dev Shah") .jn-name'); await wait(150);
   t.ok((await ticked(sam)).join() === 'Dev Shah', `${label}: tapping anywhere on a row (the name, not only the box) ticks it`);
