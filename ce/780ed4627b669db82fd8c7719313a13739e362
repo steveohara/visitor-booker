@@ -1,0 +1,31 @@
+help/src/content/docs/managing-your-visits.mdx
+  h_32373f709924d7 8,36-37
+help/src/content/docs/booking-a-visit.mdx
+  h_32373f709924d7 9,55-62
+  h_32373f709924d7 63
+.kiro/steering/testing.md
+  h_32373f709924d7 21,27-55,81-87,90-92,101-102
+.kiro/steering/workflow.md
+  h_32373f709924d7 31-37,51-52,55
+public/index.html
+  h_32373f709924d7 167-168,1502,1544,1576,1586,1589
+server.js
+  h_32373f709924d7 293-295
+tests/booking-api.test.js
+  h_32373f709924d7 1-49
+tests/booking-ui.test.js
+  h_32373f709924d7 1-84
+tests/run-all.js
+  h_32373f709924d7 2-13,17-19,22-42,44-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ce780ed4627b669db82fd8c7719313a13739e362",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
