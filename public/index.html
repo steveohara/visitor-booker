@@ -306,7 +306,7 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .sheet{background:var(--glass-strong);backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);width:100%;max-width:540px;border-radius:28px 28px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));max-height:92vh;max-height:92svh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-shadow:var(--shadow-lg);border:1px solid var(--line);border-bottom:0;animation:sheetIn .4s var(--spring) both;position:relative}
 .sheet::before{content:'';display:block;width:40px;height:4px;border-radius:4px;background:var(--line-strong);margin:-10px auto 12px}
 .scrim.closing .sheet{animation:sheetOut .18s var(--ease) forwards}
-@media (min-width:640px){.scrim{align-items:center}.sheet{border-radius:28px;border-bottom:1px solid var(--line)}.sheet::before{display:none}}
+@media (min-width:640px){.scrim{align-items:center}.sheet{overflow:hidden;border-radius:28px;border-bottom:1px solid var(--line)}.sheet::before{display:none}}
 .sheet h3{margin:0 0 2px;font-size:22px;letter-spacing:-.02em;font-weight:800}
 label{display:block;margin-top:13px;font-weight:650;font-size:14.5px}
 label .muted{font-weight:400}
