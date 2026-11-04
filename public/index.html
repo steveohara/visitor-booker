@@ -164,7 +164,8 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .pill.addpic{border:1.5px dashed var(--accent);color:var(--accent);background:transparent;cursor:pointer;font-weight:600;transition:background-color .2s var(--ease),transform .2s var(--spring)}
 .pill.addpic:hover{background:var(--free);transform:scale(1.04)}
 .slot.blocked .what,.slot.past .what{color:var(--muted)}
-.slot.past{cursor:default;opacity:.5}
+.slot.past:not(.mine-slot){cursor:default}
+.slot.past{opacity:.5}
 .slot.past time{font-weight:500}
 .slot.blocked{background:repeating-linear-gradient(135deg,transparent 0 8px,var(--blocked) 8px 10px)}
 .empty{padding:14px 16px;color:var(--muted);border-top:1px solid var(--line)}
@@ -1498,7 +1499,7 @@ function weekView(admin) {
     h('button', { 'aria-pressed': S.view === 'grid', onclick: () => setView('grid') }, ic('grid'), 'Overview'));
   const rules = h('p', { class: 'rules' }, ic('info'), h('span', {}, visitRules(S.data.config)));
   if (!admin && S.view === 'grid') return h('div', {}, rules, seg, gridView());
-  const prev = h('button', { class: 'btn small', disabled: !admin && from <= today, onclick: () => { S.from = addDays(from, -7); load(); } }, '← Earlier');
+  const prev = h('button', { class: 'btn small', onclick: () => { S.from = addDays(from, -7); load(); } }, '← Earlier');
   const next = h('button', { class: 'btn small', disabled: !admin && addDays(from, 7) > maxDate, onclick: () => { S.from = addDays(from, 7); load(); } }, 'Later →');
   const range = `${longDate(days[0].date)} – ${longDate(days[days.length - 1].date)}`;
   return h('div', {},
@@ -1540,7 +1541,7 @@ function gridView() {
       closed ? h('span', { class: 'closed' }, d.dayBlock ? 'Closed' : '–') : pips));
   });
   const nav = h('div', { class: 'nav' },
-    h('button', { class: 'btn small', disabled: days[0].date <= today, onclick: () => { S.gridFrom = addDays(days[0].date, -28); load(); } }, '← Earlier'),
+    h('button', { class: 'btn small', onclick: () => { S.gridFrom = addDays(days[0].date, -28); load(); } }, '← Earlier'),
     h('b', {}, `${fmt(days[0].date, { day: 'numeric', month: 'short' })} – ${fmt(days[days.length - 1].date, { day: 'numeric', month: 'short' })}`),
     h('button', { class: 'btn small', disabled: addDays(days[0].date, 28) > maxDate, onclick: () => { S.gridFrom = addDays(days[0].date, 28); load(); } }, 'Later →'));
   const key = (cls, label) => h('span', {}, h('i', { class: 'pip ' + cls }), label);
@@ -1572,7 +1573,7 @@ function dayCard(day, today, maxDate, admin, i) {
     const what = h('div', { class: 'what' });
     for (const b of s.bookings) {
       what.append(h('span', { class: 'pill ' + (b.mine ? 'mine' : 'taken') }, b.mine ? [ic('check'), `You${b.partySize > 1 ? ' +' + (b.partySize - 1) : ''}`] : b.name + (b.partySize > 1 ? ` +${b.partySize - 1}` : '')));
-      if (b.mine && !s.past && (b.photos?.length || 0) < 4) what.append(h('span', { class: 'pill addpic', role: 'button', tabindex: '0', 'aria-label': 'Add a picture to your visit',
+      if (b.mine && (b.photos?.length || 0) < 4) what.append(h('span', { class: 'pill addpic', role: 'button', tabindex: '0', 'aria-label': 'Add a picture to your visit',
         onclick: e => { e.stopPropagation(); addPhotoSheet(b); },
         onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); addPhotoSheet(b); } } }, ic('camera'), 'Add photo'));
       if (b.photos?.length) what.append(...b.photos.slice(0, 3).map((f, n) => h('img', { class: 'slot-thumb', src: bookingThumbUrl(f), alt: 'View picture', loading: 'lazy', onclick: e => { e.stopPropagation(); bookingLightbox(b, n); } })));
@@ -1582,10 +1583,10 @@ function dayCard(day, today, maxDate, admin, i) {
     if (blocked) what.append(h('span', {}, s.block.reason));
     else if (canBook) what.append(h('span', { class: 'pill' }, s.bookings.length ? 'Join' : 'Free, tap to book'));
     else if (!s.bookings.length && tooFar) what.append(h('span', { class: 'muted' }, 'Not open yet'));
-    const cls = 'slot' + (canBook ? ' free' : '') + (mine && !s.past ? ' mine-slot' : '') + (blocked ? ' blocked' : '') + (s.past ? ' past' : '');
+    const cls = 'slot' + (canBook ? ' free' : '') + (mine ? ' mine-slot' : '') + (blocked ? ' blocked' : '') + (s.past ? ' past' : '');
     let onclick = null;
     if (admin && !s.past) onclick = () => adminSlotSheet(day.date, s);
-    else if (mine && !s.past) onclick = () => manageSheet({ ...mine, date: day.date, start: s.start, end: s.end });
+    else if (mine) onclick = () => manageSheet({ ...mine, date: day.date, start: s.start, end: s.end, past: s.past });
     else if (canBook) onclick = () => bookSheet(day.date, s);
     card.append(h('button', { class: cls, onclick, disabled: !onclick, 'aria-label': `${dayName(day.date, today)} ${s.start}` },
       h('time', {}, `${s.start}–${s.end}`), what));

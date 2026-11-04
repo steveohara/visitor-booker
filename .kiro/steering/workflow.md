@@ -28,11 +28,13 @@ If you cannot do one of these, say which one and why. Do not claim done.
 - Fix the cause, not the symptom. If a test fails, find out why before changing the test.
 - Look at what you built: take a screenshot, read the Help page as a visitor would, run the steps in the README as written.
 - Prefer verifying with the real thing (a real browser, a real server on a test port) to reasoning that it should work.
-- **The full suite is slow** (the browser tests use real timers: 60-second rounds, polling, deliberate settle delays), commonly
-  15 to 20 minutes. Don't run `npm test` after every small edit. While working, run only the test file(s) for the area you are
-  changing (`node tests/<name>.test.js`) and any file that shares the code you touched. Run the **whole** suite once, near the
-  end, before saying a task is done, as testing.md requires. If a run is clearly going to take a long time and you need to move
-  on, say so rather than blocking the session on it.
+- **The full suite runs in parallel by default** (`npm test`, see "Running the suite in parallel" in `testing.md`), commonly
+  4 to 5 minutes; games under test use a short, rigged length (a couple of seconds), not a real 60-second round, so none of
+  that time is spent waiting out a game. What is real is dwell/settle guards (deliberately 600ms to 1.5s) and launching
+  real browsers for each UI file. Don't run `npm test` after every small edit. While working, run only the test file(s) for
+  the area you are changing (`node tests/<name>.test.js`) and any file that shares the code you touched. Run the **whole**
+  suite once, near the end, before saying a task is done, as testing.md requires. If a run is clearly going to take a long
+  time and you need to move on, say so rather than blocking the session on it.
 
 ## How to report back
 
@@ -46,10 +48,11 @@ If you cannot do one of these, say which one and why. Do not claim done.
 
 ## Backlog notes
 
-- `tests/` now holds the Boggle checks (`boggle-api`, `boggle-ui`), the Letters and Numbers API checks (`countdown-games`), the admin test email and text checks (`messaging-api`, `messaging-ui`), the Numbers game screen (`numbers-ui`), the camera being taken by iPad Head Tracking (`camera-busy`), how hard face tracking works the device and the still backdrop (`camera-load`), addresses and Back/Forward (`history`), app-wide face gestures (`gestures`), the head pointer in Chrome and WebKit (`head-pointer`, with `FACE_STUB` in `helpers.js` standing in for the face model), the word game board checks (`game-board`, `game-board-2`,
+- `tests/` now holds the Boggle checks (`boggle-api`, `boggle-ui`), the Letters and Numbers API checks (`countdown-games`), booking and
+  adding pictures to a visit including past weeks (`booking-api`, `booking-ui`), the admin test email and text checks (`messaging-api`, `messaging-ui`), the Numbers game screen (`numbers-ui`), the camera being taken by iPad Head Tracking (`camera-busy`), how hard face tracking works the device and the still backdrop (`camera-load`), addresses and Back/Forward (`history`), app-wide face gestures (`gestures`), the head pointer in Chrome and WebKit (`head-pointer`, with `FACE_STUB` in `helpers.js` standing in for the face model), the word game board checks (`game-board`, `game-board-2`,
   `game-newgame`, `game-keycolours`) and four screenshot scripts (`tests/screenshots/boggle.js`, `games.js`, `messaging.js`, `numbers.js`, `gestures.js` and others). Camera-gesture checks
   need recorded face videos that are not in the repository (`FACE_VIDEOS` folder); without them they are skipped.
-- Checks written during early sessions that are **still not in the repository** (they lived in a temporary folder): booking,
+- Checks written during early sessions that are **still not in the repository** (they lived in a temporary folder):
   accounts and admin, Talk board, Letters and Numbers **UI** (the API checks are now in `countdown-games.test.js`), leagues, account deletion (API and UI), invites, and the
   older Help screenshot scripts. When you work on one of these areas, bring the matching checks into `tests/` as part of the change.
 - The `.run/` folder has a **Run tests** configuration for `npm test`.

@@ -290,7 +290,9 @@ function publicBooking(b, key, admin) {
 }
 function week(from, days, key, admin) {
   const now = nowLocal();
-  if (!DATE_RE.test(from || '') || (!admin && from < now.date)) from = now.date;
+  // Anyone can browse past weeks read-only (see who visited, add pictures); booking a past slot is still
+  // refused in problemWith regardless of what this returns.
+  if (!DATE_RE.test(from || '')) from = now.date;
   days = Math.min(Math.max(Number(days) || 7, 1), 31);
   const out = [];
   for (let i = 0; i < days; i++) {
