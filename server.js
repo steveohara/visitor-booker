@@ -592,6 +592,16 @@ function formableFrom(word, letters) {
   for (const c of word) { const i = left.indexOf(c); if (i === -1) return false; left.splice(i, 1); }
   return true;
 }
+// The longest dictionary word that could have been made from this set of letters, shown once a Letters round ends so
+// a player can see what was possible even if nobody found it. If more than one word reaches the same longest length,
+// whichever is checked first wins; there is no need to list every word of that length, just one example. Only ever
+// run once per game (finalizeTimed calls it when the round ends and keeps the answer on the game), not on every poll
+// of the game state -- scanning the whole dictionary (over 100,000 words) each time would be wasteful.
+function longestFrom(letters) {
+  let best = null;
+  for (const w of UK_WORDS) if ((!best || w.length > best.length) && formableFrom(w, letters)) best = w;
+  return best;
+}
 // Replays a player's calculation on the server. A step is { a, op, b }: a and b number the tiles (the six starting numbers first, then
 // each result in turn), and each tile can be used once. Every result has to be a positive whole number. Returns the tiles, or an error.
 const OPS = { '+': (x, y) => x + y, '-': (x, y) => x - y, '*': (x, y) => x * y, '/': (x, y) => x / y };
@@ -644,6 +654,7 @@ function finalizeTimed(g) {
     if (g.type === 'letters') {
       const len = p => (p.submission ? p.submission.word.length : 0), top = Math.max(0, ...entries.map(([, p]) => len(p)));
       if (top) { winners = entries.filter(([, p]) => len(p) === top).map(([uid]) => uid); points = top === LETTERS_LEN ? LETTERS_NINE_POINTS : top; }
+      g.longestPossible = longestFrom(g.letters);
     } else {
       let top = null;
       for (const [, p] of entries) if (p.submission && betterNumbers(p.submission, top)) top = p.submission;
@@ -678,6 +689,7 @@ function publicTimedGame(g, viewerId) {
     invited: g.invited.map(uid => ({ id: uid, name: names(uid), joined: !!g.players[uid] })),
     players,
     ...(g.startedAt ? (g.type === 'letters' ? { letters: g.letters } : { numbers: g.numbers, target: g.target }) : {}),
+    ...(ended && g.type === 'letters' && g.startedAt ? { longestPossible: g.longestPossible || null } : {}),
   };
 }
 // ---------- Boggle ----------

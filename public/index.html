@@ -318,6 +318,31 @@ textarea{min-height:70px;resize:vertical}
 .check input{width:auto;margin:0}
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:16px;max-width:92vw;z-index:20;box-shadow:var(--shadow-lg);font-weight:550;animation:toastIn .45s var(--spring) both}
 .toast.leaving{animation:toastOut .25s var(--ease) forwards}
+/* ---- game invitations: a tab docked to the right edge that pulls out a drawer, on any screen ---- */
+/* Docked to the edge rather than placed relative to any one tab's content, so it never has to be repositioned when
+   the page is rebuilt (every tab switch, every background refresh) and never costs vertical space -- the collapsed
+   tab is the only thing there until it is opened. */
+.jn-tab{position:fixed;top:120px;right:0;z-index:8;display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid var(--line);border-right:0;background:var(--glass-strong);backdrop-filter:blur(14px) saturate(1.4);color:var(--ink);font:inherit;font-weight:700;font-size:12px;padding:10px 7px;border-radius:16px 0 0 16px;cursor:pointer;box-shadow:var(--shadow-md);transition:opacity .2s var(--ease),transform .15s var(--ease),right .25s var(--ease)}
+.jn-tab:active{transform:scale(.96)}
+.jn-tab:disabled{opacity:.45;cursor:default;box-shadow:var(--shadow-sm)}
+.jn-tab .badge{background:var(--grad);color:#fff;border-radius:999px;min-width:20px;height:20px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+.jn-tab.jn-open{right:min(86vw,340px)}
+.jn-scrim{position:fixed;inset:0;z-index:7;background:transparent}
+.jn-drawer{position:fixed;top:max(14px,env(safe-area-inset-top));right:0;bottom:auto;z-index:8;width:min(86vw,340px);max-width:100vw;max-height:min(70vh,520px);display:flex;flex-direction:column;background:var(--glass-strong);backdrop-filter:blur(20px) saturate(1.4);border-left:1px solid var(--line);border-radius:20px 0 0 20px;box-shadow:var(--shadow-lg);padding:14px;animation:jnSlideIn .3s var(--spring) both}
+.jn-drawer.jn-closing{animation:jnSlideOut .22s var(--ease) forwards}
+.jn-drawer-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px 10px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.jn-drawer-head b{font-size:16px}
+.jn-drawer-close{border:0;background:none;color:var(--muted);font:inherit;font-size:22px;line-height:1;cursor:pointer;padding:4px 6px}
+.jn-drawer-list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.jn-invite-card{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:11px 14px;margin-bottom:8px;font:inherit;cursor:pointer;transition:background-color .2s var(--ease),transform .15s var(--ease)}
+.jn-invite-card:last-child{margin-bottom:0}
+.jn-invite-card:hover{background:var(--glass)}
+.jn-invite-card:active{transform:scale(.98)}
+.jn-invite-card b{display:block;font-size:14.5px}
+@keyframes jnSlideIn{from{transform:translateX(100%)}to{transform:translateX(0)}}
+@keyframes jnSlideOut{to{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.jn-drawer,.jn-drawer.jn-closing{animation:none}.jn-tab{transition:none}}
+@media (max-width:480px){.jn-drawer{width:min(90vw,320px)}.jn-tab.jn-open{right:min(90vw,320px)}}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .hours label{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:8px;margin-top:6px;font-weight:400}
 .hours input{margin:0}
@@ -543,6 +568,7 @@ textarea{min-height:70px;resize:vertical}
 .tg-best{text-align:center;font-weight:650;margin:6px 0}
 .tg-result{padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--glass);margin:8px 0}
 .tg-result.win{border-color:var(--aqua);background:var(--mine)}
+.tg-result.tg-best-possible{border-style:dashed;background:transparent}
 .tg-result .tg-w{font-size:22px;font-weight:850;letter-spacing:.04em;text-transform:uppercase}
 .tg-result ul{margin:4px 0 0;padding-left:20px;font-size:14px;color:var(--muted)}
 .kind-seg{display:flex;flex-wrap:wrap}
@@ -821,6 +847,17 @@ const ls = { get: k => { try { return localStorage.getItem(k); } catch { return 
 const ss = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
              set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch {} } };
 
+// A small "show the last good answer at once, then quietly check for a fresher one" cache, for screens that are not
+// live (the booking schedule, my visits, the photo list, the games and Talk board lists -- never an open game round
+// or an open Talk board, which only ever show what the server has right now). Keyed on this device's own key, so one
+// shared browser (a family iPad) cannot show one person what was cached for another. Kept small: only the one
+// latest answer per kind, replaced each time, never a history.
+const CACHE_PREFIX = 'vcache:';
+const cache = {
+  get(kind) { try { const v = JSON.parse(ls.get(CACHE_PREFIX + kind) || 'null'); return v && v.key === KEY ? v.data : null; } catch { return null; } },
+  set(kind, data) { try { localStorage.setItem(CACHE_PREFIX + kind, JSON.stringify({ key: KEY, data })); } catch {} },
+};
+
 // Personal key: identifies "my" bookings without any account. ?me=KEY moves it to another device.
 const qs = new URLSearchParams(location.search);
 if (/^[A-Za-z0-9_-]{16,64}$/.test(qs.get('me') || '')) { ls.set('vkey', qs.get('me')); history.replaceState(null, '', location.pathname); }
@@ -1037,6 +1074,7 @@ function sheet(...content) {
   const scrim = h('div', { class: 'scrim', onclick: e => { if (e.target === scrim) close(); } }, h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' }, ...content));
   const close = () => {
     OVERLAYS.delete(close);
+    jnRender();
     document.removeEventListener('keydown', esc);
     if (reduceMotion()) { scrim.remove(); return; }
     scrim.classList.add('closing');
@@ -1047,6 +1085,7 @@ function sheet(...content) {
   const esc = e => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', esc);
   OVERLAYS.add(close);
+  jnRender();
   document.body.append(scrim);
   setTimeout(() => scrim.querySelector('input:not([type=checkbox]),select,button')?.focus(), 50);
   return close;
@@ -1124,19 +1163,33 @@ function photoButtons(onPick, label = 'Add a picture') {
 
 // ---------- data ----------
 // quiet = background poll: don't redraw at all if nothing changed.
-async function loadPictures() {
+// Only the plain, unfiltered picture list and photo list are cached (what thumbnails exist and when they were taken,
+// not the picture bytes themselves, which the browser already keeps for a day -- see /pictures and /thumbs in
+// server.js). On a slow connection the gallery's thumbnails can then start appearing from the names we already know
+// about, rather than the whole tab staying blank until the list itself arrives.
+async function loadPictures(fromCache) {
+  if (fromCache) { const c = cache.get('pictures'); if (c) { S.pictures = c.pictures; S.thumbs = c.thumbs; S.picTimes = c.times || {}; } }
   const r = await api('/api/pictures');
   S.pictures = r.pictures; S.thumbs = r.thumbs; S.picTimes = r.times || {};
+  cache.set('pictures', r);
 }
 const galleryThumb = n => S.thumbs ? `/thumbs/${encodeURIComponent(n)}` : `/pictures/${encodeURIComponent(n)}`;
+// Shows the last answer this device has for the booking week/my visits at once (from localStorage, so it survives a
+// reload too), then quietly asks the server for the real one and redraws only if something actually changed. The
+// grid overview and the admin-only screens (insights, users) are never cached: they are asked for less often and
+// insights/users can hold things (a just-added account, a just-blocked one) that must never show stale.
 async function load(quiet) {
   const q = new URLSearchParams({ days: 7 });
   if (S.from) q.set('from', S.from);
+  const setTitle = () => { document.title = S.data.config.personName ? `${S.data.config.personName} – ${S.data.config.title}` : S.data.config.title; faviconEl.href = S.data.config.faviconUrl || DEFAULT_FAVICON; };
+  const firstPaint = !S.data;
+  if (firstPaint && !S.from) { const c = cache.get('week'); if (c) { S.data = c; setTitle(); render(); } }
+  if (firstPaint && S.tab === 'mine' && !S.mine) { const c = cache.get('mine'); if (c) S.mine = c; }
   const before = quiet && JSON.stringify([S.data, S.mine, S.grid, S.stats, S.users]);
   S.data = await api('/api/week?' + q);
-  document.title = S.data.config.personName ? `${S.data.config.personName} – ${S.data.config.title}` : S.data.config.title;
-  faviconEl.href = S.data.config.faviconUrl || DEFAULT_FAVICON;
-  if (S.tab === 'mine') S.mine = await api('/api/mine');
+  if (!S.from) cache.set('week', S.data);
+  setTitle();
+  if (S.tab === 'mine') { S.mine = await api('/api/mine'); cache.set('mine', S.mine); }
   if (S.tab === 'book' && S.view === 'grid') {
     const g = new URLSearchParams({ days: 28 });
     if (S.gridFrom) g.set('from', S.gridFrom);
@@ -1145,7 +1198,7 @@ async function load(quiet) {
   if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'insights') S.stats = await api('/api/admin/stats');
   if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'users') { S.users = await api('/api/admin/users'); S.messaging = await api('/api/admin/messaging').catch(() => null); }
   // the latest photos peek out of the header; fetch them once in the background
-  if (!S.pictures && !S.picLoading) { S.picLoading = true; loadPictures().then(() => render()).catch(() => {}); }
+  if (!S.pictures && !S.picLoading) { S.picLoading = true; loadPictures(true).then(() => render()).catch(() => {}); }
   if (quiet && JSON.stringify([S.data, S.mine, S.grid, S.stats, S.users]) === before) return;
   render();
 }
@@ -1201,6 +1254,7 @@ function render() {
   view?.addEventListener('scroll', () => { if (tipEl?.dataset.mode === 'focus' && document.activeElement?._tip) document.activeElement._tip(); else hideTip(); if (!render.saving) render.saving = requestAnimationFrame(() => { render.saving = 0; ss.set('scroll:' + viewKey, String(view.scrollTop)); }); });
   camPlace(); camPaint();
   syncUrl();
+  jnRender();
 }
 // ---------- addresses: the browser's Back and Forward buttons, and bookmarks ----------
 // Every screen has its own address, written to the browser's history as you move around, so Back and Forward work and any screen can be
@@ -1312,14 +1366,25 @@ addEventListener('popstate', () => { routeTo(parseRoute(location.pathname)).catc
 async function selectTab(id) {
   if (S.tab === 'play' && id !== 'play') stopGamePoll();
   S.tab = id;
+  // Switching tabs shows what this device last saw for that screen at once (from localStorage if this is the first
+  // visit this load, otherwise whatever is already in memory from last time), then quietly asks the server for the
+  // real answer and redraws again once it is in. A tab opened for the first time this load, with nothing cached
+  // yet, still waits for the network, same as before.
   if (id === 'photos') {
-    await Promise.all([loadPictures(), api('/api/memories').then(r => { S.memories = r.memories; })]);
+    if (!S.pictures) { const c = cache.get('pictures'); if (c) { S.pictures = c.pictures; S.thumbs = c.thumbs; S.picTimes = c.times || {}; } }
+    if (!S.memories) { const c = cache.get('memories'); if (c) S.memories = c; }
+    if (S.pictures || S.memories) render();
+    await Promise.all([loadPictures(), api('/api/memories').then(r => { S.memories = r.memories; cache.set('memories', r.memories); })]);
     render();
   } else if (id === 'play') {
+    if (!S.games) { const c = cache.get('games'); if (c) { Object.assign(S, c); S.askedIds = new Set((c.openGames || []).filter(x => x.requested).map(x => x.id)); } }
+    if (S.games) render();
     await loadGames();
     render();
     listPoll();
   } else if (id === 'talk') {
+    if (!S.talks) { const c = cache.get('talks'); if (c) S.talks = c; }
+    if (S.talks) render();
     await loadTalks();
     render();
   } else await load();
@@ -1331,6 +1396,7 @@ function stopGamePoll() { clearInterval(gamePoll); gamePoll = null; tgStop(); }
 async function openGame(id) {
   S.openGameId = id;
   try { S.game = await api('/api/game/state?id=' + encodeURIComponent(id)); } catch (ex) { S.openGameId = null; S.game = null; throw ex; }
+  jnCheck();   // whatever brought us here (the invitations bar, a game card, a bookmark) may have just joined this game, or it may be a second invitation: either way the list of outstanding ones should be current
   S.tab = 'play'; S.playTab = 'games';
   if (isTimedGame(S.game)) { stopGamePoll(); tgOpen(); return; }
   render();
@@ -1406,6 +1472,7 @@ async function loadGames() {
   const [g, l, p, o] = await Promise.all([api('/api/game/mine'), api('/api/game/league'), api('/api/game/players'), api('/api/game/open')]);
   S.games = g.games; S.league = l.league; S.leagues = l.leagues; S.leagueSince = l.since; S.scoring = l.scoring; S.players = p.players; S.openGames = o.games;
   S.askedIds = new Set(o.games.filter(x => x.requested).map(x => x.id));
+  cache.set('games', { games: S.games, league: S.league, leagues: S.leagues, leagueSince: S.leagueSince, scoring: S.scoring, players: S.players, openGames: S.openGames });
 }
 function tab(id, label, icon) {
   const full = id === 'book' ? 'Book a visit' : label;
@@ -1623,7 +1690,7 @@ const bookingThumbUrl = f => `/booking-thumbs/${encodeURIComponent(f)}`;
 function bookingLightbox(b, index, after) {
   lightbox([...b.photos], index, { url: bookingPhotoUrl, onDelete: async f => {
     b.photos = (await api('/api/photo/remove', { id: b.id, file: f })).photos;
-    if (after) after(); else { if (S.tab === 'mine') S.mine = await api('/api/mine'); load(); }
+    if (after) after(); else { if (S.tab === 'mine') { S.mine = await api('/api/mine'); cache.set('mine', S.mine); } load(); }
   } });
 }
 // Quick add-a-picture from the slot pill, without opening the full booking sheet.
@@ -1917,7 +1984,8 @@ function inviteSheet() {
   const maxMistakesLabel = h('label', { style: 'margin-top:8px;' + (type === 'connections' ? '' : 'display:none') }, 'Mistakes the team can make', maxMistakes);
   const go = h('button', { class: 'btn primary', type: 'submit' }, goLabel(type));
   const err = h('p', { class: 'auth-err', role: 'alert' });
-  const kinds = h('div', { class: 'seg kind-seg', role: 'group', 'aria-label': 'Which game' }, Object.entries(GAME_KINDS).map(([k, label]) =>
+  const kindsLabel = h('b', { id: 'jn-kind-label' }, 'Choose a game');
+  const kinds = h('div', { class: 'seg kind-seg', role: 'group', 'aria-labelledby': 'jn-kind-label' }, Object.entries(GAME_KINDS).map(([k, label]) =>
     h('button', { type: 'button', 'aria-pressed': k === type, onclick: () => {
       type = k; if (!edited && GAME_MINUTES[k]) minutes.value = GAME_MINUTES[k]; blurb.textContent = GAME_BLURBS[k]; minutesLabel.style.display = timesLength(k) ? '' : 'none'; themeBox.style.display = k === 'anagram' ? '' : 'none'; maxMistakesLabel.style.display = k === 'connections' ? '' : 'none'; go.textContent = goLabel(k);
       kinds.querySelectorAll('button').forEach(btn => btn.setAttribute('aria-pressed', String(btn === kinds._btns[k])));
@@ -1951,7 +2019,7 @@ function inviteSheet() {
     } catch (ex) { err.textContent = ex.message; go.disabled = false; go.textContent = goLabel(type); }
   } },
     h('h3', {}, 'New game'),
-    kinds, blurb,
+    h('div', { style: 'margin-top:8px' }, kindsLabel, h('div', { style: 'margin-top:4px' }, kinds)), blurb,
     themeBox,
     minutesLabel,
     maxMistakesLabel,
@@ -2210,6 +2278,9 @@ function tgResults(g, me) {
     out.push(...rows.map(p => h('div', { class: 'tg-result' + (p.won ? ' win' : '') },
       h('b', {}, p.name, p.uid === S.user.id ? ' (you)' : ''), p.won ? h('span', { class: 'badge' }, `Winner · ${p.points} pts`) : null, h('br'),
       p.submission ? [h('span', { class: 'tg-w' }, p.submission.word), h('span', { class: 'muted' }, `  ${p.submission.word.length} letters`)] : h('span', { class: 'muted' }, 'No word'))));
+    if (g.longestPossible) out.push(h('div', { class: 'tg-result tg-best-possible' },
+      h('b', {}, 'Longest word possible'), h('br'),
+      h('span', { class: 'tg-w' }, g.longestPossible), h('span', { class: 'muted' }, `  ${g.longestPossible.length} letters`)));
   } else {
     out.push(h('div', { class: 'tg-target' }, g.target));
     out.push(h('div', { class: 'tg-tiles' }, g.numbers.map(v => h('span', { class: 'tg-tile tg-num static' }, v))));
@@ -2403,6 +2474,112 @@ function listPoll() {
     }
     if (strip() !== before && !document.querySelector('.sheet')) render();
   }, 4000);
+}
+
+// ---------- game invitations: a tab docked to the right edge, on any screen ----------
+// Being invited to a game is not tied to being on Play -> Games, so it is checked for everywhere, the same way the
+// background refresh (see the bottom of this file) already works on every screen. The list is games this person is
+// invited to but has not joined (or declined) yet, and not already ended -- exactly what "joined": false on an
+// invitee means in what the server sends back (see publicGame in server.js). A game that closes, or that this
+// person joins or is removed from, simply stops being in the list next time it is checked.
+// The tab is docked to the screen edge, not placed relative to any tab's own content, so it never needs to be
+// repositioned when the page is rebuilt (every tab switch, every background refresh) and costs no vertical space:
+// it is the only thing there until someone opens it, then the list itself slides out from the side as a drawer.
+const JN = { list: [], seen: new Set(), open: false, tab: null, drawer: null, scrim: null, hideTimer: null, poll: null, closing: false, inGame: false };
+const jnInviteGames = games => (games || []).filter(g => g.status !== 'ended' && (g.invited || []).some(x => x.id === S.user.id && !x.joined));
+function jnEnsureTab() {
+  if (JN.tab && JN.tab.isConnected) return JN.tab;
+  JN.tab = h('button', { class: 'jn-tab', type: 'button', onclick: jnToggle }, ic('award'));
+  document.body.append(JN.tab);
+  return JN.tab;
+}
+// Shown only where popping the tab in would not get in the way of something else already on screen or in
+// progress: not behind an open sheet or picture, not while the Talk board or the alphabet board has taken over the
+// whole screen (both are full-screen already, at a higher z-index, so the tab would be hidden behind them anyway),
+// and not on the sign-in screen (there is no "me" to be invited yet).
+const jnMayShow = () => !!S.user && !OVERLAYS.size && !T.id && !G.open && !document.querySelector('.auth-screen');
+function jnToggle() { JN.open ? jnClose() : jnOpenPanel(true); }
+function jnOpenPanel(userOpened) {
+  clearTimeout(JN.hideTimer);
+  JN.open = true; JN.closing = false;
+  jnRender();
+  // Left open on its own for a few seconds, then slides itself away, same as a toast would; a press of the tab
+  // itself keeps it open for a fresh few seconds rather than racing a timer already running.
+  if (userOpened || !reduceMotion()) JN.hideTimer = setTimeout(jnClose, 6000);
+}
+function jnClose() {
+  clearTimeout(JN.hideTimer);
+  if (!JN.open) return;
+  JN.open = false;
+  if (reduceMotion() || !JN.drawer) { jnRender(); return; }
+  JN.closing = true;
+  JN.drawer.classList.add('jn-closing');
+  JN.scrim?.remove(); JN.scrim = null;
+  JN.drawer.addEventListener('animationend', () => { JN.closing = false; jnRender(); }, { once: true });
+}
+function jnJoinCard(g) {
+  const kind = g.type || 'word', label = kind === 'word' ? 'Word game' : (GAME_KINDS[kind] || 'Word game');
+  const sub = g.status === 'lobby' ? 'In the lobby, waiting to start' : 'Live now';
+  return h('button', { class: 'jn-invite-card', type: 'button', disabled: JN.inGame, onclick: () => jnJoin(g.id) },
+    h('b', {}, `${g.hostName}'s ${label} game`), h('span', { class: 'muted' }, JN.inGame ? 'You are in a game, so you cannot join another one until you leave it.' : sub));
+}
+async function jnJoin(id) {
+  jnClose();
+  try { await api('/api/game/join', { id }); } catch (ex) { toast(ex.message); return; }
+  await routeTo(parseRoute('/play/game/' + id));
+}
+// Redraws just the tab and drawer (never the whole app: they sit outside #app on purpose, so an invitation popping
+// up never interrupts whatever is being typed or built elsewhere on screen).
+function jnRender() {
+  if (!jnMayShow()) { JN.tab?.classList.add('jn-hidden'); JN.drawer?.remove(); JN.drawer = null; JN.scrim?.remove(); JN.scrim = null; return; }
+  const tab = jnEnsureTab();
+  tab.classList.remove('jn-hidden');
+  const n = JN.list.length;
+  tab.disabled = !n;
+  tab.classList.toggle('jn-open', JN.open && n > 0);
+  tab.setAttribute('aria-expanded', String(JN.open));
+  tab.setAttribute('aria-label', n ? `${plural(n, 'game invitation', 'game invitations')}. ${JN.open ? 'Hide' : 'Show'}.` : 'No game invitations waiting');
+  tab.replaceChildren(ic('award'), n ? h('span', { class: 'badge' }, String(n)) : '');
+  if (JN.open && n) {
+    if (!JN.scrim) { JN.scrim = h('div', { class: 'jn-scrim', onclick: jnClose }); document.body.append(JN.scrim); }
+    JN.drawer = h('div', { class: 'jn-drawer', role: 'region', 'aria-label': 'Game invitations' },
+      h('div', { class: 'jn-drawer-head' }, h('b', {}, plural(n, 'game invitation', 'game invitations')),
+        h('button', { class: 'jn-drawer-close', type: 'button', 'aria-label': 'Hide invitations', onclick: jnClose }, '×')),
+      h('div', { class: 'jn-drawer-list' }, JN.list.map(jnJoinCard)));
+    document.body.append(JN.drawer);
+  } else {
+    JN.drawer?.remove(); JN.drawer = null; JN.scrim?.remove(); JN.scrim = null;
+  }
+}
+// Checked on every poll (and right after boot, and after a game is created, joined or left): the list of invitations
+// this person has not joined yet. A brand new one plays a sound and pops the drawer out by itself; one that is no
+// longer there (joined elsewhere, declined, or the game closed) just quietly drops out of the list.
+async function jnCheck() {
+  if (!S.user) return;
+  let games;
+  try { games = (await api('/api/game/mine')).games; } catch { return; }
+  const list = jnInviteGames(games).sort((a, b) => b.createdAt - a.createdAt);
+  const freshIds = new Set(list.map(g => g.id));
+  const isNew = list.some(g => !JN.seen.has(g.id));
+  JN.list = list;
+  JN.inGame = games.some(g => g.status !== 'ended' && g.players[S.user.id] && !g.players[S.user.id].finishedAt && !g.players[S.user.id].done);
+  for (const id of [...JN.seen]) if (!freshIds.has(id)) JN.seen.delete(id);   // a closed invitation can be invited-to again later
+  for (const g of list) JN.seen.add(g.id);
+  if (isNew && jnMayShow()) { sfx('book'); jnOpenPanel(false); }
+  else jnRender();
+}
+function jnStart() {
+  clearInterval(JN.poll);
+  jnCheck();
+  JN.poll = setInterval(() => { if (document.visibilityState === 'visible') jnCheck(); }, 8000);
+}
+function jnStop() {
+  clearInterval(JN.poll); JN.poll = null;
+  clearTimeout(JN.hideTimer);
+  JN.list = []; JN.seen.clear(); JN.open = false; JN.closing = false;
+  JN.tab?.remove(); JN.tab = null;
+  JN.drawer?.remove(); JN.drawer = null;
+  JN.scrim?.remove(); JN.scrim = null;
 }
 
 const LEAGUE_COLUMNS = { word: 'Avg guesses', letters: 'Avg letters', numbers: 'Avg distance', boggle: 'Avg words', anagram: 'Avg seconds', connections: 'Avg groups' };
@@ -2648,7 +2825,7 @@ const GESTURE_LABELS = { blink: 'Blink (both eyes)', brow: 'Eyebrows up', smile:
 const canType = () => !!T.st && (T.st.role === 'owner' || T.st.role === 'edit');
 const pref = (k, d) => { const v = ls.get(`vtalk${k}:${T.id}`); return v == null ? d : v; };
 
-async function loadTalks() { S.talks = (await api('/api/talk/mine')).boards; }
+async function loadTalks() { S.talks = (await api('/api/talk/mine')).boards; cache.set('talks', S.talks); }
 async function createTalk() {
   try { const r = await api('/api/talk/create', {}); openTalk(r.id, r); } catch (ex) { toast(ex.message); }
 }
@@ -2691,6 +2868,7 @@ function closeTalk(quiet) {
   clearTimeout(T.watch);
   Object.assign(T, { id: null, st: null, root: null, ui: null, es: null, wake: null, menu: false, saying: null, voiceOk: false, silent: false, talking: false, voiceFault: '', unread: 0, freshUntil: 0, invite: null });
   camPaint();
+  jnRender();
   if (!quiet) syncUrl();
   if (!quiet && S.tab === 'talk') loadTalks().then(render).catch(() => {});
 }
@@ -3378,6 +3556,10 @@ async function camStart() {
     const stream = await navigator.mediaDevices.getUserMedia({ video: camConstraints(), audio: false });
     if (!current()) { stream.getTracks().forEach(t => t.stop()); return; }   // switched off or taken while waiting: let this camera go at once
     CAM.stream = stream;
+    // The camera itself is on from here (that is what the device's own camera light shows). What is left is loading the face-tracking
+    // model, which is a one-off download of several megabytes the first time and otherwise a WebAssembly start-up: on some iPads this
+    // takes a few seconds, so the message says so instead of still saying "starting", which would read as stuck.
+    camNote('Loading face tracking (this can take a few seconds)…');
     // The camera can be taken away while it is running. Some systems end the stream; others mute it, or just stop sending pictures, so all three are watched.
     const track = CAM.stream.getVideoTracks()[0];
     track.addEventListener('ended', () => { if (CAM.on && CAM.stream && CAM.stream.getVideoTracks()[0] === track) camBusy(); });
@@ -4176,6 +4358,7 @@ function closeGameBoard(quiet) {
   G.el?.remove();
   Object.assign(G, { open: false, el: null, ui: null, menu: false, word: '', msg: '', wake: null, closeArmedAt: 0, path: [] });
   camPaint();
+  jnRender();
   if (!quiet && S.openGameId) render();
 }
 function gameAboutFit() {
@@ -4725,6 +4908,7 @@ function lightbox(pics, index, opts = {}) {
   const onkey = e => { if (e.key === 'Escape') closeLb(); else if (e.key === 'ArrowLeft') prev(); else if (e.key === 'ArrowRight') next(); };
   const closeLb = () => {
     OVERLAYS.delete(closeLb);
+    jnRender();
     document.removeEventListener('keydown', onkey);
     if (reduceMotion()) { box.remove(); return; }
     box.classList.add('closing');
@@ -4741,6 +4925,7 @@ function lightbox(pics, index, opts = {}) {
     if (Math.abs(dx) > 40) (dx < 0 ? next : prev)();
   });
   OVERLAYS.add(closeLb);
+  jnRender();
   document.body.append(box);
 }
 
@@ -5270,7 +5455,7 @@ async function authApi(name, body) {
 }
 // Forget everything about the signed-in person and show the sign-in screen.
 function signedOut(notice) {
-  closeTalk(true); closeGameBoard(true); S.talks = null;
+  closeTalk(true); closeGameBoard(true); S.talks = null; jnStop();
   S.user = null; S.data = null; S.mine = null; S.pictures = null; S.memories = null; S.picLoading = false; S.users = null; S.grid = null; S.stats = null;
   S.adminPw = null; S.adminInfo = null; ss.set('adminpw', null); KEY = DEVICE_KEY; render.lastKey = undefined;
   $('#app').replaceChildren();
@@ -5390,6 +5575,7 @@ async function boot() {
   try { await load(); } finally { NAV.applying--; }
   await routeTo(r, true);
   if (GX.set.on && !CAM.on) camStart();   // face gestures were on on this device: they work on every screen
+  if (S.user) jnStart(); else jnStop();
 }
 
 boot().catch(e => { $('#app').replaceChildren(h('p', {}, 'Could not load: ' + e.message)); });
