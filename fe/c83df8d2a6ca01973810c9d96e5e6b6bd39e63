@@ -1,0 +1,16 @@
+public/index.html
+  h_32373f709924d7 367-368,374-385,2023,2039
+tests/join-ui.test.js
+  h_32373f709924d7 34-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fec83df8d2a6ca01973810c9d96e5e6b6bd39e63",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
