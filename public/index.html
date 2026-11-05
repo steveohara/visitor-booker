@@ -796,6 +796,14 @@ textarea{min-height:70px;resize:vertical}
 .tk-range{display:flex;align-items:center;gap:10px;min-width:220px}
 .tk-range input{flex:1;min-width:120px}
 .tk-range output{min-width:92px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px}
+/* A slider's own value text can grow a lot longer at some settings than others (for example "1 of 20, very slow" against "8 of 20"). Without
+   a fixed box for it, that growth used to change how much room the slider track got, or flip whether the row fit beside its label, so the
+   slider visibly moved as its value changed (worst felt on an iPad, dragging). Reserving a constant width and height for the value here, with
+   the text left-aligned and free to wrap onto a second line inside that fixed box, keeps every slider's row the same size whatever it reads.
+   Scoped to .tk-set so the short, steady "Needs NN%" text next to each gesture's own threshold slider (inside the narrower .tk-gest grid) is
+   left exactly as it was. */
+.tk-set .tk-range output{display:flex;align-items:center;flex:0 0 170px;min-width:0;min-height:2.6em;line-height:1.3;white-space:normal;text-align:left}
+.tk-set .tk-range input{min-width:90px}
 .tk-note{margin:2px 0 8px;font-size:13.5px}
 .tk-fault{color:#b3261e;font-weight:650}
 @media (prefers-color-scheme:dark){.tk-fault{color:#ff9d96}}
