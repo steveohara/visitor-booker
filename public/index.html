@@ -814,10 +814,11 @@ textarea{min-height:70px;resize:vertical}
 .tk-previewbox{display:flex;justify-content:center;margin:6px 0}
 .tk-cam{width:220px;height:165px;object-fit:cover;border-radius:14px;transform:scaleX(-1);background:#000;border:2px solid var(--line-strong)}
 .tk-hidden .tk-cam{width:2px;height:2px}
-.hp-cursor{position:fixed;left:0;top:0;z-index:60;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:5px solid #fff;box-shadow:0 0 0 4px var(--accent),0 3px 12px rgba(0,0,0,.5);background:rgba(var(--accent-rgb),.3);pointer-events:none;transition:opacity .2s}
+.hp-cursor{position:fixed;left:0;top:0;z-index:60;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:5px solid #fff;box-shadow:0 0 0 4px var(--accent),0 3px 12px rgba(0,0,0,.5);background:conic-gradient(rgba(var(--accent-rgb),.85) calc(var(--dwell,0)*1turn),rgba(var(--accent-rgb),.3) 0);pointer-events:none;transition:opacity .2s}
 .hp-cursor[hidden]{display:none}
 .hp-cursor.wait,.hp-cursor.lost{border-style:dashed}
 .hp-cursor.lost{opacity:.35}
+.hp-cursor.fired{box-shadow:0 0 0 4px var(--accent),0 0 0 18px rgba(var(--accent-rgb),.55),0 3px 12px rgba(0,0,0,.5)}
 .hp-cursor.parked{border-color:var(--card);background:var(--muted);box-shadow:0 0 0 4px var(--muted),0 3px 12px rgba(0,0,0,.4)}
 .hp-cursor.parked::before,.hp-cursor.parked::after{content:"";position:absolute;top:9px;width:6px;height:18px;border-radius:2px;background:var(--card)}
 .hp-cursor.parked::before{left:9px}
@@ -3710,21 +3711,28 @@ function gxAct(a, label, screen) {
   if (a === 'park') { headPark(label); return; }
   gxFlash(`${label} → ${GX_ACTIONS[a].split(' (')[0]}`);
   if (a === 'tap') return gestureTap();   // a key that is tapped makes its own click sound
+  if (a === 'delete') return gxDeleteKey();   // likewise: pressing the board's own Delete key (see below) makes its own sound and flash
   tick();
   if (a === 'back') return history.back();
   if (a === 'forward') return history.forward();
   if (a === 'scrollUp' || a === 'scrollDown') return gxScroll(a === 'scrollUp' ? -1 : 1);
-  gxKey({ enter: 'Enter', space: ' ', delete: 'Backspace', escape: 'Escape' }[a]);
+  gxKey({ enter: 'Enter', space: ' ', escape: 'Escape' }[a]);
+}
+// Whatever text field currently has the focus, if any (used by gxKey and gxDeleteKey so both agree on when to edit it directly rather
+// than sending a key to the page).
+function gxFocusedText() {
+  const a = document.activeElement;
+  return a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && /^(text|search|email|tel|url|password|number|)$/i.test(a.type || ''))) && !a.disabled && !a.readOnly ? a : null;
 }
 // A key press, as a keyboard would send it. It goes to a text field if one has the focus (so Delete deletes a letter there), otherwise to the page,
 // where each screen's own keyboard handling picks it up. A focused button is not pressed by Enter or Space: the focus can be left on a button
 // (such as a menu's Close) without anyone seeing it, and a face gesture must not press something nobody is looking at.
 function gxKey(key) {
-  const a = document.activeElement, text = a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && /^(text|search|email|tel|url|password|number|)$/i.test(a.type || ''))) && !a.disabled && !a.readOnly;
-  const t = text ? a : document.body, code = { Enter: 'Enter', ' ': 'Space', Backspace: 'Backspace', Escape: 'Escape' }[key];
+  const a = gxFocusedText();
+  const t = a || document.body, code = { Enter: 'Enter', ' ': 'Space', Backspace: 'Backspace', Escape: 'Escape' }[key];
   const used = !t.dispatchEvent(new KeyboardEvent('keydown', { key, code, bubbles: true, cancelable: true }));
   t.dispatchEvent(new KeyboardEvent('keyup', { key, code, bubbles: true }));
-  if (used || !text) return;
+  if (used || !a) return;
   // what the browser itself does with a real key in a text field (a made-up key event does not get it)
   const edit = (txt, back) => {
     let s0 = null, e0 = null; try { s0 = t.selectionStart; e0 = t.selectionEnd; } catch {}
@@ -3737,6 +3745,16 @@ function gxKey(key) {
   if (key === 'Backspace') edit('', true);
   else if (key === ' ') edit(' ');
   else if (key === 'Enter' && t.form && t.tagName === 'INPUT') t.form.requestSubmit ? t.form.requestSubmit() : t.form.submit();
+}
+// The Delete gesture: presses the board's own visible Delete key (the Talk board's ⌫, or the word game, Boggle and Annagram's Delete
+// key) exactly as a Tap on it would, with its own press flash, sound and haptic (see press()), rather than only sending a bare
+// Backspace that the board quietly acts on behind the scenes while the key itself never looks pressed. A focused text field (where
+// there is no such key to press) still just gets an ordinary Backspace, as before.
+function gxDeleteKey() {
+  if (gxFocusedText()) { tick(); return gxKey('Backspace'); }
+  const k = document.querySelector('[data-act="back"], [data-act="delete"]');
+  if (k) return k.click();
+  tick(); gxKey('Backspace');
 }
 // Scroll whatever scrolls under the pointer (the head pointer's ring, or the middle of the screen) by most of a screenful.
 function gxScroll(dir) {
@@ -3783,9 +3801,18 @@ function camPaint() {
 // (see headNudgeTick). It is for someone who finds a moving ring tiring or too sensitive to steer or follow with.
 // The model runs once per new camera frame; the ring is drawn on every screen refresh (headTick) so it moves smoothly between frames.
 // Pressing is done by the gestures: the one set to Select presses whatever button is under the ring, anywhere on the screen. Red (danger) buttons are left out.
-const HEAD = { u0: null, v0: null, n: 0, su: 0, sv: 0, off: null, x: 0, y: 0, have: false, el: null, hot: null, lostAt: 0, raf: 0, last: 0, fedAt: 0, stat: null, parked: false, armed: true, lastO: null, lastOAt: 0, vel: null, firedAt: -1e9, stuckAt: 0, diag: null, base: null, baseAt: 0, roll: 0, rollBase: null };
+const HEAD = { u0: null, v0: null, n: 0, su: 0, sv: 0, off: null, x: 0, y: 0, have: false, el: null, hot: null, lostAt: 0, raf: 0, last: 0, fedAt: 0, stat: null, parked: false, armed: true, lastO: null, lastOAt: 0, vel: null, firedAt: -1e9, stuckAt: 0, diag: null, base: null, baseAt: 0, roll: 0, rollBase: null, dwell: null, flick: { x: 0, y: 0 }, flickVel: null, flickO: null, flickOAt: 0 };
 const HEAD_REACH = { u: 0.12, v: 0.10 };   // nose offset (share of the face's width) that counts as a full turn / nod, about 20 degrees
 const HEAD_CAL_FRAMES = 8, HEAD_LOST_MS = 1200, HEAD_RECENTRE_MS = 4000, HEAD_STUCK_MS = 2500;
+// Follows your head: Flick lets a quick look add extra travel on top of Sensitivity, so the edges of the screen are reachable without
+// raising Sensitivity itself (which would make the middle twitchy too). The extra distance (HEAD.flick) accumulates while the look is
+// moving faster than HEAD_FLICK_MIN (so an ordinary slow or settling movement never adds anything at all), in the direction it is
+// moving, and bleeds away again over HEAD_FLICK_DECAY seconds once it slows back under that, rather than springing back the instant
+// the head is still, so a quick look toward an edge actually leaves the ring further out for a moment. See headFlickTick.
+// HEAD_FLICK_RATE, HEAD_FLICK_MIN and HEAD_FLICK_DECAY are starting points (there is no real person to tune them against yet), not
+// validated figures; HEAD_FLICK_CAP keeps a tracking glitch (the face lost and reacquired, a sudden pose jump) from ever being read as
+// a huge, disorienting flick.
+const HEAD_FLICK_RATE = 2.4, HEAD_FLICK_MIN = 0.6, HEAD_FLICK_DECAY = 0.4, HEAD_FLICK_CAP = 0.5;
 // Look to steer speed: 20 levels, each about a fifth faster than the one before, so the slow end has fine steps. The number is pixels a second
 // when looking a full turn away; looking less far is slower still (see headTick). Level 1 is 15, level 10 about 85, level 20 600.
 const HEAD_SPEEDS = 20, HEAD_SPEED_MIN = 15, HEAD_SPEED_MAX = 600, HEAD_SPEED_DEFAULT = 8;
@@ -3795,8 +3822,14 @@ const headOn = () => ls.get('vheadpoint') === 'on';
 const headMode = () => ['follow', 'nudge'].includes(ls.get('vheadmode')) ? ls.get('vheadmode') : 'steer';
 const headNum = (k, lo, hi, d) => { const raw = ls.get(k); if (raw == null) return d; const n = +raw; return n >= lo && n <= hi ? n : d; };
 const headGain = () => headNum('vheadgain', 15, 150, 100);   // Follows your head: how far the ring goes for a movement
+const headFlick = () => headNum('vheadflick', 0, 200, 0);   // Follows your head: extra travel for a quick look, 0 (off, default) to 200%
 const headSpeed = () => Math.round(headNum('vheadspeed', 1, HEAD_SPEEDS, HEAD_SPEED_DEFAULT));   // Look to steer: the level
 const headStill = () => headNum('vheadstill', 5, 50, 20);
+// Dwell click: press whatever the ring is resting on by itself, without needing a gesture set to Tap at all, for someone who cannot hold
+// a reliable gesture but can hold the ring still. It works the same way whichever of the three ways above moves the ring (see headDwellTick).
+const headDwellOn = () => ls.get('vheaddwell') === 'on';
+const headDwellTime = () => headNum('vheaddwelltime', 300, 3000, 800);   // how long the ring must stay still before it presses, in ms
+const headDwellDist = () => headNum('vheaddwelldist', 10, 80, 30);   // how far the ring can drift and still count as still, in pixels
 // Nudge on nod has four separate tunables, because a nod is a quick, deliberate movement followed by a slower, unintentional drift back
 // toward the middle, and the two must not be judged by the same rule:
 //   headNudgeSens   how far the head must move from where it was resting before it counts as reaching for something at all (a distance)
@@ -3814,7 +3847,7 @@ function headPose(lm, w, h) {
   const roll = Math.atan2(r.y - l.y, r.x - l.x), c = Math.cos(-roll), sn = Math.sin(-roll), dx = nose.x - (l.x + r.x) / 2, dy = nose.y - (l.y + r.y) / 2;
   return { u: (dx * c - dy * sn) / fw, v: (dx * sn + dy * c) / fw, roll };
 }
-function headCentre() { HEAD.u0 = HEAD.v0 = null; HEAD.n = HEAD.su = HEAD.sv = 0; HEAD.off = null; HEAD.fedAt = 0; HEAD.armed = true; HEAD.lastO = null; HEAD.lastOAt = 0; HEAD.vel = null; HEAD.firedAt = -1e9; HEAD.stuckAt = 0; HEAD.base = null; HEAD.baseAt = 0; HEAD.rollBase = null; }
+function headCentre() { HEAD.u0 = HEAD.v0 = null; HEAD.n = HEAD.su = HEAD.sv = 0; HEAD.off = null; HEAD.fedAt = 0; HEAD.armed = true; HEAD.lastO = null; HEAD.lastOAt = 0; HEAD.vel = null; HEAD.firedAt = -1e9; HEAD.stuckAt = 0; HEAD.base = null; HEAD.baseAt = 0; HEAD.rollBase = null; HEAD.dwell = null; HEAD.flick = { x: 0, y: 0 }; HEAD.flickVel = null; HEAD.flickO = null; HEAD.flickOAt = 0; }
 // once per camera frame that was looked at
 function headFeed(lm, now) {
   const v = CAM.video, pose = lm && lm.length > 454 && v ? headPose(lm, v.videoWidth || 640, v.videoHeight || 480) : null;
@@ -3871,6 +3904,16 @@ function headFeed(lm, now) {
     else if (HEAD.armed && nearBase) HEAD.base = HEAD.base ? { x: HEAD.base.x + (o.x - HEAD.base.x) * ab, y: HEAD.base.y + (o.y - HEAD.base.y) * ab } : { x: o.x, y: o.y };
     HEAD.rollBase = HEAD.rollBase == null ? pose.roll : HEAD.rollBase + (pose.roll - HEAD.rollBase) * ab;
   } else if (headMode() === 'nudge') HEAD.baseAt = now;
+  // Follows your head only: the same kind of speed measurement as Nudge on nod's own above, but kept entirely separate so a change to
+  // one can never affect the other. Used by headFlickTick for the Flick setting (see the comment by HEAD_FLICK_RATE).
+  if (headMode() === 'follow') {
+    if (HEAD.flickO) {
+      const dtv = Math.max(1, now - HEAD.flickOAt) / 1000, av = 1 - 0.5 ** (Math.min(250, now - HEAD.flickOAt) / 60);
+      const vx = (o.x - HEAD.flickO.x) / dtv, vy = (o.y - HEAD.flickO.y) / dtv;
+      HEAD.flickVel = HEAD.flickVel ? { x: HEAD.flickVel.x + (vx - HEAD.flickVel.x) * av, y: HEAD.flickVel.y + (vy - HEAD.flickVel.y) * av } : { x: vx, y: vy };
+    }
+    HEAD.flickO = { x: o.x, y: o.y }; HEAD.flickOAt = now;
+  } else { HEAD.flickVel = null; HEAD.flickO = null; }
   HEAD.roll = pose.roll;
 }
 const headLost = () => !!HEAD.lostAt && performance.now() - HEAD.lostAt > HEAD_LOST_MS;
@@ -3884,7 +3927,8 @@ function headTick(t) {
   const waiting = HEAD.u0 == null, lost = headLost();
   if (o && !waiting && !lost && !HEAD.parked) {
     if (headMode() === 'follow') {
-      const tx = W / 2 + o.x * k * W / 2, ty = H / 2 + o.y * k * H / 2, d = Math.hypot(tx - HEAD.x, ty - HEAD.y);
+      headFlickTick(dt, W, H, k);
+      const tx = W / 2 + o.x * k * W / 2 + HEAD.flick.x, ty = H / 2 + o.y * k * H / 2 + HEAD.flick.y, d = Math.hypot(tx - HEAD.x, ty - HEAD.y);
       const a = 1 - Math.exp(-dt / (d < 8 ? 0.25 : 0.07));   // steady when nearly still, quick when the head really moves
       HEAD.x += (tx - HEAD.x) * a; HEAD.y += (ty - HEAD.y) * a;
     } else if (headMode() === 'nudge') {
@@ -3898,8 +3942,29 @@ function headTick(t) {
     }
     HEAD.x = Math.max(0, Math.min(W - 1, HEAD.x)); HEAD.y = Math.max(0, Math.min(H - 1, HEAD.y));
   }
-  headDraw(waiting ? 'wait' : lost ? 'lost' : HEAD.parked ? 'parked' : '');
+  const state = waiting ? 'wait' : lost ? 'lost' : HEAD.parked ? 'parked' : '';
+  headDraw(state);
+  headDwellTick(!!state, t);
   HEAD.raf = requestAnimationFrame(headTick);
+}
+// Follows your head only (see the comment by HEAD_FLICK_RATE): grows HEAD.flick, an extra screen-pixel offset added on top of the
+// ordinary Sensitivity-mapped position, while the look is moving faster than HEAD_FLICK_MIN (so an ordinary slow or settling movement
+// is left alone entirely), in the direction it is moving, and always bleeds it back toward zero a little each tick, so the extra
+// distance only lasts a short while after the head stops rather than vanishing the instant it does. Capped to HEAD_FLICK_CAP of the
+// screen's shorter half, however fast or however long a look has been moving, so a tracking glitch (the face lost and reacquired, a
+// sudden pose jump) can never fling the ring an unreasonable distance.
+function headFlickTick(dt, W, H, k) {
+  const f = headFlick() / 100;
+  if (!f) { HEAD.flick.x = 0; HEAD.flick.y = 0; return; }
+  const fv = HEAD.flickVel, v = fv ? Math.hypot(fv.x, fv.y) : 0, over = Math.max(0, v - HEAD_FLICK_MIN);
+  if (over > 0) {
+    const rate = HEAD_FLICK_RATE * f * k * over;
+    HEAD.flick.x += (fv.x / v) * rate * (W / 2) * dt; HEAD.flick.y += (fv.y / v) * rate * (H / 2) * dt;
+  }
+  const decay = 1 - Math.exp(-dt / HEAD_FLICK_DECAY);
+  HEAD.flick.x -= HEAD.flick.x * decay; HEAD.flick.y -= HEAD.flick.y * decay;
+  const cap = HEAD_FLICK_CAP * f * Math.min(W, H) / 2, m = Math.hypot(HEAD.flick.x, HEAD.flick.y);
+  if (m > cap) { HEAD.flick.x *= cap / m; HEAD.flick.y *= cap / m; }
 }
 function headMark(k) {
   if (HEAD.hot === k) return;
@@ -4004,6 +4069,33 @@ function headDraw(state) {
     if (HEAD.diag.textContent !== t) HEAD.diag.textContent = t;
   }
 }
+// Dwell click: with Dwell click on, the ring presses whatever it is resting on by itself, once it has stayed within headDwellDist() of
+// where it started resting for headDwellTime() ms, so someone who cannot hold a reliable gesture can still press things with the head
+// pointer alone. Run once per screen refresh, right after headDraw (which is what keeps HEAD.hot current). A new anchor is taken, and the
+// timer restarts, whenever the ring moves off that spot by more than the allowed distance or settles on a different element; once it has
+// pressed, it will not press again until one of those happens, so it does not fire over and over while the ring simply sits there.
+function headDwellTick(suspended, now) {
+  if (!headDwellOn() || suspended || !HEAD.el || HEAD.el.hidden || !HEAD.hot) { headDwellReset(); return; }
+  const k = HEAD.hot;
+  if (!HEAD.dwell || HEAD.dwell.k !== k || Math.hypot(HEAD.x - HEAD.dwell.x0, HEAD.y - HEAD.dwell.y0) > headDwellDist()) HEAD.dwell = { k, x0: HEAD.x, y0: HEAD.y, at: now, fired: false };
+  const d = HEAD.dwell, frac = Math.min(1, (now - d.at) / headDwellTime());
+  headDwellDraw(frac);
+  if (frac >= 1 && !d.fired) {
+    d.fired = true;
+    HEAD.el.classList.add('fired'); setTimeout(() => HEAD.el?.classList.remove('fired'), 220);
+    gxPress(k);
+  }
+}
+function headDwellReset() {
+  if (!HEAD.dwell) return;
+  HEAD.dwell = null;
+  headDwellDraw(0);
+}
+// the ring itself shows the countdown as a pie filling up (see the .hp-cursor background in the CSS), so it is clear when a press is about to happen
+function headDwellDraw(frac) {
+  HEAD.el.style.setProperty('--dwell', String(frac));
+  HEAD.el.classList.toggle('dwelling', frac > 0);
+}
 // the Select gesture with the head pointer on: press what the ring is on (true if the head pointer handled it)
 function headSelect() {
   if (!headOn() || !HEAD.el || HEAD.el.hidden) return false;
@@ -4028,7 +4120,7 @@ function headStop(keep) {
   cancelAnimationFrame(HEAD.raf);
   headMark(null);
   HEAD.el?.remove();
-  Object.assign(HEAD, { u0: null, v0: null, n: 0, su: 0, sv: 0, off: null, el: null, lostAt: 0, raf: 0, fedAt: 0, armed: true, lastO: null, lastOAt: 0, vel: null, firedAt: -1e9, stuckAt: 0, base: null, baseAt: 0, rollBase: null });
+  Object.assign(HEAD, { u0: null, v0: null, n: 0, su: 0, sv: 0, off: null, el: null, lostAt: 0, raf: 0, fedAt: 0, armed: true, lastO: null, lastOAt: 0, vel: null, firedAt: -1e9, stuckAt: 0, base: null, baseAt: 0, rollBase: null, dwell: null, flick: { x: 0, y: 0 }, flickVel: null, flickO: null, flickOAt: 0 });
   if (!keep) Object.assign(HEAD, { parked: false, have: false });   // kept, the ring comes back where it was
 }
 // The park gesture. Parked, the ring stays where it is and nothing is outlined or pressed, so the head can move freely (to rest, look at
@@ -4057,7 +4149,7 @@ function headRows(row, mkSeg, mkRange, redraw, actions) {
     })),
   ];
   if (headOn()) {
-    const mode = headMode(), steer = mode === 'steer', nudge = mode === 'nudge';
+    const mode = headMode(), steer = mode === 'steer', nudge = mode === 'nudge', follow = mode === 'follow';
     kids.push(row('How it moves', mkSeg([['steer', 'Look to steer'], ['follow', 'Follows your head'], ['nudge', 'Nudge on nod']], headMode, v => { ls.set('vheadmode', v); headCentre(); camApplyRate(); redraw(); })));
     kids.push(h('p', { class: 'muted tk-note' }, steer
       ? 'Look to the left, right, up or down and the ring travels that way, faster the further you look. Look straight ahead and it stops.'
@@ -4075,12 +4167,22 @@ function headRows(row, mkSeg, mkRange, redraw, actions) {
       kids.push(row('Vigour', mkRange(0, 400, 10, headNudgeVigour, v => v === 0 ? 'Any speed, no matter how slow' : `${v}%/s${v <= 40 ? ', a gentle movement is enough' : v >= 200 ? ', needs a fast, vigorous movement' : ''}`, v => ls.set('vheadvigour', String(v)), 'How fast the movement must be to count as a nod: higher needs a faster movement, or Any speed to go by distance alone')));
       kids.push(row('Dead time', mkRange(0, 2000, 100, headNudgeDead, v => v === 0 ? 'None' : `${(v / 1000).toFixed(1)} s`, v => ls.set('vheaddead', String(v)), 'How long to ignore the head after a nod, while it settles back: higher waits longer before the next nod can be read')));
     }
-    kids.push(h('div', { class: 'tk-set' }, h('label', {}, 'The middle'), h('button', { class: 'btn', type: 'button', onclick: () => { headCentre(); toast('Look straight ahead. The middle is set in a moment.'); } }, 'Set the middle now')));
-    if (!Object.values(actions()).includes('tap')) kids.push(h('p', { class: 'tk-note tk-fault', role: 'status' }, 'No gesture is set to Tap, so the ring can move but nothing will press. Choose Tap for one gesture below.'));
+    if (follow) {
+      kids.push(row('Flick', mkRange(0, 200, 10, headFlick, v => v === 0 ? 'Off' : `${v}%${v <= 50 ? ', a gentle extra push' : v >= 150 ? ', a strong extra push' : ''}`, v => ls.set('vheadflick', String(v)), 'How much extra the ring travels when you look somewhere quickly, on top of Sensitivity')));
+      kids.push(h('p', { class: 'muted tk-note' }, 'A quick look sends the ring further than Sensitivity alone would, so the edges of the screen are easier to reach without the middle becoming twitchy. Looking there slowly, or holding the head still partway, settles back to Sensitivity\'s own mapping after a moment. Off (0%) leaves Sensitivity exactly as it already was.'));
+    }
+    if (!headDwellOn() && !Object.values(actions()).includes('tap')) kids.push(h('p', { class: 'tk-note tk-fault', role: 'status' }, 'No gesture is set to Tap, so the ring can move but nothing will press. Choose Tap for one gesture below, or turn Dwell click on.'));
     const parkBy = Object.entries(actions()).find(([, a]) => a === 'park');
     kids.push(h('p', { class: 'muted tk-note' }, parkBy
       ? `${GESTURE_LABELS[parkBy[0]]} parks the ring: it stays where it is and nothing is pressed, so the head can move freely. Do it again to move the ring.`
       : 'To park the ring (keep it still while the head moves freely), choose “Park or move the head pointer” for one gesture below.'));
+    kids.push(h('p', { class: 'muted tk-note' }, 'Dwell click presses whatever the ring is resting on by itself, once it has stayed still for the time below, without needing a gesture set to Tap at all. The same red (destructive) buttons a gesture tap leaves alone are left alone here too.'));
+    kids.push(row('Dwell click', mkSeg([['on', 'On'], ['off', 'Off']], () => headDwellOn() ? 'on' : 'off', v => { ls.set('vheaddwell', v); redraw(); })));
+    if (headDwellOn()) {
+      kids.push(row('Dwell time', mkRange(300, 3000, 100, headDwellTime, v => `${(v / 1000).toFixed(1)} s`, v => ls.set('vheaddwelltime', String(v)), 'How long the ring must rest on something before it presses')));
+      kids.push(row('Dwell distance', mkRange(10, 80, 5, headDwellDist, v => `${v}px`, v => ls.set('vheaddwelldist', String(v)), 'How far the ring can drift while resting and still count as still')));
+    }
+    kids.push(h('div', { class: 'tk-set' }, h('label', {}, 'The middle'), h('button', { class: 'btn', type: 'button', onclick: () => { headCentre(); toast('Look straight ahead. The middle is set in a moment.'); } }, 'Set the middle now')));
   }
   return kids;
 }

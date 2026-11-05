@@ -7,6 +7,7 @@ description: Use a blink, a smile or another face movement in place of a tap or 
 
 
 
+
 import Screenshot from '../../components/Screenshot.astro';
 import settingsShot from '../../assets/screenshots/settings-gestures.png';
 import headPointer from '../../assets/screenshots/talk-head-pointer.png';
@@ -90,7 +91,7 @@ Choose an action for each gesture from its list. The actions are the same everyw
 | **Tap** | Presses whatever the pointer is over: a key, a button, a tab, or a text box (which then gets the cursor). The pointer is the head pointer's ring when that is on, otherwise the iPad's own pointer (for example Dwell Control's). On a board that scans by itself, it picks the highlighted row or key. |
 | **Enter key** | Like pressing Enter. On the Talk board it says the sentence. In the word game it sends the guess. In a text box it sends the form. |
 | **Space key** | Like pressing the space bar. On the Talk board it finishes the word. In a text box it types a space. On a scanning board it picks the highlighted item. |
-| **Delete key** | Like pressing Backspace. On the Talk board it deletes. In the word game, Boggle and Annagram it takes back the last letter. In a text box it deletes the letter before the cursor. |
+| **Delete key** | Like pressing Backspace. On the Talk board it deletes. In the word game, Boggle and Annagram it takes back the last letter. In a text box it deletes the letter before the cursor. On a board, it presses that board's own Delete key, so the key itself flashes and sounds as it would for a real tap. |
 | **Escape key** | Closes an open window or a board's menu. In the word game, Boggle and Annagram it clears the word. |
 | **Back** and **Forward** | Like the browser's Back and Forward buttons. On a board, **Back** works like the board's **Close board** button, so it takes two goes to close it. |
 | **Scroll up** and **Scroll down** | Scroll the page (or whatever scrolls under the pointer) by most of a screenful. |
@@ -191,6 +192,12 @@ The settings:
   step at a time until it feels right.
 - **Sensitivity** (Follows your head). How far the ring goes for a movement. If the person can only move a little, raise
   it. If the ring is hard to control, lower it.
+- **Flick** (Follows your head). Off to begin with. A quick look sends the ring further than Sensitivity alone would,
+  so the edges of the screen are easier to reach without raising Sensitivity itself (which would make the middle hard
+  to control too). Looking somewhere slowly, or holding the head still partway there, still only goes as far as
+  Sensitivity says. Raise it if the edges still feel out of reach; leave it off, or lower, if a quick look sends the
+  ring further than expected. This is new and has not been tried with a real person yet, so the right amount is
+  likely to need adjusting.
 - **Minimum movement** (Nudge on nod). How far the head has to move before it counts as an attempt at a nod at all,
   from 5 to 200%. A higher number needs a bigger, more deliberate movement, so raise it if the ring jumps by accident
   while the head is only settling or turning to talk to someone. Lower it if a real nod has to be bigger than feels
@@ -219,6 +226,22 @@ it is parked, the head can move freely (to rest, look at someone or have a drink
 nothing. Make the gesture again and the ring moves again from where it was parked.
 
 <Screenshot src={headPointerParked} alt="The Talk board with a grey ring showing a pause sign over the F key, and a note at the top saying Gestures ready, pointer parked" caption="A parked ring. It stays where it is until the park gesture is made again." width={640} />
+
+**Dwell click: pressing without a gesture.** Turn **Dwell click** on, under the head pointer's own settings, and the ring presses
+whatever it is resting on by itself, once it has stayed still for a moment, without needing a gesture set to **Tap** at all. This is
+for someone who can move the ring with their head but cannot reliably make a gesture to press with.
+
+- **Dwell time.** How long the ring must stay still before it presses, from 0.3 to 3 seconds. It starts at 0.8 seconds. Raise it if
+  things get pressed by accident while the ring is only passing over them on the way somewhere else; lower it if waiting to press
+  feels slow.
+- **Dwell distance.** How far the ring can drift while it rests and still count as still, from 10 to 80 pixels. Raise it if a
+  slightly shaky head stops it pressing; lower it if the ring presses things nearby that were not really being aimed at.
+
+The ring itself shows the time running out, filling up like a clock face as it counts down, so it is clear a press is about to
+happen. Once it has pressed something, it will not press that same spot again until the ring moves off it or settles on something
+else, so it does not keep pressing while it simply rests there. The same red (destructive) buttons a gesture tap always leaves
+alone are left alone by Dwell click too. It does not press anything on a board that scans by itself (the scan already does the
+choosing there) or while the ring is parked.
 
 Things to know:
 

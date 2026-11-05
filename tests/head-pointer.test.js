@@ -73,7 +73,7 @@ async function travel(b, ms) { const a = await b.ring(); await wait(ms); const c
     t.ok(await p.evaluate(() => !!document.querySelector('.gx-card .tk-previewbox video')), 'the camera\'s picture shows in Settings');
     t.ok(await p.evaluate(() => getComputedStyle(document.querySelector('.hp-cursor')).pointerEvents) === 'none', 'the ring never gets in the way of a tap or a click');
     const c1 = await b.card();
-    t.ok(/How it moves/.test(c1) && /Speed/.test(c1) && /Still zone/.test(c1) && /Set the middle now/.test(c1), 'once on, Settings has how it moves, speed, the still zone and the middle');
+    t.ok(/How it moves/.test(c1) && /Speed/.test(c1) && /Still zone/.test(c1) && /Set the middle now/.test(c1) && !/Flick/.test(c1), 'once on, Settings has how it moves, speed, the still zone and the middle, but not Flick (Follows your head only)');
     t.ok(JSON.stringify(await b.pressed('How it moves')) === '["true","false","false"]', '"Look to steer" is the way it moves to begin with, of the three choices');
     t.ok(await p.$eval('input[aria-label="How fast the ring travels"]', e => [e.min, e.max, e.value].join()) === '1,20,8' && /Speed\s*8 of 20/.test(c1), 'its speed is a level from 1 to 20, starting at 8');
     t.ok(await until(async () => /Following the face \d+ times a second, about \d+ ms each time/.test(await b.card()), 5000), 'Settings says how often the face is followed and how long each look takes');
@@ -157,11 +157,41 @@ async function travel(b, ms) { const a = await b.ring(); await wait(ms); const c
     await b.slider('How far the ring moves for a head movement', 100);
     await b.face(look());
 
+    // ---------- Flick: a quick look adds extra travel on top of Sensitivity, so the edges are reachable without raising Sensitivity itself
+    const flickCard0 = await b.card();
+    t.ok(/Flick/.test(flickCard0) && /sends the ring further than Sensitivity alone would/.test(flickCard0), 'Follows your head offers a Flick setting, and explains what it does');
+    t.ok(await p.$eval('input[aria-label="How much extra the ring travels when you look somewhere quickly, on top of Sensitivity"]', e => e.value) === '0', 'it starts off, at 0%');
+    await b.slider('How far the ring moves for a head movement', 50);   // a lower Sensitivity, so there is screen room left for Flick's extra push to actually show
+    await b.slider('How much extra the ring travels when you look somewhere quickly, on top of Sensitivity', 150);
+    t.ok(await p.evaluate(() => localStorage.getItem('vheadflick')) === '150', 'the strength is kept on this device');
+    const baseX = W / 2 + 0.5 * (W / 2);   // where Sensitivity alone (now 50%) maps a full look to the right, with no Flick added
+    await b.face(look()); await wait(600);
+    // approached slowly, in many small steps close together (a steady, gentle turn), each step is too gentle on its own to add anything: it settles close to Sensitivity's own mapping
+    for (let i = 1; i <= 30; i++) { await b.face(look(i / 30, 0)); await wait(50); }
+    const slowRing = await b.ring();
+    t.ok(Math.abs(slowRing.x - baseX) < 30, `approached slowly, the same final look settles close to where Sensitivity alone would put it (reached ${slowRing.x}, Sensitivity's own mapping is ${baseX})`);
+    await b.face(look()); await wait(600);
+    // the same final look, this time in one quick look: Flick briefly sends it further than Sensitivity's own mapping, before settling back
+    await b.face(look(1, 0));
+    const overshot = await until(async () => (await b.ring()).x > baseX + 25, 1500);
+    t.ok(overshot, `a quick look overshoots past where Sensitivity alone would put it (Sensitivity's own mapping is ${baseX}, reached ${JSON.stringify(await b.ring())})`);
+    await wait(2200);   // several times HEAD_FLICK_DECAY, so the extra push has long since bled away
+    const settled = await b.ring();
+    t.ok(Math.abs(settled.x - baseX) < 30, `and it settles back close to Sensitivity's own mapping once the head is still again (at ${settled.x})`);
+    // turned off, the same quick look never overshoots
+    await b.face(look()); await wait(600);
+    await b.slider('How much extra the ring travels when you look somewhere quickly, on top of Sensitivity', 0);
+    await b.face(look(1, 0)); await wait(700);
+    const noFlick = await b.ring();
+    t.ok(noFlick.x <= baseX + 10, `with Flick off, the same quick look does not overshoot (reached ${noFlick.x}, Sensitivity's own mapping is ${baseX})`);
+    await b.slider('How far the ring moves for a head movement', 100);
+    await b.face(look());
+
     // ---------- Nudge on nod: the ring sits still until a clear nod, then jumps once to the nearest target that way
     await b.seg('How it moves', 2);
     t.ok(await until(async () => /jumps once to the nearest button or key that way/.test(await b.card()), 3000), 'the third way, "Nudge on nod", can be chosen and is explained');
     const c2 = await b.card();
-    t.ok(/Minimum movement/.test(c2) && /Vigour/.test(c2) && /Dead time/.test(c2) && !/Still zone/.test(c2) && !/Speed\s*\d/.test(c2), 'nudge mode shows minimum movement, vigour and dead time sliders, not a speed level or a still zone');
+    t.ok(/Minimum movement/.test(c2) && /Vigour/.test(c2) && /Dead time/.test(c2) && !/Still zone/.test(c2) && !/Speed\s*\d/.test(c2) && !/Flick/.test(c2), 'nudge mode shows minimum movement, vigour and dead time sliders, not a speed level, a still zone or Flick');
     await b.face(look()); await wait(400);
     t.ok(await b.solid(), 'the ring learns the middle, as the other ways do');
     // it should start on whichever pressable thing is nearest the screen's own middle, not necessarily sat exactly on that point
@@ -353,6 +383,46 @@ async function travel(b, ms) { const a = await b.ring(); await wait(ms); const c
     await b.hold('brow', b.aim(nameBox));
     t.ok(await p.evaluate(() => document.activeElement && document.activeElement.name === 'name'), 'a Tap on a text box puts the cursor in it, so the keyboard (or a Delete gesture) works there');
     await p.evaluate(() => document.activeElement.blur());
+
+    // ---------- Dwell click: the ring presses whatever it is resting on by itself, once it has stayed still for a moment, with no gesture made at all
+    await p.evaluate(() => [...document.querySelectorAll('.view .seg button')].find(btn => /Gestures/.test(btn.textContent)).click());
+    await p.waitForSelector('.gx-card'); await wait(400);
+    t.ok(!/Dwell time/.test(await b.card()), 'the dwell time and distance sliders are hidden until Dwell click is turned on');
+    await b.seg('Dwell click', 0);
+    t.ok(await p.evaluate(() => localStorage.getItem('vheaddwell')) === 'on', 'turning Dwell click on is kept on this device');
+    const cDwell = await b.card();
+    t.ok(/Dwell time/.test(cDwell) && /Dwell distance/.test(cDwell), 'once on, its two settings appear');
+    await b.slider('How long the ring must rest on something before it presses', 600);
+    await b.slider('How far the ring can drift while resting and still count as still', 40);
+    const dwellCount = sel => p.evaluate(sel => document.querySelector(sel)?.textContent, sel);
+    // scrolls the given try-area target to the middle of the screen and aims the ring straight at it; re-scrolling for a different target
+    // moves every other target to a new place on screen too, so a position captured for one target before switching away from it is stale
+    // and must never be reused once a different target has been scrolled to since
+    const dwellAim = async sel => { await p.evaluate(sel => document.querySelector(sel).scrollIntoView({ block: 'center', inline: 'center' }), sel); await wait(80); const pt = await b.centre(sel); await b.face(b.aim(pt)); return pt; };
+    const mid1 = await dwellAim('.hp-try-btn.mid');
+    t.ok(await b.settle(mid1.x, mid1.y), 'the ring settles on the try area\'s middle target');
+    t.ok(await until(async () => await dwellCount('.hp-try-btn.mid .hp-try-count') === '1', 3000), 'resting there long enough presses it by itself, with no gesture made at all');
+    await wait(800);
+    t.ok(await dwellCount('.hp-try-btn.mid .hp-try-count') === '1', 'and it does not keep pressing while the ring simply sits there');
+    await p.evaluate(() => document.querySelector('.hp-try .btn').click());   // Reset the count
+    await dwellAim('.hp-try-btn.up'); await wait(200);   // only a brief, deliberately incomplete look: well inside the 600ms dwell time
+    await dwellAim('.hp-try-btn.mid'); await wait(100);   // back on the middle target, but still well inside the 600ms dwell time
+    t.ok(await dwellCount('.hp-try-btn.mid .hp-try-count') === '0', 'moving the ring away before the dwell time is up does not press anything');
+    await until(async () => await dwellCount('.hp-try-btn.mid .hp-try-count') === '1', 3000);   // let it settle and press, so the board is clean for the next check
+    await p.evaluate(() => document.querySelector('.hp-try .btn').click());
+    const up2 = await dwellAim('.hp-try-btn.up');
+    t.ok(await b.settle(up2.x, up2.y), 'the ring moves on to the Up target');
+    t.ok(await until(async () => await dwellCount('.hp-try-btn.up .hp-try-count') === '1', 3000), 'and resting there presses that one too, by itself');
+    await p.evaluate(() => document.querySelector('.hp-try .btn').click());
+    await b.face(look());
+    // with Dwell click on, nothing needs to be set to Tap at all
+    await b.pick('Blink (both eyes)', 'none'); await wait(300); await b.pick('Eyebrows up', 'none'); await wait(300);
+    t.ok(!/No gesture is set to Tap/.test(await b.card()), 'with Dwell click on, Settings does not warn that nothing is set to Tap');
+    await b.seg('Dwell click', 1);
+    t.ok(await p.evaluate(() => localStorage.getItem('vheaddwell')) === 'off', 'turning Dwell click back off is kept too');
+    t.ok(/No gesture is set to Tap/.test(await b.card()), 'and the warning returns once Dwell click is off, with still nothing set to Tap');
+    await b.pick('Blink (both eyes)', 'tap'); await wait(300); await b.pick('Eyebrows up', 'tap'); await wait(300);
+
     t.ok(p.errs.length === 0, 'no page errors in Settings ' + p.errs.join(' | '));
     await p.ctx.close();
 

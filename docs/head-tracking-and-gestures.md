@@ -22,6 +22,8 @@ turn stands in for a tap or a key. It needs no extra hardware beyond the device'
 | Gesture engine | Turns expression scores into a fired gesture (hold time, re-arm, "only the strongest wins") | `makeGestureEngine` in `public/index.html` |
 | Head pose | Turns three landmarks into a left/right, up/down offset from the middle | `headPose` / `headFeed` |
 | Head pointer | Moves a ring on screen from that offset, three ways (steer, follow, nudge) | `headTick`, `headNudgeTick` |
+| Flick | Extra travel for a quick look, in Follows your head | `headFlickTick` |
+| Dwell click | Presses whatever the ring is resting on, once it has stayed still for a configurable time | `headDwellTick` |
 | Action dispatch | Turns a fired gesture into a key press, a tap, Back/Forward, scroll, or a board's own action | `gxAct`, `gxKey`, `gxScroll` |
 
 ### The model: MediaPipe Face Landmarker
@@ -110,7 +112,8 @@ Three ways of turning that smoothed offset into ring movement:
   moves at a speed set by `headSpeedPx(headSpeed())`, from 15 to 600 pixels/second across 20 levels (each step about
   20% faster than the last), scaled down near the dead zone edge for fine aiming.
 - **Follows your head**: the ring's target position is the offset scaled by `headGain` and mapped directly to screen
-  coordinates; the ring eases toward that target (a faster ease the further away it is).
+  coordinates; the ring eases toward that target (a faster ease the further away it is). See "Flick" below for the
+  extra travel a quick look can add on top of this.
 - **Nudge on nod**: the ring does not glide. Nudge mode has four separate tunables, because a nod is a quick,
   deliberate movement followed by a slower, unintentional drift back toward the middle, and the two must not be
   judged by the same rule:
@@ -149,6 +152,68 @@ excluded from `HEAD_PRESS` targets outright, so a stray gesture cannot trigger o
 destructive-action pattern: the head pointer's exclusion is the first line of defence for those, on top of the
 sheet-and-typed-confirmation pattern those actions already use).
 
+### Flick: extra travel for a quick look, in Follows your head
+
+Follows your head maps head offset directly to screen position, which has a well-known trade-off: a gain low
+enough to keep the middle of the screen calm often cannot reach the edges without an uncomfortable turn, and
+raising gain to reach the edges makes the middle twitchy. Most dedicated head-mice (Apple's own Head Pointer,
+Origin Instruments' HeadMouse Extreme) avoid this by using rate control instead, which is what Look to steer
+already is; Flick is a lighter-touch option for people who prefer the more direct feel of Follows your head, based
+on **pointer ballistics** (the velocity-dependent acceleration curve behind Windows' and X11's own mouse pointer
+acceleration, and behind Apple's Head Pointer, which moves "faster the farther you turn your face... or the faster
+you move your head", not from position alone). Unlike most mouse ballistics, which integrate relative deltas and
+so naturally persist, Follows your head is an absolute mapping: multiplying the existing position mapping by a
+velocity-dependent factor would not actually help, because the moment the head stops moving the multiplier (and
+so the extra distance) would vanish immediately, right when the person most wants the ring to have arrived. Flick
+is instead a small, separate rate-control supplement layered on top of the position mapping (close in spirit to
+the CHI "RubberEdge" technique's hybrid of position and rate control, though triggered by speed here rather than
+by nearing the edge of the controller's own range), so the extra distance it adds **persists** for a little while
+after the head stops, rather than snapping back the instant it does:
+
+- `headFeed` tracks `HEAD.flickVel` only in follow mode (`o`'s own speed, smoothed the same way as Nudge on nod's
+  `HEAD.vel` but kept entirely separate, so a change to one can never affect the other).
+- `headFlickTick`, run from `headTick`'s follow branch before computing the position-mapped target, grows
+  `HEAD.flick` (an extra pixel offset, in the current direction of movement) whenever `HEAD.flickVel`'s magnitude
+  is above `HEAD_FLICK_MIN`, scaled by `headFlick()` (`vheadflick`, 0 to 200%, default 0/off) and by `headGain`,
+  and always decays it back toward zero over `HEAD_FLICK_DECAY` (0.4 s) regardless, so a look that settles below
+  `HEAD_FLICK_MIN` stops growing it but the already-grown extra distance bleeds away gradually rather than
+  vanishing at once. `HEAD.flick` is simply added to the ordinary `tx`/`ty` target before the existing easing runs,
+  so it moves exactly as smoothly as the rest of the ring's travel.
+- Capped to `HEAD_FLICK_CAP` of the screen's shorter half, at 100% strength, regardless of how fast or how long a
+  look has been moving, so a tracking glitch (the face lost and reacquired, a sudden pose jump) can never read as
+  a huge, disorienting flick.
+- `HEAD_FLICK_RATE`, `HEAD_FLICK_MIN` and `HEAD_FLICK_DECAY` are starting points tuned only against the stand-in
+  face model in `tests/head-pointer.test.js` (see that file's own Flick section), not a real person; they are
+  likely to need adjusting once someone actually tries this.
+
+### Dwell click: pressing without a gesture
+
+`headDwellTick`, run from `headTick` right after `headDraw` on every screen refresh (so it always sees the current
+`HEAD.hot`), lets the ring press by itself, with no gesture mapped to Tap at all:
+
+- A single mutable anchor, `HEAD.dwell = { k, x0, y0, at, fired }`, tracks the one target currently being dwelled on:
+  `k` is the element (`HEAD.hot`), `x0`/`y0` is the ring position when the anchor was last taken, `at` is when, and
+  `fired` is whether it has already pressed for this anchor.
+- Every tick, if there is no anchor yet, the hot element has changed, or the ring has moved more than
+  `headDwellDist()` (10 to 80 pixels, default 30) from `x0`/`y0`, a fresh anchor is taken at the current position and
+  time, with `fired: false`. Otherwise the existing anchor stands.
+- `frac = (now - at) / headDwellTime()` (clamped to 1) is how far through the dwell time (300ms to 3000ms, default
+  800ms) the current anchor is. It is written to the ring's own `--dwell` CSS custom property every tick
+  (`headDwellDraw`), which the `.hp-cursor` background (a `conic-gradient`) uses to fill like a pie chart, so the
+  person watching it can see a press about to happen and look away to cancel it.
+- Once `frac` reaches 1 and the anchor has not already fired, `fired` is set and `gxPress(k)` is called exactly
+  once; a brief `.fired` class flashes the ring's outline. Because `fired` only resets when the anchor itself is
+  replaced (a real move or a different element), a press can never repeat while the ring simply keeps resting in
+  the same place, however much longer the dwell time has run out by.
+- It bails out (and clears any anchor, via `headDwellReset`) while the head pointer is off, suspended (`headTick`'s
+  own waiting/lost/parked states), hidden (a scanning board), or there is nothing under the ring at all, so it can
+  never fire on a board that chooses its own highlighted item or while nothing could be legitimately pressed.
+- It shares `headHit`'s exclusions (destructive `.danger` buttons are never `HEAD.hot` in the first place) and
+  `gxPress` itself, so a dwell press behaves exactly like a gesture's Tap press to every handler on the page: the
+  same focus-then-click rule for text fields, the same thing.
+- Settings (`headRows`) hides the "No gesture is set to Tap" warning while Dwell click is on, since nothing needs to
+  be mapped to Tap at all in that case; it still warns if Dwell click is off and nothing presses.
+
 ### Frame scheduling and the CPU budget
 
 The model is expensive: each `detectForVideo` call costs roughly 10 to 15 ms of page time and a similar amount of
@@ -180,10 +245,15 @@ same frame budget.
 - **Tap**: presses whatever is under the head pointer's ring if the head pointer is on, otherwise whatever is under
   the last known pointer position (mouse, or the device's own accessibility pointer such as Dwell Control), via
   `gxPress`.
-- **Enter / Space / Delete / Escape**: a synthetic `KeyboardEvent` dispatched to the focused text field if there is
+- **Enter / Space / Escape**: a synthetic `KeyboardEvent` dispatched to the focused text field if there is
   one, else to `document.body` (`gxKey`), so each screen's existing keyboard handling does the right thing (Enter
   speaks the Talk board's sentence; in a text field, the browser's own editing behaviour is replicated manually
   because a synthetic key event does not trigger it).
+- **Delete** (`gxDeleteKey`): presses the board's own visible Delete key (`[data-act="back"]` on the Talk board,
+  `[data-act="delete"]` on the word game, Boggle and Annagram) exactly as a Tap on it would, via the same `click()`
+  a real tap on it would receive, so it gets that key's own press flash, sound and haptic (`press()`) instead of a
+  silent `keydown` the board quietly acts on behind the scenes. Falls back to the plain `gxKey('Backspace')` path
+  when there is no such key on screen at all, such as deleting a letter typed into a text field in Settings.
 - **Back / Forward**: `history.back()` / `history.forward()`, so it respects the app's own routing rules (a board's
   Back takes two presses, per `tech.md`'s "every screen has an address" rule).
 - **Scroll up / down**: scrolls whatever is under the pointer (or the screen's middle) by 60% of its height.

@@ -112,7 +112,9 @@ const MAP = { blink: 'tap', brow: 'back', smile: 'enter', pucker: 'delete', frow
     t.ok(/Gestures ready/.test(await q.$eval('.gk .tk-chips', e => e.innerText)) && await q.evaluate(() => document.querySelector('.gx-chip').hidden), 'on a board the note moves to the board\'s own top bar');
     const typing = () => q.evaluate(() => { const r = [...document.querySelectorAll('.gk-row')].find(r => r.querySelector('.gk-tile.typing')); return r ? [...r.querySelectorAll('.gk-tile')].map(e => e.textContent).join('').toLowerCase() : ''; });
     for (const ch of 'crat') { await q.click(`.gk .tk-key[data-ch="${ch}"]`); await wait(280); }
-    await y.hold('pucker');
+    await q.evaluate(([f, g]) => { window.__face = { ...f, [g]: 1 }; }, [REST, 'pucker']);
+    t.ok(await until(() => q.evaluate(() => document.querySelector('.gk [data-act="delete"]')?.classList.contains('hit')), 2000), 'pursed lips (Delete) also presses the board\'s own Delete key, with its usual flash, not only a silent Backspace');
+    await q.evaluate(f => { window.__face = f; }, REST); await wait(650);
     t.ok(await typing() === 'cra', 'pursed lips (Delete) take back the last letter (' + await typing() + ')');
     await y.hold('frown');
     t.ok(await typing() === '', 'a frown (Escape) clears the word');
@@ -165,7 +167,9 @@ const MAP = { blink: 'tap', brow: 'back', smile: 'enter', pucker: 'delete', frow
     const sentence = () => k.$eval('.tk-sentence', e => e.innerText.replace(/\s+/g, ' ').trim().toLowerCase());
     const press = async ch => { await k.evaluate(ch => [...document.querySelectorAll('.tk-key.letter')].find(x => x.textContent.trim().toLowerCase() === ch).click(), ch); await wait(400); };
     await press('h'); await press('i'); await press('x');
-    await v.hold('pucker');
+    await k.evaluate(([f, g]) => { window.__face = { ...f, [g]: 1 }; }, [REST, 'pucker']);
+    t.ok(await until(() => k.evaluate(() => document.querySelector('.tk [data-act="back"]')?.classList.contains('hit')), 2000), 'on the Talk board too, pursed lips (Delete) presses the board\'s own Delete key, not only a silent Backspace');
+    await k.evaluate(f => { window.__face = f; }, REST); await wait(650);
     t.ok(await until(async () => /^hi\b/.test(await sentence()) && !/x/.test(await sentence()), 3000), 'pursed lips (Delete) delete on the Talk board: ' + await sentence());
     await v.hold('jaw');
     await v.hold('smile');
