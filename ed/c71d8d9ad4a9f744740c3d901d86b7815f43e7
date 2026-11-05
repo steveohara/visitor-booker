@@ -1,0 +1,24 @@
+README.md
+  h_32373f709924d7 188,190
+docs/head-tracking-and-gestures.md
+  h_32373f709924d7 25-26,115-116,155-216,248,252-256
+help/src/content/docs/face-gestures.mdx
+  h_32373f709924d7 10,94,195-200,230-245
+public/index.html
+  h_32373f709924d7 817,821,3714,3719-3725,3731-3732,3735,3749-3758,3804,3807-3815,3825,3828-3832,3850,3907-3916,3930-3931,3945-3947,3950-3968,4072-4098,4123,4152,4170-4174,4179-4185
+tests/gestures.test.js
+  h_32373f709924d7 115-117,170-172
+tests/head-pointer.test.js
+  h_32373f709924d7 76,160-189,194,386-425
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "edc71d8d9ad4a9f744740c3d901d86b7815f43e7",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
