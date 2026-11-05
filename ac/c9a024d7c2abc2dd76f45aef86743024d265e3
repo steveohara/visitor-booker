@@ -1,0 +1,16 @@
+public/index.html
+  h_32373f709924d7 799-806
+tests/slider-layout.test.js
+  h_32373f709924d7 1-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "acc9a024d7c2abc2dd76f45aef86743024d265e3",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
