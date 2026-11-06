@@ -1,0 +1,18 @@
+README.md
+  h_32373f709924d7 190
+docs/head-tracking-and-gestures.md
+  h_32373f709924d7 176-189,193-195
+public/index.html
+  h_32373f709924d7 3804,3815,3850,3956-3963,3966,3968-3972,4132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f7afec84cf4d5195c1032701d0f25974b4ca524a",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
