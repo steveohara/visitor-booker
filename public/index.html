@@ -3801,7 +3801,7 @@ function camPaint() {
 // (see headNudgeTick). It is for someone who finds a moving ring tiring or too sensitive to steer or follow with.
 // The model runs once per new camera frame; the ring is drawn on every screen refresh (headTick) so it moves smoothly between frames.
 // Pressing is done by the gestures: the one set to Select presses whatever button is under the ring, anywhere on the screen. Red (danger) buttons are left out.
-const HEAD = { u0: null, v0: null, n: 0, su: 0, sv: 0, off: null, x: 0, y: 0, have: false, el: null, hot: null, lostAt: 0, raf: 0, last: 0, fedAt: 0, stat: null, parked: false, armed: true, lastO: null, lastOAt: 0, vel: null, firedAt: -1e9, stuckAt: 0, diag: null, base: null, baseAt: 0, roll: 0, rollBase: null, dwell: null, flick: { x: 0, y: 0 }, flickVel: null, flickO: null, flickOAt: 0 };
+const HEAD = { u0: null, v0: null, n: 0, su: 0, sv: 0, off: null, x: 0, y: 0, have: false, el: null, hot: null, lostAt: 0, raf: 0, last: 0, fedAt: 0, stat: null, parked: false, armed: true, lastO: null, lastOAt: 0, vel: null, firedAt: -1e9, stuckAt: 0, diag: null, base: null, baseAt: 0, roll: 0, rollBase: null, dwell: null, flick: { x: 0, y: 0 }, flickVel: null, flickO: null, flickOAt: 0, flickRate: null };
 const HEAD_REACH = { u: 0.12, v: 0.10 };   // nose offset (share of the face's width) that counts as a full turn / nod, about 20 degrees
 const HEAD_CAL_FRAMES = 8, HEAD_LOST_MS = 1200, HEAD_RECENTRE_MS = 4000, HEAD_STUCK_MS = 2500;
 // Follows your head: Flick lets a quick look add extra travel on top of Sensitivity, so the edges of the screen are reachable without
@@ -3812,7 +3812,7 @@ const HEAD_CAL_FRAMES = 8, HEAD_LOST_MS = 1200, HEAD_RECENTRE_MS = 4000, HEAD_ST
 // HEAD_FLICK_RATE, HEAD_FLICK_MIN and HEAD_FLICK_DECAY are starting points (there is no real person to tune them against yet), not
 // validated figures; HEAD_FLICK_CAP keeps a tracking glitch (the face lost and reacquired, a sudden pose jump) from ever being read as
 // a huge, disorienting flick.
-const HEAD_FLICK_RATE = 2.4, HEAD_FLICK_MIN = 0.6, HEAD_FLICK_DECAY = 0.4, HEAD_FLICK_CAP = 0.5;
+const HEAD_FLICK_RATE = 2.4, HEAD_FLICK_MIN = 0.6, HEAD_FLICK_SMOOTH = 0.12, HEAD_FLICK_DECAY = 0.4, HEAD_FLICK_CAP = 0.5;
 // Look to steer speed: 20 levels, each about a fifth faster than the one before, so the slow end has fine steps. The number is pixels a second
 // when looking a full turn away; looking less far is slower still (see headTick). Level 1 is 15, level 10 about 85, level 20 600.
 const HEAD_SPEEDS = 20, HEAD_SPEED_MIN = 15, HEAD_SPEED_MAX = 600, HEAD_SPEED_DEFAULT = 8;
@@ -3847,7 +3847,7 @@ function headPose(lm, w, h) {
   const roll = Math.atan2(r.y - l.y, r.x - l.x), c = Math.cos(-roll), sn = Math.sin(-roll), dx = nose.x - (l.x + r.x) / 2, dy = nose.y - (l.y + r.y) / 2;
   return { u: (dx * c - dy * sn) / fw, v: (dx * sn + dy * c) / fw, roll };
 }
-function headCentre() { HEAD.u0 = HEAD.v0 = null; HEAD.n = HEAD.su = HEAD.sv = 0; HEAD.off = null; HEAD.fedAt = 0; HEAD.armed = true; HEAD.lastO = null; HEAD.lastOAt = 0; HEAD.vel = null; HEAD.firedAt = -1e9; HEAD.stuckAt = 0; HEAD.base = null; HEAD.baseAt = 0; HEAD.rollBase = null; HEAD.dwell = null; HEAD.flick = { x: 0, y: 0 }; HEAD.flickVel = null; HEAD.flickO = null; HEAD.flickOAt = 0; }
+function headCentre() { HEAD.u0 = HEAD.v0 = null; HEAD.n = HEAD.su = HEAD.sv = 0; HEAD.off = null; HEAD.fedAt = 0; HEAD.armed = true; HEAD.lastO = null; HEAD.lastOAt = 0; HEAD.vel = null; HEAD.firedAt = -1e9; HEAD.stuckAt = 0; HEAD.base = null; HEAD.baseAt = 0; HEAD.rollBase = null; HEAD.dwell = null; HEAD.flick = { x: 0, y: 0 }; HEAD.flickVel = null; HEAD.flickO = null; HEAD.flickOAt = 0; HEAD.flickRate = null; }
 // once per camera frame that was looked at
 function headFeed(lm, now) {
   const v = CAM.video, pose = lm && lm.length > 454 && v ? headPose(lm, v.videoWidth || 640, v.videoHeight || 480) : null;
@@ -3953,14 +3953,23 @@ function headTick(t) {
 // distance only lasts a short while after the head stops rather than vanishing the instant it does. Capped to HEAD_FLICK_CAP of the
 // screen's shorter half, however fast or however long a look has been moving, so a tracking glitch (the face lost and reacquired, a
 // sudden pose jump) can never fling the ring an unreasonable distance.
+// HEAD.flickVel (the input to this) only gets a new reading once per camera look, 15 to 30 times a second, and a single frame-to-frame
+// offset delta is a noisy thing to measure a speed from on its own (one slightly early or late look, or a touch of landmark jitter,
+// and the next reading can be quite different from the last). Feeding that straight into how fast HEAD.flick grows made the ring's
+// extra travel feel lumpy rather than a single smooth push, each new look's reading landing as a small jolt rather than a continued
+// motion. HEAD.flickRate (the push actually applied) instead eases toward whatever HEAD.flickVel currently says over
+// HEAD_FLICK_SMOOTH, a time short enough to still feel responsive but long enough to span several looks, so a noisy one-off reading
+// is averaged in with its neighbours rather than read on its own; HEAD_FLICK_DECAY (separately, and much longer) is how long the
+// already-grown extra distance itself lingers once the push has died away, not how jumpy the push is moment to moment.
 function headFlickTick(dt, W, H, k) {
   const f = headFlick() / 100;
-  if (!f) { HEAD.flick.x = 0; HEAD.flick.y = 0; return; }
+  if (!f) { HEAD.flick.x = 0; HEAD.flick.y = 0; HEAD.flickRate = null; return; }
   const fv = HEAD.flickVel, v = fv ? Math.hypot(fv.x, fv.y) : 0, over = Math.max(0, v - HEAD_FLICK_MIN);
-  if (over > 0) {
-    const rate = HEAD_FLICK_RATE * f * k * over;
-    HEAD.flick.x += (fv.x / v) * rate * (W / 2) * dt; HEAD.flick.y += (fv.y / v) * rate * (H / 2) * dt;
-  }
+  const rate = v > 0 ? HEAD_FLICK_RATE * f * k * over / v : 0;   // a unit push in the look's current direction, scaled by how far over the threshold it is
+  const want = { x: (fv ? fv.x : 0) * rate * (W / 2), y: (fv ? fv.y : 0) * rate * (H / 2) };
+  const es = 1 - Math.exp(-dt / HEAD_FLICK_SMOOTH);
+  HEAD.flickRate = HEAD.flickRate ? { x: HEAD.flickRate.x + (want.x - HEAD.flickRate.x) * es, y: HEAD.flickRate.y + (want.y - HEAD.flickRate.y) * es } : want;
+  HEAD.flick.x += HEAD.flickRate.x * dt; HEAD.flick.y += HEAD.flickRate.y * dt;
   const decay = 1 - Math.exp(-dt / HEAD_FLICK_DECAY);
   HEAD.flick.x -= HEAD.flick.x * decay; HEAD.flick.y -= HEAD.flick.y * decay;
   const cap = HEAD_FLICK_CAP * f * Math.min(W, H) / 2, m = Math.hypot(HEAD.flick.x, HEAD.flick.y);
@@ -4120,7 +4129,7 @@ function headStop(keep) {
   cancelAnimationFrame(HEAD.raf);
   headMark(null);
   HEAD.el?.remove();
-  Object.assign(HEAD, { u0: null, v0: null, n: 0, su: 0, sv: 0, off: null, el: null, lostAt: 0, raf: 0, fedAt: 0, armed: true, lastO: null, lastOAt: 0, vel: null, firedAt: -1e9, stuckAt: 0, base: null, baseAt: 0, rollBase: null, dwell: null, flick: { x: 0, y: 0 }, flickVel: null, flickO: null, flickOAt: 0 });
+  Object.assign(HEAD, { u0: null, v0: null, n: 0, su: 0, sv: 0, off: null, el: null, lostAt: 0, raf: 0, fedAt: 0, armed: true, lastO: null, lastOAt: 0, vel: null, firedAt: -1e9, stuckAt: 0, base: null, baseAt: 0, rollBase: null, dwell: null, flick: { x: 0, y: 0 }, flickVel: null, flickO: null, flickOAt: 0, flickRate: null });
   if (!keep) Object.assign(HEAD, { parked: false, have: false });   // kept, the ring comes back where it was
 }
 // The park gesture. Parked, the ring stays where it is and nothing is outlined or pressed, so the head can move freely (to rest, look at

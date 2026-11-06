@@ -173,18 +173,26 @@ after the head stops, rather than snapping back the instant it does:
 - `headFeed` tracks `HEAD.flickVel` only in follow mode (`o`'s own speed, smoothed the same way as Nudge on nod's
   `HEAD.vel` but kept entirely separate, so a change to one can never affect the other).
 - `headFlickTick`, run from `headTick`'s follow branch before computing the position-mapped target, grows
-  `HEAD.flick` (an extra pixel offset, in the current direction of movement) whenever `HEAD.flickVel`'s magnitude
-  is above `HEAD_FLICK_MIN`, scaled by `headFlick()` (`vheadflick`, 0 to 200%, default 0/off) and by `headGain`,
-  and always decays it back toward zero over `HEAD_FLICK_DECAY` (0.4 s) regardless, so a look that settles below
-  `HEAD_FLICK_MIN` stops growing it but the already-grown extra distance bleeds away gradually rather than
-  vanishing at once. `HEAD.flick` is simply added to the ordinary `tx`/`ty` target before the existing easing runs,
-  so it moves exactly as smoothly as the rest of the ring's travel.
+  `HEAD.flick` (an extra pixel offset, in the current direction of movement) at a rate (`HEAD.flickRate`) scaled
+  by `headFlick()` (`vheadflick`, 0 to 200%, default 0/off) and by `headGain`, whenever `HEAD.flickVel`'s magnitude
+  is above `HEAD_FLICK_MIN`, and always decays `HEAD.flick` back toward zero over `HEAD_FLICK_DECAY` (0.4 s)
+  regardless, so a look that settles below `HEAD_FLICK_MIN` stops growing it but the already-grown extra distance
+  bleeds away gradually rather than vanishing at once. `HEAD.flick` is simply added to the ordinary `tx`/`ty`
+  target before the existing easing runs, so it moves exactly as smoothly as the rest of the ring's travel.
+- `HEAD.flickRate` (the push actually applied) is itself eased toward whatever `HEAD.flickVel` currently says,
+  over `HEAD_FLICK_SMOOTH` (0.12 s), rather than jumping straight to match it. `HEAD.flickVel` only gets a new
+  reading once per camera look (15 to 30 times a second), and a single frame-to-frame delta is a noisy thing to
+  measure a speed from on its own; feeding that straight into how fast `HEAD.flick` grew made the ring's extra
+  travel feel lumpy, each new look's reading landing as a small jolt rather than a continued motion. Easing the
+  *push* over a few looks' worth of time (separately from, and much shorter than, `HEAD_FLICK_DECAY`'s own longer
+  lingering of the already-grown distance) fixed that without making Flick noticeably slower to respond to an
+  actually fast look.
 - Capped to `HEAD_FLICK_CAP` of the screen's shorter half, at 100% strength, regardless of how fast or how long a
   look has been moving, so a tracking glitch (the face lost and reacquired, a sudden pose jump) can never read as
   a huge, disorienting flick.
-- `HEAD_FLICK_RATE`, `HEAD_FLICK_MIN` and `HEAD_FLICK_DECAY` are starting points tuned only against the stand-in
-  face model in `tests/head-pointer.test.js` (see that file's own Flick section), not a real person; they are
-  likely to need adjusting once someone actually tries this.
+- `HEAD_FLICK_RATE`, `HEAD_FLICK_MIN`, `HEAD_FLICK_SMOOTH` and `HEAD_FLICK_DECAY` are starting points tuned only
+  against the stand-in face model in `tests/head-pointer.test.js` (see that file's own Flick section), not a real
+  person; they are likely to need adjusting once someone actually tries this.
 
 ### Dwell click: pressing without a gesture
 
