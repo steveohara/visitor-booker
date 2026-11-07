@@ -7,6 +7,10 @@
 #     `npm run vendor` fetches locally just before the copy -- it is not committed to git)
 #   - the Help site, pre-built locally (help/dist/) -- the host only needs the compiled
 #     output, never help/src, help/node_modules or Astro's own package.json.
+#   - VERSION, a one-line marker written fresh by this script every run (a UTC timestamp,
+#     the current short git commit, and +dirty if there are uncommitted changes), so an
+#     admin can check in the app (Admin, any tab, bottom of the page) that a restart really
+#     picked up new code. server.js reads it at startup; see APP_VERSION there.
 #
 # After copying, this script also runs on the host:
 #   - `npm install --omit=dev` in the app folder, to pick up any dependency changes
@@ -34,6 +38,13 @@ cd "$(dirname "$0")"
 echo "==> Checking ssh-agent for $KEY"
 ssh-add -l 2>/dev/null | grep -q steve.pk || ssh-add "$KEY"
 
+echo '==> Writing a deploy version marker (VERSION)...'
+GIT_HASH=$(git rev-parse --short HEAD 2>/dev/null || echo 'nogit')
+DIRTY=''
+if ! git diff --quiet 2>/dev/null || ! git diff --cached --quiet 2>/dev/null; then DIRTY='+dirty'; fi
+echo "$(date -u +%Y%m%d-%H%M%S)-$GIT_HASH$DIRTY" > VERSION
+echo "    $(cat VERSION)"
+
 echo '==> Building the Help site (help/dist/) before sending it...'
 ( cd help && npm install && npm run build )
 
@@ -41,7 +52,7 @@ echo '==> Fetching the face-tracking files for the Talk board gestures (public/v
 npm install && npm run vendor
 
 echo "==> Copying app files to $HOST:$REMOTE_DIR"
-$SCP server.js package.json package-lock.json ecosystem.config.js public words "$HOST:$REMOTE_DIR/"
+$SCP server.js package.json package-lock.json ecosystem.config.js public words VERSION "$HOST:$REMOTE_DIR/"
 
 echo "==> Copying the built Help site to $HOST:$REMOTE_DIR/help/dist"
 ssh -i "$KEY" "$HOST" "mkdir -p '$REMOTE_DIR/help'"

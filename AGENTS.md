@@ -17,7 +17,7 @@ their own settings), you do not need to read them again.
 | `.kiro/steering/product.md` | What Visit booker is, who uses it, the accessibility rules, and decisions not to undo without asking |
 | `.kiro/steering/workflow.md` | The definition of done, working style and how to report back |
 | `.kiro/steering/tech.md` | How the code is built: project layout, backend and frontend conventions, dependencies |
-| `.kiro/steering/testing.md` | Tests are always written and the whole suite is run (`npm test`), with Playwright |
+| `.kiro/steering/testing.md` | Tests are always written; the changed area's tests always run, the whole suite (`npm test`) on demand, with Playwright |
 | `.kiro/steering/docs-and-screenshots.md` | The README, the Help site and its screenshots stay in step with the code |
 | `.kiro/steering/safety-and-data.md` | Live data, privacy, destructive actions and secrets. Never touch `data/` or the dev server on port 3000 |
 | `.kiro/steering/writing-style.md` | Never write an em dash; plain UK English |

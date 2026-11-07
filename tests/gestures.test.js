@@ -27,7 +27,9 @@ const MAP = { blink: 'tap', brow: 'back', smile: 'enter', pucker: 'delete', frow
     const x = tools(p);
     await p.waitForSelector('.gx-card');
     t.ok(await p.evaluate(() => !document.querySelector('video.tk-cam')) && /Camera on this device[\s\S]*Off/.test(await p.$eval('.gx-card', e => e.innerText)), 'Settings has a Face gestures section, with the camera off to begin with');
-    const opts = await p.$eval('.gx-card select[aria-label="Smile does"]', e => [...e.options].map(o => o.value));
+    const gxBox = await p.$eval('.gx-card', e => e.getBoundingClientRect()), viewBox = await p.$eval('.view', e => e.getBoundingClientRect());
+    t.ok(Math.abs(gxBox.bottom - viewBox.bottom) < 20, `the Gestures card fills the window's height rather than leaving blank page below it (card bottom ${Math.round(gxBox.bottom)}, window bottom ${Math.round(viewBox.bottom)})`);
+    t.ok(!(await p.$eval('.view', e => e.scrollHeight > e.clientHeight + 2)), 'the page itself does not need to scroll; the card scrolls inside itself instead');    const opts = await p.$eval('.gx-card select[aria-label="Smile does"]', e => [...e.options].map(o => o.value));
     t.ok(['none', 'tap', 'enter', 'space', 'delete', 'escape', 'back', 'forward', 'scrollUp', 'scrollDown', 'park'].every(v => opts.includes(v)) && !opts.includes('select') && !opts.includes('speak'), 'the actions are general purpose (Tap, Enter, Space, Delete, Escape, Back, Forward, Scroll up and down, Park), with nothing tied to one board: ' + opts.join(', '));
     const defaults = await p.$$eval('.gx-card select', e => e.map(s => s.getAttribute('aria-label').replace(' does', '') + '=' + s.value).join(', '));
     t.ok(/Blink \(both eyes\)=tap/.test(defaults) && /Smile=enter/.test(defaults) && /Lips pursed \(kiss\)=delete/.test(defaults), 'they start as: blink taps, a smile is Enter, pursed lips are Delete (' + defaults + ')');
@@ -74,16 +76,16 @@ const MAP = { blink: 'tap', brow: 'back', smile: 'enter', pucker: 'delete', frow
     await y.hold('brow');
     t.ok(await until(() => q.evaluate(() => location.pathname === '/settings/gestures'), 3000), 'set to Forward, they go forward again');
 
-    // ---------- scrolling
+    // ---------- scrolling: inside the gesture card itself, since that is what is focused and it scrolls on its own now
     await q.selectOption('.gx-card select[aria-label="Eyebrows up does"]', 'scrollDown'); await wait(300);
-    await q.evaluate(() => { document.querySelector('#app > .view').scrollTop = 0; });
+    await q.evaluate(() => { document.querySelector('.gx-card').scrollTop = 0; });
     await y.hold('brow'); await wait(600);
-    const down = await q.evaluate(() => document.querySelector('#app > .view').scrollTop);
-    t.ok(down > 150, `set to Scroll down, they scroll the page down most of a screenful (${down} pixels)`);
+    const down = await q.evaluate(() => document.querySelector('.gx-card').scrollTop);
+    t.ok(down > 150, `set to Scroll down, they scroll the gesture card down most of a screenful (${down} pixels)`);
     await q.selectOption('.gx-card select[aria-label="Eyebrows up does"]', 'scrollUp'); await wait(300);
-    const before = await q.evaluate(() => document.querySelector('#app > .view').scrollTop);
+    const before = await q.evaluate(() => document.querySelector('.gx-card').scrollTop);
     await y.hold('brow'); await wait(600);
-    t.ok(await q.evaluate(() => document.querySelector('#app > .view').scrollTop) < before - 100, 'and set to Scroll up, back up');
+    t.ok(await q.evaluate(() => document.querySelector('.gx-card').scrollTop) < before - 100, 'and set to Scroll up, back up');
     await q.selectOption('.gx-card select[aria-label="Eyebrows up does"]', 'back'); await wait(300);
 
     // ---------- keys in a text box (the Account section): Delete deletes, Space adds a space, Enter sends the form

@@ -1,6 +1,8 @@
-# Tests: always included, always run
+# Tests: always included, always run (the whole suite is on demand)
 
 Tests are part of every change. This overrides any general habit of adding tests only when asked: here they are always expected.
+The tests for the area you touch always run, as part of doing the work; the **whole** suite is something the developer asks for,
+not something you run on your own initiative after every change.
 
 ## What "included" means
 
@@ -8,8 +10,11 @@ Tests are part of every change. This overrides any general habit of adding tests
 - Tests live **in the repository** under `tests/` and run with `npm test`. Do not leave them in `/tmp`.
 - Cover the **server API** (rules, permissions, hidden data, edge cases, who can and cannot do something) and the **user
   interface in a real browser** (the actual taps, typing and what appears on screen).
-- Before saying a task is done, run the **whole suite**, not only the new tests, and report the result honestly. If something
-  fails and it is not caused by your change, say so and say why you think so.
+- **Run only the test file(s) for the area you changed** (`node tests/<name>.test.js`), and any other file that shares the code
+  you touched. Do this every time, including before saying a task is done, and report the result honestly. If something fails
+  and it is not caused by your change, say so and say why you think so.
+- **The whole suite (`npm test`) is run on demand, not automatically.** Do not run it after every change, and do not run it as
+  a routine part of finishing a task. Run it only when the developer asks for it.
 
 ## Layout (create it the first time it is needed)
 

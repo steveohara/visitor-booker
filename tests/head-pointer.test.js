@@ -226,11 +226,12 @@ async function travel(b, ms) { const a = await b.ring(); await wait(ms); const c
     t.ok(afterNod2.x < beforeNod2.x, 'a second clear nod after the dead time has passed jumps again (from ' + JSON.stringify(beforeNod2) + ' to ' + JSON.stringify(afterNod2) + ')');
     await b.face(look()); await wait(700);
     // a target that starts below the fold: nodding towards it must bring it into view, not land the ring on off-screen coordinates. Earlier
-    // nods above may themselves have needed a target below the fold (the page is taller with the three nudge-only sliders shown), so the
-    // page is put back at the top deliberately rather than assuming it already is, before checking that a nod scrolls it there itself.
-    const viewScroll = () => p.evaluate(() => document.querySelector('.view')?.scrollTop || 0);
-    await p.evaluate(() => { const v = document.querySelector('.view'); if (v) v.scrollTop = 0; });
-    t.ok(await viewScroll() === 0, 'starts scrolled to the top');
+    // nods above may themselves have needed a target below the fold (the gesture card is taller than its own box, with the three
+    // nudge-only sliders shown), so it is put back at the top deliberately rather than assuming it already is, before checking that a
+    // nod scrolls it there itself. The card scrolls within itself now, not the whole page, since it is the nearer scrollable box.
+    const cardScroll = () => p.evaluate(() => document.querySelector('.gx-card')?.scrollTop || 0);
+    await p.evaluate(() => { const c = document.querySelector('.gx-card'); if (c) c.scrollTop = 0; });
+    t.ok(await cardScroll() === 0, 'starts scrolled to the top');
     // Repeated downward nods: each jump must land very close to the same x as the one before (a straight vertical lane, not a diagonal
     // drift sideways), because a sideways nod is rarely made in a single plane and the ring must still favour the straighter target over a
     // nearer-but-diagonal one (headNudgeNearest's off-axis weighting). The row of sliders here is tall enough that several nods in a row
@@ -245,7 +246,7 @@ async function travel(b, ms) { const a = await b.ring(); await wait(ms); const c
     t.ok(steps.length > 3, 'repeated downward nods keep finding a next target down the page (' + (steps.length - 1) + ' jumps)');
     const maxDx = Math.max(...steps.slice(1).map((s, i) => Math.abs(s.x - steps[i].x)));
     t.ok(maxDx < 80, 'each downward nod lands roughly below the one before it, not sharply off to one side (largest sideways step ' + maxDx + 'px, screen width ' + W + 'px)');
-    t.ok(await viewScroll() > 0, 'and the page actually scrolled to bring later targets into view, rather than leaving the ring on an off-screen point (scrollTop ' + await viewScroll() + ')');
+    t.ok(await cardScroll() > 0, 'and the gesture card actually scrolled to bring later targets into view, rather than leaving the ring on an off-screen point (scrollTop ' + await cardScroll() + ')');
     await b.face(look()); await wait(500);
     // a small movement, inside the sensitivity zone, does not jump it
     const beforeSmall = await b.ring();

@@ -306,7 +306,7 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .sheet{background:var(--glass-strong);backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);width:100%;max-width:540px;border-radius:28px 28px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));max-height:92vh;max-height:92svh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-shadow:var(--shadow-lg);border:1px solid var(--line);border-bottom:0;animation:sheetIn .4s var(--spring) both;position:relative}
 .sheet::before{content:'';display:block;width:40px;height:4px;border-radius:4px;background:var(--line-strong);margin:-10px auto 12px}
 .scrim.closing .sheet{animation:sheetOut .18s var(--ease) forwards}
-@media (min-width:640px){.scrim{align-items:center}.sheet{overflow:hidden;border-radius:28px;border-bottom:1px solid var(--line)}.sheet::before{display:none}}
+@media (min-width:640px){.scrim{align-items:center}.sheet{border-radius:28px;border-bottom:1px solid var(--line)}.sheet::before{display:none}}
 .sheet h3{margin:0 0 2px;font-size:22px;letter-spacing:-.02em;font-weight:800}
 label{display:block;margin-top:13px;font-weight:650;font-size:14.5px}
 label .muted{font-weight:400}
@@ -838,6 +838,23 @@ textarea{min-height:70px;resize:vertical}
 .gx-chip[hidden]{display:none}
 .gx-meterbox{display:grid;gap:3px}
 .gx-state{color:var(--muted);font-weight:650;font-size:12.5px;min-height:1em}
+/* Settings -> Gestures: this card is long (camera preview, several settings, a row per gesture), so it scrolls inside
+   its own bounded box rather than stretching the whole page. gx-fill (only on this one tab of Settings) stretches
+   that box to fill whatever height the window leaves above it, instead of shrinking to its content and leaving
+   blank page below; Account and Sounds, which are short, are untouched. */
+.gx-card{max-height:min(70vh,520px);overflow-y:auto}
+.list.gx-fill{display:flex;flex-direction:column;height:100%}
+.list.gx-fill .nav{flex:none}
+.list.gx-fill .gx-card{flex:1 1 auto;min-height:0;max-height:none}
+/* All three Admin tabs fill the window: the seg tabs (and, for Users/Schedule, their own buttons/hint/date nav) stay
+   put, and only the content below scrolls, with the build line pinned below that. */
+.admin-fill{display:flex;flex-direction:column;height:100%}
+.admin-fill>.insights-panel{flex:1 1 auto;min-height:0;overflow-y:auto}
+.admin-fill>.users-panel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.admin-fill>.users-panel>.list{flex:1 1 auto;min-height:0;overflow-y:auto}
+.admin-fill>.sched-panel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.admin-fill>.sched-panel>.nav{flex:none}
+.admin-fill>.sched-panel>.sched-days{flex:1 1 auto;min-height:0;overflow-y:auto}
 .gx-card .tk-gest select{font:inherit;padding:8px 10px;border-radius:10px;max-width:100%}
 .gx-card .tk-range input{width:auto;margin-top:0}
 .tk-gest{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
@@ -1218,7 +1235,9 @@ async function load(quiet) {
     S.grid = await api('/api/week?' + g);
   }
   if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'insights') S.stats = await api('/api/admin/stats');
-  if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'users') { S.users = await api('/api/admin/users'); S.messaging = await api('/api/admin/messaging').catch(() => null); }
+  if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'users') S.users = await api('/api/admin/users');
+  // the schedule's slot sheet and the Users list both offer a message button, so both tabs need to know what is set up
+  if (S.tab === 'admin' && S.adminInfo && (S.adminTab === 'users' || S.adminTab === 'schedule')) S.messaging = await api('/api/admin/messaging').catch(() => null);
   // the latest photos peek out of the header; fetch them once in the background
   if (!S.pictures && !S.picLoading) { S.picLoading = true; loadPictures(true).then(() => render()).catch(() => {}); }
   if (quiet && JSON.stringify([S.data, S.mine, S.grid, S.stats, S.users]) === before) return;
@@ -1238,6 +1257,10 @@ function render() {
   // On the very first render (e.g. the phone reloaded the page while the camera was open) restore from sessionStorage.
   const keepScroll = render.lastKey === undefined ? Number(ss.get('scroll:' + viewKey)) || 0
     : viewKey === render.lastKey ? app.querySelector('.view')?.scrollTop || 0 : 0;
+  // The gesture settings card scrolls within itself (it is long, and almost every control in it redraws the whole
+  // page), so its own scroll position needs keeping too, the same way, or picking a gesture's action would otherwise
+  // jump the reader back to the top of the card.
+  const keepGxScroll = viewKey === render.lastKey ? app.querySelector('.gx-card')?.scrollTop || 0 : 0;
   // Entrance animations only when the view is new (first draw, tab or week change) -- not on refreshes of the same view.
   const still = render.lastKey === viewKey;
   app.classList.toggle('still', still);
@@ -1273,6 +1296,8 @@ function render() {
   app.querySelectorAll('[data-count]').forEach(el => still ? (el.textContent = el.dataset.count + (el.dataset.suffix || '')) : countUp(el, +el.dataset.count));
   const view = app.querySelector('.view');
   if (view && keepScroll) view.scrollTop = keepScroll;
+  const gxBox = app.querySelector('.gx-card');
+  if (gxBox && keepGxScroll) gxBox.scrollTop = keepGxScroll;
   view?.addEventListener('scroll', () => { if (tipEl?.dataset.mode === 'focus' && document.activeElement?._tip) document.activeElement._tip(); else hideTip(); if (!render.saving) render.saving = requestAnimationFrame(() => { render.saving = 0; ss.set('scroll:' + viewKey, String(view.scrollTop)); }); });
   camPlace(); camPaint();
   syncUrl();
@@ -1523,10 +1548,13 @@ function weekView(admin) {
   const prev = h('button', { class: 'btn small', onclick: () => { S.from = addDays(from, -7); load(); } }, '← Earlier');
   const next = h('button', { class: 'btn small', disabled: !admin && addDays(from, 7) > maxDate, onclick: () => { S.from = addDays(from, 7); load(); } }, 'Later →');
   const range = `${longDate(days[0].date)} – ${longDate(days[days.length - 1].date)}`;
-  return h('div', {},
-    admin ? null : rules, admin ? null : seg,
-    h('div', { class: 'nav' }, prev, h('b', {}, range), next),
-    days.map((d, i) => dayCard(d, today, maxDate, admin, i)));
+  const navDiv = h('div', { class: 'nav' }, prev, h('b', {}, range), next);
+  const dayCards = days.map((d, i) => dayCard(d, today, maxDate, admin, i));
+  // Admin only: the date nav stays put above the days, and the days themselves (with their slots) scroll together as
+  // one area beneath it, rather than the whole Schedule tab scrolling (adminView wraps this in .admin-fill, which is
+  // what gives .sched-panel somewhere definite to fill). The public booking page is unaffected.
+  if (admin) return h('div', { class: 'sched-panel' }, navDiv, h('div', { class: 'sched-days' }, dayCards));
+  return h('div', {}, rules, seg, navDiv, dayCards);
 }
 
 // Availability at a glance: a calendar of the next four weeks where every slot is a pip (free / yours / booked / closed).
@@ -1598,8 +1626,14 @@ function dayCard(day, today, maxDate, admin, i) {
         onclick: e => { e.stopPropagation(); addPhotoSheet(b); },
         onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); addPhotoSheet(b); } } }, ic('camera'), 'Add photo'));
       if (b.photos?.length) what.append(...b.photos.slice(0, 3).map((f, n) => h('img', { class: 'slot-thumb', src: bookingThumbUrl(f), alt: 'View picture', loading: 'lazy', onclick: e => { e.stopPropagation(); bookingLightbox(b, n); } })));
-      if (admin && b.contact) what.append(h('span', { class: 'muted', style: 'font-size:14px;margin-right:6px' }, b.contact,
-        b.smsOptIn ? h('span', { title: 'Gets SMS reminders', style: 'display:inline-flex;vertical-align:-.15em;margin-left:4px' }, ic('message')) : null));
+      if (admin && (b.contact || b.email)) {
+        const canEmail = !!(S.messaging && S.messaging.email.on), canText = !!(S.messaging && S.messaging.sms.on && b.canText);
+        const msgIcon = (via, value) => h('span', { class: 'um-btn', role: 'button', tabindex: '0', 'aria-label': via === 'sms' ? `Text ${b.name}` : `Email ${b.name}`, title: value,
+          onclick: e => { e.stopPropagation(); messageBookingSheet(b, via); },
+          onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); messageBookingSheet(b, via); } } }, ic(via === 'sms' ? 'message' : 'mail'));
+        if (b.contact && canText) what.append(msgIcon('sms', b.contact));
+        if (b.email && canEmail) what.append(msgIcon('email', b.email));
+      }
     }
     if (blocked) what.append(h('span', {}, s.block.reason));
     else if (canBook) what.append(h('span', { class: 'pill' }, s.bookings.length ? 'Join' : 'Free, tap to book'));
@@ -1845,7 +1879,9 @@ function settingsView() {
         onchange: e => { ls.set('vsound', e.target.checked ? 'on' : 'off'); if (e.target.checked) sfx('done'); } }), 'Play sounds'),
       h('p', { class: 'muted tk-note', style: 'margin:8px 0 0' }, 'Short sounds when you book, cancel or finish something. This is kept on this device and takes effect straight away. A Talk board’s voice and key clicks are set in that board’s menu.'))
     : gestureCard();
-  return h('div', { class: 'list' }, h('div', { class: 'nav' }, seg), body);
+  // The Gestures card fills whatever height is left in the window and scrolls inside itself; Account and Sounds
+  // are short and stay their natural height, so only this tab gets the filling treatment.
+  return h('div', { class: 'list' + (now === 'gestures' ? ' gx-fill' : '') }, h('div', { class: 'nav' }, seg), body);
 }
 // Face gestures and the head pointer, for the whole app on this device (see "face gestures for the whole app").
 // The meter + action + threshold row for every gesture (used by the full Settings card and by each board's quick panel). overScreen, if given,
@@ -5089,9 +5125,14 @@ function adminView() {
     h('button', { 'aria-pressed': S.adminTab === 'schedule', onclick: () => { S.adminTab = 'schedule'; load(); } }, ic('cal'), 'Schedule'),
     h('button', { 'aria-pressed': S.adminTab === 'insights', onclick: () => { S.adminTab = 'insights'; load(); } }, ic('chart'), 'Insights'),
     S.accounts ? h('button', { 'aria-pressed': S.adminTab === 'users', onclick: () => { S.adminTab = 'users'; load(); } }, ic('users'), 'Users') : null);
-  if (S.adminTab === 'insights') return h('div', {}, seg, insightsView());
-  if (S.adminTab === 'users') return h('div', {}, seg, usersView());
-  return h('div', {}, seg,
+  // A small, easy-to-miss line so an admin can check a deploy really landed (see deploy.sh and the README's Hosting section),
+  // without it meaning anything to an ordinary visitor (it's admin-only, and never shown to them).
+  const versionNote = S.adminInfo.version ? h('p', { class: 'muted', style: 'margin:14px 0 0;font-size:11px;opacity:.55' }, `Build ${S.adminInfo.version}`) : null;
+  // All three admin tabs fill the window now: the seg tabs at top stay fixed, and only the content below scrolls
+  // (the days for Schedule, the cards for Users, the KPIs/charts for Insights), with the build line pinned below it.
+  if (S.adminTab === 'insights') return h('div', { class: 'admin-fill' }, seg, insightsView(), versionNote);
+  if (S.adminTab === 'users') return h('div', { class: 'admin-fill' }, seg, usersView(), versionNote);
+  return h('div', { class: 'admin-fill' }, seg,
     h('div', { class: 'actions', style: 'margin:0 0 14px' },
       h('button', { class: 'btn', onclick: settingsSheet }, 'Settings & hours'),
       h('button', { class: 'btn', onclick: () => sheet(h('h3', {}, 'Calendar feed'),
@@ -5099,7 +5140,8 @@ function adminView() {
         h('input', { readonly: true, value: location.origin + S.adminInfo.icsPath, onclick: e => e.target.select() })) }, 'Calendar feed'),
       S.adminRoles ? null : h('button', { class: 'btn', onclick: adminSignOut }, 'Sign out')),   // with admin accounts, signing out of the account is the way out
     h('p', { class: 'muted', style: 'margin:0 0 8px;font-size:14px' }, 'Tap any slot to block it or cancel a booking. Contact details are only shown here.'),
-    weekView(true));
+    weekView(true),
+    versionNote);
 }
 // ---------- admin: accounts ----------
 function usersView() {
@@ -5183,12 +5225,13 @@ function usersView() {
   const list = h('div', { class: 'list' });
   const fill = () => list.replaceChildren(...sorted().map(card));
   fill();
-  return h('div', {}, h('p', { class: 'muted', style: 'margin:0 0 10px;font-size:14px' }, summary),
+  return h('div', { class: 'users-panel' }, h('p', { class: 'muted', style: 'margin:0 0 10px;font-size:14px' }, summary),
     h('div', { class: 'sort-bar' }, h('label', { for: 'user-sort', style: 'margin:0' }, 'Sort by'), Object.assign(pick, { id: 'user-sort' }), dirBtn), list);
 }
-// A box to write one email or text to one person. The server sends it to the address on their account, or the mobile number from their latest
-// booking, and keeps nothing.
-function messageUserSheet(u, via) {
+// A box to write one email or text message. Used both to message an account (Admin -> Users) and to message a visit's own
+// contact details directly (Admin -> Schedule). `target` says who it goes to and where the server should send it: { name,
+// to, path, body, smsNote }. The server resolves the real address/number itself; nothing typed here is kept.
+function messageSheet(target, via) {
   const sms = via === 'sms', max = sms ? 300 : 3000, title = (S.data && S.data.config.title) || 'Visit booker';
   const subject = h('input', { value: `A message from ${title}`, maxlength: 120, autocomplete: 'off', 'aria-label': 'Subject' });
   const text = h('textarea', { rows: sms ? 4 : 7, maxlength: max, placeholder: sms ? 'Your text message' : 'Your message', 'aria-label': 'Message' });
@@ -5204,19 +5247,29 @@ function messageUserSheet(u, via) {
     e.preventDefault(); out.className = 'ms-result'; out.textContent = '';
     go.disabled = true; go.textContent = 'Sending…';
     try {
-      const r = await api('/api/admin/users/message', { id: u.id, via, message: text.value, subject: subject.value });
-      if (r.ok) { show(true, sms ? `Handed to the text service to send to ${u.phone}. Check with them that it arrived.` : `Sent to ${u.email}.`); sfx('done'); text.value = ''; go.textContent = label; update(); return; }
+      const r = await api(target.path, { ...target.body, via, message: text.value, subject: subject.value });
+      if (r.ok) { show(true, sms ? `Handed to the text service to send to ${target.to}. Check with them that it arrived.` : `Sent to ${target.to}.`); sfx('done'); text.value = ''; go.textContent = label; update(); return; }
       show(false, 'Not sent. ' + r.problem, r.detail);
     } catch (err) { show(false, 'Not sent. ' + err.message); }
     go.textContent = label; go.disabled = !text.value.trim();
   } },
-    h('h3', {}, `${sms ? 'Text' : 'Email'} ${u.name}`),
-    h('p', { class: 'muted', style: 'margin:2px 0 8px;overflow-wrap:anywhere' }, `To: ${sms ? u.phone : u.email}`),
+    h('h3', {}, `${sms ? 'Text' : 'Email'} ${target.name}`),
+    h('p', { class: 'muted', style: 'margin:2px 0 8px;overflow-wrap:anywhere' }, `To: ${target.to}`),
     sms ? null : h('label', {}, 'Subject', subject),
     h('label', {}, 'Message', text), count,
-    sms ? h('p', { class: 'muted', style: 'margin:6px 0 0;font-size:13.5px' }, 'This sends one real text, which may cost a few pence. It goes to the number from their latest booking.') : null,
+    sms ? h('p', { class: 'muted', style: 'margin:6px 0 0;font-size:13.5px' }, `This sends one real text, which may cost a few pence. ${target.smsNote}`) : null,
     out,
     h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'), go)));
+}
+// Message an account: goes to the address on the account, or the UK mobile number from their latest booking.
+function messageUserSheet(u, via) {
+  messageSheet({ name: u.name, to: via === 'sms' ? u.phone : u.email, path: '/api/admin/users/message', body: { id: u.id },
+    smsNote: 'It goes to the number from their latest booking.' }, via);
+}
+// Message a visit directly: goes to the email or UK mobile the visitor themselves gave when booking that visit.
+function messageBookingSheet(b, via) {
+  messageSheet({ name: b.name, to: via === 'sms' ? b.contact : b.email, path: '/api/admin/bookings/message', body: { bookingId: b.id },
+    smsNote: 'It goes to the number given for this visit.' }, via);
 }
 // Deleting an account removes everything it owns, so the sheet says exactly what goes and what stays, and the button stays
 // disabled until DELETE is typed.
@@ -5397,7 +5450,7 @@ function insightsView() {
   const k = st.kpis;
   if (!k.total) return h('div', { class: 'empty-state' }, illus('chart'), h('b', {}, 'No bookings yet'), 'Charts appear here as visits are booked.');
   const pct = Math.round(k.fill * 100);
-  return h('div', {},
+  return h('div', { class: 'insights-panel' },
     h('div', { class: 'kpis' },
       kpiTile(0, 'hero-kpi', 'Upcoming visits', k.upcoming, `${plural(k.upcomingPeople, 'person', 'people')} expected`, spark(st.weekly.map(w => w.visits))),
       kpiTile(1, '', 'Visits this week', k.thisWeek, 'Monday to Sunday'),
@@ -5414,10 +5467,21 @@ function adminSignOut() {
   toast('Signed out');
 }
 function adminSlotSheet(date, s) {
+  // A small button beside the phone number and beside the email: it opens a box to message that visit directly, the same
+  // as the one beside an account in Admin -> Users. Text only offers itself when the number given is a valid UK mobile
+  // (b.canText, the same test as the Users list), the same as the visit's slot-list row. The number/address itself is
+  // the button's tooltip, not shown as separate text, so the list stays compact.
+  const canEmail = !!(S.messaging && S.messaging.email.on), canText = b => !!(S.messaging && S.messaging.sms.on && b.canText);
+  const msgBtn = (b, via, value) => h('button', { class: 'um-btn', type: 'button', 'aria-label': via === 'sms' ? `Text ${b.name}` : `Email ${b.name}`, title: value,
+    onclick: () => messageBookingSheet(b, via) }, ic(via === 'sms' ? 'message' : 'mail'));
   const close = sheet(
     h('h3', {}, `${longDate(date)} · ${s.start}–${s.end}`),
     s.bookings.length ? s.bookings.map(b => h('div', { class: 'item', style: 'margin-top:10px' },
-      h('div', { class: 'row' }, h('div', {}, h('b', {}, b.name), ` (${b.partySize})`, b.contact ? h('div', { class: 'muted' }, b.contact) : null, b.email ? h('div', { class: 'muted' }, b.email) : null, b.note ? h('div', { class: 'muted' }, b.note) : null,
+      h('div', { class: 'row' }, h('div', {}, h('b', {}, b.name), ` (${b.partySize})`,
+        (b.contact && canText(b)) || (b.email && canEmail) ? h('div', { class: 'um-line' },
+          b.contact && canText(b) ? msgBtn(b, 'sms', b.contact) : null,
+          b.email && canEmail ? msgBtn(b, 'email', b.email) : null) : null,
+        b.note ? h('div', { class: 'muted' }, b.note) : null,
         b.photos?.length ? h('div', { class: 'mini-pics' }, b.photos.map((f, n) => h('img', { src: bookingThumbUrl(f), alt: 'View picture', onclick: () => bookingLightbox(b, n, () => { close(); load(); }) }))) : null),
         h('div', {}, h('button', { class: 'btn small danger', onclick: () => confirmCancel(b.id, false, `${longDate(date)} · ${s.start}–${s.end}`, close, true, `${b.name} (${b.partySize})`) }, 'Cancel'),
           b.seriesId ? h('button', { class: 'btn small danger', style: 'margin-left:6px', onclick: () => confirmCancel(b.id, true, `From ${longDate(date)} · ${s.start}–${s.end}`, close, true, `${b.name} (${b.partySize})`) }, '+ repeats') : null))))

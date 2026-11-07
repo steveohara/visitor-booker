@@ -69,6 +69,42 @@ async function run(t, S, browser, label) {
   await page.ctx.close();
 }
 
+// Admin → Schedule: the top of the tab (the Settings & hours / Calendar feed buttons, the hint, and the date nav)
+// stays in view, and only the days (with their slots) scroll beneath it as one area, regardless of exactly where
+// the pointer is over that area, rather than the whole page scrolling. The public booking page is unaffected.
+async function runAdminSchedule(t, S, browser, label) {
+  const today = new Date().toISOString().slice(0, 10);
+  await S.patchDb(d => {
+    for (let h = 8; h < 22; h++) d.bookings.push({ id: 'admsched-' + h, key: 'guest-adm-' + h, name: 'Visitor ' + h, partySize: 1, date: today, start: `${String(h).padStart(2, '0')}:00`, contact: '07700 900' + (100 + h), createdAt: new Date().toISOString() });
+  });
+  const p = await openAs(browser, S, null, { path: '/admin', viewport: { width: 430, height: 800 }, scale: 1 });
+  await p.fill('input[placeholder="Admin password"]', 'test-admin'); await p.keyboard.press('Enter'); await wait(1200);
+  await p.waitForSelector('.sched-days');
+  const info = await p.$eval('.sched-days', e => ({ scroll: e.scrollHeight, client: e.clientHeight }));
+  t.ok(info.scroll > info.client, `${label}: a day with many slots makes the whole days area scroll rather than stretching the page (${info.scroll}px of content in a ${info.client}px box)`);
+  t.ok(await p.locator('.slot', { hasText: 'Visitor 8' }).first().isVisible(), `${label}: the first slot is visible without having to scroll`);
+
+  const navBottom = () => p.$eval('.nav', e => e.getBoundingClientRect().bottom);
+  const actionsTop = () => p.$eval('.actions', e => e.getBoundingClientRect().top);
+  const before = { nav: await navBottom(), actions: await actionsTop() };
+  // scroll from the middle of the days area itself, not some narrow strip, since that is the real-world gesture
+  const box = await p.$eval('.sched-days', e => e.getBoundingClientRect());
+  await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await p.mouse.wheel(0, 400); await wait(300);
+  const scrollTop = await p.$eval('.sched-days', e => e.scrollTop);
+  t.ok(scrollTop > 0, `${label}: scrolling over the days area moves its contents`);
+  t.ok(await navBottom() === before.nav && await actionsTop() === before.actions, `${label}: and the buttons above (Settings & hours, Calendar feed) and the date nav stay exactly where they were`);
+  t.ok(await p.$eval('.view', e => e.scrollHeight <= e.clientHeight + 2), `${label}: the page itself never needed to scroll; the days area did that internally`);
+  t.ok(p.errs.length === 0, `${label}: no page errors ${p.errs.join(' | ')}`);
+  await p.ctx.close();
+
+  const q = await openAs(browser, S, null, { path: '/', viewport: { width: 430, height: 900 }, scale: 1 });
+  await q.waitForSelector('.day .slot');
+  t.ok(await q.$('.sched-panel') === null, `${label}: the public booking page keeps its days and slots as before, with no inner scroll box (that is Admin → Schedule only)`);
+  t.ok(q.errs.length === 0, `${label}: no page errors on the public page ${q.errs.join(' | ')}`);
+  await q.ctx.close();
+}
+
 (async () => {
   const t = suite('Booking UI');
   const S = await startApp();
@@ -78,6 +114,9 @@ async function run(t, S, browser, label) {
     await run(t, S, chrome, 'Chrome');
     try { const wk = await launch('webkit'); browsers.push(wk); await run(t, S, wk, 'WebKit'); }
     catch (e) { t.ok(false, 'WebKit run failed: ' + e.message + ' (install it with: npx playwright-core install webkit)'); }
+
+    await runAdminSchedule(t, S, chrome, 'Chrome');
+    try { await runAdminSchedule(t, S, browsers[1], 'WebKit'); } catch (e) { t.ok(false, 'WebKit admin schedule run failed: ' + e.message); }
   } catch (e) { console.error(e); t.ok(false, 'unexpected error: ' + e.message); }
   finally { for (const b of browsers) await b.close().catch(() => {}); await S.close(); }
   process.exit(t.done() ? 1 : 0);

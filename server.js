@@ -68,6 +68,12 @@ async function smsSend(toE164, text) {
 // Reminders are best-effort: they only want to know whether it went.
 const sendSms = async (toE164, text) => (await smsSend(toE164, text)).ok;
 const INDEX_HTML = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
+// A short marker written fresh by deploy.sh every time it ships the app (see deploy.sh), so an admin can tell a
+// restart really picked up new code rather than just restarting the same thing again. There is no VERSION file on a
+// plain dev checkout (nobody deploys from one), so 'dev' there is expected, not a bug. VERSION_FILE is overridable so
+// a test can point it at a temp file instead of the real one in the project root.
+const VERSION_FILE = process.env.VERSION_FILE || path.join(__dirname, 'VERSION');
+const APP_VERSION = (() => { try { return fs.readFileSync(VERSION_FILE, 'utf8').trim() || 'dev'; } catch { return 'dev'; } })();
 const PICTURES_DIR = process.env.PICTURES_DIR || path.join(__dirname, 'pictures');
 const PICTURE_MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp' };
 const isPictureFile = name => Object.prototype.hasOwnProperty.call(PICTURE_MIME, path.extname(name).toLowerCase());
@@ -280,12 +286,23 @@ async function bookingThumb(name) {
 }
 
 // ---------- views ----------
+// The email for a booking: its own guest email if one was typed for this visit specifically (an admin booking for
+// someone with no account), otherwise the email on the account that made it. An ordinary booking by a signed-in
+// account never stores its own email on the row at all, only the account does (see makeBooking's guestEmail
+// comment), so without this a booking made by an account holder would never offer an email button at all.
+function bookingEmail(b) {
+  if (b.email) return b.email;
+  const u = db.users.find(x => x.key === b.key);
+  return u ? u.email : '';
+}
 function publicBooking(b, key, admin) {
   const mine = b.key === key;
   return {
     id: b.id, seriesId: b.seriesId, partySize: b.partySize, mine,
     name: mine || admin || db.config.showNames ? b.name : 'Booked',
-    ...(mine || admin ? { note: b.note, contact: b.contact, email: b.email || '', smsOptIn: !!b.smsPhone, photos: b.photos || [] } : {}),
+    // canText mirrors userMetrics' canText for accounts: a valid UK mobile is enough to offer a text button, same as
+    // the Users list -- smsOptIn (did they tick the reminder box) is a separate thing and does not gate this.
+    ...(mine || admin ? { note: b.note, contact: b.contact, email: bookingEmail(b), smsOptIn: !!b.smsPhone, canText: !!normalizeUkMobile(b.contact), photos: b.photos || [] } : {}),
   };
 }
 function week(from, days, key, admin) {
@@ -2028,7 +2045,7 @@ async function route(req, res) {
   const p = url.pathname;
   let key = KEY_RE.test(req.headers['x-key'] || '') ? req.headers['x-key'] : null;
 
-  if (p === '/healthz') return send(res, 200, { ok: true });
+  if (p === '/healthz') return send(res, 200, { ok: true, version: APP_VERSION });
 
   const m = p.match(/^\/ics\/([A-Za-z0-9_-]+)\.ics$/);
   if (m) {
@@ -2463,7 +2480,7 @@ async function route(req, res) {
       if (ADMIN_PASSWORD && req.headers['x-admin']) noteFail(req);
       return send(res, 403, { error: ADMIN_PASSWORD ? 'Wrong password' : 'Admin is disabled (set ADMIN_PASSWORD)' });
     }
-    if (req.method === 'GET' && p === '/api/admin/check') return send(res, 200, { ok: true, icsPath: `/ics/all-${icsToken()}.ics` });
+    if (req.method === 'GET' && p === '/api/admin/check') return send(res, 200, { ok: true, icsPath: `/ics/all-${icsToken()}.ics`, version: APP_VERSION });
     if (req.method === 'GET' && p === '/api/admin/stats') return send(res, 200, stats());
     // Check the email and text settings: what is set up (never the keys), and one real test message each. Sending is limited, because a
     // text costs money and an email can reach anyone; a service that refuses is reported as { ok: false, problem, detail }, not an error.
@@ -2496,6 +2513,37 @@ async function route(req, res) {
         return send(res, 200, r.ok ? { ok: true } : { ok: false, ...smsProblem(r) });
       }
       try { await sendMail(mailAdminMsg(u, clean(b.subject, 120) || `A message from ${db.config.title}`, message, siteUrl(req))); return send(res, 200, { ok: true }); }
+      catch (e) { console.warn('admin email failed:', redact(e.message)); return send(res, 200, { ok: false, ...mailProblem(e) }); }
+    }
+    // Send one message straight to a visit's own contact details: the UK mobile given for this specific visit, or the
+    // email given for it (a guest booking an admin typed one for) or, failing that, the email on the account that made
+    // it (see bookingEmail: an ordinary booking by a signed-in account never stores its own email on the row at all).
+    // A text goes to any valid UK mobile given for the visit, the same test as the Users list's canText -- smsOptIn
+    // (the reminder tick-box) is a separate thing and does not gate this.
+    if (req.method === 'POST' && p === '/api/admin/bookings/message') {
+      const bk = db.bookings.find(x => x.id === b.bookingId);
+      if (!bk) return send(res, 404, { error: 'Booking not found' });
+      const message = String(b.message ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim();
+      const sms = b.via === 'sms';
+      if (b.via !== 'email' && !sms) return send(res, 400, { error: 'Choose email or text.' });
+      if (!message) return send(res, 400, { error: 'Write a message first.' });
+      if (message.length > (sms ? 300 : 3000)) return send(res, 400, { error: sms ? 'A text can be up to 300 characters.' : 'That message is too long.' });
+      let to = null;
+      if (sms) {
+        if (!SMS_REMINDERS) return send(res, 400, { error: 'Text messages are not set up.' });
+        to = normalizeUkMobile(bk.contact);
+        if (!to) return send(res, 400, { error: 'This visit has no UK mobile number to text.' });
+      } else {
+        if (!ACCOUNTS) return send(res, 400, { error: 'Email is not set up.' });
+        to = bookingEmail(bk);
+        if (!to) return send(res, 400, { error: 'This visit has no email address.' });
+      }
+      if (limited(req, 'adminmsg', 30, 600_000)) return send(res, 429, { error: 'That is a lot of messages. Please wait a few minutes and try again.' });
+      if (sms) {
+        const r = await smsSend(to, `${db.config.title}: ${message}`);
+        return send(res, 200, r.ok ? { ok: true } : { ok: false, ...smsProblem(r) });
+      }
+      try { await sendMail(mailAdminMsg({ email: to, name: bk.name }, clean(b.subject, 120) || `A message from ${db.config.title}`, message, siteUrl(req))); return send(res, 200, { ok: true }); }
       catch (e) { console.warn('admin email failed:', redact(e.message)); return send(res, 200, { ok: false, ...mailProblem(e) }); }
     }
     if (req.method === 'POST' && p === '/api/admin/messaging/test-email') {

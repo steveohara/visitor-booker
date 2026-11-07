@@ -9,8 +9,9 @@
 ## A task is done only when all of these are true
 
 1. **It works**, for the person it is for (check the accessibility rules in `product.md`).
-2. **Tests are written and the whole suite passes** (`npm test`), including browser checks in Chrome (and WebKit for iPad features).
-   Playwright is installed if it was missing. See `testing.md`.
+2. **Tests are written and the ones for the area you changed pass** (`node tests/<name>.test.js`), including browser checks in
+   Chrome (and WebKit for iPad features). Playwright is installed if it was missing. The **whole** suite (`npm test`) is run
+   only when the developer asks for it, not as a routine part of finishing a task. See `testing.md`.
 3. **The README is updated** for anything that changes install, build, run, deploy, configuration, endpoints, data or behaviour.
 4. **The Help is updated** (page or section, sidebar, index card, any other page that mentions it) and **builds**.
 5. **Screenshots are taken or retaken** for every new or changed screen, by a script, and each one has been looked at.
@@ -31,10 +32,11 @@ If you cannot do one of these, say which one and why. Do not claim done.
 - **The full suite runs in parallel by default** (`npm test`, see "Running the suite in parallel" in `testing.md`), commonly
   4 to 5 minutes; games under test use a short, rigged length (a couple of seconds), not a real 60-second round, so none of
   that time is spent waiting out a game. What is real is dwell/settle guards (deliberately 600ms to 1.5s) and launching
-  real browsers for each UI file. Don't run `npm test` after every small edit. While working, run only the test file(s) for
-  the area you are changing (`node tests/<name>.test.js`) and any file that shares the code you touched. Run the **whole**
-  suite once, near the end, before saying a task is done, as testing.md requires. If a run is clearly going to take a long
-  time and you need to move on, say so rather than blocking the session on it.
+  real browsers for each UI file. **Run only the test file(s) for the area you are changing** (`node tests/<name>.test.js`)
+  and any file that shares the code you touched, every time, including before saying a task is done. **The whole suite is
+  run on demand, not automatically**: do not run `npm test` after every edit, and do not run it as a routine last step;
+  run it only when the developer asks for it. If a run is clearly going to take a long time and you need to move on, say
+  so rather than blocking the session on it.
 
 ## How to report back
 

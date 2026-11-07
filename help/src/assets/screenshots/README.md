@@ -29,7 +29,7 @@ Put the `import` lines directly under the page's front matter, with a blank line
 | Pictures and memories | `photos-tab` |
 | SMS reminders | `book-sheet-sms-optin` |
 | Accounts and email | `sign-in`, `create-account`, `confirm-code`, `account-settings` |
-| Admin guide | `admin-schedule`, `admin-slot-detail`, `admin-settings`, `admin-users`, `admin-make-admin`, `admin-delete-user`, `admin-clear-league`, `admin-insights`, `admin-check-messages`, `admin-check-messages-problem`, `admin-message-user` |
+| Admin guide | `admin-schedule`, `admin-slot-detail`, `admin-slot-message`, `admin-settings`, `admin-users`, `admin-make-admin`, `admin-delete-user`, `admin-clear-league`, `admin-insights`, `admin-check-messages`, `admin-check-messages-problem`, `admin-message-user` |
 | Word game | `play-games`, `league`, `new-game-sheet`, `game-screen`, `game-board`, `game-board-menu`, `game-board-newgame`, `game-finished` |
 | Annagram | `annagram-new-game`, `annagram-playing`, `annagram-results`, `annagram-league` |
 | Connections | `connections-new-game`, `connections-lobby`, `connections-board`, `connections-results`, `connections-league` |
@@ -50,6 +50,7 @@ write somewhere else first and look at the pictures before keeping them.
 node tests/screenshots/boggle.js   # the Boggle pictures
 node tests/screenshots/games.js    # new-game-sheet, countdown-new-game, league, countdown-league, admin-clear-league
 node tests/screenshots/messaging.js # admin-settings, admin-check-messages, admin-check-messages-problem, admin-users, admin-message-user, admin-make-admin
+node tests/screenshots/schedule.js  # admin-schedule, admin-slot-detail, admin-slot-message
 node tests/screenshots/numbers.js   # numbers-live
 node tests/screenshots/countdown.js # countdown-lobby, letters-live, letters-results, numbers-results
 node tests/screenshots/annagram.js  # annagram-new-game, annagram-playing, annagram-results, annagram-league

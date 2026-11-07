@@ -164,6 +164,38 @@ const { suite, startApp, call, makeUsers, asUser, launch, openAs, wait, until } 
     const masterBtns = await q.locator('.item', { hasText: 'Sam Okafor' }).locator('.user-actions').innerText();
     t.ok(!/admin…|Block|Delete/.test(masterBtns) && /always an admin/.test(masterBtns), 'to another admin, the master\'s card has no admin, Block or Delete buttons, and says why');
     await q.ctx.close();
+
+    // ---------- Admin -> Users fills the window and only the cards scroll, with the summary, sort bar and build line staying put
+    await S.patchDb(d => { for (let i = 0; i < 20; i++) d.users.push({ id: 'extra' + i, key: 'extrakey' + i, email: `extra${i}@example.com`, name: `Extra Person ${i}`, verified: true, createdAt: Date.now() }); });
+    const u = await openAs(browser, S, users.sam, { path: '/admin/users', viewport: { width: 430, height: 800 }, scale: 1 });
+    await u.waitForSelector('.users-panel .list .item');
+    const listInfo = await u.$eval('.users-panel .list', e => ({ scroll: e.scrollHeight, client: e.clientHeight }));
+    t.ok(listInfo.scroll > listInfo.client, `the Users list scrolls inside its own box once there are enough accounts (${listInfo.scroll}px of cards in a ${listInfo.client}px box)`);
+    t.ok(!(await u.$eval('.view', e => e.scrollHeight > e.clientHeight + 2)), 'the page itself does not need to scroll; the list does that internally');
+    const sortTop = await u.$eval('.sort-bar', e => e.getBoundingClientRect().top);
+    await u.locator('.users-panel .list').hover();
+    await u.mouse.wheel(0, 400); await wait(300);
+    t.ok(await u.$eval('.users-panel .list', e => e.scrollTop) > 0, 'scrolling the list actually moves it');
+    t.ok(await u.$eval('.sort-bar', e => e.getBoundingClientRect().top) === sortTop, 'and the summary and sort bar above it stay exactly where they were');
+    t.ok(/Build /.test(await u.evaluate(() => document.body.innerText)), 'the build line stays visible, pinned below the list');
+    t.ok(u.errs.length === 0, 'no page errors on the long Users list ' + u.errs.join(' | '));
+    await u.ctx.close();
+
+    // ---------- Admin -> Insights fills the window too: the seg tabs stay put, only the KPIs/charts scroll
+    const ins = await openAs(browser, S, users.sam, { path: '/admin/insights', viewport: { width: 430, height: 700 }, scale: 1 });
+    await ins.waitForSelector('.insights-panel'); await wait(400);
+    const insInfo = await ins.$eval('.insights-panel', e => ({ scroll: e.scrollHeight, client: e.clientHeight }));
+    t.ok(insInfo.scroll > insInfo.client, `the Insights charts scroll inside their own box (${insInfo.scroll}px of content in a ${insInfo.client}px box)`);
+    t.ok(!(await ins.$eval('.view', e => e.scrollHeight > e.clientHeight + 2)), 'the page itself does not need to scroll; the charts do that internally');
+    const segBottom = await ins.$eval('.seg', e => e.getBoundingClientRect().bottom);
+    const insBox = await ins.$eval('.insights-panel', e => e.getBoundingClientRect());
+    await ins.mouse.move(insBox.x + insBox.width / 2, insBox.y + insBox.height / 2);
+    await ins.mouse.wheel(0, 400); await wait(300);
+    t.ok(await ins.$eval('.insights-panel', e => e.scrollTop) > 0, 'scrolling over the charts moves them');
+    t.ok(await ins.$eval('.seg', e => e.getBoundingClientRect().bottom) === segBottom, 'and the Schedule/Insights/Users tabs above stay exactly where they were');
+    t.ok(ins.errs.length === 0, 'no page errors on Insights ' + ins.errs.join(' | '));
+    await ins.ctx.close();
+
     const n = await openAs(browser, S, users.tom, { path: '/admin' });
     await wait(1500);
     t.ok(new URL(n.url()).pathname === '/' && await n.evaluate(() => !document.querySelector('.tabs button[aria-label="Admin"]')) && /Only admins can open the admin section/.test(await n.innerText('body')), 'someone who is not an admin has no Admin tab, and /admin says only admins can open it and shows Book a visit');
