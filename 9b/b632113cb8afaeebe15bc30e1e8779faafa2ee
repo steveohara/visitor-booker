@@ -1,0 +1,53 @@
+public/index.html
+  h_32373f709924d7 309
+  h_32373f709924d7 841-857,1238-1240,1260-1263,1299-1300,1551-1557,1629-1636,1882-1884,5128-5135,5143-5144,5228,5231-5234,5250-5251,5256-5257,5260,5264-5273,5453,5470-5476,5480-5484
+.gitignore
+  h_32373f709924d7 12-13
+.kiro/steering/testing.md
+  h_32373f709924d7 1,4-5,13-17
+.kiro/steering/workflow.md
+  h_32373f709924d7 12-14,35-39
+AGENTS.md
+  h_32373f709924d7 20
+README.md
+  h_32373f709924d7 185,201-202,206,209,296,346,354-355
+deploy.sh
+  h_32373f709924d7 10-13,41-47,55
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 32,53
+help/src/content/docs/admin-guide.mdx
+  h_32373f709924d7 9,96,98,103,108-130,158-159,250-251
+help/src/content/docs/face-gestures.mdx
+  h_32373f709924d7 29
+server.js
+  h_32373f709924d7 71-76,289-297,303-305,2048,2483,2516-2546
+tests/admins.test.js
+  h_32373f709924d7 167-198
+tests/booking-ui.test.js
+  h_32373f709924d7 72-107,117-119
+tests/gestures.test.js
+  h_32373f709924d7 30-32,79,81,83-84,86,88
+tests/head-pointer.test.js
+  h_32373f709924d7 229-234,249
+tests/messaging-api.test.js
+  h_32373f709924d7 196-249
+tests/messaging-ui.test.js
+  h_32373f709924d7 119-207,216-229,239-241,247
+tests/screenshots/gestures.js
+  h_32373f709924d7 28-30
+tests/screenshots/schedule.js
+  h_32373f709924d7 1-54
+tests/version.test.js
+  h_32373f709924d7 1-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9bb632113cb8afaeebe15bc30e1e8779faafa2ee",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
