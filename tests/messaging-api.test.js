@@ -193,6 +193,60 @@ async function signIn(S, mailStub, name, email) {
     await SM.patchDb(() => {});
     const kept = fs.readFileSync(path.join(SM.DATA, 'db.json'), 'utf8');
     t.ok(!/Your visit on Friday|Visit moved to Friday|evil@example\.net|07999 999999/.test(kept), 'nothing that was written is kept');
+    // ---------- the admin messages a visit directly (Admin → Schedule), using only what the visitor themselves gave for that visit
+    const SB = await start({ env: { ...mailEnv, ...vonageEnv } });
+    const AB = { ...ADMIN, ...(await signIn(SB, resend, 'Dev Shah', 'dev@example.com')) };
+    await SB.patchDb(d => {
+      d.bookings.push(
+        { id: 'v1', key: 'guest-1', name: 'Pat Gentle', date: '2099-02-01', start: '15:00', contact: '07700 900777', email: 'pat@example.com', smsPhone: '+447700900777', createdAt: '2026-01-01T10:00:00.000Z' },
+        { id: 'v2', key: 'guest-2', name: 'Robin Shaw', date: '2099-02-02', start: '15:00', contact: '01632 960000', email: 'robin@example.com', createdAt: '2026-01-01T10:00:00.000Z' },    // a landline: no smsPhone, so no text
+        { id: 'v3', key: 'guest-3', name: 'Jo Finch', date: '2099-02-03', start: '15:00', contact: '07700 900888', createdAt: '2026-01-01T10:00:00.000Z' });   // no email given; never ticked the reminder box, but still a valid UK mobile
+    });
+    const sendB = (bookingId, body, h = AB) => call(SB, '/api/admin/bookings/message', { bookingId, ...body }, h);
+    t.ok((await sendB('v1', { via: 'email', message: 'Hello' }, ADMIN)).status === 401, 'sending to a visit needs a signed-in account too, same as every admin route once accounts are on');
+    t.ok((await sendB('nope', { via: 'email', message: 'Hi' })).status === 404, 'a booking that does not exist is turned away');
+    t.ok((await sendB('v1', { via: 'fax', message: 'Hi' })).status === 400 && (await sendB('v1', { via: 'email', message: '   ' })).status === 400 && (await sendB('v1', { via: 'sms', message: 'x'.repeat(301) })).status === 400 && (await sendB('v1', { via: 'email', message: 'x'.repeat(3001) })).status === 400, 'a way of sending, a message, and a sensible length are needed');
+    const mailsBefore2 = resend.seen.length;
+    r = await sendB('v1', { via: 'email', message: 'Your visit on Friday is confirmed.', subject: 'Visit confirmed', to: 'evil@example.net' });
+    const em2 = resend.seen[resend.seen.length - 1] && resend.seen[resend.seen.length - 1].json;
+    t.ok(r.ok && r.j.ok === true && resend.seen.length === mailsBefore2 + 1, 'an email is sent for the visit');
+    t.ok(em2 && em2.to.join() === 'pat@example.com' && em2.subject === 'Visit confirmed', 'to the email the visitor gave when booking that visit (an address in the request is ignored), with the subject written');
+    t.ok(em2 && /Hi Pat Gentle/.test(em2.text), 'greeting the visitor by the name on the booking');
+    const smsBefore2 = vonage.seen.length;
+    r = await sendB('v1', { via: 'sms', message: 'See you Friday at 3pm.', to: '07999 999999' });
+    const tx2 = vonage.seen[vonage.seen.length - 1] && vonage.seen[vonage.seen.length - 1].form;
+    t.ok(r.ok && r.j.ok === true && vonage.seen.length === smsBefore2 + 1 && tx2 && tx2.to === '447700900777', 'a text goes to the UK mobile the visitor opted in with for that visit (a number in the request is ignored)');
+    r = await sendB('v2', { via: 'sms', message: 'Hello' });
+    t.ok(r.status === 400 && /no UK mobile/.test(r.j.error) && vonage.seen.length === smsBefore2 + 1, 'a visit with only a landline is not texted, and nothing is sent: ' + r.j.error);
+    r = await sendB('v3', { via: 'email', message: 'Hello' });
+    t.ok(r.status === 400 && /no email address/.test(r.j.error), 'a visit with no email given is turned away for email too: ' + r.j.error);
+    r = await sendB('v3', { via: 'sms', message: 'Hello' });
+    t.ok(r.ok && r.j.ok === true, 'but a text still goes through: a valid UK mobile is enough, whether or not that visitor ticked the reminder box: ' + JSON.stringify(r.j));
+    // v4: an ordinary booking by a signed-in account, exactly as /api/book leaves one -- no email of its own on the
+    // row at all (only a guest booking an admin typed an email for has that). It must still use the account's email.
+    await signIn(SB, resend, 'Priya Patel', 'priya4@example.com');
+    await SB.patchDb(d => {
+      const acctKey = d.users.find(u => u.email === 'priya4@example.com').key;
+      d.bookings.push({ id: 'v4', key: acctKey, name: 'Priya Patel', date: '2099-02-04', start: '15:00', contact: '07700 900444', createdAt: '2026-01-01T10:00:00.000Z' });
+    });
+    const mailsBefore3 = resend.seen.length;
+    r = await sendB('v4', { via: 'email', message: 'Your visit is confirmed.' });
+    const em4 = resend.seen[resend.seen.length - 1] && resend.seen[resend.seen.length - 1].json;
+    t.ok(r.ok && r.j.ok === true && resend.seen.length === mailsBefore3 + 1, 'an ordinary booking by a signed-in account, with no guest email typed for it, can still be emailed');
+    t.ok(em4 && em4.to.join() === 'priya4@example.com', 'it goes to the email on that account, since the booking itself never stored one: ' + JSON.stringify(em4 && em4.to));
+    vonage.reply(() => ({ body: { messages: [{ status: '4', 'error-text': `Invalid credentials ${KEYS.vonageSecret}` }] } }));
+    r = await sendB('v1', { via: 'sms', message: 'Hello' });
+    t.ok(r.status === 200 && r.j.ok === false && /did not accept the keys/.test(r.j.problem), 'a refusal by the text service is reported the same way as for Admin → Users');
+    noKeysIn(JSON.stringify(r.j) + SB.log, 'and neither the reply nor the server log');
+    vonage.reply(() => OK_VONAGE);
+    resend.reply(() => ({ status: 403, body: { message: 'Domain not verified' } }));
+    r = await sendB('v1', { via: 'email', message: 'Hello' });
+    t.ok(r.status === 200 && r.j.ok === false && /refused/.test(r.j.problem) && /Domain not verified/.test(r.j.detail), 'and so is a refusal by the email service');
+    resend.reply(() => ({}));
+    await SB.patchDb(() => {});
+    const keptB = fs.readFileSync(path.join(SB.DATA, 'db.json'), 'utf8');
+    t.ok(!/Your visit on Friday is confirmed|See you Friday at 3pm|evil@example\.net|07999 999999/.test(keptB), 'nothing that was written is kept');
+
     // a site with email but no text service
     const SE = await start({ env: mailEnv });
     const AE = { ...ADMIN, ...(await signIn(SE, resend, 'Dev Shah', 'dev@example.com')) };

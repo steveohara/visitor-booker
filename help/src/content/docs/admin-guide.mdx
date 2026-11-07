@@ -3,14 +3,10 @@ title: Admin guide
 description: Settings, blocking slots, booking on someone's behalf, and everything else at /admin.
 ---
 
-
-
-
-
-
 import Screenshot from '../../components/Screenshot.astro';
 import adminSchedule from '../../assets/screenshots/admin-schedule.png';
 import adminSlot from '../../assets/screenshots/admin-slot-detail.png';
+import adminSlotMessage from '../../assets/screenshots/admin-slot-message.png';
 import adminSettings from '../../assets/screenshots/admin-settings.png';
 import adminUsers from '../../assets/screenshots/admin-users.png';
 import deleteUser from '../../assets/screenshots/admin-delete-user.png';
@@ -97,16 +93,40 @@ shows the keys or passwords. If email or text messages are not set up, it says s
 
 ## Managing a slot
 
-<Screenshot src={adminSchedule} alt="The admin schedule: each day's slots with the visitor names" caption="The Schedule. Each slot shows who has booked it, and a day can be closed with one button." />
+<Screenshot src={adminSchedule} alt="The admin schedule: each day's slots with the visitor names, each with small buttons to message that visitor by text or email (hover or focus a button to see the number or address)" caption="The Schedule. The buttons above, the hint and the date nav stay in view; only the days and their slots scroll beneath them." />
 
-<Screenshot src={adminSlot} alt="A slot's sheet showing the visitor, their phone number and note, with Cancel, Block this slot and Book for someone" caption="Tap a booked slot to see the contact details." />
+<Screenshot src={adminSlot} alt="A slot's sheet showing the visitor, buttons to message them by text or email, and a note, with Cancel, Block this slot and Book for someone" caption="Tap a booked slot to see their note and any pictures too, and to message the visitor directly from here as well." />
 
 Tap any slot to:
 
 - see who's booked it, their contact details, notes and any pictures,
+- **message the visitor** by email or text, straight from their contact details (also offered right in the list, see below),
 - cancel a booking (or a whole repeating series),
 - **block** the slot (or the whole day) with a reason visitors will see, or
 - book it on someone's behalf (see below).
+
+The tab fills the window: the buttons above, the hint and the date nav (**← Earlier** / **Later →**) stay in view, and
+only the days and their slots scroll beneath them, instead of the whole page scrolling.
+
+### Messaging a visitor from the Schedule
+
+Right there in the schedule list, and again in a slot's own sheet, there is the same small button as in
+[Admin → Users](#writing-to-someone): an envelope to email a visitor, and a speech bubble to text them. The visitor's
+phone number and email are not printed in the list itself, to keep it uncluttered; hover or focus a button to see the
+number or address it goes to, and the box that opens (below) always says it too. It goes to the phone **that visitor
+gave for that visit**. The email goes to the address given for that visit if there is one, or otherwise to the email
+on the visitor's own account, for an ordinary booking where no separate email was typed.
+
+<Screenshot src={adminSlotMessage} alt="The Email Pat Gentle box opened from the schedule, showing the address it goes to, a subject and a message" caption="Writing to a visitor directly from their slot. The box is identical to writing to an account." />
+
+- The **email** button shows whenever email is set up and there is an address to use: one typed for a guest visit, or
+  the address on the visitor's account for an ordinary booking by someone signed in.
+- The **text** button shows whenever text messages are set up **and** the number given is a valid UK mobile, the
+  same test as the Users list. It does not need the separate SMS-reminder tick-box: a landline gets no text button,
+  because the service can only reach UK mobiles, but a mobile that never opted in to reminders still gets one.
+- Sending works exactly as it does from Users: the box says who it goes to, **Send** waits until something is
+  written, and afterwards it says **Sent** (or **Handed to** the text service) or **Not sent** with the reason.
+  Nothing you write is kept.
 
 ## Book on someone's behalf
 
@@ -135,7 +155,8 @@ With accounts switched on, **Admin → Users** lists every account. Each one sho
   messages they have sent).
 
 The list is sorted by **name**, A to Z, ignoring capital letters. Use **Sort by** to order it by name, email, when they
-joined, last sign-in, visits, games played or Talk messages, and the **↕** button to reverse the order.
+joined, last sign-in, visits, games played or Talk messages, and the **↕** button to reverse the order. The tab fills
+the window and only the cards scroll, so the summary and **Sort by** bar always stay in view above them.
 
 From a card you can:
 
@@ -198,8 +219,8 @@ The sheet that opens lists exactly what will be removed for that person, using t
 
 - the account and its sign-in (the person is signed out straight away),
 - all of their visits, and the pictures attached to them,
-- their league records (word game, Letters, Numbers, Boggle and Annagram),
-- the games they started (word game, Letters, Numbers, Boggle or Annagram), including every player's guesses or answers in them, and
+- their league records (word game, Letters, Numbers, Boggle, Annagram and Connections),
+- the games they started (word game, Letters, Numbers, Boggle, Annagram or Connections), including every player's guesses or answers in them, and
 - the Talk boards they own, with their whole history. Everyone on those boards loses them, including the patient.
 
 **What stays, because it belongs to other people**
@@ -226,7 +247,8 @@ yourself, elsewhere, are not touched.
 
 **Admin → Insights** gives you headline numbers (upcoming visits, visits this week, distinct visitors,
 how full the next two weeks are, pictures shared), a chart of visits per week, a busiest-times heat map,
-your most frequent visitors, and a recent/upcoming timeline.
+your most frequent visitors, and a recent/upcoming timeline. Like Schedule and Users, the tab fills the window:
+the Schedule/Insights/Users tabs stay in view and only the KPIs and charts scroll beneath them.
 
 ## Clearing the league tables
 
@@ -235,7 +257,7 @@ page while you are signed in as admin, and in **Settings & hours → Danger zone
 
 <Screenshot src={clearLeague} alt="The Clear the league tables sheet, showing how many players are on each table and who leads" caption="The confirmation shows who is on each table and who leads." />
 
-- **What it does:** it clears the Word game, Letters, Numbers, Boggle and Annagram leagues together. Everyone's games played, wins, average
+- **What it does:** it clears the Word game, Letters, Numbers, Boggle, Annagram and Connections leagues together. Everyone's games played, wins, average
   and points go back to nothing, for everybody. Each League page then says *Counting rounds finished since* the date you
   cleared it.
 - **What stays:** the games themselves, with their guesses and answers and the points each player scored in them. A round

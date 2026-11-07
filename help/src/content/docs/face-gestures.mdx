@@ -3,8 +3,6 @@ title: Face gestures and head pointer
 description: Use a blink, a smile or another face movement in place of a tap or a key, anywhere in the app, and move a pointer with your head.
 ---
 
-
-
 import Screenshot from '../../components/Screenshot.astro';
 import settingsShot from '../../assets/screenshots/settings-gestures.png';
 import headPointer from '../../assets/screenshots/talk-head-pointer.png';
@@ -21,7 +19,14 @@ the iPad's own Head Tracking. A gesture then presses whatever the ring is on.
 This works on every screen of the app (booking, games, the Talk board, Settings) while the camera is on. It is set up
 once, in **Settings → Gestures**, and is kept on the device you set it up on.
 
-<Screenshot src={settingsShot} alt="The Face gestures and head pointer section of Settings: the camera switch, the tracking speed choice, the head pointer switch, how the pointer moves, its speed, and each gesture with a bar, an action and a level" caption="Settings → Gestures." />
+<Aside type="tip">
+  While playing a game or using the Talk board, its own **Menu** has the full Face gestures and head pointer section too: the camera
+  switch, **Tracking speed**, the head pointer controls and every gesture's action and level, exactly as in Settings. A board can also
+  **override** one gesture's action just for itself (see below), so the same change made there is kept and also shows the next time you
+  open Settings → Gestures.
+</Aside>
+
+<Screenshot src={settingsShot} alt="The top of the Face gestures and head pointer section in Settings: the description, the camera switch and the tracking speed choice" caption="Settings → Gestures. The card scrolls on its own for the rest: the head pointer and every gesture's action and level." />
 
 ## Turning it on
 
@@ -81,7 +86,7 @@ Choose an action for each gesture from its list. The actions are the same everyw
 | **Tap** | Presses whatever the pointer is over: a key, a button, a tab, or a text box (which then gets the cursor). The pointer is the head pointer's ring when that is on, otherwise the iPad's own pointer (for example Dwell Control's). On a board that scans by itself, it picks the highlighted row or key. |
 | **Enter key** | Like pressing Enter. On the Talk board it says the sentence. In the word game it sends the guess. In a text box it sends the form. |
 | **Space key** | Like pressing the space bar. On the Talk board it finishes the word. In a text box it types a space. On a scanning board it picks the highlighted item. |
-| **Delete key** | Like pressing Backspace. On the Talk board it deletes. In the word game, Boggle and Annagram it takes back the last letter. In a text box it deletes the letter before the cursor. |
+| **Delete key** | Like pressing Backspace. On the Talk board it deletes. In the word game, Boggle and Annagram it takes back the last letter. In a text box it deletes the letter before the cursor. On a board, it presses that board's own Delete key, so the key itself flashes and sounds as it would for a real tap. |
 | **Escape key** | Closes an open window or a board's menu. In the word game, Boggle and Annagram it clears the word. |
 | **Back** and **Forward** | Like the browser's Back and Forward buttons. On a board, **Back** works like the board's **Close board** button, so it takes two goes to close it. |
 | **Scroll up** and **Scroll down** | Scroll the page (or whatever scrolls under the pointer) by most of a screenful. |
@@ -96,6 +101,35 @@ lower the level if it's hard to trigger or raise it if it fires by accident.
 A gesture never presses a red button (such as **Delete this board**), so a stray blink can't start deleting
 anything. And a key gesture is not sent to a button that happens to have the keyboard focus, so it can't press
 something nobody is looking at.
+
+## Overriding a gesture on one board
+
+A gesture's action above is general purpose, and the same everywhere. A board can **override** it, so that one gesture does
+something that only makes sense on that kind of board instead, without changing what it does anywhere else.
+
+Open the board's own **Menu** and find the gesture in the **Face gestures and head pointer** section. Underneath its action and
+level, a second list offers **Use the general setting** (the default, shown with what that general setting currently is) or one
+of that board's own actions:
+
+| Board | Its own actions |
+|---|---|
+| Talk board | **Say the sentence**, **Clear the word** |
+| Word game and Boggle board (they share one set of board settings) | **Clear the word** |
+
+For example, if Smile is set to **Enter key** generally, it already says the sentence on the Talk board and sends the guess on the
+word game's board, because those boards already do that for Enter. An override is for when you want a *different* gesture to do a
+board's own thing: for example, keeping Smile as the general Enter everywhere, but also giving Eyebrows up its own job of
+**Clear the word**, just on the Talk board, without that spare gesture doing anything anywhere else.
+
+Each board's overrides are kept separately: changing one on the Talk board does not touch the word game's board, and the other
+way round. Choosing **Use the general setting** on a board removes that board's override and goes back to following the general
+action.
+
+<Aside type="note">
+  Annagram does not have a Menu or a quick panel yet, so a gesture there always follows the general setting from Settings →
+  Gestures. Letters and Numbers have no board-specific actions to override (there is no "Clear" or "Say it" concept on those
+  screens), so they are not offered either.
+</Aside>
 
 ## Moving a ring with your head
 
@@ -124,7 +158,15 @@ To set it up:
 
 </Steps>
 
-There are two ways for the ring to move:
+**Try it without leaving Settings.** Once the head pointer is on, a small area further down the page offers five
+targets of its own (Up, Left, Middle, Right, Down). Move the ring onto one and make the Tap gesture: its count goes up
+by one, so it is easy to tell a real press from just hovering, and this works for all three ways of moving described
+below, so it is the quickest way to try a new speed, sensitivity or way of moving before using it on a real board.
+**Reset the count** clears all five back to zero. While **Nudge on nod** is chosen, a line underneath also says what
+the nod detector is seeing right now: how big the current head movement is, how fast it is moving, and whether it is
+ready for the next nod or still in the dead time right after the last one.
+
+There are three ways for the ring to move:
 
 - **Look to steer** (the one it starts with). Look to the left, right, up or down and the ring travels that way. The
   further you look, the faster it goes. Look straight ahead again and it stops where it is. To press something, steer
@@ -133,6 +175,10 @@ There are two ways for the ring to move:
 - **Follows your head.** The ring goes to where the head points: turn a little to the right and it sits a little to the
   right. Look ahead and it goes back to the middle. This is quicker for someone with a good range of movement, but the
   head has to be held still while pressing.
+- **Nudge on nod.** The ring sits still. Nod or turn the head clearly left, right, up or down and it jumps once to the
+  nearest button, key or box that way, then waits for a short dead time before it can jump again. There is no gliding
+  to tire the neck or overshoot to correct. If there is nothing further that way, the ring simply stays where it is.
+  Try this one if steering or following feels tiring, or the ring is too quick to control.
 
 The settings:
 
@@ -141,6 +187,26 @@ The settings:
   step at a time until it feels right.
 - **Sensitivity** (Follows your head). How far the ring goes for a movement. If the person can only move a little, raise
   it. If the ring is hard to control, lower it.
+- **Flick** (Follows your head). Off to begin with. A quick look sends the ring further than Sensitivity alone would,
+  so the edges of the screen are easier to reach without raising Sensitivity itself (which would make the middle hard
+  to control too). Looking somewhere slowly, or holding the head still partway there, still only goes as far as
+  Sensitivity says. Raise it if the edges still feel out of reach; leave it off, or lower, if a quick look sends the
+  ring further than expected. This is new and has not been tried with a real person yet, so the right amount is
+  likely to need adjusting.
+- **Minimum movement** (Nudge on nod). How far the head has to move before it counts as an attempt at a nod at all,
+  from 5 to 200%. A higher number needs a bigger, more deliberate movement, so raise it if the ring jumps by accident
+  while the head is only settling or turning to talk to someone. Lower it if a real nod has to be bigger than feels
+  natural. The live reading in the try-out area below shows what a typical movement reaches, so it is easy to see
+  how far above or below the current setting it falls.
+- **Vigour** (Nudge on nod). A real nod is a quick, deliberate movement, followed by a slower drift back to the
+  middle that should not count as a second nod. A higher number needs a faster movement before it counts, so raise
+  it if a slow settling movement is being read as a nod, or if the ring moves too easily and needs a really
+  vigorous nod to be sure. Lower it, or choose **Any speed**, if the person's nods are deliberate but not quick, so
+  a gentler movement still works.
+- **Dead time** (Nudge on nod). How long to wait, after a nod, before the next one can be read, from 0 up to 2
+  seconds. A higher number waits longer before the next nod can register. This covers the moment the head drifts
+  back towards the middle, so that movement is never mistaken for another nod. Raise it if a single nod sometimes
+  fires twice; lower it if nodding again soon after feels slow to respond.
 - **Still zone** (Look to steer only). How far the head can move from the middle before the ring starts to travel.
   Raise it if the ring creeps when the person is trying to keep still. Lower it if they have to look a long way before it
   moves.
@@ -156,6 +222,22 @@ nothing. Make the gesture again and the ring moves again from where it was parke
 
 <Screenshot src={headPointerParked} alt="The Talk board with a grey ring showing a pause sign over the F key, and a note at the top saying Gestures ready, pointer parked" caption="A parked ring. It stays where it is until the park gesture is made again." width={640} />
 
+**Dwell click: pressing without a gesture.** Turn **Dwell click** on, under the head pointer's own settings, and the ring presses
+whatever it is resting on by itself, once it has stayed still for a moment, without needing a gesture set to **Tap** at all. This is
+for someone who can move the ring with their head but cannot reliably make a gesture to press with.
+
+- **Dwell time.** How long the ring must stay still before it presses, from 0.3 to 3 seconds. It starts at 0.8 seconds. Raise it if
+  things get pressed by accident while the ring is only passing over them on the way somewhere else; lower it if waiting to press
+  feels slow.
+- **Dwell distance.** How far the ring can drift while it rests and still count as still, from 10 to 80 pixels. Raise it if a
+  slightly shaky head stops it pressing; lower it if the ring presses things nearby that were not really being aimed at.
+
+The ring itself shows the time running out, filling up like a clock face as it counts down, so it is clear a press is about to
+happen. Once it has pressed something, it will not press that same spot again until the ring moves off it or settles on something
+else, so it does not keep pressing while it simply rests there. The same red (destructive) buttons a gesture tap always leaves
+alone are left alone by Dwell click too. It does not press anything on a board that scans by itself (the scan already does the
+choosing there) or while the ring is parked.
+
 Things to know:
 
 - **Tilting the head,** sitting nearer or further away, smiling or opening the mouth a little do not move the ring. Only
@@ -165,6 +247,10 @@ Things to know:
   move a slider, so a helper sets those.
 - **A board that scans by itself** does not show the ring, because the scan chooses the key.
 - **Resting on something does not press it.** The ring only points; a gesture presses.
+- **Nudge on nod settles to a new middle by itself.** If the person's resting head position shifts during a visit (a
+  more comfortable seat, leaning in), nodding may stop working for a few seconds while the app notices and learns the
+  new middle. There is no need to press **Set the middle now** every time; it is there for when a change is sudden
+  rather than gradual.
 
 <Aside type="note">
   How hard it works the processor was measured on a computer with the real face model: looking 15 times a second uses

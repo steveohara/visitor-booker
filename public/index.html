@@ -14,6 +14,7 @@
   --brand-1:#2a78d6;--brand-2:#6250d6;--accent:#2a78d6;--accent-2:#6250d6;--accent-rgb:42,120,214;--accent-ink:#fff;
   --grad:linear-gradient(135deg,var(--brand-1),var(--brand-2));
   --aqua:#1baf7a;--aqua-ink:#0b6b49;--mine:rgba(27,175,122,.16);
+  --cg-1:#f4d35e;--cg-1-ink:#6b4e00;--cg-2:#58c47c;--cg-2-ink:#0d5c2b;--cg-3:#5a9cf0;--cg-3-ink:#17407e;--cg-4:#b48af0;--cg-4-ink:#4a1f8f;
   --free:rgba(42,120,214,.10);--free-ink:#1c5cab;--taken:rgba(12,18,48,.07);--blocked:rgba(12,18,48,.12);
   --booked:rgba(237,161,0,.22);--booked-ink:#6b4400;--booked-dot:#e09a0a;
   --danger:#d03b3b;--surface-chart:#fcfcfb;
@@ -30,6 +31,7 @@
   --ink:#eef1fb;--muted:#a3acd0;--line:rgba(255,255,255,.10);--line-strong:rgba(255,255,255,.2);
   --brand-1:#3987e5;--brand-2:#9085e9;--accent:#5a9cf0;--accent-2:#9085e9;--accent-rgb:90,156,240;--accent-ink:#06102a;
   --aqua:#199e70;--aqua-ink:#59dcaa;--mine:rgba(25,158,112,.24);
+  --cg-1:#caa63a;--cg-1-ink:#2a1f00;--cg-2:#3f9a60;--cg-2-ink:#eafff0;--cg-3:#3987e5;--cg-3-ink:#eaf2ff;--cg-4:#8a63d0;--cg-4-ink:#f3eaff;
   --free:rgba(90,156,240,.14);--free-ink:#9ec5f4;--taken:rgba(255,255,255,.07);--blocked:rgba(255,255,255,.12);
   --booked:rgba(237,161,0,.24);--booked-ink:#ffd37a;--booked-dot:#f0b43a;
   --danger:#e66767;--surface-chart:#1a1a19;
@@ -80,6 +82,23 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .person{font-size:26px;line-height:1.1;font-weight:850;letter-spacing:-.02em;margin:0;text-shadow:0 1px 12px rgba(0,0,0,.18)}
 .hero-sub{margin:3px 0 0;font-size:13.5px;opacity:.92;line-height:1.3}
 .hero-sub b{font-weight:650}
+/* The slim bar (thumbnail, name, a chevron) that is always there; .hero-body is the rest, and only phone widths ever collapse it. */
+.hero-toggle{display:none;width:100%;align-items:center;gap:10px;border:0;background:none;padding:0;margin:0 0 2px;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.hero-toggle .ic{margin-left:auto;transition:transform .3s var(--ease)}
+.hero.open .hero-toggle .ic{transform:rotate(180deg)}
+.hero-thumb{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.8);transition:opacity .2s var(--ease)}
+.hero-thumb.ph{display:grid;place-items:center;background:rgba(255,255,255,.22);font-size:16px}
+.hero-toggle-name{font-size:16px;font-weight:700;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:opacity .2s var(--ease)}
+.hero.open .hero-thumb,.hero.open .hero-toggle-name{opacity:0;position:absolute;pointer-events:none}
+@media (max-width:899px){
+  .hero.signed-in .hero-toggle{display:flex}
+  .hero.signed-in .hero-body{display:grid;grid-template-rows:0fr;overflow:hidden;transition:grid-template-rows .3s var(--ease)}
+  .hero.signed-in .hero-body>*{min-height:0;overflow:hidden}
+  .hero.signed-in .hero-out{opacity:0;visibility:hidden;transition:opacity .3s var(--ease)}
+  .hero.signed-in.open .hero-body{grid-template-rows:1fr;margin-top:10px}
+  .hero.signed-in.open .hero-out{opacity:1;visibility:visible}
+}
+@media (max-width:899px) and (prefers-reduced-motion:reduce){.hero.signed-in .hero-body{transition:none}}
 .notice{margin:10px 0 0;font-size:13.5px;line-height:1.4;white-space:pre-wrap;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:12px;padding:8px 10px;backdrop-filter:blur(6px);cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .notice.open{-webkit-line-clamp:unset;display:block}
 @media (max-width:899px){.notice:not(.open){-webkit-line-clamp:1}}
@@ -145,7 +164,8 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .pill.addpic{border:1.5px dashed var(--accent);color:var(--accent);background:transparent;cursor:pointer;font-weight:600;transition:background-color .2s var(--ease),transform .2s var(--spring)}
 .pill.addpic:hover{background:var(--free);transform:scale(1.04)}
 .slot.blocked .what,.slot.past .what{color:var(--muted)}
-.slot.past{cursor:default;opacity:.5}
+.slot.past:not(.mine-slot){cursor:default}
+.slot.past{opacity:.5}
 .slot.past time{font-weight:500}
 .slot.blocked{background:repeating-linear-gradient(135deg,transparent 0 8px,var(--blocked) 8px 10px)}
 .empty{padding:14px 16px;color:var(--muted);border-top:1px solid var(--line)}
@@ -299,6 +319,31 @@ textarea{min-height:70px;resize:vertical}
 .check input{width:auto;margin:0}
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:16px;max-width:92vw;z-index:20;box-shadow:var(--shadow-lg);font-weight:550;animation:toastIn .45s var(--spring) both}
 .toast.leaving{animation:toastOut .25s var(--ease) forwards}
+/* ---- game invitations: a tab docked to the right edge that pulls out a drawer, on any screen ---- */
+/* Docked to the edge rather than placed relative to any one tab's content, so it never has to be repositioned when
+   the page is rebuilt (every tab switch, every background refresh) and never costs vertical space -- the collapsed
+   tab is the only thing there until it is opened. */
+.jn-tab{position:fixed;top:120px;right:0;z-index:8;display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid var(--line);border-right:0;background:var(--glass-strong);backdrop-filter:blur(14px) saturate(1.4);color:var(--ink);font:inherit;font-weight:700;font-size:12px;padding:10px 7px;border-radius:16px 0 0 16px;cursor:pointer;box-shadow:var(--shadow-md);transition:opacity .2s var(--ease),transform .15s var(--ease),right .25s var(--ease)}
+.jn-tab:active{transform:scale(.96)}
+.jn-tab:disabled{opacity:.45;cursor:default;box-shadow:var(--shadow-sm)}
+.jn-tab .badge{background:var(--grad);color:#fff;border-radius:999px;min-width:20px;height:20px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+.jn-tab.jn-open{right:min(86vw,340px)}
+.jn-scrim{position:fixed;inset:0;z-index:7;background:transparent}
+.jn-drawer{position:fixed;top:max(14px,env(safe-area-inset-top));right:0;bottom:auto;z-index:8;width:min(86vw,340px);max-width:100vw;max-height:min(70vh,520px);display:flex;flex-direction:column;background:var(--glass-strong);backdrop-filter:blur(20px) saturate(1.4);border-left:1px solid var(--line);border-radius:20px 0 0 20px;box-shadow:var(--shadow-lg);padding:14px;animation:jnSlideIn .3s var(--spring) both}
+.jn-drawer.jn-closing{animation:jnSlideOut .22s var(--ease) forwards}
+.jn-drawer-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px 10px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.jn-drawer-head b{font-size:16px}
+.jn-drawer-close{border:0;background:none;color:var(--muted);font:inherit;font-size:22px;line-height:1;cursor:pointer;padding:4px 6px}
+.jn-drawer-list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.jn-invite-card{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:11px 14px;margin-bottom:8px;font:inherit;cursor:pointer;transition:background-color .2s var(--ease),transform .15s var(--ease)}
+.jn-invite-card:last-child{margin-bottom:0}
+.jn-invite-card:hover{background:var(--glass)}
+.jn-invite-card:active{transform:scale(.98)}
+.jn-invite-card b{display:block;font-size:14.5px}
+@keyframes jnSlideIn{from{transform:translateX(100%)}to{transform:translateX(0)}}
+@keyframes jnSlideOut{to{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.jn-drawer,.jn-drawer.jn-closing{animation:none}.jn-tab{transition:none}}
+@media (max-width:480px){.jn-drawer{width:min(90vw,320px)}.jn-tab.jn-open{right:min(90vw,320px)}}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .hours label{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:8px;margin-top:6px;font-weight:400}
 .hours input{margin:0}
@@ -319,13 +364,25 @@ textarea{min-height:70px;resize:vertical}
 .jn-open{margin:0 0 10px}
 .jn-asked{margin-top:10px}.jn-asked p{margin:0 0 8px;font-weight:600}
 .jn-note{margin-top:8px;font-weight:700;font-size:14px;color:var(--accent)}
-.jn-search{width:100%;margin:0 0 6px}
-.jn-count{margin:0 0 6px;font-size:13.5px}
+.jn-search{width:100%;margin:0 0 6px;flex:none}
+.jn-count{margin:0 0 6px;font-size:13.5px;flex:none}
 .jn-list{max-height:min(42vh,340px);overflow:auto;padding:2px 2px 2px 0}
 .jn-list{border:1px solid var(--line);border-radius:12px;padding:0 10px}
 .jn-list label.check{margin:0;padding:2px 0;min-height:38px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .jn-list label.check:last-of-type{border-bottom:0}
 .jn-list [hidden]{display:none!important}
+/* New game sheet: a flex column all the way down to the invite list, so the list is the one part that shrinks or
+   scrolls to fit the space, and the buttons stay right after it instead of a gap below short content or an overlap
+   with a tall list. Scoped to this one sheet (:has(.jn-form)) so every other sheet keeps its ordinary shrink-to-content
+   height. Flex sizing only passes to a direct child, so every wrapper between the form and the list (jn-invite-wrap,
+   jn-invite-inner) has to be a flex column too, each with min-height:0 so it is allowed to shrink below its content's
+   natural size instead of overflowing its own box. */
+.sheet:has(.jn-form){display:flex;flex-direction:column}
+.jn-form{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+.jn-invite-wrap{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+.jn-invite-inner{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+.jn-form .jn-list{flex:0 1 auto;min-height:0}
+.jn-form .actions{flex:none}
 .jn-name{font-weight:550;font-size:15px;flex:1 1 auto;min-width:0}
 .jn-stats{display:inline-flex;align-items:center;gap:9px;margin-left:auto;font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
 .jn-busy{font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
@@ -524,9 +581,31 @@ textarea{min-height:70px;resize:vertical}
 .tg-best{text-align:center;font-weight:650;margin:6px 0}
 .tg-result{padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--glass);margin:8px 0}
 .tg-result.win{border-color:var(--aqua);background:var(--mine)}
+.tg-result.tg-best-possible{border-style:dashed;background:transparent}
 .tg-result .tg-w{font-size:22px;font-weight:850;letter-spacing:.04em;text-transform:uppercase}
 .tg-result ul{margin:4px 0 0;padding-left:20px;font-size:14px;color:var(--muted)}
 .kind-seg{display:flex;flex-wrap:wrap}
+/* ---- Connections ---- */
+.cg-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.cg-tile{min-height:56px;padding:6px 4px;border-radius:14px;border:2px solid var(--line-strong);background:var(--card);color:var(--ink);font:inherit;font-weight:700;font-size:clamp(9px,2.6vw,13px);line-height:1.15;cursor:pointer;display:grid;place-items:center;text-transform:uppercase;text-align:center;overflow-wrap:anywhere;hyphens:auto}
+.cg-tile.picked{outline:4px solid var(--accent);outline-offset:1px;background:var(--free)}
+.cg-tile.solved{cursor:default;border-color:transparent}
+.cg-tile.cg-g0{background:var(--cg-1);color:var(--cg-1-ink)}
+.cg-tile.cg-g1{background:var(--cg-2);color:var(--cg-2-ink)}
+.cg-tile.cg-g2{background:var(--cg-3);color:var(--cg-3-ink)}
+.cg-tile.cg-g3{background:var(--cg-4);color:var(--cg-4-ink)}
+.cg-grid-static .cg-tile{cursor:default}
+.cg-mistakes{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0}
+.cg-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--line-strong);background:transparent}
+.cg-dot.used{background:var(--danger);border-color:var(--danger)}
+.cg-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.cg-found{list-style:none;margin:6px 0;padding:0;text-align:center;font-weight:650}
+.cg-found li{padding:4px 0}
+.cg-found-all li{padding:6px 10px;border-radius:10px;margin:4px 0;font-weight:700}
+.cg-found-all li.cg-g0{background:var(--cg-1);color:var(--cg-1-ink)}
+.cg-found-all li.cg-g1{background:var(--cg-2);color:var(--cg-2-ink)}
+.cg-found-all li.cg-g2{background:var(--cg-3);color:var(--cg-3-ink)}
+.cg-found-all li.cg-g3{background:var(--cg-4);color:var(--cg-4-ink)}
 /* ---- Talk board ---- */
 .tk{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:var(--bg);color:var(--ink);touch-action:manipulation;-webkit-user-select:none;user-select:none;overscroll-behavior:none;-webkit-touch-callout:none}
 .tk button{font-family:inherit;-webkit-tap-highlight-color:transparent}
@@ -534,8 +613,8 @@ textarea{min-height:70px;resize:vertical}
 .tk-top{flex:none;display:flex;align-items:center;gap:10px}
 .tk-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .tk-title{font-size:20px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tk-chips{display:flex;flex-wrap:wrap;gap:6px}
-.tk-chip{font-size:14px;line-height:1.2;padding:3px 11px;border-radius:999px;background:var(--glass-strong);border:1px solid var(--line);color:var(--muted)}
+.tk-chips{display:flex;flex-wrap:nowrap;overflow:hidden;gap:6px}
+.tk-chip{font-size:14px;line-height:1.2;padding:3px 11px;border-radius:999px;background:var(--glass-strong);border:1px solid var(--line);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;flex:0 1 auto}
 .tk-chip.live{color:var(--aqua-ink);border-color:var(--aqua)}
 .tk-chip.live::before{content:'●';margin-right:6px;color:var(--aqua)}
 .tk-chip.warn{color:#8a5a00;background:rgba(237,161,0,.18);border-color:rgba(237,161,0,.6)}
@@ -620,7 +699,7 @@ textarea{min-height:70px;resize:vertical}
   .tk--hist:not(.tk--view) .tk-boardwrap{display:none}}   /* on a narrow screen History takes the place of the keys; press it again to get them back */
 /* a phone on its side: not enough height for every row at full size, so the rows are compacted and the board scrolls if it must */
 @media (max-height:520px){.tk-board{overflow-y:auto;-webkit-overflow-scrolling:touch}.tk-sentence{min-height:50px;max-height:none;font-size:26px;padding:6px 12px}.tk-sugg{min-height:44px}.tk-keys{flex:none;overflow:visible;gap:6px}.tk-row{gap:6px}.tk-row.letters{flex:0 0 44px}.tk-row.main,.tk-row.extra{flex:0 0 46px}.tk-btn{min-height:44px}.tk-last{font-size:14px;padding:2px 10px}}
-@media (max-width:600px){.tk-top{flex-wrap:wrap;row-gap:6px}.tk-top>.tk-btn:first-child{margin-right:auto}.tk-who{order:5;flex:1 0 100%}.tk-chips{flex-wrap:wrap}.tk-chip{white-space:nowrap}.tk-keys,.tk-row{gap:6px}.tk-row.main,.tk-row.extra{flex-basis:clamp(48px,8vh,64px)}}
+@media (max-width:600px){.tk-top{flex-wrap:wrap;row-gap:6px}.tk-top>.tk-btn:first-child{margin-right:auto}.tk-who{order:5;flex:1 0 100%}.tk-keys,.tk-row{gap:6px}.tk-row.main,.tk-row.extra{flex-basis:clamp(48px,8vh,64px)}}
 .tk-hidden{position:fixed;left:-9999px;top:0;width:2px;height:2px;overflow:hidden}
 /* menu */
 .tk-menu{position:absolute;inset:0;z-index:5;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;-webkit-user-select:text;user-select:text;padding:0 16px 40px}
@@ -717,6 +796,14 @@ textarea{min-height:70px;resize:vertical}
 .tk-range{display:flex;align-items:center;gap:10px;min-width:220px}
 .tk-range input{flex:1;min-width:120px}
 .tk-range output{min-width:92px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px}
+/* A slider's own value text can grow a lot longer at some settings than others (for example "1 of 20, very slow" against "8 of 20"). Without
+   a fixed box for it, that growth used to change how much room the slider track got, or flip whether the row fit beside its label, so the
+   slider visibly moved as its value changed (worst felt on an iPad, dragging). Reserving a constant width and height for the value here, with
+   the text left-aligned and free to wrap onto a second line inside that fixed box, keeps every slider's row the same size whatever it reads.
+   Scoped to .tk-set so the short, steady "Needs NN%" text next to each gesture's own threshold slider (inside the narrower .tk-gest grid) is
+   left exactly as it was. */
+.tk-set .tk-range output{display:flex;align-items:center;flex:0 0 170px;min-width:0;min-height:2.6em;line-height:1.3;white-space:normal;text-align:left}
+.tk-set .tk-range input{min-width:90px}
 .tk-note{margin:2px 0 8px;font-size:13.5px}
 .tk-fault{color:#b3261e;font-weight:650}
 @media (prefers-color-scheme:dark){.tk-fault{color:#ff9d96}}
@@ -727,20 +814,47 @@ textarea{min-height:70px;resize:vertical}
 .tk-previewbox{display:flex;justify-content:center;margin:6px 0}
 .tk-cam{width:220px;height:165px;object-fit:cover;border-radius:14px;transform:scaleX(-1);background:#000;border:2px solid var(--line-strong)}
 .tk-hidden .tk-cam{width:2px;height:2px}
-.hp-cursor{position:fixed;left:0;top:0;z-index:60;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:5px solid #fff;box-shadow:0 0 0 4px var(--accent),0 3px 12px rgba(0,0,0,.5);background:rgba(var(--accent-rgb),.3);pointer-events:none;transition:opacity .2s}
+.hp-cursor{position:fixed;left:0;top:0;z-index:60;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:5px solid #fff;box-shadow:0 0 0 4px var(--accent),0 3px 12px rgba(0,0,0,.5);background:conic-gradient(rgba(var(--accent-rgb),.85) calc(var(--dwell,0)*1turn),rgba(var(--accent-rgb),.3) 0);pointer-events:none;transition:opacity .2s}
 .hp-cursor[hidden]{display:none}
 .hp-cursor.wait,.hp-cursor.lost{border-style:dashed}
 .hp-cursor.lost{opacity:.35}
+.hp-cursor.fired{box-shadow:0 0 0 4px var(--accent),0 0 0 18px rgba(var(--accent-rgb),.55),0 3px 12px rgba(0,0,0,.5)}
 .hp-cursor.parked{border-color:var(--card);background:var(--muted);box-shadow:0 0 0 4px var(--muted),0 3px 12px rgba(0,0,0,.4)}
 .hp-cursor.parked::before,.hp-cursor.parked::after{content:"";position:absolute;top:9px;width:6px;height:18px;border-radius:2px;background:var(--card)}
 .hp-cursor.parked::before{left:9px}
 .hp-cursor.parked::after{right:9px}
+.hp-try{display:grid;grid-template-columns:72px 1fr 72px;grid-template-rows:auto 72px 72px 72px auto auto;grid-template-areas:"info info info" ". up ." "left mid right" ". down ." "reset reset reset" "diag diag diag";gap:10px;margin-top:14px;max-width:360px}
+.hp-try p{margin:0}
+.hp-try>p:first-child{grid-area:info}
+.hp-try-btn{border-radius:14px;border:2px solid var(--line-strong);background:var(--card);color:var(--ink);font-weight:650;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px}
+.hp-try-btn.up{grid-area:up}.hp-try-btn.down{grid-area:down}.hp-try-btn.left{grid-area:left}.hp-try-btn.right{grid-area:right}.hp-try-btn.mid{grid-area:mid}
+.hp-try-btn.hit{background:var(--grad);color:#fff;border-color:transparent}
+.hp-try>.btn{grid-area:reset;justify-self:start}
+.hp-try>.hp-try-diag{grid-area:diag}
+.hp-try-count{font-size:13px;font-weight:650;opacity:.7}
 .hp-hot{outline:7px solid var(--accent);outline-offset:3px;box-shadow:0 0 0 14px rgba(var(--accent-rgb),.25)}
 .tk-gests{display:grid;gap:10px;margin-top:8px}
 .gx-chip{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));z-index:9;pointer-events:none;box-shadow:var(--shadow-sm);max-width:calc(100vw - 20px)}
 .gx-chip[hidden]{display:none}
 .gx-meterbox{display:grid;gap:3px}
 .gx-state{color:var(--muted);font-weight:650;font-size:12.5px;min-height:1em}
+/* Settings -> Gestures: this card is long (camera preview, several settings, a row per gesture), so it scrolls inside
+   its own bounded box rather than stretching the whole page. gx-fill (only on this one tab of Settings) stretches
+   that box to fill whatever height the window leaves above it, instead of shrinking to its content and leaving
+   blank page below; Account and Sounds, which are short, are untouched. */
+.gx-card{max-height:min(70vh,520px);overflow-y:auto}
+.list.gx-fill{display:flex;flex-direction:column;height:100%}
+.list.gx-fill .nav{flex:none}
+.list.gx-fill .gx-card{flex:1 1 auto;min-height:0;max-height:none}
+/* All three Admin tabs fill the window: the seg tabs (and, for Users/Schedule, their own buttons/hint/date nav) stay
+   put, and only the content below scrolls, with the build line pinned below that. */
+.admin-fill{display:flex;flex-direction:column;height:100%}
+.admin-fill>.insights-panel{flex:1 1 auto;min-height:0;overflow-y:auto}
+.admin-fill>.users-panel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.admin-fill>.users-panel>.list{flex:1 1 auto;min-height:0;overflow-y:auto}
+.admin-fill>.sched-panel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.admin-fill>.sched-panel>.nav{flex:none}
+.admin-fill>.sched-panel>.sched-days{flex:1 1 auto;min-height:0;overflow-y:auto}
 .gx-card .tk-gest select{font:inherit;padding:8px 10px;border-radius:10px;max-width:100%}
 .gx-card .tk-range input{width:auto;margin-top:0}
 .tk-gest{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
@@ -772,6 +886,17 @@ const ls = { get: k => { try { return localStorage.getItem(k); } catch { return 
 const ss = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
              set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch {} } };
 
+// A small "show the last good answer at once, then quietly check for a fresher one" cache, for screens that are not
+// live (the booking schedule, my visits, the photo list, the games and Talk board lists -- never an open game round
+// or an open Talk board, which only ever show what the server has right now). Keyed on this device's own key, so one
+// shared browser (a family iPad) cannot show one person what was cached for another. Kept small: only the one
+// latest answer per kind, replaced each time, never a history.
+const CACHE_PREFIX = 'vcache:';
+const cache = {
+  get(kind) { try { const v = JSON.parse(ls.get(CACHE_PREFIX + kind) || 'null'); return v && v.key === KEY ? v.data : null; } catch { return null; } },
+  set(kind, data) { try { localStorage.setItem(CACHE_PREFIX + kind, JSON.stringify({ key: KEY, data })); } catch {} },
+};
+
 // Personal key: identifies "my" bookings without any account. ?me=KEY moves it to another device.
 const qs = new URLSearchParams(location.search);
 if (/^[A-Za-z0-9_-]{16,64}$/.test(qs.get('me') || '')) { ls.set('vkey', qs.get('me')); history.replaceState(null, '', location.pathname); }
@@ -784,7 +909,7 @@ const isAdminPath = /^\/admin(\/|$)/.test(location.pathname);   // /admin and it
 const S = { user: null, accounts: false, users: null, tab: isAdminPath ? 'admin' : 'book', from: null, data: null, mine: null, pictures: null, picTimes: {}, memories: null,
   view: ls.get('vview') === 'grid' ? 'grid' : 'list', grid: null, gridFrom: null, selDay: null,
   adminTab: 'schedule', userSort: { by: 'name', dir: 1 }, stats: null, adminPw: ss.get('adminpw'), adminInfo: null, adminRoles: false,
-  games: null, league: null, players: null, openGameId: null, game: null, playTab: 'league', setTab: null, talks: null };
+  games: null, league: null, players: null, openGameId: null, game: null, playTab: 'league', setTab: null, talks: null, heroOpen: false };
 // Is this person the admin? With admin accounts (MASTER_ACCOUNT on the server) it is a property of the signed-in account; otherwise whoever
 // has typed the admin password in this tab.
 const amAdmin = () => S.adminRoles ? !!(S.user && S.user.admin) : !!S.adminPw;
@@ -847,6 +972,7 @@ const ICONS = {
   speaker: '<path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
   face: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',
   mic: '<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>',
+  chevron: '<path d="M6 9l6 6 6-6"/>',
 };
 const SVGNS = 'http://www.w3.org/2000/svg';
 function ic(name) {
@@ -987,6 +1113,7 @@ function sheet(...content) {
   const scrim = h('div', { class: 'scrim', onclick: e => { if (e.target === scrim) close(); } }, h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' }, ...content));
   const close = () => {
     OVERLAYS.delete(close);
+    jnRender();
     document.removeEventListener('keydown', esc);
     if (reduceMotion()) { scrim.remove(); return; }
     scrim.classList.add('closing');
@@ -997,6 +1124,7 @@ function sheet(...content) {
   const esc = e => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', esc);
   OVERLAYS.add(close);
+  jnRender();
   document.body.append(scrim);
   setTimeout(() => scrim.querySelector('input:not([type=checkbox]),select,button')?.focus(), 50);
   return close;
@@ -1074,28 +1202,44 @@ function photoButtons(onPick, label = 'Add a picture') {
 
 // ---------- data ----------
 // quiet = background poll: don't redraw at all if nothing changed.
-async function loadPictures() {
+// Only the plain, unfiltered picture list and photo list are cached (what thumbnails exist and when they were taken,
+// not the picture bytes themselves, which the browser already keeps for a day -- see /pictures and /thumbs in
+// server.js). On a slow connection the gallery's thumbnails can then start appearing from the names we already know
+// about, rather than the whole tab staying blank until the list itself arrives.
+async function loadPictures(fromCache) {
+  if (fromCache) { const c = cache.get('pictures'); if (c) { S.pictures = c.pictures; S.thumbs = c.thumbs; S.picTimes = c.times || {}; } }
   const r = await api('/api/pictures');
   S.pictures = r.pictures; S.thumbs = r.thumbs; S.picTimes = r.times || {};
+  cache.set('pictures', r);
 }
 const galleryThumb = n => S.thumbs ? `/thumbs/${encodeURIComponent(n)}` : `/pictures/${encodeURIComponent(n)}`;
+// Shows the last answer this device has for the booking week/my visits at once (from localStorage, so it survives a
+// reload too), then quietly asks the server for the real one and redraws only if something actually changed. The
+// grid overview and the admin-only screens (insights, users) are never cached: they are asked for less often and
+// insights/users can hold things (a just-added account, a just-blocked one) that must never show stale.
 async function load(quiet) {
   const q = new URLSearchParams({ days: 7 });
   if (S.from) q.set('from', S.from);
+  const setTitle = () => { document.title = S.data.config.personName ? `${S.data.config.personName} – ${S.data.config.title}` : S.data.config.title; faviconEl.href = S.data.config.faviconUrl || DEFAULT_FAVICON; };
+  const firstPaint = !S.data;
+  if (firstPaint && !S.from) { const c = cache.get('week'); if (c) { S.data = c; setTitle(); render(); } }
+  if (firstPaint && S.tab === 'mine' && !S.mine) { const c = cache.get('mine'); if (c) S.mine = c; }
   const before = quiet && JSON.stringify([S.data, S.mine, S.grid, S.stats, S.users]);
   S.data = await api('/api/week?' + q);
-  document.title = S.data.config.personName ? `${S.data.config.personName} – ${S.data.config.title}` : S.data.config.title;
-  faviconEl.href = S.data.config.faviconUrl || DEFAULT_FAVICON;
-  if (S.tab === 'mine') S.mine = await api('/api/mine');
+  if (!S.from) cache.set('week', S.data);
+  setTitle();
+  if (S.tab === 'mine') { S.mine = await api('/api/mine'); cache.set('mine', S.mine); }
   if (S.tab === 'book' && S.view === 'grid') {
     const g = new URLSearchParams({ days: 28 });
     if (S.gridFrom) g.set('from', S.gridFrom);
     S.grid = await api('/api/week?' + g);
   }
   if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'insights') S.stats = await api('/api/admin/stats');
-  if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'users') { S.users = await api('/api/admin/users'); S.messaging = await api('/api/admin/messaging').catch(() => null); }
+  if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'users') S.users = await api('/api/admin/users');
+  // the schedule's slot sheet and the Users list both offer a message button, so both tabs need to know what is set up
+  if (S.tab === 'admin' && S.adminInfo && (S.adminTab === 'users' || S.adminTab === 'schedule')) S.messaging = await api('/api/admin/messaging').catch(() => null);
   // the latest photos peek out of the header; fetch them once in the background
-  if (!S.pictures && !S.picLoading) { S.picLoading = true; loadPictures().then(() => render()).catch(() => {}); }
+  if (!S.pictures && !S.picLoading) { S.picLoading = true; loadPictures(true).then(() => render()).catch(() => {}); }
   if (quiet && JSON.stringify([S.data, S.mine, S.grid, S.stats, S.users]) === before) return;
   render();
 }
@@ -1113,6 +1257,10 @@ function render() {
   // On the very first render (e.g. the phone reloaded the page while the camera was open) restore from sessionStorage.
   const keepScroll = render.lastKey === undefined ? Number(ss.get('scroll:' + viewKey)) || 0
     : viewKey === render.lastKey ? app.querySelector('.view')?.scrollTop || 0 : 0;
+  // The gesture settings card scrolls within itself (it is long, and almost every control in it redraws the whole
+  // page), so its own scroll position needs keeping too, the same way, or picking a gesture's action would otherwise
+  // jump the reader back to the top of the card.
+  const keepGxScroll = viewKey === render.lastKey ? app.querySelector('.gx-card')?.scrollTop || 0 : 0;
   // Entrance animations only when the view is new (first draw, tab or week change) -- not on refreshes of the same view.
   const still = render.lastKey === viewKey;
   app.classList.toggle('still', still);
@@ -1120,18 +1268,25 @@ function render() {
   const mem = (S.pictures || []).slice(0, 3);
   const heading = config.personName || config.title;
   const playing = S.tab === 'play' && !!S.openGameId;
-  const hero = playing ? null : h('header', { class: 'hero' + (S.user ? ' signed-in' : '') },
-    S.user ? h('button', { class: 'hero-out', title: `Signed in as ${S.user.name} (${S.user.email})`, 'aria-label': `Sign out ${S.user.name}`, onclick: signOut }, ic('logout'), 'Sign out') : null,
-    h('div', { class: 'hero-top' },
-      config.personPhotoUrl ? h('img', { class: 'hero-photo', src: config.personPhotoUrl, alt: config.personName || '', role: 'button', tabindex: '0', 'aria-label': `View full picture of ${config.personName || 'this person'}`,
-        onclick: () => lightbox([config.personPhotoUrl], 0, { url: n => n }),
-        onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); lightbox([config.personPhotoUrl], 0, { url: n => n }); } } })
-        : h('div', { class: 'hero-photo ph', 'aria-hidden': 'true' }, '💛'),
-      h('div', { class: 'hero-text' },
-        h('h1', { class: 'person' }, heading),
-        (config.personName && config.title) || config.location ? h('p', { class: 'hero-sub' }, config.personName ? h('b', {}, config.title) : null, config.personName && config.location ? ' · ' : null, config.location) : null)),
-    mem.length ? h('div', { class: 'memory-stack', title: 'Latest photos' }, mem.map((n, i) => h('img', { src: galleryThumb(n), alt: '', style: `--r:${[-7, 4, -3][i]}deg`, onclick: () => selectTab('photos') }))) : null,
-    config.notice ? h('div', { class: 'notice', title: 'Tap to expand', onclick: e => e.currentTarget.classList.toggle('open') }, config.notice) : null);
+  const heroToggle = h('button', { class: 'hero-toggle', type: 'button', 'aria-expanded': String(S.heroOpen), 'aria-label': S.heroOpen ? 'Collapse the profile header' : 'Expand the profile header',
+    onclick: () => { S.heroOpen = !S.heroOpen; render(); } },
+    config.personPhotoUrl ? h('img', { class: 'hero-thumb', src: config.personPhotoUrl, alt: '' }) : h('div', { class: 'hero-thumb ph', 'aria-hidden': 'true' }, '💛'),
+    h('span', { class: 'hero-toggle-name' }, heading),
+    ic('chevron'));
+  const hero = playing ? null : h('header', { class: 'hero' + (S.user ? ' signed-in' : '') + (S.user && S.heroOpen ? ' open' : '') },
+    S.user ? heroToggle : null,
+    h('div', { class: 'hero-body' },
+      S.user ? h('button', { class: 'hero-out', title: `Signed in as ${S.user.name} (${S.user.email})`, 'aria-label': `Sign out ${S.user.name}`, onclick: signOut }, ic('logout'), 'Sign out') : null,
+      h('div', { class: 'hero-top' },
+        config.personPhotoUrl ? h('img', { class: 'hero-photo', src: config.personPhotoUrl, alt: config.personName || '', role: 'button', tabindex: '0', 'aria-label': `View full picture of ${config.personName || 'this person'}`,
+          onclick: () => lightbox([config.personPhotoUrl], 0, { url: n => n }),
+          onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); lightbox([config.personPhotoUrl], 0, { url: n => n }); } } })
+          : h('div', { class: 'hero-photo ph', 'aria-hidden': 'true' }, '💛'),
+        h('div', { class: 'hero-text' },
+          h('h1', { class: 'person' }, heading),
+          (config.personName && config.title) || config.location ? h('p', { class: 'hero-sub' }, config.personName ? h('b', {}, config.title) : null, config.personName && config.location ? ' · ' : null, config.location) : null)),
+      mem.length ? h('div', { class: 'memory-stack', title: 'Latest photos' }, mem.map((n, i) => h('img', { src: galleryThumb(n), alt: '', style: `--r:${[-7, 4, -3][i]}deg`, onclick: () => selectTab('photos') }))) : null,
+      config.notice ? h('div', { class: 'notice', title: 'Tap to expand', onclick: e => e.currentTarget.classList.toggle('open') }, config.notice) : null));
   const tabs = h('nav', { class: 'tabs', role: 'tablist', style: `--tab-count:${tabIds.length};--tab-index:${tabIndex}` },
     h('span', { class: 'tab-indicator', 'aria-hidden': 'true' }),
     tab('book', 'Book', 'cal'), tab('mine', 'My visits', 'ticket'), tab('photos', 'Photos', 'image'), S.user ? tab('play', 'Play', 'award') : null, S.user ? tab('talk', 'Talk', 'message') : null, tab('settings', 'Settings', 'gear'), showAdmin ? tab('admin', 'Admin', 'sliders') : null);
@@ -1141,9 +1296,12 @@ function render() {
   app.querySelectorAll('[data-count]').forEach(el => still ? (el.textContent = el.dataset.count + (el.dataset.suffix || '')) : countUp(el, +el.dataset.count));
   const view = app.querySelector('.view');
   if (view && keepScroll) view.scrollTop = keepScroll;
+  const gxBox = app.querySelector('.gx-card');
+  if (gxBox && keepGxScroll) gxBox.scrollTop = keepGxScroll;
   view?.addEventListener('scroll', () => { if (tipEl?.dataset.mode === 'focus' && document.activeElement?._tip) document.activeElement._tip(); else hideTip(); if (!render.saving) render.saving = requestAnimationFrame(() => { render.saving = 0; ss.set('scroll:' + viewKey, String(view.scrollTop)); }); });
   camPlace(); camPaint();
   syncUrl();
+  jnRender();
 }
 // ---------- addresses: the browser's Back and Forward buttons, and bookmarks ----------
 // Every screen has its own address, written to the browser's history as you move around, so Back and Forward work and any screen can be
@@ -1255,14 +1413,25 @@ addEventListener('popstate', () => { routeTo(parseRoute(location.pathname)).catc
 async function selectTab(id) {
   if (S.tab === 'play' && id !== 'play') stopGamePoll();
   S.tab = id;
+  // Switching tabs shows what this device last saw for that screen at once (from localStorage if this is the first
+  // visit this load, otherwise whatever is already in memory from last time), then quietly asks the server for the
+  // real answer and redraws again once it is in. A tab opened for the first time this load, with nothing cached
+  // yet, still waits for the network, same as before.
   if (id === 'photos') {
-    await Promise.all([loadPictures(), api('/api/memories').then(r => { S.memories = r.memories; })]);
+    if (!S.pictures) { const c = cache.get('pictures'); if (c) { S.pictures = c.pictures; S.thumbs = c.thumbs; S.picTimes = c.times || {}; } }
+    if (!S.memories) { const c = cache.get('memories'); if (c) S.memories = c; }
+    if (S.pictures || S.memories) render();
+    await Promise.all([loadPictures(), api('/api/memories').then(r => { S.memories = r.memories; cache.set('memories', r.memories); })]);
     render();
   } else if (id === 'play') {
+    if (!S.games) { const c = cache.get('games'); if (c) { Object.assign(S, c); S.askedIds = new Set((c.openGames || []).filter(x => x.requested).map(x => x.id)); } }
+    if (S.games) render();
     await loadGames();
     render();
     listPoll();
   } else if (id === 'talk') {
+    if (!S.talks) { const c = cache.get('talks'); if (c) S.talks = c; }
+    if (S.talks) render();
     await loadTalks();
     render();
   } else await load();
@@ -1274,6 +1443,7 @@ function stopGamePoll() { clearInterval(gamePoll); gamePoll = null; tgStop(); }
 async function openGame(id) {
   S.openGameId = id;
   try { S.game = await api('/api/game/state?id=' + encodeURIComponent(id)); } catch (ex) { S.openGameId = null; S.game = null; throw ex; }
+  jnCheck();   // whatever brought us here (the invitations bar, a game card, a bookmark) may have just joined this game, or it may be a second invitation: either way the list of outstanding ones should be current
   S.tab = 'play'; S.playTab = 'games';
   if (isTimedGame(S.game)) { stopGamePoll(); tgOpen(); return; }
   render();
@@ -1339,9 +1509,9 @@ async function gamePlayAgain() {
   const g = S.game;
   if (!g) return;
   const others = Object.keys(g.players).filter(uid => uid !== S.user.id);   // the people who were in the game, not everyone who was invited
-  const timed = isTimedGame(g);
-  const minutes = timed ? undefined : Math.min(180, Math.max(1, Math.round((g.deadline - g.createdAt) / 60000)));
-  const r = await api('/api/game/create', { invited: others, minutes, type: g.type, theme: g.type === 'anagram' ? g.theme : undefined });
+  const timed = isTimedGame(g), fixedLength = g.type === 'letters' || g.type === 'numbers';
+  const minutes = fixedLength ? undefined : Math.min(180, Math.max(1, Math.round((g.deadline - g.createdAt) / 60000)));
+  const r = await api('/api/game/create', { invited: others, minutes, type: g.type, theme: g.type === 'anagram' ? g.theme : undefined, maxMistakes: g.type === 'connections' ? g.maxMistakes : undefined });
   sfx('done'); toast(timed ? 'New game ready: start the round when everyone has joined' : 'New game started 🎮');
   await openGame(r.id);
 }
@@ -1349,6 +1519,7 @@ async function loadGames() {
   const [g, l, p, o] = await Promise.all([api('/api/game/mine'), api('/api/game/league'), api('/api/game/players'), api('/api/game/open')]);
   S.games = g.games; S.league = l.league; S.leagues = l.leagues; S.leagueSince = l.since; S.scoring = l.scoring; S.players = p.players; S.openGames = o.games;
   S.askedIds = new Set(o.games.filter(x => x.requested).map(x => x.id));
+  cache.set('games', { games: S.games, league: S.league, leagues: S.leagues, leagueSince: S.leagueSince, scoring: S.scoring, players: S.players, openGames: S.openGames });
 }
 function tab(id, label, icon) {
   const full = id === 'book' ? 'Book a visit' : label;
@@ -1374,13 +1545,16 @@ function weekView(admin) {
     h('button', { 'aria-pressed': S.view === 'grid', onclick: () => setView('grid') }, ic('grid'), 'Overview'));
   const rules = h('p', { class: 'rules' }, ic('info'), h('span', {}, visitRules(S.data.config)));
   if (!admin && S.view === 'grid') return h('div', {}, rules, seg, gridView());
-  const prev = h('button', { class: 'btn small', disabled: !admin && from <= today, onclick: () => { S.from = addDays(from, -7); load(); } }, '← Earlier');
+  const prev = h('button', { class: 'btn small', onclick: () => { S.from = addDays(from, -7); load(); } }, '← Earlier');
   const next = h('button', { class: 'btn small', disabled: !admin && addDays(from, 7) > maxDate, onclick: () => { S.from = addDays(from, 7); load(); } }, 'Later →');
   const range = `${longDate(days[0].date)} – ${longDate(days[days.length - 1].date)}`;
-  return h('div', {},
-    admin ? null : rules, admin ? null : seg,
-    h('div', { class: 'nav' }, prev, h('b', {}, range), next),
-    days.map((d, i) => dayCard(d, today, maxDate, admin, i)));
+  const navDiv = h('div', { class: 'nav' }, prev, h('b', {}, range), next);
+  const dayCards = days.map((d, i) => dayCard(d, today, maxDate, admin, i));
+  // Admin only: the date nav stays put above the days, and the days themselves (with their slots) scroll together as
+  // one area beneath it, rather than the whole Schedule tab scrolling (adminView wraps this in .admin-fill, which is
+  // what gives .sched-panel somewhere definite to fill). The public booking page is unaffected.
+  if (admin) return h('div', { class: 'sched-panel' }, navDiv, h('div', { class: 'sched-days' }, dayCards));
+  return h('div', {}, rules, seg, navDiv, dayCards);
 }
 
 // Availability at a glance: a calendar of the next four weeks where every slot is a pip (free / yours / booked / closed).
@@ -1416,7 +1590,7 @@ function gridView() {
       closed ? h('span', { class: 'closed' }, d.dayBlock ? 'Closed' : '–') : pips));
   });
   const nav = h('div', { class: 'nav' },
-    h('button', { class: 'btn small', disabled: days[0].date <= today, onclick: () => { S.gridFrom = addDays(days[0].date, -28); load(); } }, '← Earlier'),
+    h('button', { class: 'btn small', onclick: () => { S.gridFrom = addDays(days[0].date, -28); load(); } }, '← Earlier'),
     h('b', {}, `${fmt(days[0].date, { day: 'numeric', month: 'short' })} – ${fmt(days[days.length - 1].date, { day: 'numeric', month: 'short' })}`),
     h('button', { class: 'btn small', disabled: addDays(days[0].date, 28) > maxDate, onclick: () => { S.gridFrom = addDays(days[0].date, 28); load(); } }, 'Later →'));
   const key = (cls, label) => h('span', {}, h('i', { class: 'pip ' + cls }), label);
@@ -1448,20 +1622,26 @@ function dayCard(day, today, maxDate, admin, i) {
     const what = h('div', { class: 'what' });
     for (const b of s.bookings) {
       what.append(h('span', { class: 'pill ' + (b.mine ? 'mine' : 'taken') }, b.mine ? [ic('check'), `You${b.partySize > 1 ? ' +' + (b.partySize - 1) : ''}`] : b.name + (b.partySize > 1 ? ` +${b.partySize - 1}` : '')));
-      if (b.mine && !s.past && (b.photos?.length || 0) < 4) what.append(h('span', { class: 'pill addpic', role: 'button', tabindex: '0', 'aria-label': 'Add a picture to your visit',
+      if (b.mine && (b.photos?.length || 0) < 4) what.append(h('span', { class: 'pill addpic', role: 'button', tabindex: '0', 'aria-label': 'Add a picture to your visit',
         onclick: e => { e.stopPropagation(); addPhotoSheet(b); },
         onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); addPhotoSheet(b); } } }, ic('camera'), 'Add photo'));
       if (b.photos?.length) what.append(...b.photos.slice(0, 3).map((f, n) => h('img', { class: 'slot-thumb', src: bookingThumbUrl(f), alt: 'View picture', loading: 'lazy', onclick: e => { e.stopPropagation(); bookingLightbox(b, n); } })));
-      if (admin && b.contact) what.append(h('span', { class: 'muted', style: 'font-size:14px;margin-right:6px' }, b.contact,
-        b.smsOptIn ? h('span', { title: 'Gets SMS reminders', style: 'display:inline-flex;vertical-align:-.15em;margin-left:4px' }, ic('message')) : null));
+      if (admin && (b.contact || b.email)) {
+        const canEmail = !!(S.messaging && S.messaging.email.on), canText = !!(S.messaging && S.messaging.sms.on && b.canText);
+        const msgIcon = (via, value) => h('span', { class: 'um-btn', role: 'button', tabindex: '0', 'aria-label': via === 'sms' ? `Text ${b.name}` : `Email ${b.name}`, title: value,
+          onclick: e => { e.stopPropagation(); messageBookingSheet(b, via); },
+          onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); messageBookingSheet(b, via); } } }, ic(via === 'sms' ? 'message' : 'mail'));
+        if (b.contact && canText) what.append(msgIcon('sms', b.contact));
+        if (b.email && canEmail) what.append(msgIcon('email', b.email));
+      }
     }
     if (blocked) what.append(h('span', {}, s.block.reason));
     else if (canBook) what.append(h('span', { class: 'pill' }, s.bookings.length ? 'Join' : 'Free, tap to book'));
     else if (!s.bookings.length && tooFar) what.append(h('span', { class: 'muted' }, 'Not open yet'));
-    const cls = 'slot' + (canBook ? ' free' : '') + (mine && !s.past ? ' mine-slot' : '') + (blocked ? ' blocked' : '') + (s.past ? ' past' : '');
+    const cls = 'slot' + (canBook ? ' free' : '') + (mine ? ' mine-slot' : '') + (blocked ? ' blocked' : '') + (s.past ? ' past' : '');
     let onclick = null;
     if (admin && !s.past) onclick = () => adminSlotSheet(day.date, s);
-    else if (mine && !s.past) onclick = () => manageSheet({ ...mine, date: day.date, start: s.start, end: s.end });
+    else if (mine) onclick = () => manageSheet({ ...mine, date: day.date, start: s.start, end: s.end, past: s.past });
     else if (canBook) onclick = () => bookSheet(day.date, s);
     card.append(h('button', { class: cls, onclick, disabled: !onclick, 'aria-label': `${dayName(day.date, today)} ${s.start}` },
       h('time', {}, `${s.start}–${s.end}`), what));
@@ -1566,7 +1746,7 @@ const bookingThumbUrl = f => `/booking-thumbs/${encodeURIComponent(f)}`;
 function bookingLightbox(b, index, after) {
   lightbox([...b.photos], index, { url: bookingPhotoUrl, onDelete: async f => {
     b.photos = (await api('/api/photo/remove', { id: b.id, file: f })).photos;
-    if (after) after(); else { if (S.tab === 'mine') S.mine = await api('/api/mine'); load(); }
+    if (after) after(); else { if (S.tab === 'mine') { S.mine = await api('/api/mine'); cache.set('mine', S.mine); } load(); }
   } });
 }
 // Quick add-a-picture from the slot pill, without opening the full booking sheet.
@@ -1699,7 +1879,35 @@ function settingsView() {
         onchange: e => { ls.set('vsound', e.target.checked ? 'on' : 'off'); if (e.target.checked) sfx('done'); } }), 'Play sounds'),
       h('p', { class: 'muted tk-note', style: 'margin:8px 0 0' }, 'Short sounds when you book, cancel or finish something. This is kept on this device and takes effect straight away. A Talk board’s voice and key clicks are set in that board’s menu.'))
     : gestureCard();
-  return h('div', { class: 'list' }, h('div', { class: 'nav' }, seg), body);
+  // The Gestures card fills whatever height is left in the window and scrolls inside itself; Account and Sounds
+  // are short and stay their natural height, so only this tab gets the filling treatment.
+  return h('div', { class: 'list' + (now === 'gestures' ? ' gx-fill' : '') }, h('div', { class: 'nav' }, seg), body);
+}
+// Face gestures and the head pointer, for the whole app on this device (see "face gestures for the whole app").
+// The meter + action + threshold row for every gesture (used by the full Settings card and by each board's quick panel). overScreen, if given,
+// adds a second dropdown to each row for that screen's own override (GX.set.over[overScreen]): 'use' falls back to the general action above, or the
+// screen's own action (GX_SCREENS[overScreen].actions) can be chosen instead, just while that screen is open.
+function gestureActionRows(redraw, overScreen) {
+  const set = GX.set;
+  const range = (min, max, step, get, fmt, put, label) => {
+    const out = h('output', {}, fmt(get()));
+    const input = h('input', { type: 'range', min, max, step, value: get(), 'aria-label': label, oninput: () => { out.textContent = fmt(+input.value); }, onchange: () => put(+input.value) });
+    return h('div', { class: 'tk-range' }, input, out);
+  };
+  GX.meters = {};
+  const screenActions = overScreen && GX_SCREENS[overScreen].actions;
+  return Object.keys(GESTURE_LABELS).map(k => {
+    const fill = h('i', {}), hold = h('i', { class: 'hold' }), mark = h('b', { style: `left:${set.thr[k] * 100}%` }), state = h('small', { class: 'gx-state', 'aria-live': 'polite' });
+    GX.meters[k] = { fill, hold, mark, state };
+    const over = screenActions ? h('select', { 'aria-label': `${GESTURE_LABELS[k]} on this screen`, onchange: e => { set.over[overScreen][k] = e.target.value; gxSave(); redraw(); } },
+      h('option', { value: 'use', selected: set.over[overScreen][k] === 'use' }, `Use the general setting (${GX_ACTIONS[set.map[k]].split(' (')[0]})`),
+      Object.entries(screenActions).map(([v, l]) => h('option', { value: v, selected: set.over[overScreen][k] === v }, l))) : null;
+    return h('div', { class: 'tk-gest' }, h('b', {}, GESTURE_LABELS[k]), h('div', { class: 'gx-meterbox' }, h('div', { class: 'tk-meter' }, fill, hold, mark), state),
+      h('select', { 'aria-label': `${GESTURE_LABELS[k]} does`, onchange: e => { set.map[k] = e.target.value; gxSave(); redraw(); } },
+        Object.entries(GX_ACTIONS).map(([v, l]) => h('option', { value: v, selected: set.map[k] === v }, l))),
+      range(10, 95, 5, () => Math.round(set.thr[k] * 100), v => `Needs ${v}%`, v => { set.thr[k] = v / 100; mark.style.left = v + '%'; gxSave(); }, `${GESTURE_LABELS[k]}: how hard it must be pulled`),
+      over);
+  });
 }
 // Face gestures and the head pointer, for the whole app on this device (see "face gestures for the whole app").
 function gestureCard() {
@@ -1711,15 +1919,7 @@ function gestureCard() {
     const input = h('input', { type: 'range', min, max, step, value: get(), 'aria-label': label, oninput: () => { out.textContent = fmt(+input.value); }, onchange: () => put(+input.value) });
     return h('div', { class: 'tk-range' }, input, out);
   };
-  GX.meters = {};
-  const gestureRows = Object.keys(GESTURE_LABELS).map(k => {
-    const fill = h('i', {}), hold = h('i', { class: 'hold' }), mark = h('b', { style: `left:${set.thr[k] * 100}%` }), state = h('small', { class: 'gx-state', 'aria-live': 'polite' });
-    GX.meters[k] = { fill, hold, mark, state };
-    return h('div', { class: 'tk-gest' }, h('b', {}, GESTURE_LABELS[k]), h('div', { class: 'gx-meterbox' }, h('div', { class: 'tk-meter' }, fill, hold, mark), state),
-      h('select', { 'aria-label': `${GESTURE_LABELS[k]} does`, onchange: e => { set.map[k] = e.target.value; gxSave(); redraw(); } },
-        Object.entries(GX_ACTIONS).map(([v, l]) => h('option', { value: v, selected: set.map[k] === v }, l))),
-      range(10, 95, 5, () => Math.round(set.thr[k] * 100), v => `Needs ${v}%`, v => { set.thr[k] = v / 100; mark.style.left = v + '%'; gxSave(); }, `${GESTURE_LABELS[k]}: how hard it must be pulled`));
-  });
+  const gestureRows = gestureActionRows(redraw);
   GX.status = h('p', { class: 'muted', role: 'status', style: 'margin:6px 0' }, CAM.note || (CAM.on ? '' : 'Off'));
   GX.preview = h('div', { class: 'tk-previewbox' });
   return h('div', { class: 'help gx-card', style: 'margin-top:0' },
@@ -1733,6 +1933,7 @@ function gestureCard() {
       : 'Automatic looks at the face 15 times a second, or 30 when the ring follows your head. While nobody is in front of the camera it checks only a few times a second.'),
     HEAD.stat = h('p', { class: 'muted tk-note hp-stat', role: 'status' }, headStatText()),
     ...headRows(row, (o, get, put) => seg(o, get, put), range, redraw, () => set.map),
+    headOn() ? headTryArea() : null,
     row('Hold a gesture for', range(150, 2000, 50, () => set.hold, v => `${(v / 1000).toFixed(2)} s`, v => { set.hold = v; gxSave(); }, 'How long a gesture must be held')),
     h('div', { class: 'tk-gests' }, gestureRows),
     h('p', { class: 'muted tk-note' }, 'Try each gesture and watch its bar. The marker is the level it must reach. Raise it if it fires by accident, lower it if it is hard to trigger. After a gesture has worked, its bar says “Relax to use again” until the face has relaxed a little.'),
@@ -1793,9 +1994,10 @@ const GAME_BLURBS = {
   numbers: 'Six numbers and a target. One minute to get as close to the target as you can with + − × ÷. You start the round when everyone has joined.',
   boggle: 'A grid of 16 letters. Join touching tiles to spell as many words as you can before time runs out. Every word is recognised as you spell it.',
   anagram: 'A jumbled word of 8 letters or more from a theme you choose, with a hint. Put the letters back in order before time runs out. The quicker you solve it, the more points you get.',
+  connections: 'A grid of 16 words that sort into 4 groups of 4, each connected in some way. Your whole team shares one board and plays it together, against the clock and a shared mistake limit. You start the round when everyone has joined.',
 };
-const GAME_MINUTES = { word: 5, boggle: 1, anagram: 5 };   // the length offered when starting a game that runs for a chosen time
-const timesLength = k => k === 'word' || k === 'boggle' || k === 'anagram';   // these run for a length of time chosen by whoever starts them
+const GAME_MINUTES = { word: 5, boggle: 1, anagram: 5, connections: 10 };   // the length offered when starting a game that runs for a chosen time
+const timesLength = k => k === 'word' || k === 'boggle' || k === 'anagram' || k === 'connections';   // these run for a length of time chosen by whoever starts them
 // A few playing facts about someone, as small symbols with the numbers beside them: games played, games won, games played with me, and whether
 // they are in a game right now. The words are there too (for screen readers and as a tooltip), so the symbols are never the only clue.
 function jnFacts(p) {
@@ -1823,6 +2025,8 @@ function inviteSheet() {
   const players = S.players || [];
   const picked = new Set();
   let type = GAME_KINDS[S.leagueGame] ? S.leagueGame : 'word';   // the game picked on the League page is the one offered here
+  const hasLobby = k => k === 'letters' || k === 'numbers' || k === 'connections';   // these open a lobby; the clock only starts when the host presses Start
+  const goLabel = k => hasLobby(k) ? 'Create game' : timesLength(k) ? 'Start game' : 'Create game';
   let edited = false;   // once the host has typed a length, choosing another game does not change it
   const minutes = h('input', { type: 'number', min: 1, max: 180, value: GAME_MINUTES[type] || 5, inputmode: 'numeric', oninput: () => { edited = true; } });
   const minutesLabel = h('label', { style: 'margin-top:8px;' + (timesLength(type) ? '' : 'display:none') }, 'Round length (minutes)', minutes);
@@ -1833,11 +2037,15 @@ function inviteSheet() {
     theme = k; themeBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === k)));
   }, 'data-theme': k }, label));
   const themeBox = h('div', { class: 'ag-themes', role: 'group', 'aria-label': 'Theme for the word', style: type === 'anagram' ? '' : 'display:none' }, h('b', {}, 'Theme'), h('div', { class: 'ag-theme-grid' }, themeBtns));
-  const go = h('button', { class: 'btn primary', type: 'submit' }, timesLength(type) ? 'Start game' : 'Create game');
+  // Connections only: the host chooses how many wrong guesses the whole team is allowed before the round ends.
+  const maxMistakes = h('input', { type: 'number', min: 1, max: 20, value: 4, inputmode: 'numeric' });
+  const maxMistakesLabel = h('label', { style: 'margin-top:8px;' + (type === 'connections' ? '' : 'display:none') }, 'Mistakes the team can make', maxMistakes);
+  const go = h('button', { class: 'btn primary', type: 'submit' }, goLabel(type));
   const err = h('p', { class: 'auth-err', role: 'alert' });
-  const kinds = h('div', { class: 'seg kind-seg', role: 'group', 'aria-label': 'Which game' }, Object.entries(GAME_KINDS).map(([k, label]) =>
+  const kindsLabel = h('b', { id: 'jn-kind-label' }, 'Choose a game');
+  const kinds = h('div', { class: 'seg kind-seg', role: 'group', 'aria-labelledby': 'jn-kind-label' }, Object.entries(GAME_KINDS).map(([k, label]) =>
     h('button', { type: 'button', 'aria-pressed': k === type, onclick: () => {
-      type = k; if (!edited && GAME_MINUTES[k]) minutes.value = GAME_MINUTES[k]; blurb.textContent = GAME_BLURBS[k]; minutesLabel.style.display = timesLength(k) ? '' : 'none'; themeBox.style.display = k === 'anagram' ? '' : 'none'; go.textContent = timesLength(k) ? 'Start game' : 'Create game';
+      type = k; if (!edited && GAME_MINUTES[k]) minutes.value = GAME_MINUTES[k]; blurb.textContent = GAME_BLURBS[k]; minutesLabel.style.display = timesLength(k) ? '' : 'none'; themeBox.style.display = k === 'anagram' ? '' : 'none'; maxMistakesLabel.style.display = k === 'connections' ? '' : 'none'; go.textContent = goLabel(k);
       kinds.querySelectorAll('button').forEach(btn => btn.setAttribute('aria-pressed', String(btn === kinds._btns[k])));
     } }, label)));
   kinds._btns = Object.fromEntries(Object.keys(GAME_KINDS).map((k, i) => [k, kinds.children[i]]));
@@ -1857,22 +2065,23 @@ function inviteSheet() {
     onkeydown: e => { if (e.key === 'Enter') e.preventDefault(); } });   // Enter in the search box must not start the game
   showCount();
   const rows = players.length ? [search, count, h('div', { class: 'jn-list' }, items.map(x => x.el), none)] : [h('p', { class: 'muted' }, 'No other registered visitors to invite yet.')];
-  const form = h('form', { onsubmit: async e => {
+  const form = h('form', { class: 'jn-form', onsubmit: async e => {
     e.preventDefault();
     err.textContent = '';
     go.disabled = true; go.textContent = 'Starting…';
     try {
-      const r = await api('/api/game/create', { invited: [...picked], minutes: minutes.value, type, theme: type === 'anagram' ? theme : undefined });
+      const r = await api('/api/game/create', { invited: [...picked], minutes: minutes.value, type, theme: type === 'anagram' ? theme : undefined, maxMistakes: type === 'connections' ? maxMistakes.value : undefined });
       if (type === 'anagram') ls.set('vanatheme', theme);
-      close(); sfx('done'); toast(timesLength(type) ? 'Game started 🎮' : 'Game created: start the round when everyone has joined');
+      close(); sfx('done'); toast(hasLobby(type) ? 'Game created: start the round when everyone has joined' : 'Game started 🎮');
       openGame(r.id);
-    } catch (ex) { err.textContent = ex.message; go.disabled = false; go.textContent = timesLength(type) ? 'Start game' : 'Create game'; }
+    } catch (ex) { err.textContent = ex.message; go.disabled = false; go.textContent = goLabel(type); }
   } },
     h('h3', {}, 'New game'),
-    kinds, blurb,
+    h('div', { style: 'margin-top:8px' }, kindsLabel, h('div', { style: 'margin-top:4px' }, kinds)), blurb,
     themeBox,
     minutesLabel,
-    h('div', { style: 'margin-top:8px' }, h('b', {}, 'Invite'), h('div', { style: 'margin-top:4px' }, rows)),
+    maxMistakesLabel,
+    h('div', { class: 'jn-invite-wrap', style: 'margin-top:8px' }, h('b', {}, 'Invite'), h('div', { class: 'jn-invite-inner', style: 'margin-top:4px' }, rows)),
     err,
     h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), go));
   const close = sheet(form);
@@ -1882,8 +2091,8 @@ function inviteSheet() {
 function guessRow(word, result) {
   return h('div', { class: 'wg-row' }, [...word.toUpperCase()].map((ch, i) => h('span', { class: 'wg-tile ' + (result ? result[i] : '') }, ch)));
 }
-const GAME_KINDS = { word: 'Word game', letters: 'Letters', numbers: 'Numbers', boggle: 'Boggle', anagram: 'Annagram' };
-const isTimedGame = g => !!g && (g.type === 'letters' || g.type === 'numbers');
+const GAME_KINDS = { word: 'Word game', letters: 'Letters', numbers: 'Numbers', boggle: 'Boggle', anagram: 'Annagram', connections: 'Connections' };
+const isTimedGame = g => !!g && (g.type === 'letters' || g.type === 'numbers' || g.type === 'connections');
 function gameCard(g) {
   const kind = g.type || 'word', timed = isTimedGame(g), n = Object.keys(g.players).length;
   const title = (g.hostId === S.user.id ? 'Your' : `${g.hostName}'s`) + (kind !== 'word' ? ` ${GAME_KINDS[kind]} game` : ' game');
@@ -1935,7 +2144,12 @@ async function tgPoll() {
     if (!S.openGameId) return;
     TG.skew = fresh.now - Date.now();
     if (JSON.stringify({ ...fresh, now: 0 }) === JSON.stringify({ ...S.game, now: 0 })) return;
-    S.game = fresh; tgRefresh();
+    // A teammate on another device may have just found a group: animate the same reorder here too, rather than the
+    // grid silently jumping to its new layout on the next poll.
+    const wasConnections = S.game && S.game.type === 'connections' && fresh.type === 'connections';
+    const newlySolved = wasConnections && fresh.status === 'live' && fresh.solved.length > S.game.solved.length;
+    S.game = fresh;
+    if (newlySolved) cgAnimateReorder(cgOrderFor(fresh)); else tgRefresh();
   } catch {}
 }
 function tgTick() {
@@ -1958,6 +2172,7 @@ function tgContent() {
   const me = g.players[S.user.id], mine = g.hostId === S.user.id, kind = GAME_KINDS[g.type];
   const out = [h('div', { class: 'nav' }, h('button', { class: 'btn small', onclick: closeGame }, '‹ All games'),
     h('div', { class: 'wg-head' }, h('b', {}, `${kind} · ${mine ? 'your game' : `${g.hostName}'s game`}`)))];
+  if (g.type === 'connections') return [...out, ...cgContent(g, me, mine)];
   out.push(jnRequests(g), tgPlayers(g));
   if (g.status === 'lobby') out.push(...tgLobby(g, me, mine));
   else if (g.status === 'live') out.push(...(me ? (g.type === 'letters' ? tgLetters(g, me) : tgNumbers(g, me)) : tgLate(g)));
@@ -2101,6 +2316,7 @@ async function tgSaveSteps() {
 
 function tgKey(e) {
   const g = S.game;
+  if (g && g.type === 'connections') return cgKey(e);
   if (!g || g.type !== 'letters' || g.status !== 'live' || !g.players[S.user.id] || g.players[S.user.id].done || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.sheet')) return;
   if (/^[a-z]$/i.test(e.key)) {
     const i = g.letters.findIndex((c, n) => c === e.key.toUpperCase() && !TG.picked.includes(n));
@@ -2120,6 +2336,9 @@ function tgResults(g, me) {
     out.push(...rows.map(p => h('div', { class: 'tg-result' + (p.won ? ' win' : '') },
       h('b', {}, p.name, p.uid === S.user.id ? ' (you)' : ''), p.won ? h('span', { class: 'badge' }, `Winner · ${p.points} pts`) : null, h('br'),
       p.submission ? [h('span', { class: 'tg-w' }, p.submission.word), h('span', { class: 'muted' }, `  ${p.submission.word.length} letters`)] : h('span', { class: 'muted' }, 'No word'))));
+    if (g.longestPossible) out.push(h('div', { class: 'tg-result tg-best-possible' },
+      h('b', {}, 'Longest word possible'), h('br'),
+      h('span', { class: 'tg-w' }, g.longestPossible), h('span', { class: 'muted' }, `  ${g.longestPossible.length} letters`)));
   } else {
     out.push(h('div', { class: 'tg-target' }, g.target));
     out.push(h('div', { class: 'tg-tiles' }, g.numbers.map(v => h('span', { class: 'tg-tile tg-num static' }, v))));
@@ -2132,6 +2351,170 @@ function tgResults(g, me) {
   return out;
 }
 const tgAgain = () => h('button', { class: 'btn primary', style: 'margin:10px 0', onclick: async e => { const b = e.currentTarget; b.disabled = true; try { await gamePlayAgain(); } catch (ex) { toast(ex.message); b.disabled = false; } } }, '▶ Play again with the same people');
+
+// ----- Connections -----
+// A 4 x 4 grid of 16 words shared by the whole team: pick four tiles you think belong together and press Connect (or Enter) to try
+// them. A correct guess locks that group in for everyone; a wrong one uses up one of the team's shared mistakes. It is co-operative:
+// the team is not scored against each other, only against the clock and the mistake limit, so there is one shared board, not a
+// per-player one. `CG.picked` (the tile numbers chosen so far, in the order tapped) lives outside the page for the same reason TG
+// does: a redraw while someone is mid-guess must not lose what they have chosen.
+// `order[slot] = grid index`: where each original tile currently sits on screen. The grid starts in the server's shuffled
+// order; each time a group is found its four tiles move to the next free row from the top, and the remaining tiles close up
+// to fill the gaps, keeping their relative order, so the board fills downwards as the team gets things right.
+const CG = { id: null, picked: [], busy: false, flash: null, order: null };
+function cgOrderFor(g) {
+  const found = new Set(g.solved.flatMap(s => s.words).map(w => g.grid.indexOf(w)));
+  const bySlot = i => g.solved.findIndex(s => s.words.includes(g.grid[i]));
+  const solvedTiles = g.grid.map((w, i) => i).filter(i => found.has(i)).sort((a, b) => bySlot(a) - bySlot(b) || a - b);
+  const restTiles = g.grid.map((w, i) => i).filter(i => !found.has(i));
+  return [...solvedTiles, ...restTiles];
+}
+function cgContent(g, me, mine) {
+  if (CG.id !== g.id) Object.assign(CG, { id: g.id, picked: [], busy: false, flash: null, order: null });
+  if (g.grid && (!CG.order || CG.order.length !== g.grid.length)) CG.order = cgOrderFor(g);
+  const out = [jnRequests(g), cgTeam(g)];
+  if (g.status === 'lobby') out.push(...cgLobby(g, me, mine));
+  else if (g.status === 'live') out.push(...(me ? cgBoard(g, me) : tgLate(g)));
+  else out.push(...cgResults(g));
+  return out;
+}
+// A simple "who is on the team" list for a shared-board game: there is nothing per-player to show except whether they have joined,
+// because everyone plays the same board together.
+function cgTeam(g) {
+  const rows = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p }));
+  const waiting = g.invited.filter(p => !p.joined).map(p => p.name);
+  return h('div', {}, h('div', { class: 'wg-standings' }, rows.map(p => h('div', { class: 'wg-standing-row' },
+    h('span', {}, p.name, p.uid === S.user.id ? ' (you)' : ''), h('span', { class: 'muted' }, 'On the team')))),
+    waiting.length && g.status !== 'ended' ? h('p', { class: 'muted', style: 'font-size:13px' }, `Waiting to join: ${waiting.join(', ')}`) : null);
+}
+function cgLobby(g, me, mine) {
+  const out = [h('p', { class: 'muted' },
+    `You get 16 words that sort into 4 groups of 4, each connected in some way. Pick four you think belong together and press Connect. Your whole team shares one board: anyone can make a guess, and a correct one is locked in for everyone. You have ${plural(g.maxMistakes, 'mistake', 'mistakes')} between you.`)];
+  if (!me) out.push(h('button', { class: 'btn primary', onclick: tgJoin }, `Join ${g.hostName}'s game`));
+  else if (mine) {
+    out.push(h('p', {}, 'When everyone on the team has joined, start the round. The clock starts straight away.'));
+    out.push(h('button', { class: 'btn primary', onclick: async e => {
+      e.currentTarget.disabled = true;
+      try { S.game = await api('/api/game/connections/start', { id: g.id }); TG.skew = S.game.now - Date.now(); sfx('done'); tgRefresh(); }
+      catch (ex) { toast(ex.message); e.currentTarget.disabled = false; }
+    } }, '▶ Start the round'));
+  } else out.push(h('p', { class: 'loading-pulse' }, `Waiting for ${g.hostName} to start the round…`));
+  return out;
+}
+// Which solved group (if any) a grid position belongs to, and the colour class for it.
+const CG_GROUP_CLASS = ['cg-g0', 'cg-g1', 'cg-g2', 'cg-g3'];
+function cgSolvedGroupAt(g, i) {
+  const word = g.grid[i];
+  return g.solved.find(s => s.words.includes(word));
+}
+function cgTile(g, i, disabled) {
+  const word = g.grid[i], solved = cgSolvedGroupAt(g, i), picked = CG.picked.includes(i);
+  const cls = 'cg-tile' + (solved ? ' solved ' + CG_GROUP_CLASS[solved.group] : '') + (picked ? ' picked' : '');
+  return h('button', { type: 'button', class: cls, disabled: !!solved || disabled, 'data-key': String(i),
+    'aria-pressed': picked, 'aria-label': `${word}${picked ? ', chosen' : ''}${solved ? ', found: ' + solved.label : ''}`,
+    onclick: () => cgTap(i) }, word);
+}
+function cgTap(i) {
+  const g = S.game;
+  if (cgSolvedGroupAt(g, i) || CG.busy) return;
+  const at = CG.picked.indexOf(i);
+  if (at !== -1) { CG.picked.splice(at, 1); return cgRefresh(); }
+  if (CG.picked.length >= CONNECTIONS_GROUP_SIZE) return;
+  CG.picked.push(i);
+  if (CG.picked.length === CONNECTIONS_GROUP_SIZE) return cgConnect();
+  cgRefresh();
+}
+const CONNECTIONS_GROUP_SIZE = 4;
+function cgRefresh() { const root = document.getElementById('cg-root'); if (root) root.replaceChildren(...cgBoardOnly(S.game, S.game.players[S.user.id]).filter(Boolean)); }
+// FLIP: record where every tile is now (keyed by its grid index, which never changes), update `CG.order` and redraw, then
+// transform each tile straight back to its old spot and transition it to the new one. Skipped under "reduce motion" (the
+// browser then runs the transition in under a millisecond anyway, so this just avoids the measuring work).
+function cgAnimateReorder(newOrder) {
+  const grid = document.getElementById('cg-grid');
+  if (!grid || reduceMotion()) { CG.order = newOrder; return cgRefresh(); }
+  const before = new Map();
+  for (const el of grid.children) before.set(el.dataset.key, el.getBoundingClientRect());
+  CG.order = newOrder;
+  cgRefresh();
+  const after = document.getElementById('cg-grid');
+  if (!after) return;
+  const moved = [];
+  for (const el of after.children) {
+    const prev = before.get(el.dataset.key);
+    if (!prev) continue;
+    const now = el.getBoundingClientRect(), dx = prev.left - now.left, dy = prev.top - now.top;
+    if (!dx && !dy) continue;
+    el.style.transition = 'none';
+    el.style.transform = `translate(${dx}px, ${dy}px)`;
+    el.style.zIndex = '1';   // lift a moving tile above the ones it passes over, so it does not look clipped mid-flight
+    moved.push(el);
+  }
+  if (!moved.length) return;
+  moved[0].offsetHeight;   // force the browser to apply the starting position before the transition is turned back on
+  // Two frames, not one: the first rAF fires before the browser has actually painted the starting transform, so clearing
+  // it there would still collapse into a single jump. Waiting for a second rAF guarantees a paint has happened in between.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    for (const el of moved) { el.style.transition = 'transform .45s var(--spring)'; el.style.transform = ''; }
+    setTimeout(() => { for (const el of moved) el.style.zIndex = ''; }, 480);
+  }));
+}
+async function cgConnect() {
+  const g = S.game;
+  if (CG.picked.length !== CONNECTIONS_GROUP_SIZE || CG.busy) return;
+  CG.busy = true;
+  const tiles = CG.picked.slice();
+  let animated = false;
+  try {
+    const r = await api('/api/game/connections/guess', { id: g.id, tiles });
+    S.game = r;
+    CG.flash = r.result.kind === 'group' ? { kind: 'group', label: r.result.label } : { kind: 'wrong' };
+    sfx(r.result.kind === 'group' ? 'done' : 'remove');
+    CG.picked = [];
+    if (r.result.kind === 'group' && r.status === 'live') { cgAnimateReorder(cgOrderFor(r)); animated = true; }
+  } catch (ex) { toast(ex.message); }
+  CG.busy = false;
+  // cgAnimateReorder already redrew the board with the move under way; redrawing it again here would wipe that out
+  // before it has a chance to play, so only the ordinary games end up re-rendering through the plain cgRefresh().
+  if (S.game.status === 'ended') { tgRefresh(); } else { if (!animated) cgRefresh(); setTimeout(() => { CG.flash = null; cgRefresh(); }, 1600); }
+}
+function cgBoard(g, me) {
+  return [tgTimerEl(g), h('div', { id: 'cg-root' }, cgBoardOnly(g, me))];
+}
+// Just the parts that redraw on every tap/guess (the grid, the message, the Connect button and the mistakes), separated from the
+// timer so a tap does not have to rebuild the whole screen.
+function cgBoardOnly(g, me) {
+  const solvedLabels = g.solved.map(s => s.label);
+  const msg = CG.flash
+    ? (CG.flash.kind === 'group' ? h('p', { class: 'tg-msg', role: 'status' }, `Found it: ${CG.flash.label}`) : h('p', { class: 'tg-msg err', role: 'status' }, 'Not a group. Try again.'))
+    : h('p', { class: 'tg-sub' }, 'Pick four words you think belong together.');
+  return [
+    msg,
+    h('div', { class: 'cg-grid', role: 'group', 'aria-label': 'The word grid', id: 'cg-grid' }, CG.order.map(i => cgTile(g, i, CG.busy))),
+    h('div', { class: 'cg-mistakes', role: 'status', 'aria-label': 'Mistakes made' },
+      Array.from({ length: g.maxMistakes }, (_, i) => h('span', { class: 'cg-dot' + (i < g.mistakes ? ' used' : ''), 'aria-hidden': 'true' })),
+      h('span', { class: 'cg-sr' }, `${g.mistakes} of ${g.maxMistakes} mistakes used`)),
+    solvedLabels.length ? h('ul', { class: 'cg-found', 'aria-label': 'Groups found so far' }, solvedLabels.map(l => h('li', {}, '✓ ', l))) : null,
+    h('div', { class: 'tg-actions' },
+      h('button', { class: 'btn', type: 'button', onclick: () => { CG.picked = []; cgRefresh(); }, disabled: !CG.picked.length || CG.busy }, 'Clear'),
+      h('button', { class: 'btn primary', type: 'button', onclick: cgConnect, disabled: CG.picked.length !== CONNECTIONS_GROUP_SIZE || CG.busy }, 'Connect')),
+  ];
+}
+function cgKey(e) {
+  if (e.key === 'Enter' && S.game && S.game.type === 'connections' && S.game.status === 'live' && CG.picked.length === CONNECTIONS_GROUP_SIZE && !document.querySelector('.sheet')) { e.preventDefault(); cgConnect(); }
+}
+function cgResults(g) {
+  const won = g.won;
+  const out = [h('p', { class: 'tg-best', style: 'text-align:center' },
+    won ? `Solved it! Your team found all four groups, with ${g.mistakes} mistake${g.mistakes === 1 ? '' : 's'}.`
+      : `Time's up, or out of mistakes. Your team found ${plural(g.solved.length, 'group', 'groups')} of 4.`)];
+  if (Array.isArray(g.labels) && Array.isArray(g.answer)) {
+    const byRow = g.grid.map((w, i) => i).sort((a, b) => g.answer[a] - g.answer[b] || a - b);
+    out.push(h('div', { class: 'cg-grid cg-grid-static' }, byRow.map(i => h('span', { class: 'cg-tile solved ' + CG_GROUP_CLASS[g.answer[i]] }, g.grid[i]))));
+    out.push(h('ul', { class: 'cg-found cg-found-all' }, g.labels.map((l, gi) => h('li', { class: CG_GROUP_CLASS[gi] }, l))));
+  }
+  out.push(tgAgain());
+  return out;
+}
 
 // While the games list is showing, look for new invitations and for rounds that have started or ended, so a lobby appears without a refresh.
 function listPoll() {
@@ -2151,7 +2534,113 @@ function listPoll() {
   }, 4000);
 }
 
-const LEAGUE_COLUMNS = { word: 'Avg guesses', letters: 'Avg letters', numbers: 'Avg distance', boggle: 'Avg words', anagram: 'Avg seconds' };
+// ---------- game invitations: a tab docked to the right edge, on any screen ----------
+// Being invited to a game is not tied to being on Play -> Games, so it is checked for everywhere, the same way the
+// background refresh (see the bottom of this file) already works on every screen. The list is games this person is
+// invited to but has not joined (or declined) yet, and not already ended -- exactly what "joined": false on an
+// invitee means in what the server sends back (see publicGame in server.js). A game that closes, or that this
+// person joins or is removed from, simply stops being in the list next time it is checked.
+// The tab is docked to the screen edge, not placed relative to any tab's own content, so it never needs to be
+// repositioned when the page is rebuilt (every tab switch, every background refresh) and costs no vertical space:
+// it is the only thing there until someone opens it, then the list itself slides out from the side as a drawer.
+const JN = { list: [], seen: new Set(), open: false, tab: null, drawer: null, scrim: null, hideTimer: null, poll: null, closing: false, inGame: false };
+const jnInviteGames = games => (games || []).filter(g => g.status !== 'ended' && (g.invited || []).some(x => x.id === S.user.id && !x.joined));
+function jnEnsureTab() {
+  if (JN.tab && JN.tab.isConnected) return JN.tab;
+  JN.tab = h('button', { class: 'jn-tab', type: 'button', onclick: jnToggle }, ic('award'));
+  document.body.append(JN.tab);
+  return JN.tab;
+}
+// Shown only where popping the tab in would not get in the way of something else already on screen or in
+// progress: not behind an open sheet or picture, not while the Talk board or the alphabet board has taken over the
+// whole screen (both are full-screen already, at a higher z-index, so the tab would be hidden behind them anyway),
+// and not on the sign-in screen (there is no "me" to be invited yet).
+const jnMayShow = () => !!S.user && !OVERLAYS.size && !T.id && !G.open && !document.querySelector('.auth-screen');
+function jnToggle() { JN.open ? jnClose() : jnOpenPanel(true); }
+function jnOpenPanel(userOpened) {
+  clearTimeout(JN.hideTimer);
+  JN.open = true; JN.closing = false;
+  jnRender();
+  // Left open on its own for a few seconds, then slides itself away, same as a toast would; a press of the tab
+  // itself keeps it open for a fresh few seconds rather than racing a timer already running.
+  if (userOpened || !reduceMotion()) JN.hideTimer = setTimeout(jnClose, 6000);
+}
+function jnClose() {
+  clearTimeout(JN.hideTimer);
+  if (!JN.open) return;
+  JN.open = false;
+  if (reduceMotion() || !JN.drawer) { jnRender(); return; }
+  JN.closing = true;
+  JN.drawer.classList.add('jn-closing');
+  JN.scrim?.remove(); JN.scrim = null;
+  JN.drawer.addEventListener('animationend', () => { JN.closing = false; jnRender(); }, { once: true });
+}
+function jnJoinCard(g) {
+  const kind = g.type || 'word', label = kind === 'word' ? 'Word game' : (GAME_KINDS[kind] || 'Word game');
+  const sub = g.status === 'lobby' ? 'In the lobby, waiting to start' : 'Live now';
+  return h('button', { class: 'jn-invite-card', type: 'button', disabled: JN.inGame, onclick: () => jnJoin(g.id) },
+    h('b', {}, `${g.hostName}'s ${label} game`), h('span', { class: 'muted' }, JN.inGame ? 'You are in a game, so you cannot join another one until you leave it.' : sub));
+}
+async function jnJoin(id) {
+  jnClose();
+  try { await api('/api/game/join', { id }); } catch (ex) { toast(ex.message); return; }
+  await routeTo(parseRoute('/play/game/' + id));
+}
+// Redraws just the tab and drawer (never the whole app: they sit outside #app on purpose, so an invitation popping
+// up never interrupts whatever is being typed or built elsewhere on screen).
+function jnRender() {
+  if (!jnMayShow()) { JN.tab?.classList.add('jn-hidden'); JN.drawer?.remove(); JN.drawer = null; JN.scrim?.remove(); JN.scrim = null; return; }
+  const tab = jnEnsureTab();
+  tab.classList.remove('jn-hidden');
+  const n = JN.list.length;
+  tab.disabled = !n;
+  tab.classList.toggle('jn-open', JN.open && n > 0);
+  tab.setAttribute('aria-expanded', String(JN.open));
+  tab.setAttribute('aria-label', n ? `${plural(n, 'game invitation', 'game invitations')}. ${JN.open ? 'Hide' : 'Show'}.` : 'No game invitations waiting');
+  tab.replaceChildren(ic('award'), n ? h('span', { class: 'badge' }, String(n)) : '');
+  if (JN.open && n) {
+    if (!JN.scrim) { JN.scrim = h('div', { class: 'jn-scrim', onclick: jnClose }); document.body.append(JN.scrim); }
+    JN.drawer = h('div', { class: 'jn-drawer', role: 'region', 'aria-label': 'Game invitations' },
+      h('div', { class: 'jn-drawer-head' }, h('b', {}, plural(n, 'game invitation', 'game invitations')),
+        h('button', { class: 'jn-drawer-close', type: 'button', 'aria-label': 'Hide invitations', onclick: jnClose }, '×')),
+      h('div', { class: 'jn-drawer-list' }, JN.list.map(jnJoinCard)));
+    document.body.append(JN.drawer);
+  } else {
+    JN.drawer?.remove(); JN.drawer = null; JN.scrim?.remove(); JN.scrim = null;
+  }
+}
+// Checked on every poll (and right after boot, and after a game is created, joined or left): the list of invitations
+// this person has not joined yet. A brand new one plays a sound and pops the drawer out by itself; one that is no
+// longer there (joined elsewhere, declined, or the game closed) just quietly drops out of the list.
+async function jnCheck() {
+  if (!S.user) return;
+  let games;
+  try { games = (await api('/api/game/mine')).games; } catch { return; }
+  const list = jnInviteGames(games).sort((a, b) => b.createdAt - a.createdAt);
+  const freshIds = new Set(list.map(g => g.id));
+  const isNew = list.some(g => !JN.seen.has(g.id));
+  JN.list = list;
+  JN.inGame = games.some(g => g.status !== 'ended' && g.players[S.user.id] && !g.players[S.user.id].finishedAt && !g.players[S.user.id].done);
+  for (const id of [...JN.seen]) if (!freshIds.has(id)) JN.seen.delete(id);   // a closed invitation can be invited-to again later
+  for (const g of list) JN.seen.add(g.id);
+  if (isNew && jnMayShow()) { sfx('book'); jnOpenPanel(false); }
+  else jnRender();
+}
+function jnStart() {
+  clearInterval(JN.poll);
+  jnCheck();
+  JN.poll = setInterval(() => { if (document.visibilityState === 'visible') jnCheck(); }, 8000);
+}
+function jnStop() {
+  clearInterval(JN.poll); JN.poll = null;
+  clearTimeout(JN.hideTimer);
+  JN.list = []; JN.seen.clear(); JN.open = false; JN.closing = false;
+  JN.tab?.remove(); JN.tab = null;
+  JN.drawer?.remove(); JN.drawer = null;
+  JN.scrim?.remove(); JN.scrim = null;
+}
+
+const LEAGUE_COLUMNS = { word: 'Avg guesses', letters: 'Avg letters', numbers: 'Avg distance', boggle: 'Avg words', anagram: 'Avg seconds', connections: 'Avg groups' };
 function leagueView() {
   const game = S.leagueGame || 'word', L = (S.leagues || {})[game] || { rows: [], scoring: null }, rows = L.rows;
   const pick = h('div', { class: 'seg kind-seg', role: 'group', 'aria-label': 'League for' }, Object.entries(GAME_KINDS).map(([k, label]) =>
@@ -2168,6 +2657,12 @@ function leagueView() {
 function leagueScoring(game, sc, rowCount) {
   if (!sc) return null;
   const open = !rowCount;
+  if (game === 'connections') return h('details', { class: 'wg-score', open },
+    h('summary', {}, 'How the Connections league is scored'),
+    h('p', {}, 'The whole team shares one grid of 16 words and one result: everyone who joined the round gets the same outcome, whether or not they pressed the winning guess themselves.'),
+    h('p', {}, h('b', {}, `${sc.groupPoints} points for each of the ${sc.groups} groups the team finds `), `(found 2 of ${sc.groups}? That is ${sc.groupPoints * 2}), minus 5 for every mistake. `, h('b', {}, `Finding all ${sc.groups} wins the round `), `and adds a further ${sc.solveBonus} points, plus up to ${sc.speedMax} more for speed: the full ${sc.speedMax} the moment the clock starts, shrinking steadily to 0 at the deadline.`),
+    h('p', {}, h('b', {}, 'Running out of time or out of mistakes with groups still unfound is a loss for the whole team, '), 'scored on whatever was found before that happened.'),
+    h('p', { class: 'muted' }, h('b', {}, 'Columns. '), 'Played is the rounds you were in. Wins is the rounds your team won. Avg groups is how many of the 4 groups your team found, in each round you played. Points is the total. Players are ranked by points, then by wins.'));
   if (game === 'anagram') return h('details', { class: 'wg-score', open },
     h('summary', {}, 'How the Annagram league is scored'),
     h('p', {}, `Everyone gets the same jumbled word of ${sc.minLength} letters or more, from the theme the host chose, with a hint, and the same time to put the letters back in order.`),
@@ -2218,7 +2713,7 @@ async function clearLeagueSheet() {
   confirmSheet({
     title: 'Clear the league tables?',
     preview: h('div', { class: 'confirm-card' }, lines.length ? lines.map((l, i) => h('div', { class: i ? 'muted' : '' }, l)) : h('b', {}, 'The tables are already empty')),
-    body: ["Everyone's totals in the Word game, Letters, Numbers, Boggle and Annagram leagues go back to nothing, for everybody.", 'Past games stay as they are, and rounds still in progress count once they finish. A copy of the data as it is now is saved in the backups folder on the server.'],
+    body: ["Everyone's totals in the Word game, Letters, Numbers, Boggle, Annagram and Connections leagues go back to nothing, for everybody.", 'Past games stay as they are, and rounds still in progress count once they finish. A copy of the data as it is now is saved in the backups folder on the server.'],
     confirmLabel: 'Clear the leagues', keepLabel: 'Cancel',
     onConfirm: async () => {
       const r = await api('/api/admin/league/reset', {});
@@ -2388,7 +2883,7 @@ const GESTURE_LABELS = { blink: 'Blink (both eyes)', brow: 'Eyebrows up', smile:
 const canType = () => !!T.st && (T.st.role === 'owner' || T.st.role === 'edit');
 const pref = (k, d) => { const v = ls.get(`vtalk${k}:${T.id}`); return v == null ? d : v; };
 
-async function loadTalks() { S.talks = (await api('/api/talk/mine')).boards; }
+async function loadTalks() { S.talks = (await api('/api/talk/mine')).boards; cache.set('talks', S.talks); }
 async function createTalk() {
   try { const r = await api('/api/talk/create', {}); openTalk(r.id, r); } catch (ex) { toast(ex.message); }
 }
@@ -2431,6 +2926,7 @@ function closeTalk(quiet) {
   clearTimeout(T.watch);
   Object.assign(T, { id: null, st: null, root: null, ui: null, es: null, wake: null, menu: false, saying: null, voiceOk: false, silent: false, talking: false, voiceFault: '', unread: 0, freshUntil: 0, invite: null });
   camPaint();
+  jnRender();
   if (!quiet) syncUrl();
   if (!quiet && S.tab === 'talk') loadTalks().then(render).catch(() => {});
 }
@@ -3019,10 +3515,24 @@ const camUrl = '/vendor/mediapipe/';
 const GX_ACTIONS = { none: 'Do nothing', tap: 'Tap (what the pointer is over)', enter: 'Enter key', space: 'Space key', delete: 'Delete key (Backspace)',
   escape: 'Escape key', back: 'Back (like the browser’s Back button)', forward: 'Forward (like the browser’s Forward button)', scrollUp: 'Scroll up', scrollDown: 'Scroll down',
   park: 'Park or move the head pointer' };
+// A screen can offer its own extra actions (on top of the general ones above) and let one gesture override the general setting just while that
+// screen is open -- for example Smile can mean Enter everywhere, but Say the sentence on the Talk board. gxScreen() says which of these (if any)
+// is open right now; GX.set.over[screen][gesture] is 'use' (the general setting, the default) or one of that screen's own action keys.
+const GX_SCREENS = {
+  talk: { title: 'On this Talk board', actions: { speak: 'Say the sentence', clearWord: 'Clear the word' } },
+  word: { title: 'On this board', actions: { clear: 'Clear the word' } },   // the word game and Boggle share one set of board settings already
+  annagram: { title: 'On this board', actions: { clear: 'Clear the word' } },
+};
+function gxScreen() {
+  if (T.id) return 'talk';
+  if (G.open || S.openGameId) { const t = S.game && S.game.type; return t === 'annagram' ? 'annagram' : (t === 'letters' || t === 'numbers') ? null : 'word'; }
+  return null;
+}
 const GX_REARM = 0.85;   // a gesture can fire again once it has dropped below 85% of its level (see the engine)
 const gxDefaults = () => ({ on: false, hold: 450, speed: 'auto',
   map: { blink: 'tap', brow: 'none', smile: 'enter', pucker: 'delete', frown: 'none', mouth: 'none' },
-  thr: { blink: 0.6, brow: 0.5, smile: 0.6, pucker: 0.6, frown: 0.3, mouth: 0.5 } });
+  thr: { blink: 0.6, brow: 0.5, smile: 0.6, pucker: 0.6, frown: 0.3, mouth: 0.5 },
+  over: Object.fromEntries(Object.keys(GX_SCREENS).map(s => [s, { blink: 'use', brow: 'use', smile: 'use', pucker: 'use', frown: 'use', mouth: 'use' }])) });
 function gxLoad() {
   const d = gxDefaults(), num = (v, lo, hi, def) => Math.min(Math.max(Number.isFinite(+v) ? +v : def, lo), hi);
   let n = null; try { n = JSON.parse(ls.get('vgestures') || 'null'); } catch {}
@@ -3042,6 +3552,10 @@ function gxLoad() {
     if (n.map && GX_ACTIONS[n.map[k]]) d.map[k] = n.map[k];
     if (n.thr && k in n.thr) d.thr[k] = Math.round(num(n.thr[k], 0.1, 0.95, d.thr[k]) * 100) / 100;
   }
+  for (const s of Object.keys(d.over)) for (const k of Object.keys(d.over[s])) {
+    const v = n.over && n.over[s] && n.over[s][k];
+    if (v === 'use' || GX_ACTIONS[v] || (GX_SCREENS[s].actions && GX_SCREENS[s].actions[v])) d.over[s][k] = v;
+  }
   if (n.carried) ls.set('vgestures', JSON.stringify(d));   // saved straight away, so the old settings are only read this once
   return d;
 }
@@ -3051,7 +3565,14 @@ const gxSave = () => ls.set('vgestures', JSON.stringify(GX.set));
 // camera is running this moment, so a camera that is only taken for a while does not make the backdrop start and stop.
 const gxStill = () => document.documentElement.classList.toggle('gx-still', GX.set.on === true);
 gxStill();
-const camCfg = () => GX.set;
+// What a gesture actually does right now: the screen that is open can override the general setting for just this gesture (see GX_SCREENS);
+// 'use' (or no screen open) falls back to the general action. Read by both the engine (so an override is not filtered out as "none" before it
+// can fire) and camFire (so the override's own effect, not a general key press, is what actually runs).
+function gxEffectiveAction(g) {
+  const screen = gxScreen(), over = screen && GX.set.over[screen] && GX.set.over[screen][g];
+  return (over && over !== 'use') ? over : GX.set.map[g];
+}
+const camCfg = () => ({ ...GX.set, map: Object.fromEntries(Object.keys(GX.set.map).map(g => [g, gxEffectiveAction(g)])) });
 // The video plays in a tiny hidden holder on the page, or in the preview on the Settings page while that is showing.
 function gxHold() { if (!GX.hold || !GX.hold.isConnected) { GX.hold = h('div', { class: 'tk-hidden', 'aria-hidden': 'true' }); document.body.append(GX.hold); } return GX.hold; }
 const camHost = () => GX.preview && GX.preview.isConnected ? GX.preview : gxHold();
@@ -3093,6 +3614,10 @@ async function camStart() {
     const stream = await navigator.mediaDevices.getUserMedia({ video: camConstraints(), audio: false });
     if (!current()) { stream.getTracks().forEach(t => t.stop()); return; }   // switched off or taken while waiting: let this camera go at once
     CAM.stream = stream;
+    // The camera itself is on from here (that is what the device's own camera light shows). What is left is loading the face-tracking
+    // model, which is a one-off download of several megabytes the first time and otherwise a WebAssembly start-up: on some iPads this
+    // takes a few seconds, so the message says so instead of still saying "starting", which would read as stuck.
+    camNote('Loading face tracking (this can take a few seconds)…');
     // The camera can be taken away while it is running. Some systems end the stream; others mute it, or just stop sending pictures, so all three are watched.
     const track = CAM.stream.getVideoTracks()[0];
     track.addEventListener('ended', () => { if (CAM.on && CAM.stream && CAM.stream.getVideoTracks()[0] === track) camBusy(); });
@@ -3202,32 +3727,48 @@ function camLoop() {
   };
   step();
 }
-// A gesture has fired: do what it is set to do, wherever the person is in the app.
+// A gesture has fired: do what it is set to do, wherever the person is in the app. A screen that is open can override the general setting
+// for this one gesture (GX.set.over), for example Smile saying the sentence here instead of doing the general Enter action.
 function camFire(g) {
-  const a = GX.set.map[g];
+  const a = gxEffectiveAction(g);
   if (!a || a === 'none') return;
-  gxAct(a, GESTURE_LABELS[g]);
+  gxAct(a, GESTURE_LABELS[g], gxScreen());
 }
 function gxFlash(text, ms = 1400) { CAM.flash = text; clearTimeout(GX.flashT); GX.flashT = setTimeout(() => { CAM.flash = ''; camPaint(); }, ms); camPaint(); }
-function gxAct(a, label) {
+// A board's own action (not one of the general ones): calls the real function the board's own button for it uses, so it behaves exactly the same way.
+const GX_SCREEN_FIRE = {
+  talk: { speak: () => talkAct('speak'), clearWord: () => talkAct('clearWord') },
+  word: { clear: () => gameClear() },   // gameClear already calls boggleClear for a Boggle game
+  annagram: { clear: () => agClear() },
+};
+function gxAct(a, label, screen) {
+  const screenLabel = screen && GX_SCREENS[screen].actions[a];
+  if (screenLabel) { gxFlash(`${label} → ${screenLabel}`); tick(); GX_SCREEN_FIRE[screen][a](); return; }
   if (a === 'park') { headPark(label); return; }
   gxFlash(`${label} → ${GX_ACTIONS[a].split(' (')[0]}`);
   if (a === 'tap') return gestureTap();   // a key that is tapped makes its own click sound
+  if (a === 'delete') return gxDeleteKey();   // likewise: pressing the board's own Delete key (see below) makes its own sound and flash
   tick();
   if (a === 'back') return history.back();
   if (a === 'forward') return history.forward();
   if (a === 'scrollUp' || a === 'scrollDown') return gxScroll(a === 'scrollUp' ? -1 : 1);
-  gxKey({ enter: 'Enter', space: ' ', delete: 'Backspace', escape: 'Escape' }[a]);
+  gxKey({ enter: 'Enter', space: ' ', escape: 'Escape' }[a]);
+}
+// Whatever text field currently has the focus, if any (used by gxKey and gxDeleteKey so both agree on when to edit it directly rather
+// than sending a key to the page).
+function gxFocusedText() {
+  const a = document.activeElement;
+  return a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && /^(text|search|email|tel|url|password|number|)$/i.test(a.type || ''))) && !a.disabled && !a.readOnly ? a : null;
 }
 // A key press, as a keyboard would send it. It goes to a text field if one has the focus (so Delete deletes a letter there), otherwise to the page,
 // where each screen's own keyboard handling picks it up. A focused button is not pressed by Enter or Space: the focus can be left on a button
 // (such as a menu's Close) without anyone seeing it, and a face gesture must not press something nobody is looking at.
 function gxKey(key) {
-  const a = document.activeElement, text = a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && /^(text|search|email|tel|url|password|number|)$/i.test(a.type || ''))) && !a.disabled && !a.readOnly;
-  const t = text ? a : document.body, code = { Enter: 'Enter', ' ': 'Space', Backspace: 'Backspace', Escape: 'Escape' }[key];
+  const a = gxFocusedText();
+  const t = a || document.body, code = { Enter: 'Enter', ' ': 'Space', Backspace: 'Backspace', Escape: 'Escape' }[key];
   const used = !t.dispatchEvent(new KeyboardEvent('keydown', { key, code, bubbles: true, cancelable: true }));
   t.dispatchEvent(new KeyboardEvent('keyup', { key, code, bubbles: true }));
-  if (used || !text) return;
+  if (used || !a) return;
   // what the browser itself does with a real key in a text field (a made-up key event does not get it)
   const edit = (txt, back) => {
     let s0 = null, e0 = null; try { s0 = t.selectionStart; e0 = t.selectionEnd; } catch {}
@@ -3240,6 +3781,16 @@ function gxKey(key) {
   if (key === 'Backspace') edit('', true);
   else if (key === ' ') edit(' ');
   else if (key === 'Enter' && t.form && t.tagName === 'INPUT') t.form.requestSubmit ? t.form.requestSubmit() : t.form.submit();
+}
+// The Delete gesture: presses the board's own visible Delete key (the Talk board's ⌫, or the word game, Boggle and Annagram's Delete
+// key) exactly as a Tap on it would, with its own press flash, sound and haptic (see press()), rather than only sending a bare
+// Backspace that the board quietly acts on behind the scenes while the key itself never looks pressed. A focused text field (where
+// there is no such key to press) still just gets an ordinary Backspace, as before.
+function gxDeleteKey() {
+  if (gxFocusedText()) { tick(); return gxKey('Backspace'); }
+  const k = document.querySelector('[data-act="back"], [data-act="delete"]');
+  if (k) return k.click();
+  tick(); gxKey('Backspace');
 }
 // Scroll whatever scrolls under the pointer (the head pointer's ring, or the middle of the screen) by most of a screenful.
 function gxScroll(dir) {
@@ -3281,30 +3832,58 @@ function camPaint() {
 // The picture is never mirrored for the model; x is turned round once, in headFeed (turn to your right and the ring goes right).
 // Two ways of moving (vheadmode): 'steer' (default) treats the head like a joystick: look away from the middle and the ring travels that way, faster
 // the further you look, and it stops when you look ahead again (inside the still zone). 'follow' puts the ring where the head points.
+// A third way, 'nudge', does not glide at all: the ring sits still until a clear nod or turn one of the four cardinal directions (left, right,
+// up, down) jumps it once to the nearest pressable thing that way, then it waits for the head to come back near the middle before the next nod
+// (see headNudgeTick). It is for someone who finds a moving ring tiring or too sensitive to steer or follow with.
 // The model runs once per new camera frame; the ring is drawn on every screen refresh (headTick) so it moves smoothly between frames.
 // Pressing is done by the gestures: the one set to Select presses whatever button is under the ring, anywhere on the screen. Red (danger) buttons are left out.
-const HEAD = { u0: null, v0: null, n: 0, su: 0, sv: 0, off: null, x: 0, y: 0, have: false, el: null, hot: null, lostAt: 0, raf: 0, last: 0, fedAt: 0, stat: null, parked: false };
+const HEAD = { u0: null, v0: null, n: 0, su: 0, sv: 0, off: null, x: 0, y: 0, have: false, el: null, hot: null, lostAt: 0, raf: 0, last: 0, fedAt: 0, stat: null, parked: false, armed: true, lastO: null, lastOAt: 0, vel: null, firedAt: -1e9, stuckAt: 0, diag: null, base: null, baseAt: 0, roll: 0, rollBase: null, dwell: null, flick: { x: 0, y: 0 }, flickVel: null, flickO: null, flickOAt: 0, flickRate: null };
 const HEAD_REACH = { u: 0.12, v: 0.10 };   // nose offset (share of the face's width) that counts as a full turn / nod, about 20 degrees
-const HEAD_CAL_FRAMES = 8, HEAD_LOST_MS = 1200, HEAD_RECENTRE_MS = 4000;
+const HEAD_CAL_FRAMES = 8, HEAD_LOST_MS = 1200, HEAD_RECENTRE_MS = 4000, HEAD_STUCK_MS = 2500;
+// Follows your head: Flick lets a quick look add extra travel on top of Sensitivity, so the edges of the screen are reachable without
+// raising Sensitivity itself (which would make the middle twitchy too). The extra distance (HEAD.flick) accumulates while the look is
+// moving faster than HEAD_FLICK_MIN (so an ordinary slow or settling movement never adds anything at all), in the direction it is
+// moving, and bleeds away again over HEAD_FLICK_DECAY seconds once it slows back under that, rather than springing back the instant
+// the head is still, so a quick look toward an edge actually leaves the ring further out for a moment. See headFlickTick.
+// HEAD_FLICK_RATE, HEAD_FLICK_MIN and HEAD_FLICK_DECAY are starting points (there is no real person to tune them against yet), not
+// validated figures; HEAD_FLICK_CAP keeps a tracking glitch (the face lost and reacquired, a sudden pose jump) from ever being read as
+// a huge, disorienting flick.
+const HEAD_FLICK_RATE = 2.4, HEAD_FLICK_MIN = 0.6, HEAD_FLICK_SMOOTH = 0.12, HEAD_FLICK_DECAY = 0.4, HEAD_FLICK_CAP = 0.5;
 // Look to steer speed: 20 levels, each about a fifth faster than the one before, so the slow end has fine steps. The number is pixels a second
 // when looking a full turn away; looking less far is slower still (see headTick). Level 1 is 15, level 10 about 85, level 20 600.
 const HEAD_SPEEDS = 20, HEAD_SPEED_MIN = 15, HEAD_SPEED_MAX = 600, HEAD_SPEED_DEFAULT = 8;
 const headSpeedPx = lv => HEAD_SPEED_MIN * (HEAD_SPEED_MAX / HEAD_SPEED_MIN) ** ((lv - 1) / (HEAD_SPEEDS - 1));
 const HEAD_PRESS = 'button,a[href],[role="button"],summary,label,textarea,input:not([type="hidden"]):not([type="range"])';
 const headOn = () => ls.get('vheadpoint') === 'on';
-const headMode = () => ls.get('vheadmode') === 'follow' ? 'follow' : 'steer';
-const headNum = (k, lo, hi, d) => { const n = +ls.get(k); return n >= lo && n <= hi ? n : d; };
-const headGain = () => headNum('vheadgain', 25, 300, 100);   // Follows your head: how far the ring goes for a movement
+const headMode = () => ['follow', 'nudge'].includes(ls.get('vheadmode')) ? ls.get('vheadmode') : 'steer';
+const headNum = (k, lo, hi, d) => { const raw = ls.get(k); if (raw == null) return d; const n = +raw; return n >= lo && n <= hi ? n : d; };
+const headGain = () => headNum('vheadgain', 15, 150, 100);   // Follows your head: how far the ring goes for a movement
+const headFlick = () => headNum('vheadflick', 0, 200, 0);   // Follows your head: extra travel for a quick look, 0 (off, default) to 200%
 const headSpeed = () => Math.round(headNum('vheadspeed', 1, HEAD_SPEEDS, HEAD_SPEED_DEFAULT));   // Look to steer: the level
 const headStill = () => headNum('vheadstill', 5, 50, 20);
+// Dwell click: press whatever the ring is resting on by itself, without needing a gesture set to Tap at all, for someone who cannot hold
+// a reliable gesture but can hold the ring still. It works the same way whichever of the three ways above moves the ring (see headDwellTick).
+const headDwellOn = () => ls.get('vheaddwell') === 'on';
+const headDwellTime = () => headNum('vheaddwelltime', 300, 3000, 800);   // how long the ring must stay still before it presses, in ms
+const headDwellDist = () => headNum('vheaddwelldist', 10, 80, 30);   // how far the ring can drift and still count as still, in pixels
+// Nudge on nod has four separate tunables, because a nod is a quick, deliberate movement followed by a slower, unintentional drift back
+// toward the middle, and the two must not be judged by the same rule:
+//   headNudgeSens   how far the head must move from where it was resting before it counts as reaching for something at all (a distance)
+//   headNudgeVigour how fast that movement has to be, in the same units per second, to count as a nod rather than just drifting there (a speed).
+//                   The slow return after a nod is far below this, by design, so it never reads as a second nod.
+//   headNudgeDead   how long nothing is read at all right after a nod fires, while the head is expected to be on its way back (milliseconds).
+//                   Long enough and the whole return trip happens inside it; the exact moment the head settles does not need to be caught.
+const headNudgeSens = () => headNum('vheadnudge', 5, 200, 20);   // how big a movement counts as reaching for something, as % of a full nod
+const headNudgeVigour = () => headNum('vheadvigour', 0, 400, 60);   // how fast that movement must be, as % of a full nod per second (0 = any speed)
+const headNudgeDead = () => headNum('vheaddead', 0, 2000, 600);   // dead time after a nod fires, in ms, before the next one can be read
 function headPose(lm, w, h) {
   const P = i => ({ x: lm[i].x * w, y: lm[i].y * h });
   const nose = P(1), l = P(234), r = P(454), fw = Math.hypot(r.x - l.x, r.y - l.y);
   if (!(fw > 8)) return null;
   const roll = Math.atan2(r.y - l.y, r.x - l.x), c = Math.cos(-roll), sn = Math.sin(-roll), dx = nose.x - (l.x + r.x) / 2, dy = nose.y - (l.y + r.y) / 2;
-  return { u: (dx * c - dy * sn) / fw, v: (dx * sn + dy * c) / fw };
+  return { u: (dx * c - dy * sn) / fw, v: (dx * sn + dy * c) / fw, roll };
 }
-function headCentre() { HEAD.u0 = HEAD.v0 = null; HEAD.n = HEAD.su = HEAD.sv = 0; HEAD.off = null; HEAD.fedAt = 0; }
+function headCentre() { HEAD.u0 = HEAD.v0 = null; HEAD.n = HEAD.su = HEAD.sv = 0; HEAD.off = null; HEAD.fedAt = 0; HEAD.armed = true; HEAD.lastO = null; HEAD.lastOAt = 0; HEAD.vel = null; HEAD.firedAt = -1e9; HEAD.stuckAt = 0; HEAD.base = null; HEAD.baseAt = 0; HEAD.rollBase = null; HEAD.dwell = null; HEAD.flick = { x: 0, y: 0 }; HEAD.flickVel = null; HEAD.flickO = null; HEAD.flickOAt = 0; HEAD.flickRate = null; }
 // once per camera frame that was looked at
 function headFeed(lm, now) {
   const v = CAM.video, pose = lm && lm.length > 454 && v ? headPose(lm, v.videoWidth || 640, v.videoHeight || 480) : null;
@@ -3318,6 +3897,7 @@ function headFeed(lm, now) {
     if (HEAD.n < HEAD_CAL_FRAMES) return;
     HEAD.u0 = HEAD.su / HEAD.n; HEAD.v0 = HEAD.sv / HEAD.n;
     if (headMode() === 'follow') { HEAD.x = innerWidth / 2; HEAD.y = innerHeight / 2; }
+    else if (headMode() === 'nudge') headNudgeStart();
   }
   // the one mirror: the nose moving left in the camera's picture means the person turned to their right
   const o = { x: -(pose.u - HEAD.u0) / HEAD_REACH.u, y: (pose.v - HEAD.v0) / HEAD_REACH.v };
@@ -3326,6 +3906,51 @@ function headFeed(lm, now) {
   const dt = HEAD.fedAt ? Math.min(250, now - HEAD.fedAt) : 33, a = 1 - 0.5 ** (dt / 33);
   HEAD.fedAt = now;
   HEAD.off = HEAD.off ? { x: HEAD.off.x + (o.x - HEAD.off.x) * a, y: HEAD.off.y + (o.y - HEAD.off.y) * a } : o;
+  // Nudge on nod only: where the head has really been resting lately, found with a much slower filter (about 2 seconds to halve) than the one
+  // above, plus how fast the offset is moving right now (HEAD.vel), used by headNudgeTick to tell a quick deliberate nod from the slower,
+  // unintentional drift back to the middle that follows one (see the comment by headNudgeVigour).
+  //   - Re-arming (HEAD.armed back to true) happens once the dead time after the last nod has passed (headNudgeDead), not from where the head
+  //     now is: the dead time is exactly the gap meant to cover that return trip, so nothing needs to be read during it at all.
+  //   - If the head's real resting place has moved a long way (a drift over a visit, or settling somewhere new), the base would otherwise
+  //     never come near the head again. headStuckAt tracks how long the offset has gone without being near the current base; past
+  //     HEAD_STUCK_MS of sitting still out there, the base is allowed to jump straight to wherever the head now actually is.
+  // A single calibration sample taken once at the start drifts out of date on a real face (posture settles, the chair moves a little), so the
+  // trigger zone measures from this base instead of from the fixed HEAD.u0/v0, or the ring reads "always moving" even sat still, because the
+  // one-off middle no longer matches where the head actually rests.
+  // Roll (the head tilting, ear to shoulder) is tracked the same way: on a real face, tilting the head shifts the nose sideways a little too,
+  // because the nose is not on the neck's rotation axis, so the roll-correction above cannot fully tell a tilt from a genuine left/right turn.
+  // headNudgeTick uses how much roll there is right now, against its own resting amount, to tell the two apart.
+  if (headMode() === 'nudge') {
+    const db = HEAD.baseAt ? Math.min(250, now - HEAD.baseAt) : 33, ab = 1 - 0.5 ** (db / 2000);
+    HEAD.baseAt = now;
+    // speed of the raw offset right now, in offset-units per second, smoothed a little (half the way in about 60ms) so one noisy look does
+    // not read as a sudden lurch; HEAD.lastO/lastOAt are this filter's own memory, separate from HEAD.off's own (slower) smoothing above,
+    // because that one is tuned for moving the ring smoothly, not for judging how fast a nod was.
+    if (HEAD.lastO) {
+      const dtv = Math.max(1, now - HEAD.lastOAt) / 1000, v = Math.hypot(o.x - HEAD.lastO.x, o.y - HEAD.lastO.y) / dtv;
+      const av = 1 - 0.5 ** (Math.min(250, now - HEAD.lastOAt) / 60);
+      HEAD.vel = HEAD.vel == null ? v : HEAD.vel + (v - HEAD.vel) * av;
+    }
+    HEAD.lastO = { x: o.x, y: o.y }; HEAD.lastOAt = now;
+    if (!HEAD.armed && now - HEAD.firedAt >= headNudgeDead()) HEAD.armed = true;   // the ordinary path: the dead time after the last nod has passed
+    const dz = headNudgeSens() / 100, nearBase = !HEAD.base || Math.hypot(o.x - HEAD.base.x, o.y - HEAD.base.y) < dz;
+    if (nearBase) HEAD.stuckAt = 0; else HEAD.stuckAt ||= now;
+    const stuck = HEAD.stuckAt && now - HEAD.stuckAt >= HEAD_STUCK_MS;
+    if (stuck) { HEAD.base = { x: o.x, y: o.y }; HEAD.armed = true; HEAD.stuckAt = 0; }   // the backstop: sat still, but away from the old base for a while, so adopt here as the new base
+    else if (HEAD.armed && nearBase) HEAD.base = HEAD.base ? { x: HEAD.base.x + (o.x - HEAD.base.x) * ab, y: HEAD.base.y + (o.y - HEAD.base.y) * ab } : { x: o.x, y: o.y };
+    HEAD.rollBase = HEAD.rollBase == null ? pose.roll : HEAD.rollBase + (pose.roll - HEAD.rollBase) * ab;
+  } else if (headMode() === 'nudge') HEAD.baseAt = now;
+  // Follows your head only: the same kind of speed measurement as Nudge on nod's own above, but kept entirely separate so a change to
+  // one can never affect the other. Used by headFlickTick for the Flick setting (see the comment by HEAD_FLICK_RATE).
+  if (headMode() === 'follow') {
+    if (HEAD.flickO) {
+      const dtv = Math.max(1, now - HEAD.flickOAt) / 1000, av = 1 - 0.5 ** (Math.min(250, now - HEAD.flickOAt) / 60);
+      const vx = (o.x - HEAD.flickO.x) / dtv, vy = (o.y - HEAD.flickO.y) / dtv;
+      HEAD.flickVel = HEAD.flickVel ? { x: HEAD.flickVel.x + (vx - HEAD.flickVel.x) * av, y: HEAD.flickVel.y + (vy - HEAD.flickVel.y) * av } : { x: vx, y: vy };
+    }
+    HEAD.flickO = { x: o.x, y: o.y }; HEAD.flickOAt = now;
+  } else { HEAD.flickVel = null; HEAD.flickO = null; }
+  HEAD.roll = pose.roll;
 }
 const headLost = () => !!HEAD.lostAt && performance.now() - HEAD.lostAt > HEAD_LOST_MS;
 function headRun() { if (!HEAD.raf) { HEAD.last = performance.now(); HEAD.raf = requestAnimationFrame(headTick); } }
@@ -3338,9 +3963,12 @@ function headTick(t) {
   const waiting = HEAD.u0 == null, lost = headLost();
   if (o && !waiting && !lost && !HEAD.parked) {
     if (headMode() === 'follow') {
-      const tx = W / 2 + o.x * k * W / 2, ty = H / 2 + o.y * k * H / 2, d = Math.hypot(tx - HEAD.x, ty - HEAD.y);
+      headFlickTick(dt, W, H, k);
+      const tx = W / 2 + o.x * k * W / 2 + HEAD.flick.x, ty = H / 2 + o.y * k * H / 2 + HEAD.flick.y, d = Math.hypot(tx - HEAD.x, ty - HEAD.y);
       const a = 1 - Math.exp(-dt / (d < 8 ? 0.25 : 0.07));   // steady when nearly still, quick when the head really moves
       HEAD.x += (tx - HEAD.x) * a; HEAD.y += (ty - HEAD.y) * a;
+    } else if (headMode() === 'nudge') {
+      headNudgeTick(o, t);
     } else {
       const m = Math.hypot(o.x, o.y), dz = headStill() / 100;
       if (m > dz) {
@@ -3350,8 +3978,38 @@ function headTick(t) {
     }
     HEAD.x = Math.max(0, Math.min(W - 1, HEAD.x)); HEAD.y = Math.max(0, Math.min(H - 1, HEAD.y));
   }
-  headDraw(waiting ? 'wait' : lost ? 'lost' : HEAD.parked ? 'parked' : '');
+  const state = waiting ? 'wait' : lost ? 'lost' : HEAD.parked ? 'parked' : '';
+  headDraw(state);
+  headDwellTick(!!state, t);
   HEAD.raf = requestAnimationFrame(headTick);
+}
+// Follows your head only (see the comment by HEAD_FLICK_RATE): grows HEAD.flick, an extra screen-pixel offset added on top of the
+// ordinary Sensitivity-mapped position, while the look is moving faster than HEAD_FLICK_MIN (so an ordinary slow or settling movement
+// is left alone entirely), in the direction it is moving, and always bleeds it back toward zero a little each tick, so the extra
+// distance only lasts a short while after the head stops rather than vanishing the instant it does. Capped to HEAD_FLICK_CAP of the
+// screen's shorter half, however fast or however long a look has been moving, so a tracking glitch (the face lost and reacquired, a
+// sudden pose jump) can never fling the ring an unreasonable distance.
+// HEAD.flickVel (the input to this) only gets a new reading once per camera look, 15 to 30 times a second, and a single frame-to-frame
+// offset delta is a noisy thing to measure a speed from on its own (one slightly early or late look, or a touch of landmark jitter,
+// and the next reading can be quite different from the last). Feeding that straight into how fast HEAD.flick grows made the ring's
+// extra travel feel lumpy rather than a single smooth push, each new look's reading landing as a small jolt rather than a continued
+// motion. HEAD.flickRate (the push actually applied) instead eases toward whatever HEAD.flickVel currently says over
+// HEAD_FLICK_SMOOTH, a time short enough to still feel responsive but long enough to span several looks, so a noisy one-off reading
+// is averaged in with its neighbours rather than read on its own; HEAD_FLICK_DECAY (separately, and much longer) is how long the
+// already-grown extra distance itself lingers once the push has died away, not how jumpy the push is moment to moment.
+function headFlickTick(dt, W, H, k) {
+  const f = headFlick() / 100;
+  if (!f) { HEAD.flick.x = 0; HEAD.flick.y = 0; HEAD.flickRate = null; return; }
+  const fv = HEAD.flickVel, v = fv ? Math.hypot(fv.x, fv.y) : 0, over = Math.max(0, v - HEAD_FLICK_MIN);
+  const rate = v > 0 ? HEAD_FLICK_RATE * f * k * over / v : 0;   // a unit push in the look's current direction, scaled by how far over the threshold it is
+  const want = { x: (fv ? fv.x : 0) * rate * (W / 2), y: (fv ? fv.y : 0) * rate * (H / 2) };
+  const es = 1 - Math.exp(-dt / HEAD_FLICK_SMOOTH);
+  HEAD.flickRate = HEAD.flickRate ? { x: HEAD.flickRate.x + (want.x - HEAD.flickRate.x) * es, y: HEAD.flickRate.y + (want.y - HEAD.flickRate.y) * es } : want;
+  HEAD.flick.x += HEAD.flickRate.x * dt; HEAD.flick.y += HEAD.flickRate.y * dt;
+  const decay = 1 - Math.exp(-dt / HEAD_FLICK_DECAY);
+  HEAD.flick.x -= HEAD.flick.x * decay; HEAD.flick.y -= HEAD.flick.y * decay;
+  const cap = HEAD_FLICK_CAP * f * Math.min(W, H) / 2, m = Math.hypot(HEAD.flick.x, HEAD.flick.y);
+  if (m > cap) { HEAD.flick.x *= cap / m; HEAD.flick.y *= cap / m; }
 }
 function headMark(k) {
   if (HEAD.hot === k) return;
@@ -3362,6 +4020,84 @@ function headHit(x, y) {
   const k = document.elementFromPoint(x, y)?.closest(HEAD_PRESS);
   return k && !k.disabled && k.getAttribute('aria-disabled') !== 'true' && !k.classList.contains('danger') ? k : null;
 }
+// Nudge on nod: every pressable, visible, enabled target on screen right now, with its centre. Scanning boards hide the ring (headDraw), so this
+// is not asked for then; a hidden or zero-size element (an off-screen tab, a closed menu) is left out by the width/height check.
+function headTargets() {
+  return [...document.querySelectorAll(HEAD_PRESS)].filter(k => !k.disabled && k.getAttribute('aria-disabled') !== 'true' && !k.classList.contains('danger')).map(k => {
+    const r = k.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 ? { k, x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+  }).filter(Boolean);
+}
+// First time nudge mode gets a steady middle, or whenever it is re-centred: start on whatever target is nearest the screen's own middle, not
+// necessarily the geometric centre (there may be nothing exactly there).
+function headNudgeStart() {
+  const W = innerWidth, H = innerHeight, list = headTargets();
+  let best = null, bestD = Infinity;
+  for (const t of list) { const d = Math.hypot(t.x - W / 2, t.y - H / 2); if (d < bestD) { bestD = d; best = t; } }
+  if (!best) { HEAD.x = W / 2; HEAD.y = H / 2; return; }
+  best.k.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const r = best.k.getBoundingClientRect();
+  HEAD.x = r.left + r.width / 2; HEAD.y = r.top + r.height / 2;
+}
+// Nudge on nod: how far the head is from where it has really been resting (HEAD.base, not the fixed calibrated middle), with the left/right
+// share zeroed while the head is clearly tilted (see headNudgeTick for why). Shared with the Settings try-out area's diagnostic line, so the
+// two can never disagree about what counts as "moving".
+function headNudgeRel(o) {
+  const base = HEAD.base || { x: 0, y: 0 }, rel = { x: o.x - base.x, y: o.y - base.y };
+  const rollRel = HEAD.rollBase == null ? 0 : HEAD.roll - HEAD.rollBase;
+  if (Math.abs(rollRel) > HEAD_ROLL_TILTED) rel.x = 0;
+  return rel;
+}
+// Nudge on nod: the ring sits still until a nod clears the sensitivity, then it jumps once to the nearest target in that direction (up, down,
+// left or right only, whichever the nod leant toward most) and waits for the head to come back near the middle before it can fire again. No
+// wrapping: a nod toward empty space (already on the edge-most target that way) leaves the ring where it is.
+// Tilting the head (ear toward a shoulder) is not meant to move the ring (see headPose), but on a real face a tilt also shifts the nose a
+// little sideways, because the nose is not on the neck's rotation axis, so a tilt can look like a left/right turn, sometimes a big one. Left
+// and right are ignored outright while the head is clearly tilted from its own resting roll: a deliberate turn while already tilted is an
+// unusual thing to ask someone to do, and a held tilt only has to relax a little, not come level, before left/right work again.
+const HEAD_ROLL_TILTED = 6 * Math.PI / 180;   // how far from the resting roll counts as "clearly tilted", about 6 degrees
+function headNudgeTick(o, now) {
+  // Re-arming (HEAD.armed going back to true) is decided in headFeed, from the dead time since the last nod (headNudgeDead), or from the
+  // head having clearly settled somewhere else for a while if it never comes back near the old base. headNudgeTick only has to act while armed.
+  if (!HEAD.armed) return;
+  const rel = headNudgeRel(o), m = Math.hypot(rel.x, rel.y), dz = headNudgeSens() / 100;
+  if (m <= dz) return;
+  // A nod is a quick, deliberate movement; the slower drift back to the middle afterwards must not itself be read as a nod. HEAD.vel (set in
+  // headFeed, in offset-units per second, where 1.0 is a full reach) is compared against headNudgeVigour (a %-of-a-full-reach-per-second
+  // figure, matching how Minimum movement is shown): 0 accepts any speed (distance alone decides), useful for someone whose movements are
+  // slow but still deliberate.
+  const minVel = headNudgeVigour() / 100;
+  if (minVel > 0 && (HEAD.vel || 0) < minVel) return;
+  HEAD.armed = false; HEAD.firedAt = now;
+  const dir = Math.abs(rel.x) >= Math.abs(rel.y) ? (rel.x > 0 ? 'right' : 'left') : (rel.y > 0 ? 'down' : 'up');
+  const target = headNudgeNearest(dir);
+  if (target) {
+    target.k.scrollIntoView({ block: 'nearest', inline: 'nearest' });   // may be off-screen (the page scrolled, a sheet taller than the window): bring it into view first
+    const r = target.k.getBoundingClientRect();   // re-measured after any scroll, so the ring lands where the target now actually is, not where it was
+    HEAD.x = r.left + r.width / 2; HEAD.y = r.top + r.height / 2;
+  } else gxFlash('Nothing that way', 1000);
+}
+// The nearest target in one of the four directions from where the ring is now. A nod's direction is already locked to one compass point
+// (headNudgeTick picks whichever of left/right/up/down the movement leant towards most), but someone nodding sideways rarely moves their
+// head in a single plane, so candidates are also scored by how far off that axis they sit, not just by raw straight-line distance: the
+// along-axis distance matters most, and any sideways offset is weighted much more heavily, so a target that is actually off to one side
+// does not win over a further but straighter one just because it happens to be a little nearer overall. This is what stops a sideways nod
+// from landing on a target that is really above or below as well as to the side.
+function headNudgeNearest(dir) {
+  const x0 = HEAD.x, y0 = HEAD.y, list = headTargets();
+  const horiz = dir === 'left' || dir === 'right';
+  let best = null, bestScore = Infinity;
+  for (const t of list) {
+    const dx = t.x - x0, dy = t.y - y0;
+    // along: how far the target is in the nodded direction; off: how far it strays from that straight line
+    const along = horiz ? dx * (dir === 'right' ? 1 : -1) : dy * (dir === 'down' ? 1 : -1);
+    const off = horiz ? dy : dx;
+    if (along <= 4 || Math.abs(off) > along + 20) continue;   // still on the right side, with the same generous cone as before
+    const score = along + Math.abs(off) * 4;   // an off-axis target has to be a lot nearer along the axis to still win
+    if (score < bestScore) { bestScore = score; best = t; }
+  }
+  return best;
+}
 function headDraw(state) {
   if (!HEAD.el) { HEAD.el = h('div', { class: 'hp-cursor', 'aria-hidden': 'true' }); document.body.append(HEAD.el); }
   const el = HEAD.el;
@@ -3369,6 +4105,41 @@ function headDraw(state) {
   el.classList.toggle('wait', state === 'wait'); el.classList.toggle('lost', state === 'lost'); el.classList.toggle('parked', state === 'parked');
   el.style.transform = `translate(${HEAD.x.toFixed(1)}px,${HEAD.y.toFixed(1)}px)`;
   headMark(el.hidden || state ? null : headHit(HEAD.x, HEAD.y));
+  if (HEAD.diag && HEAD.diag.isConnected) {
+    const o = HEAD.off, dz = headNudgeSens() / 100, minVel = headNudgeVigour(), dead = headNudgeDead(), left = HEAD.firedAt != null ? dead - (performance.now() - HEAD.firedAt) : 0;
+    const rel = o && headMode() === 'nudge' ? headNudgeRel(o) : null, m = rel ? Math.hypot(rel.x, rel.y) : 0, vel = Math.round((HEAD.vel || 0) * 100);
+    const t = !headOn() ? '' : headMode() !== 'nudge' ? '' : !o ? 'No face seen right now.'
+      : !HEAD.armed && left > 0 ? `Dead time: ${(left / 1000).toFixed(1)} s left before the next nod can be read.`
+      : `Moving ${Math.round(m * 100)}% of a full nod at ${vel}%/s, needs ${Math.round(dz * 100)}% at ${minVel}%/s or more. Ready for a nod.`;
+    if (HEAD.diag.textContent !== t) HEAD.diag.textContent = t;
+  }
+}
+// Dwell click: with Dwell click on, the ring presses whatever it is resting on by itself, once it has stayed within headDwellDist() of
+// where it started resting for headDwellTime() ms, so someone who cannot hold a reliable gesture can still press things with the head
+// pointer alone. Run once per screen refresh, right after headDraw (which is what keeps HEAD.hot current). A new anchor is taken, and the
+// timer restarts, whenever the ring moves off that spot by more than the allowed distance or settles on a different element; once it has
+// pressed, it will not press again until one of those happens, so it does not fire over and over while the ring simply sits there.
+function headDwellTick(suspended, now) {
+  if (!headDwellOn() || suspended || !HEAD.el || HEAD.el.hidden || !HEAD.hot) { headDwellReset(); return; }
+  const k = HEAD.hot;
+  if (!HEAD.dwell || HEAD.dwell.k !== k || Math.hypot(HEAD.x - HEAD.dwell.x0, HEAD.y - HEAD.dwell.y0) > headDwellDist()) HEAD.dwell = { k, x0: HEAD.x, y0: HEAD.y, at: now, fired: false };
+  const d = HEAD.dwell, frac = Math.min(1, (now - d.at) / headDwellTime());
+  headDwellDraw(frac);
+  if (frac >= 1 && !d.fired) {
+    d.fired = true;
+    HEAD.el.classList.add('fired'); setTimeout(() => HEAD.el?.classList.remove('fired'), 220);
+    gxPress(k);
+  }
+}
+function headDwellReset() {
+  if (!HEAD.dwell) return;
+  HEAD.dwell = null;
+  headDwellDraw(0);
+}
+// the ring itself shows the countdown as a pie filling up (see the .hp-cursor background in the CSS), so it is clear when a press is about to happen
+function headDwellDraw(frac) {
+  HEAD.el.style.setProperty('--dwell', String(frac));
+  HEAD.el.classList.toggle('dwelling', frac > 0);
 }
 // the Select gesture with the head pointer on: press what the ring is on (true if the head pointer handled it)
 function headSelect() {
@@ -3394,7 +4165,7 @@ function headStop(keep) {
   cancelAnimationFrame(HEAD.raf);
   headMark(null);
   HEAD.el?.remove();
-  Object.assign(HEAD, { u0: null, v0: null, n: 0, su: 0, sv: 0, off: null, el: null, lostAt: 0, raf: 0, fedAt: 0 });
+  Object.assign(HEAD, { u0: null, v0: null, n: 0, su: 0, sv: 0, off: null, el: null, lostAt: 0, raf: 0, fedAt: 0, armed: true, lastO: null, lastOAt: 0, vel: null, firedAt: -1e9, stuckAt: 0, base: null, baseAt: 0, rollBase: null, dwell: null, flick: { x: 0, y: 0 }, flickVel: null, flickO: null, flickOAt: 0, flickRate: null });
   if (!keep) Object.assign(HEAD, { parked: false, have: false });   // kept, the ring comes back where it was
 }
 // The park gesture. Parked, the ring stays where it is and nothing is outlined or pressed, so the head can move freely (to rest, look at
@@ -3423,23 +4194,84 @@ function headRows(row, mkSeg, mkRange, redraw, actions) {
     })),
   ];
   if (headOn()) {
-    const steer = headMode() === 'steer';
-    kids.push(row('How it moves', mkSeg([['steer', 'Look to steer'], ['follow', 'Follows your head']], headMode, v => { ls.set('vheadmode', v); headCentre(); camApplyRate(); redraw(); })));
+    const mode = headMode(), steer = mode === 'steer', nudge = mode === 'nudge', follow = mode === 'follow';
+    kids.push(row('How it moves', mkSeg([['steer', 'Look to steer'], ['follow', 'Follows your head'], ['nudge', 'Nudge on nod']], headMode, v => { ls.set('vheadmode', v); headCentre(); camApplyRate(); redraw(); })));
     kids.push(h('p', { class: 'muted tk-note' }, steer
       ? 'Look to the left, right, up or down and the ring travels that way, faster the further you look. Look straight ahead and it stops.'
+      : nudge
+      ? 'The ring sits still. Nod or turn the head clearly left, right, up or down and the ring jumps once to the nearest button or key that way, then waits. Look back to the middle before the next nod.'
       : 'The ring goes to where your head points. Look straight ahead and it goes back to the middle.'));
     kids.push(steer
       ? row('Speed', mkRange(1, HEAD_SPEEDS, 1, headSpeed, v => `${v} of ${HEAD_SPEEDS}${v <= 3 ? ', very slow' : v >= 17 ? ', very fast' : ''}`, v => ls.set('vheadspeed', String(v)), 'How fast the ring travels'))
-      : row('Sensitivity', mkRange(25, 300, 5, headGain, v => `${v}%`, v => ls.set('vheadgain', String(v)), 'How far the ring moves for a head movement')));
+      : nudge
+      ? row('Minimum movement', mkRange(5, 200, 5, headNudgeSens, v => `${v}%${v <= 20 ? ', small movements fire it' : v >= 100 ? ', needs a big, deliberate movement' : ''}`, v => ls.set('vheadnudge', String(v)), 'How far the head must move before it counts as an attempt at a nod: higher needs a bigger movement'))
+      : row('Sensitivity', mkRange(15, 150, 5, headGain, v => `${v}%`, v => ls.set('vheadgain', String(v)), 'How far the ring moves for a head movement')));
     if (steer) kids.push(row('Still zone', mkRange(5, 50, 5, headStill, v => `${v}%`, v => ls.set('vheadstill', String(v)), 'How far you can look away before the ring moves')));
-    kids.push(h('div', { class: 'tk-set' }, h('label', {}, 'The middle'), h('button', { class: 'btn', type: 'button', onclick: () => { headCentre(); toast('Look straight ahead. The middle is set in a moment.'); } }, 'Set the middle now')));
-    if (!Object.values(actions()).includes('tap')) kids.push(h('p', { class: 'tk-note tk-fault', role: 'status' }, 'No gesture is set to Tap, so the ring can move but nothing will press. Choose Tap for one gesture below.'));
+    if (nudge) {
+      kids.push(h('p', { class: 'muted tk-note' }, 'A nod is a quick, deliberate movement. Minimum movement says how far the head has to move at all; Vigour says how fast that movement has to be, so a slow drift (such as the head settling back after a nod) is not read as another one. For both, a higher number needs a bigger or faster movement before it counts, so the ring is harder to set off by accident.'));
+      kids.push(row('Vigour', mkRange(0, 400, 10, headNudgeVigour, v => v === 0 ? 'Any speed, no matter how slow' : `${v}%/s${v <= 40 ? ', a gentle movement is enough' : v >= 200 ? ', needs a fast, vigorous movement' : ''}`, v => ls.set('vheadvigour', String(v)), 'How fast the movement must be to count as a nod: higher needs a faster movement, or Any speed to go by distance alone')));
+      kids.push(row('Dead time', mkRange(0, 2000, 100, headNudgeDead, v => v === 0 ? 'None' : `${(v / 1000).toFixed(1)} s`, v => ls.set('vheaddead', String(v)), 'How long to ignore the head after a nod, while it settles back: higher waits longer before the next nod can be read')));
+    }
+    if (follow) {
+      kids.push(row('Flick', mkRange(0, 200, 10, headFlick, v => v === 0 ? 'Off' : `${v}%${v <= 50 ? ', a gentle extra push' : v >= 150 ? ', a strong extra push' : ''}`, v => ls.set('vheadflick', String(v)), 'How much extra the ring travels when you look somewhere quickly, on top of Sensitivity')));
+      kids.push(h('p', { class: 'muted tk-note' }, 'A quick look sends the ring further than Sensitivity alone would, so the edges of the screen are easier to reach without the middle becoming twitchy. Looking there slowly, or holding the head still partway, settles back to Sensitivity\'s own mapping after a moment. Off (0%) leaves Sensitivity exactly as it already was.'));
+    }
+    if (!headDwellOn() && !Object.values(actions()).includes('tap')) kids.push(h('p', { class: 'tk-note tk-fault', role: 'status' }, 'No gesture is set to Tap, so the ring can move but nothing will press. Choose Tap for one gesture below, or turn Dwell click on.'));
     const parkBy = Object.entries(actions()).find(([, a]) => a === 'park');
     kids.push(h('p', { class: 'muted tk-note' }, parkBy
       ? `${GESTURE_LABELS[parkBy[0]]} parks the ring: it stays where it is and nothing is pressed, so the head can move freely. Do it again to move the ring.`
       : 'To park the ring (keep it still while the head moves freely), choose “Park or move the head pointer” for one gesture below.'));
+    kids.push(h('p', { class: 'muted tk-note' }, 'Dwell click presses whatever the ring is resting on by itself, once it has stayed still for the time below, without needing a gesture set to Tap at all. The same red (destructive) buttons a gesture tap leaves alone are left alone here too.'));
+    kids.push(row('Dwell click', mkSeg([['on', 'On'], ['off', 'Off']], () => headDwellOn() ? 'on' : 'off', v => { ls.set('vheaddwell', v); redraw(); })));
+    if (headDwellOn()) {
+      kids.push(row('Dwell time', mkRange(300, 3000, 100, headDwellTime, v => `${(v / 1000).toFixed(1)} s`, v => ls.set('vheaddwelltime', String(v)), 'How long the ring must rest on something before it presses')));
+      kids.push(row('Dwell distance', mkRange(10, 80, 5, headDwellDist, v => `${v}px`, v => ls.set('vheaddwelldist', String(v)), 'How far the ring can drift while resting and still count as still')));
+    }
+    kids.push(h('div', { class: 'tk-set' }, h('label', {}, 'The middle'), h('button', { class: 'btn', type: 'button', onclick: () => { headCentre(); toast('Look straight ahead. The middle is set in a moment.'); } }, 'Set the middle now')));
   }
   return kids;
+}
+// A small try-out area in Settings, so the ring can be tried against five real targets (up, down, left, right, middle) without leaving the
+// page or opening a board. It presses itself (gxPress) exactly as any other button would, so it is a true test of whatever mode and
+// sensitivity are chosen above, including Nudge on nod's own direction-finding. A little counter on each button says how many times it has
+// been pressed, cleared by the Reset button, so it is easy to see a press really landed rather than just hovering.
+function headTryArea() {
+  const counts = { up: 0, down: 0, left: 0, right: 0, mid: 0 };
+  const mk = (cls, label, glyph) => {
+    const count = h('span', { class: 'hp-try-count' }, '0');
+    const btn = h('button', { class: 'hp-try-btn ' + cls, type: 'button', onclick: () => { counts[cls]++; count.textContent = String(counts[cls]); btn.classList.add('hit'); setTimeout(() => btn.classList.remove('hit'), 300); } },
+      h('span', { 'aria-hidden': 'true' }, glyph), h('small', {}, label), count);
+    return btn;
+  };
+  const reset = h('button', { class: 'btn', type: 'button', onclick: () => { for (const k of Object.keys(counts)) counts[k] = 0; for (const b of area.querySelectorAll('.hp-try-btn')) b.querySelector('.hp-try-count').textContent = '0'; } }, 'Reset the count');
+  HEAD.diag = h('p', { class: 'muted tk-note hp-try-diag', role: 'status' });
+  const area = h('div', { class: 'hp-try' },
+    h('p', { class: 'muted tk-note' }, 'Try it here, on this page: move the ring onto one of these and press it (whatever is set to Tap below), without opening a board. Each press adds to that button’s count.'),
+    mk('up', 'Up', '↑'), mk('left', 'Left', '←'), mk('mid', 'Middle', '●'), mk('right', 'Right', '→'), mk('down', 'Down', '↓'));
+  area.append(reset, HEAD.diag);
+  return area;
+}
+// The quick-access "Face gestures and head pointer" section shown inside the Talk board's menu and the alphabet board's menu, so Tracking
+// speed and the head pointer can be adjusted without leaving the game or the board. Which gesture does what, and the per-gesture threshold
+// sliders, stay in Settings → Gestures (linked at the bottom) since that list is long and is not something a person changes mid-game.
+// seg and range are the menu's own builders, taking a plain current value rather than a getter (seg(opts, cur, set), range(min, max, step, val, fmt, set, label)).
+// seg and range take a getter function, matching gestureCard's and the Talk menu's own builders (seg(opts, get, set), range(min, max, step, get, fmt, set, label)).
+// statusEl is the caller's ui.camStatus paragraph (kept live by camLoop/camNote without a full menu rebuild); gestureQuickRows just fills its first text.
+// screen is this board's own key into GX_SCREENS (e.g. 'talk', 'word', 'annagram'), so each gesture can show an override for this screen's own actions.
+function gestureQuickRows(sec, row, seg, range, redraw, note, statusEl, screen) {
+  const set = GX.set;
+  statusEl.textContent = CAM.note || (CAM.on ? '' : 'Off');
+  const gestureRows = gestureActionRows(redraw, screen);
+  return sec('Face gestures and head pointer',
+    note ? h('p', { class: 'muted tk-note' }, note) : null,
+    row('Camera on this device', seg([['on', 'On'], ['off', 'Off']], () => CAM.on ? 'on' : 'off', v => { if (v === 'on') camStart().then(redraw); else { camStop(); redraw(); } })),
+    statusEl,
+    row('Tracking speed', seg([['auto', 'Automatic'], ['light', 'Lighter'], ['smooth', 'Smoother']], () => set.speed, v => { set.speed = v; gxSave(); camApplyRate(); redraw(); })),
+    ...headRows(row, seg, range, redraw, () => set.map),
+    row('Hold a gesture for', range(150, 2000, 50, () => set.hold, v => `${(v / 1000).toFixed(2)} s`, v => { set.hold = v; gxSave(); })),
+    h('div', { class: 'tk-gests' }, gestureRows),
+    h('p', { class: 'muted tk-note' }, 'Try each gesture and watch its bar. The marker is the level it must reach. After a gesture has worked, its bar says “Relax to use again” until the face has relaxed a little.'),
+    screen && GX_SCREENS[screen].actions ? h('p', { class: 'muted tk-note' }, GX_SCREENS[screen].title, ' lets a gesture override the general action above, just while this screen is open.') : null);
 }
 
 // ----- inviting people: a first-class button on the board, with big targets and nothing to type -----
@@ -3540,6 +4372,19 @@ async function talkSettings(patch) {
 const menuShape = st => JSON.stringify([st.role, st.settings.mode, st.ownerName, st.members.map(m => m.id + m.role)]);
 const englishVoices = () => (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => /^en/i.test(v.lang));
 function syncMenu() { if (T.ui && T.ui.sync) T.ui.sync.forEach(f => f()); }
+// Speaks the same test sentence as "Try the voice", used both by that button and automatically the moment a different voice is chosen,
+// so switching voices always says at once whether the new choice can be heard.
+function tryVoice() {
+  const out = T.ui && T.ui.voiceTest;
+  if (!out) return;
+  unlockVoice();
+  out.className = 'muted tk-note'; out.textContent = 'Trying the voice…';
+  const voiceCount = window.speechSynthesis ? speechSynthesis.getVoices().length : 0;
+  say('This is how the board will sound.', (T.st && T.st.settings.rate) || 1, 'sentence', {
+    start: () => { out.textContent = 'Speaking now. If you cannot hear it, turn the volume up' + (/iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? ' and check the silent switch.' : '.'); },
+    end: () => { if (out.isConnected) out.textContent = 'Finished. If you heard it, the voice is working on this device.'; },
+    fail: msg => { if (out.isConnected) { out.className = 'tk-note tk-fault'; out.textContent = msg + (voiceCount ? '' : ' This device reports no voices.'); } } });
+}
 function menuFocusKey() {
   const a = document.activeElement, m = T.ui && T.ui.menu;
   if (!a || !m || !m.contains(a)) return null;
@@ -3604,25 +4449,15 @@ function openTalkMenu(refresh) {
       sec('Voice',
         row('Speak on this device', seg([['on', 'On'], ['off', 'Off']], () => onOff(voiceOn()), v => { ls.set(`vtalkspeak:${T.id}`, v); if (v === 'on') unlockVoice(); renderChrome(); })),
         h('p', { class: 'muted tk-note' }, 'Turn this on for the device next to the patient. Other devices can stay quiet and just show the words.'),
-        voices.length ? row('Voice', h('select', { 'aria-label': 'Voice', onchange: e => { ls.set('vtalkvoice', e.target.value); } },
-          voices.map(v => h('option', { value: v.voiceURI, selected: (pickVoice() || {}).voiceURI === v.voiceURI }, `${v.name} (${v.lang})`)))) : null,
+        voices.length ? row('Voice', h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:nowrap' },
+          h('select', { 'aria-label': 'Voice', style: 'max-width:180px', onchange: e => { ls.set('vtalkvoice', e.target.value); tryVoice(); } },
+            voices.map(v => h('option', { value: v.voiceURI, selected: (pickVoice() || {}).voiceURI === v.voiceURI }, `${v.name} (${v.lang})`))),
+          h('button', { class: 'btn small', type: 'button', 'aria-label': 'Try the voice', style: 'flex:none', onclick: () => tryVoice() }, '🔊 Try'))) : null,
         can ? row('Say each word as it is finished', seg([['on', 'On'], ['off', 'Off']], () => onOff(live().speakWords), v => talkSettings({ speakWords: v === 'on' }))) : null,
         can ? row('Speed', range(50, 150, 5, () => Math.round(live().rate * 100), v => `${v}%`, v => talkSettings({ rate: v / 100 }), 'Speaking speed')) : null,
         row('Key clicks and message chime', seg([['on', 'On'], ['off', 'Off']], () => ls.get('vtalktick') === 'off' ? 'off' : 'on', v => { ls.set('vtalktick', v); })),
-        h('button', { class: 'btn', type: 'button', onclick: () => {
-          unlockVoice();
-          const out = ui.voiceTest; out.className = 'muted tk-note'; out.textContent = 'Trying the voice…';
-          const voiceCount = window.speechSynthesis ? speechSynthesis.getVoices().length : 0;
-          say('This is how the board will sound.', live().rate, 'sentence', {
-            start: () => { out.textContent = 'Speaking now. If you cannot hear it, turn the volume up' + (/iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? ' and check the silent switch.' : '.'); },
-            end: () => { if (out.isConnected) out.textContent = 'Finished. If you heard it, the voice is working on this device.'; },
-            fail: msg => { if (out.isConnected) { out.className = 'tk-note tk-fault'; out.textContent = msg + (voiceCount ? '' : ' This device reports no voices.'); } } });
-        } }, '🔊 Try the voice'),
         ui.voiceTest = h('p', { class: 'muted tk-note', role: 'status', style: 'margin-top:8px' }, '')),
-      sec('Face gestures and head pointer',
-        h('p', { class: 'muted tk-note' }, 'Face gestures and the head pointer work across the whole app on this device. Choose what each gesture does, and set up the head pointer, in Settings. On this board Enter says the sentence, Space finishes the word and Delete deletes.'),
-        row('Camera on this device', seg([['on', 'On'], ['off', 'Off']], () => onOff(CAM.on), v => { if (v === 'on') camStart().then(syncMenu); else { camStop(); syncMenu(); } })),
-        ui.camStatus),
+      gestureQuickRows(sec, row, seg, range, () => openTalkMenu(true), 'On this board Enter says the sentence, Space finishes the word and Delete deletes.', ui.camStatus, 'talk'),
       sec('People on this board', people, adder),
       sec('Leave', st.role === 'owner'
         ? h('button', { class: 'btn danger', type: 'button', onclick: () => { if (confirm('Delete this board and everything said on it for everyone?')) api('/api/talk/delete', { id: T.id }).then(() => { closeTalk(); toast('Board deleted'); }).catch(ex => toast(ex.message)); } }, 'Delete this board')
@@ -3691,6 +4526,7 @@ function closeGameBoard(quiet) {
   G.el?.remove();
   Object.assign(G, { open: false, el: null, ui: null, menu: false, word: '', msg: '', wake: null, closeArmedAt: 0, path: [] });
   camPaint();
+  jnRender();
   if (!quiet && S.openGameId) render();
 }
 function gameAboutFit() {
@@ -4112,10 +4948,7 @@ function gameMenu(refresh) {
         s.mode === 'scan' ? h('p', { class: 'muted tk-note' }, 'The board highlights a row, then each key in it. Touch anywhere on the board, press Space or Enter, or use a face gesture set to Tap, Space or Enter, to pick the highlighted row or key.')
           : h('p', { class: 'muted tk-note' }, 'Works with iPadOS Dwell Control and Switch Control, or just a finger. Keys are large and spaced apart so a stray glance does not hit the next one.'),
         bog ? null : row('Key order', seg([['abc', 'A to Z'], ['freq', 'Commonest first'], ['qwerty', 'Keyboard']], s.layout, v => { s.layout = v; gkSave(); gameMenu(true); renderGameKeys(); renderGameBoard(); }))),
-      sec('Face gestures and head pointer',
-        h('p', { class: 'muted tk-note' }, bog ? 'Face gestures and the head pointer work across the whole app on this device. Choose what each gesture does, and set up the head pointer, in Settings. Here Delete takes back the last tile and Escape clears the word.' : 'Face gestures and the head pointer work across the whole app on this device. Choose what each gesture does, and set up the head pointer, in Settings. Here Enter sends the guess, Delete takes back a letter and Escape clears the word.'),
-        row('Camera on this device', seg([['on', 'On'], ['off', 'Off']], CAM.on ? 'on' : 'off', v => { if (v === 'on') camStart().then(() => gameMenu(true)); else { camStop(); gameMenu(true); } })),
-        ui.camStatus),
+      gestureQuickRows(sec, row, (opts, get, put) => seg(opts, get(), put), (min, max, step, get, fmt, put, label) => range(min, max, step, get(), fmt, put, label), () => gameMenu(true), bog ? 'Here Delete takes back the last tile and Escape clears the word.' : 'Here Enter sends the guess, Delete takes back a letter and Escape clears the word.', ui.camStatus, S.game && S.game.type === 'annagram' ? 'annagram' : 'word'),
       bog ? sec('Keyboard', h('p', { class: 'muted tk-note' }, 'With a keyboard, Backspace takes back the last tile and Escape clears the whole word. In scan mode, Space or Enter picks the highlighted item.')) : sec('Keyboard',
         h('p', { class: 'muted tk-note' }, 'The game opens on this board next time. To go back to typing with the device’s own keyboard, use the button below.'),
         h('button', { class: 'btn', type: 'button', onclick: () => { ls.set('vgameboard', 'off'); closeGameBoard(); } }, 'Use the device keyboard instead'))));
@@ -4243,6 +5076,7 @@ function lightbox(pics, index, opts = {}) {
   const onkey = e => { if (e.key === 'Escape') closeLb(); else if (e.key === 'ArrowLeft') prev(); else if (e.key === 'ArrowRight') next(); };
   const closeLb = () => {
     OVERLAYS.delete(closeLb);
+    jnRender();
     document.removeEventListener('keydown', onkey);
     if (reduceMotion()) { box.remove(); return; }
     box.classList.add('closing');
@@ -4259,6 +5093,7 @@ function lightbox(pics, index, opts = {}) {
     if (Math.abs(dx) > 40) (dx < 0 ? next : prev)();
   });
   OVERLAYS.add(closeLb);
+  jnRender();
   document.body.append(box);
 }
 
@@ -4290,9 +5125,14 @@ function adminView() {
     h('button', { 'aria-pressed': S.adminTab === 'schedule', onclick: () => { S.adminTab = 'schedule'; load(); } }, ic('cal'), 'Schedule'),
     h('button', { 'aria-pressed': S.adminTab === 'insights', onclick: () => { S.adminTab = 'insights'; load(); } }, ic('chart'), 'Insights'),
     S.accounts ? h('button', { 'aria-pressed': S.adminTab === 'users', onclick: () => { S.adminTab = 'users'; load(); } }, ic('users'), 'Users') : null);
-  if (S.adminTab === 'insights') return h('div', {}, seg, insightsView());
-  if (S.adminTab === 'users') return h('div', {}, seg, usersView());
-  return h('div', {}, seg,
+  // A small, easy-to-miss line so an admin can check a deploy really landed (see deploy.sh and the README's Hosting section),
+  // without it meaning anything to an ordinary visitor (it's admin-only, and never shown to them).
+  const versionNote = S.adminInfo.version ? h('p', { class: 'muted', style: 'margin:14px 0 0;font-size:11px;opacity:.55' }, `Build ${S.adminInfo.version}`) : null;
+  // All three admin tabs fill the window now: the seg tabs at top stay fixed, and only the content below scrolls
+  // (the days for Schedule, the cards for Users, the KPIs/charts for Insights), with the build line pinned below it.
+  if (S.adminTab === 'insights') return h('div', { class: 'admin-fill' }, seg, insightsView(), versionNote);
+  if (S.adminTab === 'users') return h('div', { class: 'admin-fill' }, seg, usersView(), versionNote);
+  return h('div', { class: 'admin-fill' }, seg,
     h('div', { class: 'actions', style: 'margin:0 0 14px' },
       h('button', { class: 'btn', onclick: settingsSheet }, 'Settings & hours'),
       h('button', { class: 'btn', onclick: () => sheet(h('h3', {}, 'Calendar feed'),
@@ -4300,7 +5140,8 @@ function adminView() {
         h('input', { readonly: true, value: location.origin + S.adminInfo.icsPath, onclick: e => e.target.select() })) }, 'Calendar feed'),
       S.adminRoles ? null : h('button', { class: 'btn', onclick: adminSignOut }, 'Sign out')),   // with admin accounts, signing out of the account is the way out
     h('p', { class: 'muted', style: 'margin:0 0 8px;font-size:14px' }, 'Tap any slot to block it or cancel a booking. Contact details are only shown here.'),
-    weekView(true));
+    weekView(true),
+    versionNote);
 }
 // ---------- admin: accounts ----------
 function usersView() {
@@ -4384,12 +5225,13 @@ function usersView() {
   const list = h('div', { class: 'list' });
   const fill = () => list.replaceChildren(...sorted().map(card));
   fill();
-  return h('div', {}, h('p', { class: 'muted', style: 'margin:0 0 10px;font-size:14px' }, summary),
+  return h('div', { class: 'users-panel' }, h('p', { class: 'muted', style: 'margin:0 0 10px;font-size:14px' }, summary),
     h('div', { class: 'sort-bar' }, h('label', { for: 'user-sort', style: 'margin:0' }, 'Sort by'), Object.assign(pick, { id: 'user-sort' }), dirBtn), list);
 }
-// A box to write one email or text to one person. The server sends it to the address on their account, or the mobile number from their latest
-// booking, and keeps nothing.
-function messageUserSheet(u, via) {
+// A box to write one email or text message. Used both to message an account (Admin -> Users) and to message a visit's own
+// contact details directly (Admin -> Schedule). `target` says who it goes to and where the server should send it: { name,
+// to, path, body, smsNote }. The server resolves the real address/number itself; nothing typed here is kept.
+function messageSheet(target, via) {
   const sms = via === 'sms', max = sms ? 300 : 3000, title = (S.data && S.data.config.title) || 'Visit booker';
   const subject = h('input', { value: `A message from ${title}`, maxlength: 120, autocomplete: 'off', 'aria-label': 'Subject' });
   const text = h('textarea', { rows: sms ? 4 : 7, maxlength: max, placeholder: sms ? 'Your text message' : 'Your message', 'aria-label': 'Message' });
@@ -4405,19 +5247,29 @@ function messageUserSheet(u, via) {
     e.preventDefault(); out.className = 'ms-result'; out.textContent = '';
     go.disabled = true; go.textContent = 'Sending…';
     try {
-      const r = await api('/api/admin/users/message', { id: u.id, via, message: text.value, subject: subject.value });
-      if (r.ok) { show(true, sms ? `Handed to the text service to send to ${u.phone}. Check with them that it arrived.` : `Sent to ${u.email}.`); sfx('done'); text.value = ''; go.textContent = label; update(); return; }
+      const r = await api(target.path, { ...target.body, via, message: text.value, subject: subject.value });
+      if (r.ok) { show(true, sms ? `Handed to the text service to send to ${target.to}. Check with them that it arrived.` : `Sent to ${target.to}.`); sfx('done'); text.value = ''; go.textContent = label; update(); return; }
       show(false, 'Not sent. ' + r.problem, r.detail);
     } catch (err) { show(false, 'Not sent. ' + err.message); }
     go.textContent = label; go.disabled = !text.value.trim();
   } },
-    h('h3', {}, `${sms ? 'Text' : 'Email'} ${u.name}`),
-    h('p', { class: 'muted', style: 'margin:2px 0 8px;overflow-wrap:anywhere' }, `To: ${sms ? u.phone : u.email}`),
+    h('h3', {}, `${sms ? 'Text' : 'Email'} ${target.name}`),
+    h('p', { class: 'muted', style: 'margin:2px 0 8px;overflow-wrap:anywhere' }, `To: ${target.to}`),
     sms ? null : h('label', {}, 'Subject', subject),
     h('label', {}, 'Message', text), count,
-    sms ? h('p', { class: 'muted', style: 'margin:6px 0 0;font-size:13.5px' }, 'This sends one real text, which may cost a few pence. It goes to the number from their latest booking.') : null,
+    sms ? h('p', { class: 'muted', style: 'margin:6px 0 0;font-size:13.5px' }, `This sends one real text, which may cost a few pence. ${target.smsNote}`) : null,
     out,
     h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'), go)));
+}
+// Message an account: goes to the address on the account, or the UK mobile number from their latest booking.
+function messageUserSheet(u, via) {
+  messageSheet({ name: u.name, to: via === 'sms' ? u.phone : u.email, path: '/api/admin/users/message', body: { id: u.id },
+    smsNote: 'It goes to the number from their latest booking.' }, via);
+}
+// Message a visit directly: goes to the email or UK mobile the visitor themselves gave when booking that visit.
+function messageBookingSheet(b, via) {
+  messageSheet({ name: b.name, to: via === 'sms' ? b.contact : b.email, path: '/api/admin/bookings/message', body: { bookingId: b.id },
+    smsNote: 'It goes to the number given for this visit.' }, via);
 }
 // Deleting an account removes everything it owns, so the sheet says exactly what goes and what stays, and the button stays
 // disabled until DELETE is typed.
@@ -4598,7 +5450,7 @@ function insightsView() {
   const k = st.kpis;
   if (!k.total) return h('div', { class: 'empty-state' }, illus('chart'), h('b', {}, 'No bookings yet'), 'Charts appear here as visits are booked.');
   const pct = Math.round(k.fill * 100);
-  return h('div', {},
+  return h('div', { class: 'insights-panel' },
     h('div', { class: 'kpis' },
       kpiTile(0, 'hero-kpi', 'Upcoming visits', k.upcoming, `${plural(k.upcomingPeople, 'person', 'people')} expected`, spark(st.weekly.map(w => w.visits))),
       kpiTile(1, '', 'Visits this week', k.thisWeek, 'Monday to Sunday'),
@@ -4615,10 +5467,21 @@ function adminSignOut() {
   toast('Signed out');
 }
 function adminSlotSheet(date, s) {
+  // A small button beside the phone number and beside the email: it opens a box to message that visit directly, the same
+  // as the one beside an account in Admin -> Users. Text only offers itself when the number given is a valid UK mobile
+  // (b.canText, the same test as the Users list), the same as the visit's slot-list row. The number/address itself is
+  // the button's tooltip, not shown as separate text, so the list stays compact.
+  const canEmail = !!(S.messaging && S.messaging.email.on), canText = b => !!(S.messaging && S.messaging.sms.on && b.canText);
+  const msgBtn = (b, via, value) => h('button', { class: 'um-btn', type: 'button', 'aria-label': via === 'sms' ? `Text ${b.name}` : `Email ${b.name}`, title: value,
+    onclick: () => messageBookingSheet(b, via) }, ic(via === 'sms' ? 'message' : 'mail'));
   const close = sheet(
     h('h3', {}, `${longDate(date)} · ${s.start}–${s.end}`),
     s.bookings.length ? s.bookings.map(b => h('div', { class: 'item', style: 'margin-top:10px' },
-      h('div', { class: 'row' }, h('div', {}, h('b', {}, b.name), ` (${b.partySize})`, b.contact ? h('div', { class: 'muted' }, b.contact) : null, b.email ? h('div', { class: 'muted' }, b.email) : null, b.note ? h('div', { class: 'muted' }, b.note) : null,
+      h('div', { class: 'row' }, h('div', {}, h('b', {}, b.name), ` (${b.partySize})`,
+        (b.contact && canText(b)) || (b.email && canEmail) ? h('div', { class: 'um-line' },
+          b.contact && canText(b) ? msgBtn(b, 'sms', b.contact) : null,
+          b.email && canEmail ? msgBtn(b, 'email', b.email) : null) : null,
+        b.note ? h('div', { class: 'muted' }, b.note) : null,
         b.photos?.length ? h('div', { class: 'mini-pics' }, b.photos.map((f, n) => h('img', { src: bookingThumbUrl(f), alt: 'View picture', onclick: () => bookingLightbox(b, n, () => { close(); load(); }) }))) : null),
         h('div', {}, h('button', { class: 'btn small danger', onclick: () => confirmCancel(b.id, false, `${longDate(date)} · ${s.start}–${s.end}`, close, true, `${b.name} (${b.partySize})`) }, 'Cancel'),
           b.seriesId ? h('button', { class: 'btn small danger', style: 'margin-left:6px', onclick: () => confirmCancel(b.id, true, `From ${longDate(date)} · ${s.start}–${s.end}`, close, true, `${b.name} (${b.partySize})`) }, '+ repeats') : null))))
@@ -4788,7 +5651,7 @@ async function authApi(name, body) {
 }
 // Forget everything about the signed-in person and show the sign-in screen.
 function signedOut(notice) {
-  closeTalk(true); closeGameBoard(true); S.talks = null;
+  closeTalk(true); closeGameBoard(true); S.talks = null; jnStop();
   S.user = null; S.data = null; S.mine = null; S.pictures = null; S.memories = null; S.picLoading = false; S.users = null; S.grid = null; S.stats = null;
   S.adminPw = null; S.adminInfo = null; ss.set('adminpw', null); KEY = DEVICE_KEY; render.lastKey = undefined;
   $('#app').replaceChildren();
@@ -4908,6 +5771,7 @@ async function boot() {
   try { await load(); } finally { NAV.applying--; }
   await routeTo(r, true);
   if (GX.set.on && !CAM.on) camStart();   // face gestures were on on this device: they work on every screen
+  if (S.user) jnStart(); else jnStop();
 }
 
 boot().catch(e => { $('#app').replaceChildren(h('p', {}, 'Could not load: ' + e.message)); });

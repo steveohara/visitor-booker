@@ -5,6 +5,8 @@ description: Two one-minute games based on the TV show Countdown, played by ever
 
 
 
+
+
 import {Aside, Steps} from '@astrojs/starlight/components';
 import Screenshot from '../../components/Screenshot.astro';
 import newGame from '../../assets/screenshots/countdown-new-game.png';
@@ -38,7 +40,7 @@ Like the word game, you need to be signed in (see [Accounts and email](/help/acc
 
 </Steps>
 
-<Screenshot src={newGame} alt="The New game sheet with Word game, Letters, Numbers, Boggle and Annagram to choose from, and the people to invite" caption="Choose which game to play, and who to invite." />
+<Screenshot src={newGame} alt="The New game sheet with Word game, Letters, Numbers, Boggle, Annagram and Connections to choose from, and the people to invite" caption="Choose which game to play, and who to invite." />
 
 <Screenshot src={lobby} alt="A Letters lobby: who has joined, how the game works and the Start the 60 second round button" caption="The lobby. Only the person who made the game sees the Start button." />
 
@@ -65,13 +67,17 @@ three vowels and at least four consonants. Make the longest word you can.
 **The longest word wins** and scores one point for every letter. A **nine-letter** word, using every letter, scores **18**.
 If two or more people have words of the same length, they all win and they all score.
 
-<Screenshot src={lettersResults} alt="The results of a Letters round: the nine letters, and each player's word, with the winner marked" caption="When the round ends, everyone's words are shown." />
+<Screenshot src={lettersResults} alt="The results of a Letters round: the nine letters, each player's word, and the longest word that could have been made, with the winner marked" caption="When the round ends, everyone's words are shown, and so is the longest word anyone could have made." />
 
 <Aside type="note">
   The dictionary is a free British English word list (SCOWL). It holds the common and fairly common words, plus the usual
   plurals and verb endings, and British spellings such as *colour* and *realise*. Very rare words, abbreviations, names,
   and strong swear words are not in it, so a rare word that is in a bigger dictionary may be turned down.
 </Aside>
+
+Once the round ends, the results also show the **longest word possible**: the longest word in that dictionary that could
+have been made from the nine letters drawn, whether or not anyone actually found it. It is only shown once the round is
+over, so it never gives anything away while people are still playing.
 
 ## Numbers
 
@@ -117,8 +123,8 @@ too, they all win and they all score. A win scores:
 
 ## The leagues
 
-Each game has its own league on the **Play → League** page. Choose **Word game**, **Letters**, **Numbers**, **Boggle** or **Annagram** above the
-table. Points from different games are never added together.
+Each game has its own league on the **Play → League** page. Choose **Word game**, **Letters**, **Numbers**, **Boggle**, **Annagram** or
+**Connections** above the table. Points from different games are never added together.
 
 <Screenshot src={leagueShot} alt="The Letters league table with a panel explaining how the Letters league is scored" caption="The Letters league. The panel under each table explains how that game is scored." />
 

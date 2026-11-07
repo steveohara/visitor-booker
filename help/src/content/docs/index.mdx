@@ -8,7 +8,12 @@ description: What Visit booker is for and how this help site is organised.
 
 
 
+
+
 import {Card, CardGrid, LinkCard} from '@astrojs/starlight/components';
+import Screenshot from '../../components/Screenshot.astro';
+import headerCollapsed from '../../assets/screenshots/header-collapsed.png';
+import headerExpanded from '../../assets/screenshots/header-expanded.png';
 
 Visit booker is a simple way to arrange visits without calling back and forth to find a free time: see
 which slots are free, book one in a few taps, and (optionally) get an email or text reminder on the
@@ -17,6 +22,17 @@ morning of the visit.
 This help site covers both sides of the app: booking a visit as a friend or family member, and running
 things as the admin (the person managing the schedule).
 
+## The header, on a phone
+
+Once you are signed in, the coloured header at the top (the person's photo and name, with **Sign out**) starts
+collapsed on a phone, to leave more room for the booking list, a game or a board underneath. A slim bar with a small
+photo, the name, and a chevron (⌄) stays at the top; tap it to slide the full header open, and tap it again to
+collapse it. It always starts collapsed when the app is opened. On a wider screen, where the header sits in its own
+side panel, it is always shown in full.
+
+<Screenshot src={headerCollapsed} alt="The collapsed header: a small photo, the name Margaret, and a chevron pointing down" caption="Collapsed (the default on a phone)." />
+<Screenshot src={headerExpanded} alt="The expanded header: the full photo, name, sub-line and a Sign out button" caption="Tap the bar to open it." />
+
 <CardGrid>
   <LinkCard title="Booking a visit" href="/help/booking-a-visit/" description="Find a free slot and book it." />
   <LinkCard title="Managing your visits" href="/help/managing-your-visits/" description="Change, repeat or cancel a booking." />
@@ -24,6 +40,7 @@ things as the admin (the person managing the schedule).
   <LinkCard title="Letters and Numbers" href="/help/countdown-games/" description="Two one-minute games from Countdown, with their own leagues." />
   <LinkCard title="Boggle" href="/help/boggle/" description="Find words in a grid of 16 letters before time runs out." />
   <LinkCard title="Annagram" href="/help/annagram/" description="Unjumble a themed word, with a hint, against the clock." />
+  <LinkCard title="Connections" href="/help/connections/" description="Sort 16 words into 4 connected groups with your whole team, against the clock." />
   <LinkCard title="Talk board" href="/help/talk-board/" description="A shared alphabet board for someone who can't speak." />
   <LinkCard title="Face gestures and head pointer" href="/help/face-gestures/" description="Use a blink or a smile in place of a tap or a key, and point with your head." />
   <LinkCard title="SMS reminders" href="/help/sms-reminders/" description="Get a text on the morning of your visit." />

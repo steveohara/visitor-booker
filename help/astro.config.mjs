@@ -45,6 +45,7 @@ export default defineConfig({
             { label: 'Letters and Numbers', slug: 'countdown-games' },
             { label: 'Boggle', slug: 'boggle' },
             { label: 'Annagram', slug: 'annagram' },
+            { label: 'Connections', slug: 'connections' },
           ],
         },
         {

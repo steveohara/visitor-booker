@@ -27,7 +27,9 @@ const MAP = { blink: 'tap', brow: 'back', smile: 'enter', pucker: 'delete', frow
     const x = tools(p);
     await p.waitForSelector('.gx-card');
     t.ok(await p.evaluate(() => !document.querySelector('video.tk-cam')) && /Camera on this device[\s\S]*Off/.test(await p.$eval('.gx-card', e => e.innerText)), 'Settings has a Face gestures section, with the camera off to begin with');
-    const opts = await p.$eval('.gx-card select[aria-label="Smile does"]', e => [...e.options].map(o => o.value));
+    const gxBox = await p.$eval('.gx-card', e => e.getBoundingClientRect()), viewBox = await p.$eval('.view', e => e.getBoundingClientRect());
+    t.ok(Math.abs(gxBox.bottom - viewBox.bottom) < 20, `the Gestures card fills the window's height rather than leaving blank page below it (card bottom ${Math.round(gxBox.bottom)}, window bottom ${Math.round(viewBox.bottom)})`);
+    t.ok(!(await p.$eval('.view', e => e.scrollHeight > e.clientHeight + 2)), 'the page itself does not need to scroll; the card scrolls inside itself instead');    const opts = await p.$eval('.gx-card select[aria-label="Smile does"]', e => [...e.options].map(o => o.value));
     t.ok(['none', 'tap', 'enter', 'space', 'delete', 'escape', 'back', 'forward', 'scrollUp', 'scrollDown', 'park'].every(v => opts.includes(v)) && !opts.includes('select') && !opts.includes('speak'), 'the actions are general purpose (Tap, Enter, Space, Delete, Escape, Back, Forward, Scroll up and down, Park), with nothing tied to one board: ' + opts.join(', '));
     const defaults = await p.$$eval('.gx-card select', e => e.map(s => s.getAttribute('aria-label').replace(' does', '') + '=' + s.value).join(', '));
     t.ok(/Blink \(both eyes\)=tap/.test(defaults) && /Smile=enter/.test(defaults) && /Lips pursed \(kiss\)=delete/.test(defaults), 'they start as: blink taps, a smile is Enter, pursed lips are Delete (' + defaults + ')');
@@ -74,16 +76,16 @@ const MAP = { blink: 'tap', brow: 'back', smile: 'enter', pucker: 'delete', frow
     await y.hold('brow');
     t.ok(await until(() => q.evaluate(() => location.pathname === '/settings/gestures'), 3000), 'set to Forward, they go forward again');
 
-    // ---------- scrolling
+    // ---------- scrolling: inside the gesture card itself, since that is what is focused and it scrolls on its own now
     await q.selectOption('.gx-card select[aria-label="Eyebrows up does"]', 'scrollDown'); await wait(300);
-    await q.evaluate(() => { document.querySelector('#app > .view').scrollTop = 0; });
+    await q.evaluate(() => { document.querySelector('.gx-card').scrollTop = 0; });
     await y.hold('brow'); await wait(600);
-    const down = await q.evaluate(() => document.querySelector('#app > .view').scrollTop);
-    t.ok(down > 150, `set to Scroll down, they scroll the page down most of a screenful (${down} pixels)`);
+    const down = await q.evaluate(() => document.querySelector('.gx-card').scrollTop);
+    t.ok(down > 150, `set to Scroll down, they scroll the gesture card down most of a screenful (${down} pixels)`);
     await q.selectOption('.gx-card select[aria-label="Eyebrows up does"]', 'scrollUp'); await wait(300);
-    const before = await q.evaluate(() => document.querySelector('#app > .view').scrollTop);
+    const before = await q.evaluate(() => document.querySelector('.gx-card').scrollTop);
     await y.hold('brow'); await wait(600);
-    t.ok(await q.evaluate(() => document.querySelector('#app > .view').scrollTop) < before - 100, 'and set to Scroll up, back up');
+    t.ok(await q.evaluate(() => document.querySelector('.gx-card').scrollTop) < before - 100, 'and set to Scroll up, back up');
     await q.selectOption('.gx-card select[aria-label="Eyebrows up does"]', 'back'); await wait(300);
 
     // ---------- keys in a text box (the Account section): Delete deletes, Space adds a space, Enter sends the form
@@ -112,7 +114,9 @@ const MAP = { blink: 'tap', brow: 'back', smile: 'enter', pucker: 'delete', frow
     t.ok(/Gestures ready/.test(await q.$eval('.gk .tk-chips', e => e.innerText)) && await q.evaluate(() => document.querySelector('.gx-chip').hidden), 'on a board the note moves to the board\'s own top bar');
     const typing = () => q.evaluate(() => { const r = [...document.querySelectorAll('.gk-row')].find(r => r.querySelector('.gk-tile.typing')); return r ? [...r.querySelectorAll('.gk-tile')].map(e => e.textContent).join('').toLowerCase() : ''; });
     for (const ch of 'crat') { await q.click(`.gk .tk-key[data-ch="${ch}"]`); await wait(280); }
-    await y.hold('pucker');
+    await q.evaluate(([f, g]) => { window.__face = { ...f, [g]: 1 }; }, [REST, 'pucker']);
+    t.ok(await until(() => q.evaluate(() => document.querySelector('.gk [data-act="delete"]')?.classList.contains('hit')), 2000), 'pursed lips (Delete) also presses the board\'s own Delete key, with its usual flash, not only a silent Backspace');
+    await q.evaluate(f => { window.__face = f; }, REST); await wait(650);
     t.ok(await typing() === 'cra', 'pursed lips (Delete) take back the last letter (' + await typing() + ')');
     await y.hold('frown');
     t.ok(await typing() === '', 'a frown (Escape) clears the word');
@@ -165,18 +169,70 @@ const MAP = { blink: 'tap', brow: 'back', smile: 'enter', pucker: 'delete', frow
     const sentence = () => k.$eval('.tk-sentence', e => e.innerText.replace(/\s+/g, ' ').trim().toLowerCase());
     const press = async ch => { await k.evaluate(ch => [...document.querySelectorAll('.tk-key.letter')].find(x => x.textContent.trim().toLowerCase() === ch).click(), ch); await wait(400); };
     await press('h'); await press('i'); await press('x');
-    await v.hold('pucker');
+    await k.evaluate(([f, g]) => { window.__face = { ...f, [g]: 1 }; }, [REST, 'pucker']);
+    t.ok(await until(() => k.evaluate(() => document.querySelector('.tk [data-act="back"]')?.classList.contains('hit')), 2000), 'on the Talk board too, pursed lips (Delete) presses the board\'s own Delete key, not only a silent Backspace');
+    await k.evaluate(f => { window.__face = f; }, REST); await wait(650);
     t.ok(await until(async () => /^hi\b/.test(await sentence()) && !/x/.test(await sentence()), 3000), 'pursed lips (Delete) delete on the Talk board: ' + await sentence());
     await v.hold('jaw');
     await v.hold('smile');
     const hist = async () => (await call(S, '/api/talk/state?id=' + board.id, undefined, asUser(users.sam))).j.history.map(h2 => h2.text);
     t.ok(await until(async () => (await hist()).some(s => /^hi\b/i.test(s)), 4000), 'a smile (Enter) says the sentence, and it goes into the conversation: ' + JSON.stringify(await hist()));
     await k.click('.tk >> text=Menu'); await k.waitForSelector('.tk .tk-menu');
-    t.ok(/work across the whole app/.test(await k.$eval('.tk .tk-menu', e => e.innerText)), 'the board\'s menu says gestures are set up in Settings for the whole app');
+    t.ok(/Tracking speed/.test(await k.$eval('.tk .tk-menu', e => e.innerText)) && (await k.$$('.tk .tk-menu .tk-gest')).length === 6, 'the board\'s menu has the gesture quick controls, including the full per-gesture action list');
     await v.hold('frown');
     t.ok(await until(() => k.evaluate(() => !document.querySelector('.tk .tk-menu')), 3000), 'Escape closes the Talk board\'s menu');
     t.ok(k.errs.length === 0, 'no page errors on the Talk board ' + k.errs.join(' | '));
     await k.ctx.close();
+
+    // ================= a board can override one gesture's action just for itself, on top of the general setting =================
+    const board2 = (await call(S, '/api/talk/create', {}, asUser(users.sam))).j;
+    const game2 = (await call(S, '/api/game/create', { invited: [], minutes: 30 }, asUser(users.sam))).j;
+    const n = await open(users.sam, { path: '/talk/' + board2.id, gestures: { on: true, map: { ...MAP, brow: 'none' } } });
+    const w = tools(n);
+    await n.waitForSelector('.tk .tk-key'); await w.face(REST); await w.ready();
+    const sentence2 = () => n.$eval('.tk-sentence', e => e.innerText.replace(/\s+/g, ' ').trim().toLowerCase());
+    const press2 = async ch => { await n.evaluate(ch => [...document.querySelectorAll('.tk-key.letter')].find(x => x.textContent.trim().toLowerCase() === ch).click(), ch); await wait(400); };
+    await press2('h'); await press2('i');
+    await w.hold('brow');
+    await wait(500);
+    t.ok(await sentence2() === 'hi', 'with no override, eyebrows up (general action: none) does nothing on the Talk board: ' + await sentence2());
+    await n.click('.tk >> text=Menu'); await n.waitForSelector('.tk .tk-menu');
+    const overOpts = await n.$eval('.tk .tk-menu .tk-gest', e => [...e.querySelectorAll('select')].pop().options.length);
+    t.ok(overOpts === 3, 'the override list for a gesture on the Talk board offers "Use the general setting" plus its own actions (Say the sentence, Clear the word): ' + overOpts);
+    await n.evaluate(() => {
+      const gest = [...document.querySelectorAll('.tk .tk-menu .tk-gest')].find(x => x.querySelector('b').textContent.includes('Eyebrows'));
+      const overSel = [...gest.querySelectorAll('select')].pop();
+      [...overSel.options].find(o => /Clear the word/.test(o.textContent)).selected = true;
+      overSel.dispatchEvent(new Event('change'));
+    });
+    t.ok(await n.evaluate(() => JSON.parse(localStorage.getItem('vgestures')).over.talk.brow) === 'clearWord', 'the board\'s own override is kept, in vgestures.over.talk');
+    await n.click('.tk-menu .btn.primary'); await wait(300);
+    await w.hold('brow');
+    t.ok(await until(async () => (await sentence2()) === '', 3000), 'with the override set, the same gesture clears the word instead: "' + await sentence2() + '"');
+    t.ok(n.errs.length === 0, 'no page errors with the override ' + n.errs.join(' | '));
+    await n.ctx.close();
+
+    // ---------- the same override, this time on the word game's alphabet board, and it does not follow to the Talk board
+    const o = await open(users.sam, { path: '/play/game/' + game2.id, gestures: { on: true, map: { ...MAP, brow: 'none' }, over: { talk: { brow: 'clearWord' } } } });
+    const z2 = tools(o);
+    await o.waitForSelector('.gk .tk-key'); await z2.face(REST); await z2.ready();
+    const typed2 = () => o.evaluate(() => { const r = [...document.querySelectorAll('.gk-row')].find(r => r.querySelector('.gk-tile.typing')); return r ? [...r.querySelectorAll('.gk-tile')].map(e => e.textContent).join('').toLowerCase() : ''; });
+    for (const ch of 'crane') { await o.click(`.gk .tk-key[data-ch="${ch}"]`); await wait(280); }
+    await z2.hold('brow');
+    t.ok(await typed2() === 'crane', 'the Talk board\'s own override for eyebrows up does not apply here: the word game is untouched by it (' + await typed2() + ')');
+    await o.click('.gk >> text=Menu'); await o.waitForSelector('.gk .tk-menu');
+    await o.evaluate(() => {
+      const gest = [...document.querySelectorAll('.gk .tk-menu .tk-gest')].find(x => x.querySelector('b').textContent.includes('Eyebrows'));
+      const overSel = [...gest.querySelectorAll('select')].pop();
+      [...overSel.options].find(o2 => /Clear the word/.test(o2.textContent)).selected = true;
+      overSel.dispatchEvent(new Event('change'));
+    });
+    await o.click('.gk .tk-menu .btn.primary'); await wait(300);
+    await z2.hold('brow');
+    t.ok(await until(async () => (await typed2()) === '', 3000), 'the word game\'s own override for eyebrows up clears the word being typed here');
+    t.ok(await o.evaluate(() => JSON.parse(localStorage.getItem('vgestures')).over.talk.brow) === 'clearWord', 'and the earlier Talk board override set up before this page loaded is still there, kept separately');
+    t.ok(o.errs.length === 0, 'no page errors on the game board ' + o.errs.join(' | '));
+    await o.ctx.close();
   } catch (e) { console.error(e); t.ok(false, 'unexpected error: ' + e.message); }
   finally { await browser.close(); await S.close(); }
   process.exit(t.done() ? 1 : 0);

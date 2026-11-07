@@ -25,8 +25,9 @@ const NOPREVIEW = '.tk-previewbox{display:none!important}';
     const board = (await call(S, '/api/talk/create', {}, asUser(users.sam))).j;
     const game = (await call(S, '/api/game/create', { invited: [], minutes: 30 }, asUser(users.sam))).j;
 
-    // ---- Settings on a phone: the whole section (a tall window, so none of it scrolls)
-    const s = await openAs(browser, S, users.sam, { viewport: { width: 430, height: 4000 }, scale: 2, scheme, face: true, path: '/settings/gestures',
+    // ---- Settings on a phone: the top of the section (the card now fills the window and scrolls for the rest, so a
+    // realistic phone height is used rather than an oversized one that would just stretch the card to match it)
+    const s = await openAs(browser, S, users.sam, { viewport: { width: 430, height: 900 }, scale: 2, scheme, face: true, path: '/settings/gestures',
       gestures: { on: true, map: MAP }, head: { point: 'on' }, init: () => { window.__face = { u: 0.02, v: 0.15 }; window.__slow = 8; } });   // slowed to about what a real model takes
     await s.addStyleTag({ content: NOPREVIEW + '.hp-cursor,.gx-chip{display:none!important}' });
     await s.waitForSelector('.gx-card');

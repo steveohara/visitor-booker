@@ -9,6 +9,8 @@
 /data/
 /pictures/
 /node_modules/
+# Written fresh by deploy.sh each time it ships the app (see deploy.sh and APP_VERSION in server.js); never committed.
+/VERSION
 # .env for the generic ecosystem config normally lives outside the repo (see ecosystem.config.js),
 # but is still ignored here in case it's ever placed inside this folder during testing.
 .env

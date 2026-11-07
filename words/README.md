@@ -37,6 +37,34 @@ The words and hints for the Annagram game: six themes (`geography`, `history`, `
 `npm test -- annagram-words`, which checks the length, the characters, that the hint does not give the word away, and that no word
 appears twice.
 
+## `connections-categories.json` and `connections-puzzles.json`
+The data behind the Connections game. `connections-categories.json` is the source: about a hundred themed categories, each a
+label and a pool of 6 to 8 words (so the same category can supply a different four words each time it is drawn into a
+puzzle). `connections-puzzles.json` is the **built** file the game actually reads: a list of puzzles, each with 4 groups of
+4 words and a label for each group (shown once that group is solved, or the round ends).
+
+**Source:** written for this app, so there is no outside licence.
+
+**The trap.** A good round has a word that looks as if it belongs to a different group than the one it is really in (the
+point of the game). This is done by choosing categories whose real-world members overlap: *panther* is both a big cat and
+an NFL team, so when both categories are drawn for the same puzzle, one of them quietly skips that word and uses another
+of its pool instead, so the same word never appears twice in one puzzle. 62 of the category pairs in the file overlap this
+way on purpose; `build-connections.js` finds and avoids the clash, it does not go looking for it, so adding a new category
+that happens to share a word with an existing one is exactly how a new trap gets made.
+
+To rebuild the puzzle list (always do this after changing the category file, rather than editing `connections-puzzles.json`
+by hand):
+
+```sh
+node words/build-connections.js        # writes 250 puzzles (1,000 groups), the default
+node words/build-connections.js 500    # or ask for a different number
+```
+
+It draws a fixed, reproducible set (a seeded shuffle, not `Math.random`), so running it again without changing the
+categories produces the same file. To add a category, add a key with a `label` and at least 4 `words` (a to z only) to
+`connections-categories.json` and rebuild. `npm test -- connections-words` checks the built file: every puzzle has 4
+groups of 4 words, no word repeated within a puzzle, and every label is sensible.
+
 ## `uk-dictionary.txt`
 British English words of 3 to 17 letters, one per line (about 113,000), which the Letters and Boggle games check players' words against.
 

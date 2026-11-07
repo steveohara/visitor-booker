@@ -1,6 +1,6 @@
 'use strict';
 // Takes the Help screenshots for starting, finding, joining and leaving games:
-//   new-game-search, play-games, games-you-can-join, join-request, leave-game
+//   new-game-search, play-games, games-you-can-join, join-request, leave-game, game-invites
 //   node tests/screenshots/playing-together.js                       writes into help/src/assets/screenshots/
 //   OUT=/tmp/shots node tests/screenshots/playing-together.js        writes somewhere else, to look at them first
 // Everything is made up, in a throwaway copy of the app: a ward called Rowan Ward, and Sam, Priya, Tom, Dev and Margaret.
@@ -90,6 +90,17 @@ const closeBoard = async page => { await page.click('.gk .tk-btn:has-text("Close
     await priya.waitForSelector('.sheet h3:has-text("Leave this game?")'); await wait(600);
     await sheetShot(priya, 'leave-game');
     await priya.ctx.close();
+
+    // the invitations tab: Margaret, who is not in anything yet, is invited to a fresh game and the drawer slides out by itself
+    // (Tom only asked to join Dev's lobby above, so he is still free to start one of his own)
+    await post('tom', '/api/game/create', { type: 'boggle', invited: [id('margaret')], minutes: 5 });
+    const mg = await openAs(browser, S, users.margaret, { viewport: { width: 430, height: 900 }, scale: 2 });
+    await mg.goto(S.base + '/photos');
+    await until(async () => (await mg.$('.jn-drawer')) !== null, 12000);
+    await wait(500);
+    const box = await mg.$eval('.jn-drawer', e => { const r = e.getBoundingClientRect(); return { x: Math.max(0, r.left - 56), y: 0, width: r.width + 56, height: r.bottom + 70 }; });
+    await mg.screenshot({ path: path.join(OUT, 'game-invites.png'), clip: box }); console.log('shot game-invites');
+    await mg.ctx.close();
   } catch (e) { console.error(e); process.exitCode = 1; }
   finally { await browser.close(); await S.close(); }
 })();

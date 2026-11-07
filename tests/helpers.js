@@ -166,6 +166,10 @@ async function openAs(browser, S, user, { viewport = { width: 430, height: 900 }
 // the face, as a share of the face's width (u > 0 is toward the right of the unmirrored picture, which is the person's left; v > 0 is down).
 // roll tilts the head, size is how near the person sits, jaw opens the mouth (it moves the chin and lips, not the nose); blink, brow, pucker,
 // smile and frown are those gestures' scores.
+// foreshorten stands in for the bit a pure 2D rotation cannot capture: on a real face, tilting the head also shifts the nose sideways a
+// little in the camera's own (unrotated) frame, because the nose is not on the neck's rotation axis. It is a share of the face's width, added
+// to the nose's x position *after* the rotation that roll applies to everything else, so it survives headPose's roll-correction instead of
+// being rotated away with it, standing in for that real foreshortening rather than an idealised tilt with none.
 // It also records every frame it is given (window.__frames, the video's currentTime) and can be made slow (window.__slow, in ms) to stand in
 // for a device where the model takes most of a frame.
 const FACE_STUB = `
@@ -177,7 +181,8 @@ export const FaceLandmarker = { createFromOptions: async () => ({ close() {}, de
   const W = video.videoWidth || 640, H = video.videoHeight || 480, fw = 160 * (f.size || 1), fh = 200 * (f.size || 1), a = (f.roll || 0) * Math.PI / 180, jaw = (f.jaw || 0) * fh * 0.25;
   const at = (dx, dy) => ({ x: (W / 2 + dx * Math.cos(a) - dy * Math.sin(a)) / W, y: (H / 2 + dx * Math.sin(a) + dy * Math.cos(a)) / H, z: 0 });
   const lm = Array.from({ length: 478 }, () => at(0, fh * 0.3));
-  lm[234] = at(-fw / 2, 0); lm[454] = at(fw / 2, 0); lm[10] = at(0, -fh / 2); lm[152] = at(0, fh * 0.6 + jaw); lm[14] = at(0, fh * 0.35 + jaw); lm[1] = at(f.u * fw, f.v * fw);
+  lm[234] = at(-fw / 2, 0); lm[454] = at(fw / 2, 0); lm[10] = at(0, -fh / 2); lm[152] = at(0, fh * 0.6 + jaw); lm[14] = at(0, fh * 0.35 + jaw);
+  const nose = at(f.u * fw, f.v * fw); if (f.foreshorten) nose.x += (f.foreshorten * fw) / W; lm[1] = nose;
   const cat = (categoryName, score) => ({ categoryName, score });
   return { faceLandmarks: [lm], faceBlendshapes: [{ categories: [cat('eyeBlinkLeft', f.blink || 0), cat('eyeBlinkRight', f.blink || 0), cat('jawOpen', f.jaw || 0), cat('browInnerUp', f.brow || 0), cat('mouthPucker', f.pucker || 0), cat('mouthSmileLeft', f.smile || 0), cat('mouthSmileRight', f.smile || 0), cat('browDownLeft', f.frown || 0), cat('browDownRight', f.frown || 0)] }] };
 } }) };
