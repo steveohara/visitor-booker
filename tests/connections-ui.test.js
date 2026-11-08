@@ -50,7 +50,7 @@ async function run(t, S, users, browser, label) {
   const g = (await call(S, '/api/game/create', { type: 'connections', invited: [users.priya.id], maxMistakes: 3 }, as('sam'))).j;
   await call(S, '/api/game/join', { id: g.id }, as('priya'));
   await call(S, '/api/game/connections/start', { id: g.id }, as('sam'));
-  const dbFile = path.join(S.DATA, 'db.json');
+  const dbFile = require('./helpers').tenantDbFile(S.DATA);
   const answer = JSON.parse(fs.readFileSync(dbFile, 'utf8')).games.find(x => x.id === g.id).answer;
   const tilesOf = group => answer.map((a, i) => [a, i]).filter(([a]) => a === group).map(([, i]) => i);
 

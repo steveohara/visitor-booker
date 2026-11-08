@@ -80,7 +80,7 @@ async function signIn(S, mailStub, name, email) {
 
     // nothing about the test is kept
     await S.patchDb(() => {});                       // stops the app (it saves), then starts it again
-    const saved = fs.readFileSync(path.join(S.DATA, 'db.json'), 'utf8');
+    const saved = fs.readFileSync(require('./helpers').tenantDbFile(S.DATA), 'utf8');
     t.ok(!/friend@example\.net|447700900123|07700 900123/.test(saved), 'the address and number used for a test are not stored');
 
     // ---------- email and Vonage, both refusing: said in plain words, with the service's own message, and no keys
@@ -191,7 +191,7 @@ async function signIn(S, mailStub, name, email) {
     t.ok(r.status === 200 && r.j.ok === false && /refused/.test(r.j.problem) && /Domain not verified/.test(r.j.detail), 'and so is a refusal by the email service');
     resend.reply(() => ({}));
     await SM.patchDb(() => {});
-    const kept = fs.readFileSync(path.join(SM.DATA, 'db.json'), 'utf8');
+    const kept = fs.readFileSync(require('./helpers').tenantDbFile(SM.DATA), 'utf8');
     t.ok(!/Your visit on Friday|Visit moved to Friday|evil@example\.net|07999 999999/.test(kept), 'nothing that was written is kept');
     // ---------- the admin messages a visit directly (Admin → Schedule), using only what the visitor themselves gave for that visit
     const SB = await start({ env: { ...mailEnv, ...vonageEnv } });
@@ -244,7 +244,7 @@ async function signIn(S, mailStub, name, email) {
     t.ok(r.status === 200 && r.j.ok === false && /refused/.test(r.j.problem) && /Domain not verified/.test(r.j.detail), 'and so is a refusal by the email service');
     resend.reply(() => ({}));
     await SB.patchDb(() => {});
-    const keptB = fs.readFileSync(path.join(SB.DATA, 'db.json'), 'utf8');
+    const keptB = fs.readFileSync(require('./helpers').tenantDbFile(SB.DATA), 'utf8');
     t.ok(!/Your visit on Friday is confirmed|See you Friday at 3pm|evil@example\.net|07999 999999/.test(keptB), 'nothing that was written is kept');
 
     // a site with email but no text service

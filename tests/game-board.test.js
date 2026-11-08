@@ -13,7 +13,7 @@ const NOW = Date.now();
 const mkGame = (id, word, extra = {}) => ({ id, hostId: 'pat', word, createdAt: NOW, deadline: NOW + 3600_000, invited: ['car'], players: { pat: { joinedAt: NOW, guesses: [] } }, ...extra });
 fs.writeFileSync(path.join(DATA, 'db.json'), JSON.stringify({ secret, users: [mk('pat', 'Pat'), mk('car', 'Carer')], bookings: [], blocks: [],
   games: ['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8'].map((id, i) => mkGame(id, i === 1 ? 'slate' : 'crane')) }));
-const sign = s => crypto.createHmac('sha256', secret).update(s).digest('base64url'); const cookie = uid => { const v = `${uid}.0.${Date.now() + 86400000}`; return `${v}.${sign(v)}`; };
+const sign = s => crypto.createHmac('sha256', require('./helpers').tenantKey(DATA, secret)).update(s).digest('base64url'); const cookie = uid => { const v = `${uid}.0.${Date.now() + 86400000}`; return `${v}.${sign(v)}`; };
 const PORT = 23000 + Math.floor(Math.random() * 2000), BASE = `http://localhost:${PORT}`; const wait = ms => new Promise(r => setTimeout(r, ms));
 const SHOTS = mkTmp('visitor-booker-shots-'); let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 async function until(fn, ms = 6000) { const t = Date.now(); for (;;) { try { const v = await fn(); if (v) return v; } catch {} if (Date.now() - t > ms) return false; await wait(80); } }
@@ -43,7 +43,7 @@ const press = async (p, chs) => { for (const ch of chs) { await k(p, ch); await 
 const act = (p, name) => p.click(`.gk .tk-key[data-act="${name}"]`);
 
 (async () => {
-  const srv = spawn('node', [SERVER_JS], { env: { ...process.env, PORT, DATA_DIR: DATA, RESEND_API_KEY: 'fake', PICTURES_DIR: DATA + '/p' }, stdio: 'ignore' }); await wait(1200);
+  const srv = spawn('node', [SERVER_JS], { env: { ...process.env, PORT, DATA_DIR: DATA, RESEND_API_KEY: 'fake', SESSION_SECRET: secret }, stdio: 'ignore' }); await wait(1200);
   process.on('exit', () => { try { srv.kill(); } catch {} }); process.on('uncaughtException', e => { console.error(e); process.exit(1); }); // always stop the test server
   const args = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
   const b = await chromium.launch({ channel: 'chrome', headless: true, args });

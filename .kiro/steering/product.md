@@ -51,7 +51,9 @@ sometimes by someone who is paralysed and using only their eyes. Build for that 
 - **Admins** (developer's decision, October 2026): with `MASTER_ACCOUNT` set, only admin accounts open the admin section. The master account
   is always an admin and cannot be un-made, blocked or deleted from the app. Admins choose admins in Admin → Users, never for themselves. Every
   admin except the one acting is emailed when a visit is booked or cancelled.
-- **Visit pictures:** stored as files in `DATA_DIR/booking-photos`; the booking record points to them.
+- **Visit pictures:** stored as files in the tenant's `booking-photos` folder (`DATA_DIR/tenants/<id>/booking-photos`); the booking record points to them.
+- **Tenants** (developer's decision, 1 November 2026, see `docs/multi-tenant-plan.md`): one tenant is one person being visited and owns all its data in its own
+  folder. Accounts will belong to a tenant, with no platform-wide users table. Phase 1 (storage, migration, signing key) is built; the rest is not.
 
 ## Scope
 

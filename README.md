@@ -63,7 +63,7 @@ A bold "aurora" theme: a gradient hero with the person's photo and name, glass c
 - **My visits**: upcoming visits (manage pictures, cancel one, or cancel "this and all later repeats") plus **Past visits**, where pictures can still be added.
 - Cancel their own upcoming visits (visits that have already happened can't be cancelled, only given pictures). Every delete or cancel asks for a clear confirmation first, and successful actions play a short sound (mute it in **Settings**).
 - A personal link (`/?me=…`) to manage their bookings from another device, and a calendar subscription (`/ics/<key>.ics`).
-- **Photos**: a mosaic gallery of whatever's dropped into `pictures/`, grouped by month (thumbnails are made automatically); tap one for a full-size view with swipe/arrow-key browsing. Above it, **Visit memories** shows the pictures people attached to their own visits as polaroids (admins see everyone's). The latest gallery photos also peek out of the header.
+- **Photos**: a mosaic gallery of the board's pictures (added in Admin → Photos), grouped by month (thumbnails are made automatically); tap one for a full-size view with swipe/arrow-key browsing. Above it, **Visit memories** shows the pictures people attached to their own visits as polaroids (admins see everyone's). The latest gallery photos also peek out of the header.
 - Tap the person's photo in the header for a full-size view.
 - **Settings**: three sections, each with its own address: **Account** (`/settings`, once signed in) to change your name, email or password with a **Save changes** button; **Sounds** (`/settings/sounds`), a "Play sounds" toggle that works with or without accounts; and **Gestures** (`/settings/gestures`), the face gestures and head pointer (see below). Sounds and Gestures take effect at once and are kept on the device. Without accounts there is no Account section and `/settings` opens Sounds. In **Account**, changing the email or password needs your current password typed again, and a changed email only takes effect once you enter the confirmation code sent to the new address.
 - **Play** (once signed in; see **Word game**, **Letters and Numbers**, **Boggle** and **Annagram** below): start or join a live word game, a Letters game, a Numbers game, a Boggle game or an Annagram game with other registered visitors, and a league table of points, wins and games played for each.
@@ -163,7 +163,7 @@ An alphabet board for someone who is paralysed and non-verbal, used by looking a
 - **Choosing keys.** Two modes, set per board: **Look at or touch a key** (iPadOS Eye Tracking, Dwell Control, Switch Control or a finger do the detecting; the page just supplies big, accessible buttons), and **Board scans by itself** (highlights rows, then keys; any tap, Space/Enter or a gesture picks). Three key orders: A to Z, commonest first, keyboard. A hardware keyboard also types for a helper.
 - **Face gestures and head pointer.** The board works with the app-wide face gestures and head pointer (see **Face gestures and head pointer** below). On the board Enter says the sentence, Space finishes the word, Backspace deletes and Escape closes the menu, so the general key actions do those things here. The board's menu has the camera switch, **Tracking speed** and the head pointer controls too (`gestureQuickRows` in `public/index.html`, shared with the alphabet board's menu), so they can be changed without leaving the board; which gesture does what, and each gesture's threshold, stay in Settings → Gestures, linked from the same section. The per-board gesture settings that older versions kept on the server (`settings.gestures` on each board, still validated by `cleanTalkSettings`) are no longer used by the client and are left in `db.json` untouched.
 - **Live updates.** Server-Sent Events (`/api/talk/stream`, no extra dependency) with a polling fallback, so a dropped connection or a server restart catches up by itself. Opening a board always fetches it with an ordinary request (`/api/talk/state`) as well, so it appears even if the stream is slow. If the stream has not opened within 4 seconds (`TALK_STREAM_WAIT`) it is closed and the board polls every 3 seconds, trying the stream again every 30 seconds; the note then says *Updating every few seconds* and the console says why. Browsers allow six connections per site over HTTP/1.1, shared by all tabs, so a tab hidden for 15 seconds (`TALK_HIDDEN_MS`) closes its stream and reopens it when shown. A browser extension or security software that buffers streamed replies has the same effect as a full connection pool. `tests/talk-open.test.js` covers these cases. The open connections are held in the server process's memory, so this needs the single-process setup described under **Run**.
-- **Data.** Boards (the sentence being built, undo steps, history of up to 1,000 sentences, learned words, settings and members) are stored under `talk` in `db.json`, written a moment after typing and straight away for anything that matters; a shutdown flushes pending changes. The history is private to the board's members, but it is a record of what a patient has said, so treat `DATA_DIR` backups accordingly.
+- **Data.** Boards (the sentence being built, undo steps, history of up to 1,000 sentences, learned words, settings and members) are stored under `talk` in the tenant's `db.json`, written a moment after typing and straight away for anything that matters; a shutdown flushes pending changes. The history is private to the board's members, but it is a record of what a patient has said, so treat `DATA_DIR` backups accordingly.
 
 ### Camera gestures: build step
 The face-tracking runtime is **not committed to git** (about 30 MB) and the camera feature shows "files are missing" without it. Fetch it once:
@@ -210,22 +210,22 @@ Optional, per device, and for the whole app: once the camera is on, face gesture
 - "Close day" for procedures/rest days, with a reason visitors see.
 - A private calendar feed of **all** visits to subscribe to on your phone.
 
-Uploaded images for settings (favicon, person photo) are resized/compressed in the browser and stored as data URLs inside `db.json`.
+Uploaded images for settings (favicon, person photo) are resized/compressed in the browser and stored as data URLs inside the tenant's `db.json`.
 
 ## Photos
-Drop image files (`.jpg`, `.png`, `.gif`, `.webp`) into `pictures/` (default: a folder next to `server.js`, or set `PICTURES_DIR`) and they show up in the **Photos** tab automatically, newest first. Other file types (video, HEIC) are skipped, as most browsers can't display them inline anyway.
+Add pictures in Admin → Photos, or drop image files (`.jpg`, `.png`, `.gif`, `.webp`) into the tenant's `pictures` folder (`DATA_DIR/tenants/<id>/pictures`; see **Where the data lives**). They show up in the **Photos** tab, newest first (opening the gallery makes any missing thumbnails). Other file types (video, HEIC) are skipped, as most browsers can't display them inline anyway.
 
 Admins don't need file access: signed in as admin, the **Photos** tab has **Take photo** / **Choose picture** buttons that add to the gallery, and opening any gallery photo shows a **Delete picture** button (with a confirmation). Deleting also removes its thumbnail.
 
 ### Thumbnails
-Thumbnails (480px squares) are stored in `DATA_DIR/thumbs`, never in the pictures folder. They are:
+Thumbnails (480px squares) are stored in the tenant's `thumbs` folder, never in the pictures folder. They are:
 - created the first time anyone loads the Photos tab, and for any new file shortly after it appears in the folder (the folder is watched; also a sweep at startup);
 - deleted when their picture is removed from the folder.
 
 This needs the optional [`sharp`](https://sharp.pixelplumbing.com/) package (`npm install`; the Dockerfile does it). Without it the app still works and the gallery shows full-size images.
 
 ## Booking pictures
-Pictures attached to bookings are resized in the browser (max 1600px) and stored as files in `DATA_DIR/booking-photos`, with small thumbnails built on demand in `booking-photos/thumbs`. Only the visitor who made the booking (by their device key) and admins can see or change them; other visitors just see "Booked". Cancelling a visit deletes its pictures. Include `DATA_DIR` in your backups. It now holds more than `db.json`.
+Pictures attached to bookings are resized in the browser (max 1600px) and stored as files in the tenant's `booking-photos` folder, with small thumbnails built on demand in `booking-photos/thumbs`. Only the visitor who made the booking (by their device key) and admins can see or change them; other visitors just see "Booked". Cancelling a visit deletes its pictures. Include `DATA_DIR` in your backups. It now holds more than `db.json`.
 
 ## Accounts and email (optional)
 Set `RESEND_API_KEY` (from [Resend](https://resend.com)) and the site asks everyone to **sign up or sign in** before they see anything:
@@ -268,7 +268,7 @@ Up to three layers, all set as environment variables:
 - **SMS reminders:** only sent when the visitor ticked "Text me a reminder" on that booking and their phone number validated as a UK mobile; an untracked or non-UK number in the plain phone field is never texted. Vonage/Twilio credentials are only ever used server-side.
 - **Word game, Letters, Numbers, Boggle, Annagram and Connections:** only available with accounts on, and only to signed-in, confirmed, unblocked users. A guess or answer is visible only to the player who made it until the round ends, so nobody can see another player's letters, word or calculation mid-game; the Letters, Numbers and Connections puzzles are not drawn until the host starts the round, and in Boggle only a count of the others' words is sent until the game ends. In Connections every teammate sees the same shared board (which groups are found and the mistake count) but not the group labels or the full answer until the round ends.
 - **Talk board:** only available with accounts on, and only to people the board's owner (or a helper) has added; everyone else gets "not found". Every action is checked on the server against the person's role, so a watch-only person cannot type even by calling the API directly. Blocking an account closes its open boards within about 20 seconds. The camera is only ever read in the browser.
-- **Back up `DATA_DIR` carefully** (and remember that deleting an account only clears the copies in `data/backups`, not any you have taken elsewhere): with accounts on, `db.json` and its daily backups contain email addresses, password hashes and the key that signs sessions, and with the Talk board in use they also hold what patients have said.
+- **Back up `DATA_DIR` carefully** (and remember that deleting an account only clears the copies in `data/backups`, not any you have taken elsewhere): with accounts on, a tenant's `db.json` and its daily backups contain email addresses and password hashes (the key that signs sessions is not in them: it comes from `SESSION_SECRET`), and with the Talk board in use they also hold what patients have said.
 - **Calendar feeds** (`/ics/…`) do not need the code. Their addresses contain a long random key (the admin feed's is derived from the admin password), so treat those links as private.
 - **Help site** (`/help/…`) is intentionally reachable without the access code or an account, same as the sign-in screen itself. It's general usage help, not visitor data, so there's nothing there to protect.
 - **Use HTTPS.** Without it the codes travel in clear text. The hosts listed below, or Caddy, provide it.
@@ -290,8 +290,9 @@ ADMIN_PASSWORD='something-long' ACCESS_CODE='sunflower' node server.js   # Node 
 | `MAIL_FROM` | the sender, e.g. `Visits <visits@yourdomain.com>`, which must be on a domain verified in Resend (default `Visit booker <onboarding@resend.dev>` is test-only). |
 | `PUBLIC_URL` | **set this when accounts are on**, e.g. `https://visits.example.com`, the link back to the site in emails. Without it, booking and cancellation emails use the address the signed-in person is browsing from, but sign-up and password-reset emails carry no link (so a forged request can't plant one). |
 | `TRUST_PROXY` | set to `1` when running behind a reverse proxy/host that sets `X-Forwarded-For`, so the lockout counts the real visitor, not the proxy. Use HTTPS in front so the code and cookie aren't sent in clear text. |
-| `DATA_DIR` | where `db.json`, daily backups, thumbnails and booking pictures go (default `./data`) |
-| `PICTURES_DIR` | where photos for the gallery live (default `./pictures`) |
+| `DATA_DIR` | where all data goes: `platform.json` and one folder per tenant (default `./data`). See **Where the data lives** |
+| `SESSION_SECRET` | **recommended**: the key that signs sign-in cookies, long and random (for example `openssl rand -hex 32`). Each tenant signs with its own key derived from it, so no key sits in any data file or backup. Without it a key is made once and kept in `DATA_DIR/session.key` (with a warning in the log). Changing it signs everybody out |
+| `PICTURES_DIR` | **only used once**, on the first start after upgrading a single-ward install: the old gallery folder (default `./pictures`) whose pictures are copied into the tenant. It is never written to, and is ignored after that |
 | `PORT` | default 3000 |
 | `VERSION_FILE` | where the build version is read from (default `VERSION`, next to `server.js`). `deploy.sh` writes that file fresh on every deploy; see **Checking a deploy landed** under **Hosting options**. Mainly for tests to override. |
 | `VONAGE_API_KEY`, `VONAGE_API_SECRET` | turns on SMS visit reminders via Vonage (tried first; see **SMS reminders**). |
@@ -299,7 +300,27 @@ ADMIN_PASSWORD='something-long' ACCESS_CODE='sunflower' node server.js   # Node 
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` | SMS reminders via Twilio, used only if the Vonage variables above aren't set. |
 | `RESEND_API_URL`, `VONAGE_SMS_URL`, `TWILIO_API_URL` | **for tests only**: send to a stand-in server instead of Resend, Vonage or Twilio, so a test never sends a real email or text. Leave unset in real use. |
 
-Booking data is one JSON file written atomically; a dated copy goes to `data/backups/` once per day. Single process only (writes are synchronous, so no booking races, and the Talk board's live connections are held in that one process's memory).
+### Where the data lives
+
+One tenant is one person being visited (the plan is in `docs/multi-tenant-plan.md`; so far one tenant is in use, the original ward, served at the site's root). Everything a tenant owns is in its own folder, so a tenant can be copied, exported or deleted as a folder:
+
+```
+DATA_DIR/
+  platform.json            the tenant registry and counters (no names, emails or other personal data)
+  session.key              only when SESSION_SECRET is not set
+  tenants/<id>/
+    db.json                settings, accounts, bookings, blocks, games, leagues and Talk boards
+    pictures/              gallery pictures
+    booking-photos/        visit pictures (and booking-photos/thumbs)
+    thumbs/                gallery thumbnails
+    backups/               db-YYYY-MM-DD.json daily copies (the last 30 days are kept) and db-before-*.json safety copies (kept)
+```
+
+In the code, a request runs inside its tenant (`runIn`), and `db`, the picture folders and the signing key all belong to that tenant. Using `db` outside a tenant throws, so a mistake is a crash in testing and not a leak. A listener added with `req.on(...)` runs outside the request's context: wrap it with `inTenant(...)`.
+
+**Upgrading a single-ward install.** On the first start the old `DATA_DIR/db.json` is split into a new tenant: `db.json` becomes `tenants/<id>/db.json` (without its old signing key), `booking-photos/`, `thumbs/` and `backups/` move under the tenant, the folder named by `PICTURES_DIR` is copied (not moved) into the tenant's `pictures/`, and the old file is kept as `db.json.pre-multitenant`. Everyone has to sign in once more, because the signing key changed. Take a copy of `DATA_DIR` first, as for any upgrade. Nothing is deleted.
+
+Booking data is one JSON file per tenant written atomically; a dated copy goes to the tenant's `backups/` once per day. Single process only (writes are synchronous, so no booking races, and the Talk board's live connections are held in that one process's memory).
 
 ## Coding agents
 
@@ -325,7 +346,7 @@ npx playwright-core install webkit  # once: the engine behind iPad Safari (Chrom
 npm test                            # every tests/*.test.js, one after another
 npm test -- boggle                  # only the files whose name contains "boggle"
 ```
-Each test starts its own throwaway copy of the app on a free port, with a temporary `DATA_DIR` and `PICTURES_DIR`, a stub for the mail service, and its own admin password, so it never touches `./data` or a server you have running. It removes what it created when it finishes. Browser checks use Playwright with the system Chrome (and WebKit for the iPad checks). `tests/helpers.js` holds the shared pieces. The suite exits non-zero if anything fails.
+Each test starts its own throwaway copy of the app on a free port, with a temporary `DATA_DIR`, a stub for the mail service, and its own admin password, so it never touches `./data` or a server you have running. It removes what it created when it finishes. Browser checks use Playwright with the system Chrome (and WebKit for the iPad checks). `tests/helpers.js` holds the shared pieces (including `readTenantDb`, which finds the tenant's `db.json` inside a test's data folder). `tests/tenant-storage.test.js` covers the data layout, the migration, restart safety and the signing key. The suite exits non-zero if anything fails.
 
 - `boggle-api.test.js`, `boggle-ui.test.js`: the Boggle game on the server and in a real browser.
 - `annagram-words.test.js`, `annagram-api.test.js`, `annagram-ui.test.js`: the Annagram word list (every word 8 or more letters with a hint that does not give it away), the game on the server (themes, hidden word, points that fall with time, ending, league) and in a real browser.
@@ -347,8 +368,8 @@ Each test starts its own throwaway copy of the app on a free port, with a tempor
 - `tests/screenshots/` holds the scripts that retake the Help screenshots, for example `node tests/screenshots/boggle.js`, `node tests/screenshots/gestures.js` or `node tests/screenshots/settings.js` (set `OUT=/some/folder` to write somewhere else first).
 
 ## Hosting options
-- **Docker anywhere**: `docker build -t visits . && docker run -d -p 3000:3000 -v visits:/data -v visit-photos:/pictures -e ADMIN_PASSWORD=… -e RESEND_API_KEY=… -e MAIL_FROM=… visits` (add `-e ACCESS_CODE=…` for an extra shared password). This builds the help site and fetches the Talk board's camera files automatically (see **Help site** and **Talk board**; the build needs network access).
-- **Fly.io / Railway / Render**: deploy the Dockerfile and attach small persistent volumes at `/data` and `/pictures`.
+- **Docker anywhere**: `docker build -t visits . && docker run -d -p 3000:3000 -v visits:/data -v visit-photos:/pictures -e SESSION_SECRET=… -e ADMIN_PASSWORD=… -e RESEND_API_KEY=… -e MAIL_FROM=… visits` (add `-e ACCESS_CODE=…` for an extra shared password). This builds the help site and fetches the Talk board's camera files automatically (see **Help site** and **Talk board**; the build needs network access).
+- **Fly.io / Railway / Render**: deploy the Dockerfile and attach a small persistent volume at `/data` (the `/pictures` volume is only needed to upgrade an older install, see **Where the data lives**). Set `SESSION_SECRET`.
 - **Home box / Raspberry Pi**: run it and expose with a Cloudflare Tunnel or Tailscale Funnel, which gives you HTTPS with no port-forwarding.
 - **Running `node server.js` directly, without Docker:** build the help site yourself first (`cd help && npm install && npm run build`) and, if you want camera gestures on the Talk board, run `npm install && npm run vendor` in the project root. The Dockerfile does both steps for you, but a bare `node server.js` doesn't.
 - **`deploy.sh`** (copies to a host over `scp` and restarts it with pm2) builds the help site, runs `npm run vendor`, then sends the app, `public/` (including `public/vendor/`), `words/`, `help/dist` and a fresh `VERSION` file.

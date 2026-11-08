@@ -8,7 +8,6 @@ const zlib = require('zlib');
 
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-const DB_FILE = path.join(DATA_DIR, 'db.json');
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const ACCESS_CODE = (process.env.ACCESS_CODE || '').trim();
 
@@ -74,7 +73,8 @@ const INDEX_HTML = fs.readFileSync(path.join(__dirname, 'public', 'index.html'))
 // a test can point it at a temp file instead of the real one in the project root.
 const VERSION_FILE = process.env.VERSION_FILE || path.join(__dirname, 'VERSION');
 const APP_VERSION = (() => { try { return fs.readFileSync(VERSION_FILE, 'utf8').trim() || 'dev'; } catch { return 'dev'; } })();
-const PICTURES_DIR = process.env.PICTURES_DIR || path.join(__dirname, 'pictures');
+// Only read once, by the one-off migration that copies a single-ward install's pictures into its tenant (see openPlatform).
+const LEGACY_PICTURES_DIR = process.env.PICTURES_DIR || path.join(__dirname, 'pictures');
 const PICTURE_MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp' };
 const isPictureFile = name => Object.prototype.hasOwnProperty.call(PICTURE_MIME, path.extname(name).toLowerCase());
 
@@ -116,17 +116,14 @@ function serveHelp(req, res, reqPath) {
   return send(res, 404, { error: 'not found' });
 }
 
-// Thumbnails live under DATA_DIR/thumbs (one <name>.jpg per picture) so the pictures folder stays untouched.
+// Thumbnails live under the tenant's thumbs folder (one <name>.jpg per picture) so the pictures folder stays untouched.
 // Needs `sharp`; without it the gallery just falls back to the full-size images.
 let sharp = null;
 // cache(false): sharp's file cache keeps files open, which blocks deleting them on Windows.
 try { sharp = require('sharp'); sharp.cache(false); } catch { console.warn('sharp not installed: thumbnails disabled'); }
-const THUMB_DIR = path.join(DATA_DIR, 'thumbs');
 const THUMB_WIDTH = 480;
-const thumbFile = name => path.join(THUMB_DIR, name + '.jpg');
 
-// Photos visitors attach to their bookings (e.g. a picture with the patient): one file each in DATA_DIR/booking-photos.
-const BOOKING_PHOTO_DIR = path.join(DATA_DIR, 'booking-photos');
+// Photos visitors attach to their bookings (e.g. a picture with the patient): one file each in the tenant's booking-photos folder.
 const BOOKING_PHOTO_RE = /^[A-Za-z0-9_-]+\.(jpg|png|webp)$/;
 const BOOKING_PHOTO_MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 const MAX_BOOKING_PHOTOS = 4;
@@ -155,24 +152,143 @@ const DEFAULT_CONFIG = {
 };
 
 // ---------- storage ----------
-fs.mkdirSync(path.join(DATA_DIR, 'backups'), { recursive: true });
-let db = { config: { ...DEFAULT_CONFIG }, bookings: [], blocks: [] };
-if (fs.existsSync(DB_FILE)) {
-  db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
-  db.config = { ...DEFAULT_CONFIG, ...db.config };
-  db.bookings ||= [];
-  db.blocks ||= [];
+// A tenant is one person being visited (see docs/multi-tenant-plan.md). Layout of DATA_DIR:
+//   platform.json                  the tenant registry and counters. No personal data.
+//   tenants/<id>/db.json           that tenant's settings, accounts, bookings, blocks, games, leagues and Talk boards
+//   tenants/<id>/pictures          gallery pictures          tenants/<id>/booking-photos   visit pictures
+//   tenants/<id>/thumbs            thumbnails of the gallery pictures      tenants/<id>/backups   daily copies and safety copies
+// A request runs inside one tenant (tenantStore). `db` below is not a shared object: it reads and writes the db of the tenant
+// the running request belongs to, and throws if there is none, so code can never reach another tenant's data by mistake.
+const { AsyncLocalStorage } = require('async_hooks');
+const PLATFORM_FILE = path.join(DATA_DIR, 'platform.json');
+const TENANTS_DIR = path.join(DATA_DIR, 'tenants');
+const LEGACY_DB_FILE = path.join(DATA_DIR, 'db.json');
+const BACKUP_DAYS = 30;       // dated daily copies older than this are deleted (safety copies such as db-before-reset-* are kept)
+const tenantStore = new AsyncLocalStorage();
+const TENANTS = new Map();    // tenant id -> loaded tenant { id, slug, dir, db, saveTimer }
+const cur = () => { const T = tenantStore.getStore(); if (!T) throw new Error('No tenant in scope: this code must run inside runIn(T, ...)'); return T; };
+const runIn = (T, fn) => tenantStore.run(T, fn);
+// An event listener on a request or socket runs in the context the request was made in, not the one it was added from, so a listener
+// that touches `db` has to be wrapped: req.on('close', inTenant(() => ...)).
+const inTenant = fn => { const T = cur(); return (...a) => runIn(T, () => fn(...a)); };
+const db = new Proxy({}, {
+  get: (_, k) => cur().db[k],
+  set: (_, k, v) => { cur().db[k] = v; return true; },
+  has: (_, k) => k in cur().db,
+  deleteProperty: (_, k) => delete cur().db[k],
+  ownKeys: () => Reflect.ownKeys(cur().db),
+  getOwnPropertyDescriptor: (_, k) => { const d = Reflect.getOwnPropertyDescriptor(cur().db, k); if (d) d.configurable = true; return d; },
+});
+// The current tenant's folders and files.
+const tenantPath = (...sub) => path.join(cur().dir, ...sub);
+const dbFile = () => tenantPath('db.json');
+const backupDir = () => tenantPath('backups');
+const picturesDir = () => tenantPath('pictures');
+const thumbDir = () => tenantPath('thumbs');
+const thumbFile = name => path.join(thumbDir(), name + '.jpg');
+const bookingPhotoDir = () => tenantPath('booking-photos');
+
+function writeJsonAtomic(file, data) {
+  fs.writeFileSync(file + '.tmp', JSON.stringify(data, null, 1));
+  fs.renameSync(file + '.tmp', file);
 }
-db.users ||= [];          // accounts (only used when RESEND_API_KEY is set)
-db.claimedKeys ||= [];    // old device keys whose bookings have been moved onto an account
-if (!db.secret) { db.secret = crypto.randomBytes(32).toString('hex'); fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 1)); }
-function save() {
-  const json = JSON.stringify(db, null, 1);
-  fs.writeFileSync(DB_FILE + '.tmp', json);
-  fs.renameSync(DB_FILE + '.tmp', DB_FILE);
-  const backup = path.join(DATA_DIR, 'backups', `db-${new Date().toISOString().slice(0, 10)}.json`);
-  if (!fs.existsSync(backup)) fs.writeFileSync(backup, json);
+// Keys. The signing key comes from the environment (SESSION_SECRET) and no key sits in any data file or backup. Each tenant
+// signs with its own key, derived from it. Without SESSION_SECRET a key is made once and kept beside the data (session.key,
+// outside every tenant folder and every backup), with a warning, so an existing install keeps working.
+const MASTER_SECRET = (() => {
+  const fromEnv = (process.env.SESSION_SECRET || '').trim();
+  if (fromEnv) return fromEnv;
+  const file = path.join(DATA_DIR, 'session.key');
+  try { const k = fs.readFileSync(file, 'utf8').trim(); if (k) return k; } catch {}
+  const k = crypto.randomBytes(32).toString('hex');
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(file, k, { mode: 0o600 });
+  return k;
+})();
+const SESSION_SECRET_FROM_ENV = !!(process.env.SESSION_SECRET || '').trim();
+const tenantSecret = T => crypto.createHmac('sha256', MASTER_SECRET).update('tenant:' + T.id).digest('hex');
+const secretKey = () => tenantSecret(cur());
+
+// What a tenant's db must always have, whatever version of the app wrote it.
+function normalizeDb(d) {
+  d.config = { ...DEFAULT_CONFIG, ...d.config };
+  d.bookings ||= [];
+  d.blocks ||= [];
+  d.users ||= [];          // accounts (only used when RESEND_API_KEY is set)
+  d.claimedKeys ||= [];    // old device keys whose bookings have been moved onto an account
+  d.games ||= [];
+  d.talk ||= [];
+  for (const b of d.talk) migrateTalkSettings(b);
+  return d;
 }
+const newTenantId = () => 't' + crypto.randomBytes(6).toString('hex');
+const newSlug = () => crypto.randomBytes(9).toString('base64url').toLowerCase().replace(/[^a-z0-9]/g, 'x');
+
+// Reads platform.json. First start of a one-ward install: splits the old DATA_DIR/db.json into tenant 1 (see "Migration" in the
+// plan). Nothing is deleted: the old db.json is renamed db.json.pre-multitenant, and the pictures folder is copied, not moved.
+function openPlatform() {
+  fs.mkdirSync(TENANTS_DIR, { recursive: true });
+  if (fs.existsSync(PLATFORM_FILE)) return JSON.parse(fs.readFileSync(PLATFORM_FILE, 'utf8'));
+  const id = newTenantId(), dir = path.join(TENANTS_DIR, id);
+  const platform = { version: 1, created: new Date().toISOString(), defaultTenant: id,
+    tenants: { [id]: { id, slug: newSlug(), created: new Date().toISOString(), status: 'active', nextReminderAt: null, lastActive: null } }, erasureLog: [] };
+  fs.mkdirSync(dir, { recursive: true });
+  if (fs.existsSync(LEGACY_DB_FILE)) {
+    const old = JSON.parse(fs.readFileSync(LEGACY_DB_FILE, 'utf8'));
+    delete old.secret;       // the old session key is not carried over, so everyone signs in once more
+    writeJsonAtomic(path.join(dir, 'db.json'), old);
+    for (const sub of ['booking-photos', 'thumbs', 'backups']) {
+      const from = path.join(DATA_DIR, sub), to = path.join(dir, sub);
+      if (fs.existsSync(from) && !fs.existsSync(to)) fs.renameSync(from, to);
+    }
+    try {
+      if (fs.existsSync(LEGACY_PICTURES_DIR)) {
+        fs.mkdirSync(path.join(dir, 'pictures'), { recursive: true });
+        for (const e of fs.readdirSync(LEGACY_PICTURES_DIR, { withFileTypes: true }))
+          if (e.isFile() && isPictureFile(e.name)) fs.copyFileSync(path.join(LEGACY_PICTURES_DIR, e.name), path.join(dir, 'pictures', e.name));
+      }
+    } catch (e) { console.warn('could not copy the pictures folder into the tenant:', e.message); }
+    writeJsonAtomic(PLATFORM_FILE, platform);
+    fs.renameSync(LEGACY_DB_FILE, LEGACY_DB_FILE + '.pre-multitenant');
+    console.log(`Migrated the single-ward data into tenant ${id}. The old file is kept as db.json.pre-multitenant.`);
+  } else {
+    writeJsonAtomic(path.join(dir, 'db.json'), normalizeDb({}));
+    writeJsonAtomic(PLATFORM_FILE, platform);
+  }
+  return platform;
+}
+let PLATFORM = null;
+const savePlatform = () => writeJsonAtomic(PLATFORM_FILE, PLATFORM);
+
+function getTenant(id) {
+  let T = TENANTS.get(id);
+  if (T) return T;
+  const rec = PLATFORM.tenants[id];
+  if (!rec) return null;
+  const dir = path.join(TENANTS_DIR, id);
+  fs.mkdirSync(path.join(dir, 'backups'), { recursive: true });
+  let d = {};
+  try { d = JSON.parse(fs.readFileSync(path.join(dir, 'db.json'), 'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  T = { id, slug: rec.slug, dir, db: normalizeDb(d), saveTimer: null, syncing: null, syncAgain: false };
+  TENANTS.set(id, T);
+  return T;
+}
+// Which tenant a request is about. One tenant for now (the original ward, served at the site's root); addresses with a board label come later.
+function tenantFor(req) { return getTenant(PLATFORM.defaultTenant); }
+
+function saveTenant(T) {
+  const json = JSON.stringify(T.db, null, 1), file = path.join(T.dir, 'db.json');
+  fs.writeFileSync(file + '.tmp', json);
+  fs.renameSync(file + '.tmp', file);
+  const bdir = path.join(T.dir, 'backups'), today = new Date().toISOString().slice(0, 10), backup = path.join(bdir, `db-${today}.json`);
+  if (!fs.existsSync(backup)) {
+    fs.mkdirSync(bdir, { recursive: true });
+    fs.writeFileSync(backup, json);
+    const oldest = new Date(Date.now() - BACKUP_DAYS * 86_400_000).toISOString().slice(0, 10);
+    for (const f of fs.readdirSync(bdir)) { const m = f.match(/^db-(\d{4}-\d{2}-\d{2})\.json$/); if (m && m[1] < oldest) fs.rmSync(path.join(bdir, f), { force: true }); }
+  }
+}
+const save = () => saveTenant(cur());
 
 // ---------- time helpers (dates are 'YYYY-MM-DD', times 'HH:MM', wall-clock in config.timezone) ----------
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/, TIME_RE = /^\d{2}:\d{2}$/, KEY_RE = /^[A-Za-z0-9_-]{16,64}$/;
@@ -261,25 +377,25 @@ function validBookingPhoto(s) {
 function storeBookingPhoto(dataUrl) {
   const [, kind, b64] = dataUrl.match(/^data:image\/(png|jpe?g|webp);base64,(.*)$/);
   const name = id() + '.' + (kind === 'jpeg' ? 'jpg' : kind);
-  fs.mkdirSync(BOOKING_PHOTO_DIR, { recursive: true });
-  fs.writeFileSync(path.join(BOOKING_PHOTO_DIR, name), Buffer.from(b64, 'base64'));
+  fs.mkdirSync(bookingPhotoDir(), { recursive: true });
+  fs.writeFileSync(path.join(bookingPhotoDir(), name), Buffer.from(b64, 'base64'));
   return name;
 }
 const deleteBookingPhotos = bookings => {
   for (const b of bookings) for (const f of b.photos || []) {
-    for (const file of [path.join(BOOKING_PHOTO_DIR, f), path.join(BOOKING_PHOTO_DIR, 'thumbs', f + '.jpg')]) {
+    for (const file of [path.join(bookingPhotoDir(), f), path.join(bookingPhotoDir(), 'thumbs', f + '.jpg')]) {
       try { fs.rmSync(file, { force: true }); } catch (e) { console.warn('could not delete', file, e.message); }
     }
   }
 };
 // Small square thumbnail of a booking photo (built on first request; null if sharp is unavailable).
 async function bookingThumb(name) {
-  const dest = path.join(BOOKING_PHOTO_DIR, 'thumbs', name + '.jpg');
+  const dest = path.join(bookingPhotoDir(), 'thumbs', name + '.jpg');
   if (fs.existsSync(dest)) return dest;
   if (!sharp) return null;
   try {
     fs.mkdirSync(path.dirname(dest), { recursive: true });
-    await sharp(path.join(BOOKING_PHOTO_DIR, name), { failOn: 'none' }).rotate().resize(160, 160, { fit: 'cover' }).jpeg({ quality: 75 }).toFile(dest + '.tmp');
+    await sharp(path.join(bookingPhotoDir(), name), { failOn: 'none' }).rotate().resize(160, 160, { fit: 'cover' }).jpeg({ quality: 75 }).toFile(dest + '.tmp');
     fs.renameSync(dest + '.tmp', dest);
     return dest;
   } catch { return null; }
@@ -333,58 +449,54 @@ function publicConfig() {
   return { title, personName, faviconUrl, personPhotoUrl, location, notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone, smsReminders: SMS_REMINDERS };
 }
 
-const thumbJobs = new Map(); // picture name -> in-flight promise, so a thumbnail is never built twice at once
+const thumbJobs = new Map(); // picture path -> in-flight promise, so a thumbnail is never built twice at once
 function makeThumb(name) {
   if (!sharp) return Promise.resolve(false);
-  if (thumbJobs.has(name)) return thumbJobs.get(name);
-  const src = path.join(PICTURES_DIR, name);
+  const src = path.join(picturesDir(), name);
+  if (thumbJobs.has(src)) return thumbJobs.get(src);
   const job = (async () => {
     try {
       const srcTime = fs.statSync(src).mtimeMs;
       try { if (fs.statSync(thumbFile(name)).mtimeMs >= srcTime) return true; } catch {}
-      fs.mkdirSync(THUMB_DIR, { recursive: true });
+      fs.mkdirSync(thumbDir(), { recursive: true });
       const tmp = thumbFile(name) + '.tmp';
       await sharp(src, { failOn: 'none' }).rotate().resize({ width: THUMB_WIDTH, height: THUMB_WIDTH, fit: 'cover' }).jpeg({ quality: 78, mozjpeg: true }).toFile(tmp);
       fs.renameSync(tmp, thumbFile(name));
       return true;
     } catch (e) { console.warn('thumbnail failed for', name, e.message); return false; }
-    finally { thumbJobs.delete(name); }
+    finally { thumbJobs.delete(src); }
   })();
-  thumbJobs.set(name, job);
+  thumbJobs.set(src, job);
   return job;
 }
 
 // Make thumbnails for new pictures and delete thumbnails whose picture is gone. Runs one pass at a time.
-let syncing = null, syncAgain = false;
 function syncThumbs() {
   if (!sharp) return Promise.resolve();
-  if (syncing) { syncAgain = true; return syncing; }
-  syncing = (async () => {
+  const T = cur();   // one pass at a time for each tenant
+  if (T.syncing) { T.syncAgain = true; return T.syncing; }
+  T.syncing = (async () => {
     do {
-      syncAgain = false;
+      T.syncAgain = false;
       const names = listPictures();
       try {
         const keep = new Set(names.map(n => n + '.jpg'));
-        for (const f of fs.readdirSync(THUMB_DIR)) if (!keep.has(f)) fs.rmSync(path.join(THUMB_DIR, f), { force: true });
+        for (const f of fs.readdirSync(thumbDir())) if (!keep.has(f)) fs.rmSync(path.join(thumbDir(), f), { force: true });
       } catch {}
       for (const n of names) await makeThumb(n);
-    } while (syncAgain);
-  })().finally(() => { syncing = null; });
-  return syncing;
+    } while (T.syncAgain);
+  })().finally(() => { T.syncing = null; });
+  return T.syncing;
 }
-function watchPictures() {
-  if (!sharp) return;
-  let timer;
-  try { fs.watch(PICTURES_DIR, () => { clearTimeout(timer); timer = setTimeout(syncThumbs, 1500); }); } catch {}
-}
+// (There is no folder watcher: thumbnails are made when a picture is added and when the gallery is opened, see /api/pictures.)
 
 // Photos dropped into the pictures/ folder, newest first. Only browser-displayable image types are listed
 // (no .mp4/.heic, since most browsers can't render those inline).
 function listPictureItems() {
   try {
-    return fs.readdirSync(PICTURES_DIR, { withFileTypes: true })
+    return fs.readdirSync(picturesDir(), { withFileTypes: true })
       .filter(e => e.isFile() && isPictureFile(e.name))
-      .map(e => ({ name: e.name, t: Math.round(fs.statSync(path.join(PICTURES_DIR, e.name)).mtimeMs) }))
+      .map(e => ({ name: e.name, t: Math.round(fs.statSync(path.join(picturesDir(), e.name)).mtimeMs) }))
       .sort((a, b) => b.t - a.t);
   } catch { return []; }
 }
@@ -414,8 +526,6 @@ const WORD_SET = new Set(WORDS);
 try { for (const w of fs.readFileSync(GUESSES_FILE, 'utf8').split('\n')) if (/^[a-z]{5}$/.test(w.trim())) WORD_SET.add(w.trim()); }
 catch (e) { console.warn('guess list missing or unreadable (' + GUESSES_FILE + '): only the secret words are accepted as guesses', e.message); }
 const MAX_GUESSES = 6;
-db.games ||= [];
-
 function randomWord() { return WORDS[crypto.randomInt(0, WORDS.length)]; }
 
 // Per-letter result against the secret, Wordle rules (a repeated guessed letter only gets 'hit'/'near' as many times
@@ -1042,7 +1152,7 @@ function stats() {
 
 
 // ---------- ICS feeds ----------
-const icsToken = () => crypto.createHash('sha256').update('ics:' + (ADMIN_PASSWORD || db.secret)).digest('base64url').slice(0, 24);
+const icsToken = () => crypto.createHash('sha256').update('ics:' + (ADMIN_PASSWORD || secretKey())).digest('base64url').slice(0, 24);
 const icsEsc = s => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, m => '\\' + m);
 const icsDate = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 const visitTitle = () => db.config.personName ? `Visiting ${db.config.personName}` : db.config.title;
@@ -1152,7 +1262,7 @@ async function checkPw(pw, stored) {
   const got = await scrypt(pw, Buffer.from(salt, 'hex'), 64);
   return crypto.timingSafeEqual(got, Buffer.from(hash, 'hex'));
 }
-const codeHash = (u, purpose, code) => crypto.createHash('sha256').update(`${db.secret}|${u.id}|${purpose}|${code}`).digest('hex');
+const codeHash = (u, purpose, code) => crypto.createHash('sha256').update(`${secretKey()}|${u.id}|${purpose}|${code}`).digest('hex');
 function newCode(u, purpose) {
   const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
   u.code = { purpose, hash: codeHash(u, purpose, code), exp: Date.now() + CODE_TTL, tries: 0, sentAt: Date.now() };
@@ -1161,7 +1271,7 @@ function newCode(u, purpose) {
 }
 const canSendCode = u => !u.code || Date.now() - u.code.sentAt >= CODE_COOLDOWN;
 
-const sign = s => crypto.createHmac('sha256', db.secret).update(s).digest('base64url');
+const sign = s => crypto.createHmac('sha256', secretKey()).update(s).digest('base64url');
 function sessionCookie(req, u) {
   const exp = Date.now() + SESSION_DAYS * 86_400_000, v = `${u.id}.${u.tv || 0}.${exp}`;
   const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
@@ -1295,7 +1405,7 @@ function mailBooking(u, bookings, req) {
   // a picture added when booking goes in the email too
   const pf = (bookings.find(b => (b.photos || []).length) || {}).photos?.[0];
   let visitPic = null;
-  if (pf && BOOKING_PHOTO_RE.test(pf)) { try { visitPic = { filename: pf, content: fs.readFileSync(path.join(BOOKING_PHOTO_DIR, pf)).toString('base64'), content_type: BOOKING_PHOTO_MIME[pf.split('.').pop()], content_id: 'visitphoto' }; } catch {} }
+  if (pf && BOOKING_PHOTO_RE.test(pf)) { try { visitPic = { filename: pf, content: fs.readFileSync(path.join(bookingPhotoDir(), pf)).toString('base64'), content_type: BOOKING_PHOTO_MIME[pf.split('.').pop()], content_id: 'visitphoto' }; } catch {} }
   const card = mailCard([
     ...bookings.map(b => mailRow(bookings.length > 1 ? 'Visit' : 'When', `<b>${esc(longDay(b))}</b><br>${b.start}–${endOf(b.start)}${b.partySize > 1 ? ` &nbsp;·&nbsp; ${b.partySize} people` : ''}`)),
     db.config.location ? mailRow('Where', esc(db.config.location)) : null,
@@ -1406,8 +1516,13 @@ function scheduleDailyReminders() {
     return next - now;
   };
   const run = () => {
-    try { sendDailyReminders(); } catch (e) { console.warn('daily reminder run failed:', e.message); }
-    try { sendDailySmsReminders(); } catch (e) { console.warn('daily SMS reminder run failed:', e.message); }
+    for (const [id, rec] of Object.entries(PLATFORM.tenants)) {
+      if (rec.status !== 'active') continue;
+      runIn(getTenant(id), () => {
+        try { sendDailyReminders(); } catch (e) { console.warn('daily reminder run failed:', e.message); }
+        try { sendDailySmsReminders(); } catch (e) { console.warn('daily SMS reminder run failed:', e.message); }
+      });
+    }
     setTimeout(run, msUntilNext4amUtc());
   };
   setTimeout(run, msUntilNext4amUtc());
@@ -1609,7 +1724,6 @@ const COMMON_FILE = path.join(__dirname, 'words', 'common-words.txt');
 let COMMON = [];
 try { COMMON = fs.readFileSync(COMMON_FILE, 'utf8').split('\n').map(w => w.trim()).filter(w => /^[a-z']{1,30}$/.test(w)); }
 catch (e) { console.warn('word list missing or unreadable (' + COMMON_FILE + '): the Talk board will only suggest words it has learned', e.message); }
-db.talk ||= [];
 const TALK_MAX_WORDS = 60, TALK_PART_MAX = 40, TALK_HISTORY_MAX = 1000, TALK_HISTORY_SENT = 200, TALK_UNDO_MAX = 40, TALK_BOARDS_PER_USER = 5;
 // Only gestures the camera model really measures. It returns no score for "tongue out" at all and always returns 0 for "nose wrinkle",
 // even on photos of a clear nose wrinkle, so those two could never fire and were replaced (see the Help page for the iPad's own option).
@@ -1661,13 +1775,11 @@ function migrateTalkSettings(b) {
   for (const o of [g.map, g.thr]) for (const k of Object.keys(o)) if (!TALK_GESTURES.includes(k)) delete o[k];
   if (!Number.isFinite(g.hold)) g.hold = d.hold;
 }
-for (const b of db.talk) migrateTalkSettings(b);
 
-let saveTimer = null;
 // Typing changes the draft many times a second; writing the whole database each time would be wasteful, so those
 // writes are batched. Anything that matters more (a spoken sentence, settings, members) calls save() straight away.
-function saveSoon() { if (!saveTimer) saveTimer = setTimeout(() => { saveTimer = null; save(); }, 1500); }
-function flushSave() { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; save(); } }
+function saveSoon() { const T = cur(); if (!T.saveTimer) T.saveTimer = setTimeout(() => { T.saveTimer = null; saveTenant(T); }, 1500); }
+function flushSave() { for (const T of TENANTS.values()) if (T.saveTimer) { clearTimeout(T.saveTimer); T.saveTimer = null; saveTenant(T); } }
 
 const userName = uid => (db.users.find(u => u.id === uid) || {}).name || 'Former member';
 const talkRole = (b, uid) => b.ownerId === uid ? 'owner' : (b.members[uid] || null);
@@ -1836,7 +1948,7 @@ function talkStream(req, res, b, me) {
     if (!u || u.blocked || !talkRole(b, me.id) || !db.talk.includes(b)) { sse(res, 'gone', {}); res.end(); return; }
     try { res.write(': keep-alive\n\n'); } catch {}
   }, 20_000);
-  req.on('close', () => { clearInterval(beat); talkClients.delete(c); talkSend(b, 'presence', { watching: watching(b) }); });
+  req.on('close', inTenant(() => { clearInterval(beat); talkClients.delete(c); talkSend(b, 'presence', { watching: watching(b) }); }));
 }
 
 // Tell someone they have been added to a board, so an invitation is more than a silent change. At most one email per person
@@ -1994,7 +2106,7 @@ function purgeUser(d, uid) {
 // The saved daily copies of the database (data/backups) hold the account too, so an erasure has to clear them as well.
 // Files that don't mention the account are left untouched.
 async function scrubBackups(uid, key) {
-  const dir = path.join(DATA_DIR, 'backups');
+  const dir = backupDir();
   let cleaned = 0;
   for (const f of await fs.promises.readdir(dir).catch(() => [])) {
     if (!f.endsWith('.json')) continue;
@@ -2110,7 +2222,7 @@ async function route(req, res) {
   const bt = p.match(/^\/booking-thumbs\/([^/]+)$/);
   if (req.method === 'GET' && bt) {
     const name = decodeURIComponent(bt[1]);
-    if (!BOOKING_PHOTO_RE.test(name) || !fs.existsSync(path.join(BOOKING_PHOTO_DIR, name))) return send(res, 404, { error: 'not found' });
+    if (!BOOKING_PHOTO_RE.test(name) || !fs.existsSync(path.join(bookingPhotoDir(), name))) return send(res, 404, { error: 'not found' });
     const file = await bookingThumb(name);
     if (!file) { res.writeHead(302, { Location: '/booking-photos/' + encodeURIComponent(name) }); return res.end(); }
     res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' });
@@ -2121,7 +2233,7 @@ async function route(req, res) {
   if (req.method === 'GET' && bp) {
     const name = decodeURIComponent(bp[1]);
     if (!BOOKING_PHOTO_RE.test(name)) return send(res, 404, { error: 'not found' });
-    const filePath = path.join(BOOKING_PHOTO_DIR, name);
+    const filePath = path.join(bookingPhotoDir(), name);
     let stat;
     try { stat = fs.statSync(filePath); } catch { return send(res, 404, { error: 'not found' }); }
     res.writeHead(200, { 'Content-Type': BOOKING_PHOTO_MIME[name.split('.').pop()], 'Content-Length': stat.size, 'Cache-Control': 'public, max-age=86400' });
@@ -2132,7 +2244,7 @@ async function route(req, res) {
   if (req.method === 'GET' && pic) {
     const name = decodeURIComponent(pic[1]);
     if (name.includes('..') || !isPictureFile(name)) return send(res, 404, { error: 'not found' });
-    const filePath = path.join(PICTURES_DIR, name);
+    const filePath = path.join(picturesDir(), name);
     let stat;
     try { stat = fs.statSync(filePath); } catch { return send(res, 404, { error: 'not found' }); }
     if (!stat.isFile()) return send(res, 404, { error: 'not found' });
@@ -2567,15 +2679,15 @@ async function route(req, res) {
       if (!validBookingPhoto(b.photo)) return send(res, 400, { error: 'That picture is invalid or too large' });
       const [, kind, b64] = b.photo.match(/^data:image\/(png|jpe?g|webp);base64,(.*)$/);
       const name = 'photo-' + id() + '.' + (kind === 'jpeg' ? 'jpg' : kind);
-      fs.mkdirSync(PICTURES_DIR, { recursive: true });
-      fs.writeFileSync(path.join(PICTURES_DIR, name), Buffer.from(b64, 'base64'));
+      fs.mkdirSync(picturesDir(), { recursive: true });
+      fs.writeFileSync(path.join(picturesDir(), name), Buffer.from(b64, 'base64'));
       await syncThumbs();
       return send(res, 200, { name });
     }
     if (req.method === 'POST' && p === '/api/admin/pictures/remove') {
       const name = typeof b.name === 'string' ? b.name : '';
-      if (name !== path.basename(name) || !isPictureFile(name) || !fs.existsSync(path.join(PICTURES_DIR, name))) return send(res, 404, { error: 'Picture not found' });
-      try { fs.rmSync(path.join(PICTURES_DIR, name), { force: true }); } catch (e) { return send(res, 500, { error: 'Could not delete that picture' }); }
+      if (name !== path.basename(name) || !isPictureFile(name) || !fs.existsSync(path.join(picturesDir(), name))) return send(res, 404, { error: 'Picture not found' });
+      try { fs.rmSync(path.join(picturesDir(), name), { force: true }); } catch (e) { return send(res, 500, { error: 'Could not delete that picture' }); }
       try { fs.rmSync(thumbFile(name), { force: true }); } catch {}
       await syncThumbs();
       return send(res, 200, { ok: true });
@@ -2621,7 +2733,7 @@ async function route(req, res) {
       if (b.confirm !== 'RESET') return send(res, 400, { error: 'Confirmation missing' });
       // Keep a restorable copy first (the once-a-day backup may predate today's bookings).
       const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-      fs.copyFileSync(DB_FILE, path.join(DATA_DIR, 'backups', `db-before-reset-${stamp}.json`));
+      fs.copyFileSync(dbFile(), path.join(backupDir(), `db-before-reset-${stamp}.json`));
       const removed = db.bookings.length;
       deleteBookingPhotos(db.bookings);
       db.bookings = [];
@@ -2678,7 +2790,7 @@ async function route(req, res) {
     // finish. A copy of the data as it was is saved first, as for "Reset all bookings".
     if (req.method === 'POST' && p === '/api/admin/league/reset') {
       save();
-      fs.copyFileSync(DB_FILE, path.join(DATA_DIR, 'backups', `db-before-league-reset-${new Date().toISOString().replace(/[:.]/g, '-')}.json`));
+      fs.copyFileSync(dbFile(), path.join(backupDir(), `db-before-league-reset-${new Date().toISOString().replace(/[:.]/g, '-')}.json`));
       const rows = leagueTable(), who = new Set(LEAGUE_TYPES.flatMap(t => leagueTable(t).map(r => r.name)));
       const rounds = LEAGUE_TYPES.reduce((n, t) => n + leagueTable(t).reduce((m, r) => m + r.played, 0), 0);
       for (const u of db.users) { delete u.gameStats; delete u.leagueStats; }
@@ -2695,7 +2807,7 @@ async function route(req, res) {
       if (b.confirm !== 'DELETE') return send(res, 400, { error: 'Confirmation missing' });
       const eraseBackups = b.eraseBackups !== false, key = u.key;
       save();
-      if (!eraseBackups) fs.copyFileSync(DB_FILE, path.join(DATA_DIR, 'backups', `db-before-delete-user-${new Date().toISOString().replace(/[:.]/g, '-')}.json`));
+      if (!eraseBackups) fs.copyFileSync(dbFile(), path.join(backupDir(), `db-before-delete-user-${new Date().toISOString().replace(/[:.]/g, '-')}.json`));
       const r = purgeUser(db, u.id);
       deleteBookingPhotos(r.removedBookings);
       save();
@@ -2724,14 +2836,16 @@ async function route(req, res) {
 // A restart (pm2, Docker) should not lose the last second or two of a sentence being spelled out.
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { flushSave(); process.exit(0); });
 
-http.createServer((req, res) => route(req, res).catch(e => { console.error(e); send(res, 500, { error: 'Something went wrong' }); }))
+PLATFORM = openPlatform();
+if (!SESSION_SECRET_FROM_ENV) console.warn('WARNING: SESSION_SECRET is not set, so a signing key is kept in DATA_DIR/session.key. Set SESSION_SECRET in the environment so no key sits beside the data.');
+http.createServer((req, res) => runIn(tenantFor(req), () => route(req, res)).catch(e => { console.error(e); send(res, 500, { error: 'Something went wrong' }); }))
   .listen(PORT, () => {
     console.log(`Visit booker on http://localhost:${PORT}${ADMIN_PASSWORD || ADMIN_ROLES ? '' : '  (admin disabled: set ADMIN_PASSWORD)'}`);
-    if (ADMIN_ROLES) {
+    if (ADMIN_ROLES) runIn(tenantFor(), () => {
       const n = db.users.filter(u => u.admin === true && u.email !== MASTER_ACCOUNT).length, master = findUser(MASTER_ACCOUNT);
       console.log(`Admins: the master account ${MASTER_ACCOUNT}${n ? ` and ${n} more` : ''}. The admin section is for admin accounts only; ADMIN_PASSWORD is not used for it.`);
       if (!master || !master.verified) console.warn(`WARNING: there is no confirmed account for MASTER_ACCOUNT (${MASTER_ACCOUNT}) yet. Sign up with that address to become the master admin.`);
-    } else if (process.env.MASTER_ACCOUNT) console.warn(ACCOUNTS ? `WARNING: MASTER_ACCOUNT is not an email address (${JSON.stringify(process.env.MASTER_ACCOUNT)}), so the admin section uses ADMIN_PASSWORD.` : 'WARNING: MASTER_ACCOUNT needs email (RESEND_API_KEY) to be on, because admins are accounts. The admin section uses ADMIN_PASSWORD.');
+    }); else if (process.env.MASTER_ACCOUNT) console.warn(ACCOUNTS ? `WARNING: MASTER_ACCOUNT is not an email address (${JSON.stringify(process.env.MASTER_ACCOUNT)}), so the admin section uses ADMIN_PASSWORD.` : 'WARNING: MASTER_ACCOUNT needs email (RESEND_API_KEY) to be on, because admins are accounts. The admin section uses ADMIN_PASSWORD.');
     else if (ACCOUNTS) console.log('Admin section: the shared ADMIN_PASSWORD. Set MASTER_ACCOUNT to an account\'s email to choose admin accounts instead (and send them booking emails).');
     if (ACCOUNTS && !MAIL_FROM_OK) console.error(`ERROR: MAIL_FROM is not a valid sender: ${JSON.stringify(MAIL_FROM_RAW)}. Use  you@yourdomain.com  or  Visit booker <you@yourdomain.com>  (quote the whole value if your shell or process manager needs it). Emails will fail until this is fixed.`);
     if (ACCOUNTS && !PUBLIC_URL) console.warn('WARNING: PUBLIC_URL is not set, so sign-up and password-reset emails have no link back to the site (booking emails still do). Set PUBLIC_URL, e.g. https://visits.example.com');
@@ -2740,7 +2854,6 @@ http.createServer((req, res) => route(req, res).catch(e => { console.error(e); s
     if (ACCOUNTS && /onboarding@resend\.dev/.test(MAIL_FROM)) console.warn('WARNING: MAIL_FROM is Resend\'s test sender, which can only email your own Resend account address. Verify a domain in Resend and set MAIL_FROM.');
     if (!ACCESS_CODE && !ACCOUNTS) console.warn('WARNING: ACCESS_CODE is not set, so anyone with the link can use the site. Set ACCESS_CODE to require a password.');
     console.log(SMS_PROVIDER ? `SMS reminders on via ${SMS_PROVIDER === 'vonage' ? 'Vonage' : 'Twilio'} (UK mobiles only)` : 'SMS reminders off (set VONAGE_API_KEY/VONAGE_API_SECRET, or TWILIO_ACCOUNT_SID/TWILIO_AUTH_TOKEN/TWILIO_FROM_NUMBER, to enable)');
-    watchPictures();
-    syncThumbs();
+    for (const id of Object.keys(PLATFORM.tenants)) runIn(getTenant(id), syncThumbs);
     scheduleDailyReminders();
   });

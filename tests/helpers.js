@@ -58,15 +58,35 @@ function stubServer(reply = () => ({})) {
   })));
 }
 
+// Where the app keeps the one tenant's data inside a data folder (platform.json names it). Returns null until the app has started once.
+function tenantDir(DATA) {
+  try { const p = JSON.parse(fs.readFileSync(path.join(DATA, 'platform.json'), 'utf8')); return path.join(DATA, 'tenants', p.defaultTenant); } catch { return null; }
+}
+const tenantDbFile = DATA => path.join(tenantDir(DATA), 'db.json');
+const readTenantDb = DATA => JSON.parse(fs.readFileSync(tenantDbFile(DATA), 'utf8'));
+// A session cookie value for an account, signed the way the app does it: with the tenant's key, which comes from SESSION_SECRET
+// (the app must have started once, so the tenant exists). For tests that write accounts straight into the data and sign people in.
+function tenantKey(DATA, masterSecret) {
+  const p = JSON.parse(fs.readFileSync(path.join(DATA, 'platform.json'), 'utf8'));
+  return crypto.createHmac('sha256', masterSecret).update('tenant:' + p.defaultTenant).digest('hex');
+}
+function sessionValue(DATA, masterSecret, uid, tv = 0) {
+  const key = tenantKey(DATA, masterSecret);
+  const v = `${uid}.${tv}.${Date.now() + 86400000}`;
+  return `${v}.${crypto.createHmac('sha256', key).update(v).digest('base64url')}`;
+}
+
 // A throwaway app. `env` adds environment variables; `accounts: true` turns accounts on with a fake mailer.
-async function startApp({ env = {}, accounts = false } = {}) {
+// `seed(DATA)` writes files into the data folder before the app first starts (for example an old single-ward install to migrate).
+async function startApp({ env = {}, accounts = false, seed = null } = {}) {
   const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'visitor-booker-test-'));
+  if (seed) seed(DATA);
   const mail = accounts ? await fakeMail() : null;
   const port = await freePort();
   // The email and text services are switched off unless a test turns them on (pointing at a stand-in), so a key in the developer's own
   // environment can never make a test send a real email or text.
   const noServices = { RESEND_API_KEY: '', RESEND_API_URL: '', VONAGE_API_KEY: '', VONAGE_API_SECRET: '', VONAGE_SMS_URL: '', TWILIO_ACCOUNT_SID: '', TWILIO_AUTH_TOKEN: '', TWILIO_FROM_NUMBER: '', TWILIO_API_URL: '' };
-  const full = { ...process.env, ...noServices, PORT: String(port), DATA_DIR: DATA, PICTURES_DIR: path.join(DATA, 'pictures'), ADMIN_PASSWORD: 'test-admin', ...env };
+  const full = { ...process.env, ...noServices, PORT: String(port), DATA_DIR: DATA, PICTURES_DIR: path.join(DATA, 'pictures'), ADMIN_PASSWORD: 'test-admin', SESSION_SECRET: 'test-session-secret', ...env };
   if (accounts) Object.assign(full, { RESEND_API_KEY: 'fake', RESEND_API_URL: mail.url, PUBLIC_URL: 'https://visits.example.org', MAIL_FROM: 'Visits <visits@example.org>' });
   const S = { base: `http://127.0.0.1:${port}`, port, DATA, mail, srv: null, log: '', adminHeaders: { 'x-admin': 'test-admin' } };
   const spawnIt = async () => {
@@ -75,10 +95,15 @@ async function startApp({ env = {}, accounts = false } = {}) {
     await until(async () => (await fetch(S.base + '/healthz')).ok, 8000, 50);
   };
   await spawnIt();
+  // Stops the app (hard = killed at once, with no chance to save, like a crash) and starts it again on the same folder.
+  S.restart = async (hard = false) => {
+    await new Promise(r => { S.srv.once('exit', r); S.srv.kill(hard ? 'SIGKILL' : 'SIGTERM'); });
+    await spawnIt();
+  };
   // Stop the server (SIGTERM saves), let a function edit db.json, start it again. For fixing what would be random (a word, a grid).
   S.patchDb = async fn => {
     await new Promise(r => { S.srv.once('exit', r); S.srv.kill('SIGTERM'); });
-    const f = path.join(DATA, 'db.json'), d = JSON.parse(fs.readFileSync(f, 'utf8'));
+    const f = tenantDbFile(DATA), d = JSON.parse(fs.readFileSync(f, 'utf8'));
     fn(d); fs.writeFileSync(f, JSON.stringify(d));
     await spawnIt();
   };
@@ -188,4 +213,4 @@ export const FaceLandmarker = { createFromOptions: async () => ({ close() {}, de
 } }) };
 `;
 
-module.exports = { FACE_STUB, ROOT, wait, until, suite, stubServer, startApp, call, dropGames, makeUsers, asUser, launch, openAs, SPEECH_STUB, freePort };
+module.exports = { tenantKey, tenantDir, tenantDbFile, readTenantDb, sessionValue, FACE_STUB, ROOT, wait, until, suite, stubServer, startApp, call, dropGames, makeUsers, asUser, launch, openAs, SPEECH_STUB, freePort };

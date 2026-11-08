@@ -35,7 +35,8 @@ COPY --from=help-build /help/dist ./help/dist
 COPY --from=vendor-build /v/public/vendor ./public/vendor
 
 # DATA_DIR and PICTURES_DIR point at the two volumes from the README's `docker run` example
-# (-v visits:/data -v visit-photos:/pictures), independent of WORKDIR above.
+# (-v visits:/data -v visit-photos:/pictures), independent of WORKDIR above. Everything lives in /data now (one
+# folder per tenant); /pictures is only read once, to copy an older install's gallery in on the first start.
 ENV DATA_DIR=/data \
     PICTURES_DIR=/pictures \
     PORT=3000

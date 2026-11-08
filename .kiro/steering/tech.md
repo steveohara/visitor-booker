@@ -5,20 +5,24 @@
 | Path | What it is |
 |---|---|
 | `server.js` | The whole backend: one Node process, no framework, **no runtime dependencies** (Node 18+, built-ins only). `sharp` is an optional extra for thumbnails. |
+| `docs/multi-tenant-plan.md` | The plan for many tenants (one person being visited each), with a "Phase 1 as built" section. Phase 1 is built; read it before touching storage, sessions or file paths. |
 | `public/index.html` | The whole client: one file of vanilla JavaScript, CSS and HTML. No framework and no build step. |
 | `public/vendor/` | Third-party browser files fetched by `npm run vendor` (MediaPipe face model). Git-ignored, never committed. |
-| `words/` | Word lists and the scripts that build them (`build-common.js`, `build-dictionary.js`, `build-guesses.js`) with their licences. |
 | `help/` | The Help site (Astro + Starlight). Built to `help/dist`, which `server.js` serves at `/help/`. `help/dist` is not committed. |
-| `scripts/` | Small Node scripts (`vendor.js`). |
-| `data/` | Live data (`db.json`, `backups/`, `booking-photos/`, `thumbs/`). Git-ignored. Never read, edit or delete it. |
+| `data/` | Live data: `platform.json` and `tenants/<id>/` (each with `db.json`, `pictures/`, `booking-photos/`, `thumbs/`, `backups/`). Git-ignored. Never read, edit or delete it. |
 | `Dockerfile`, `deploy.sh`, `ecosystem.config.js` | Deployment. Keep them in step with anything new the app needs at run time. |
-| `.run/` | IntelliJ run configurations. Add one when you add an npm script or a dev step people will run. |
 | `.kiro/steering/` | These rules: the **source of truth** for every coding agent. `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `opencode.json` and `.github/copilot-instructions.md` only point here (developer's decision). Never put rules in those files; when a steering file is added, renamed or removed, update both lists in `AGENTS.md` (`tests/agent-instructions.test.js` checks). |
 
 ## Backend conventions
 
-- **Single process, synchronous writes.** `db` is an in-memory object written whole with `save()` (atomic temp-file rename, plus
-  one dated copy a day in `data/backups/`). Do not add a second process, a database or a queue.
+- **Single process, synchronous writes.** `db` is the in-memory data of the **tenant the running request belongs to** (a stand-in over
+  `AsyncLocalStorage`; it throws outside a tenant), written whole with `save()` (atomic temp-file rename, plus one dated copy a day in that
+  tenant's `backups/`, pruned after 30 days). Do not add a second process, a database or a queue.
+- **Tenant data and files.** Use `picturesDir()`, `thumbDir()`, `bookingPhotoDir()`, `backupDir()` and `dbFile()`, never a path built from
+  `DATA_DIR` or a shared folder. A listener added with `req.on(...)` or a timer that runs later must be wrapped with `inTenant(...)` or
+  started inside `runIn(T, ...)` if it touches `db`. The signing key comes from `SESSION_SECRET` (`secretKey()` is the tenant's); no key goes in
+  a data file.
+- **`server.js` is about 200k characters: never read it whole.** Search it (Grep) and read only the lines you need.
 - **The server is the judge.** Validate everything on the server (game answers, permissions, bookings). The client's checks are
   only for quick feedback. Never send other people's hidden data to the client (other players' answers, other people's contact details).
 - **Admin routes** are under `/api/admin/` and checked by `isAdmin(req)`. With `MASTER_ACCOUNT` set (and email on) that means a signed-in **admin

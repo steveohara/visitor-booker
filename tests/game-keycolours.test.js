@@ -15,8 +15,8 @@ async function startServer(games) {
   const DATA = mkTmp('visitor-booker-talk-kc-'), secret = crypto.randomBytes(16).toString('hex'), NOW = Date.now(), PORT = portN++;
   const mk = (id, n) => ({ id, key: id.padEnd(20, 'k'), email: id + '@x.test', name: n, hash: 'x', createdAt: 1, verified: true });
   fs.writeFileSync(path.join(DATA, 'db.json'), JSON.stringify({ secret, users: [mk('pat', 'Pat')], bookings: [], blocks: [], games: games.map(g => ({ hostId: 'pat', createdAt: NOW, deadline: NOW + 3600_000, invited: [], players: { pat: { joinedAt: NOW, guesses: [] } }, ...g })) }));
-  const srv = spawn('node', [SERVER_JS], { env: { ...process.env, PORT, DATA_DIR: DATA, RESEND_API_KEY: 'fake', PICTURES_DIR: DATA + '/p' }, stdio: 'ignore' }); servers.push(srv); await wait(1200);
-  const sign = s => crypto.createHmac('sha256', secret).update(s).digest('base64url');
+  const srv = spawn('node', [SERVER_JS], { env: { ...process.env, PORT, DATA_DIR: DATA, RESEND_API_KEY: 'fake', SESSION_SECRET: secret }, stdio: 'ignore' }); servers.push(srv); await wait(1200);
+  const sign = s => crypto.createHmac('sha256', require('./helpers').tenantKey(DATA, secret)).update(s).digest('base64url');
   return { base: `http://localhost:${PORT}`, cookie: () => { const v = `pat.0.${Date.now() + 86400000}`; return `${v}.${sign(v)}`; }, kill: () => srv.kill() };
 }
 const api = (p, url, body) => p.evaluate(async ([url, body]) => (await fetch(url, { method: body ? 'POST' : 'GET', headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined })).json(), [url, body]);

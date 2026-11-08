@@ -34,8 +34,10 @@ reset, when a lobby is abandoned? Handle each case, or write down why not.
 ## Keeping data safe across deployments
 
 - The deploy must never overwrite or move `DATA_DIR`. `deploy.sh` sends only code, words, public files and the built Help.
-- A restart or upgrade must keep bookings and pictures (there is a test for this idea: write data, kill hard, start the new
-  version on the same folder, check it is all still there). Run something like it when you touch storage or startup.
+- A restart or upgrade must keep bookings and pictures (`tests/tenant-storage.test.js` does this: write data, kill hard, start the new
+  version on the same folder, check it is all still there, and migrate an old single-ward `db.json`). Run it when you touch storage or startup.
+- Each tenant's data is its own folder under `DATA_DIR/tenants/`, and the migration never deletes anything (the old `db.json` is kept as
+  `db.json.pre-multitenant`, the old pictures folder is copied, not moved). Keep it that way.
 - If a user reports lost data, first work out whether the **files** are missing or the **configuration** (`DATA_DIR`, `PICTURES_DIR`) points
   somewhere new. Do not guess. Give the developer the commands to check on the host.
 - Known inconsistency to settle with the developer rather than silently change: `deploy.sh` copies `ecosystem.config.js` to the

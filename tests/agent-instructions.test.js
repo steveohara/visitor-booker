@@ -20,7 +20,7 @@ for (const f of files) t.ok(exists(f), `${f} exists`);
 
 const agents = read('AGENTS.md');
 // imports: "@path" at the start of a line, outside code (the files keep imports on their own lines)
-const imports = text => text.split('\n').map(l => l.trim()).filter(l => /^@\S+$/.test(l)).map(l => path.normalize(l.slice(1)));
+const imports = text => text.split('\n').map(l => l.trim()).filter(l => /^@\S+$/.test(l)).map(l => path.normalize(l.slice(1)).split(path.sep).join("/"));
 const listed = [...agents.matchAll(/`\.kiro\/steering\/([^`]+\.md)`/g)].map(m => m[1]);
 const imported = imports(agents).filter(p => p.startsWith('.kiro/steering/')).map(p => path.basename(p));
 for (const f of steering) {

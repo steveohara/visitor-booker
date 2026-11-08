@@ -13,7 +13,7 @@ const { suite, startApp, call, makeUsers, asUser } = require('./helpers');
     const as = k => asUser(users[k]);
     const post = (k, url, body) => call(S, url, body, as(k));
     const get = (k, url) => call(S, url, undefined, as(k));
-    const readDb = () => JSON.parse(fs.readFileSync(path.join(S.DATA, 'db.json'), 'utf8'));
+    const readDb = () => require('./helpers').readTenantDb(S.DATA);
     // Games made only to look at belong to Dev, who is dropped from each before the next, because a person is in one game at a time.
     const drop = async k => { for (const x of (await get(k, '/api/game/mine')).j.games) if (x.status !== 'ended') await post(k, '/api/game/leave', { id: x.id }); };
     const side = async body => { await drop('dev'); return post('dev', '/api/game/create', { type: 'connections', invited: [], ...body }); };

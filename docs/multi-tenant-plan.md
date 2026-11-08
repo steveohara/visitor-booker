@@ -1,8 +1,8 @@
 # Making Visit booker multi-tenant
 
 A plan for turning the one-ward, one-patient app into a free service that many families can use side by side, kept as cheap and as
-simple to run as possible. Written 29 October 2026 and revised 1 November 2026 against the `multi-tenant` branch. Nothing here has been
-built.
+simple to run as possible. Written 29 October 2026 and revised 1 November 2026 against the `multi-tenant` branch. **Status (7 November 2026): phase 1 is built**
+(see "Phase 1 as built" at the end); phases 2 to 8 are not.
 
 Prices are from memory and are approximate. Check the providers' current pricing pages before committing to any number.
 
@@ -457,3 +457,29 @@ so they never describe code that does not exist yet:
 - No subdomain per tenant, no custom domains, no tenant directory, no tenant-visible leaderboard across tenants.
 - No payments, plans or tiers. Limits are fixed and the same for everyone, and you raise one by hand if there is a good reason.
 - No active/active until a single server is genuinely too small, which at 1000 tenants it will not be.
+
+## 14. Phase 1 as built (7 November 2026)
+
+Built: `platform.json` plus `tenants/<id>/` (`db.json`, `pictures`, `booking-photos`, `thumbs`, `backups`); the migration of an existing
+install (section 6, steps 1 to 3 and 5); the signing key from `SESSION_SECRET`, derived per tenant; one tenant (the original ward) served at
+the site's root; tests in `tests/tenant-storage.test.js`. Existing tests pass with their data helpers pointed at the tenant's file; the four
+game board tests now sign their cookies with the tenant's key.
+
+Where it differs from the text above, and why (each is easy to change):
+
+- **`T` is carried by `AsyncLocalStorage`, and `db` is a stand-in for the current tenant's db**, instead of every handler receiving `T`.
+  The 160 or so uses of `db` did not have to change, and `db` (or a picture folder) used with no tenant in scope throws, which is the
+  "crash in testing, not a leak in production" the plan asks for. It already caught one bug (a `req.on('close')` listener runs outside the
+  request's context, so it is wrapped in `inTenant`). Phase 2 can still move handlers to `route(T, user, req)` one by one if wanted.
+- **The old session `secret` is dropped, not copied** (as planned), which also means a pending sign-up code stops working and the admin
+  calendar feed address changes if `ADMIN_PASSWORD` is not set (it was derived from that secret).
+- **No `SESSION_SECRET` is not an error.** A key is made once in `DATA_DIR/session.key` (outside every tenant folder and backup) with a log
+  warning, so an existing install keeps starting. Say if you would rather it refused to start.
+- **Pictures are copied, not moved,** from `PICTURES_DIR` on migration, so the developer's `pictures/` folder is never touched. `PICTURES_DIR` is
+  ignored after that. The folder watcher is gone: thumbnails are made on upload and when the gallery is opened.
+- **Daily copies older than 30 days are deleted** (section 4.6). Safety copies such as `db-before-reset-*` are never pruned.
+- **Not done yet:** loading and unloading tenants (LRU, section 4.6; with one tenant it stays loaded), `nextReminderAt` per tenant (the 04:00 UTC
+  run now loops over every active tenant), roles, slugs in addresses, per-tenant access codes, and everything in phases 2 to 8. `MASTER_ACCOUNT`,
+  `ACCESS_CODE` and `ADMIN_PASSWORD` still work as before, for the one tenant.
+- The Talk board's live connection list (`talkClients`) is still one process-wide set keyed by board id. That is safe while there is one tenant;
+  phase 2 must key it by tenant as well (section 5, point 7).
