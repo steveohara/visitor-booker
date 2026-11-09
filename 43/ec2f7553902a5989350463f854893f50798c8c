@@ -1,0 +1,18 @@
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 54
+public/index.html
+  h_32373f709924d7 68,77-80,107-112,114,119-124,130,133-137,145-148,478-479,1317,1566
+tests/screenshots/booking.js
+  h_32373f709924d7 1-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "43ec2f7553902a5989350463f854893f50798c8c",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
