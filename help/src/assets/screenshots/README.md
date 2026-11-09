@@ -51,6 +51,7 @@ node tests/screenshots/boggle.js   # the Boggle pictures
 node tests/screenshots/games.js    # new-game-sheet, countdown-new-game, league, countdown-league, admin-clear-league
 node tests/screenshots/messaging.js # admin-settings, admin-check-messages, admin-check-messages-problem, admin-users, admin-message-user, admin-make-admin
 node tests/screenshots/schedule.js  # admin-schedule, admin-slot-detail, admin-slot-message
+node tests/screenshots/booking.js   # week-list-view, week-overview
 node tests/screenshots/numbers.js   # numbers-live
 node tests/screenshots/countdown.js # countdown-lobby, letters-live, letters-results, numbers-results
 node tests/screenshots/annagram.js  # annagram-new-game, annagram-playing, annagram-results, annagram-league
