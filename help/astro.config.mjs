@@ -32,6 +32,14 @@ export default defineConfig({
           ],
         },
         {
+          label: 'Boards and your information',
+          items: [
+            { label: 'Finding, joining and making a board', slug: 'boards' },
+            { label: 'Running your board', slug: 'running-your-board' },
+            { label: 'Your information and leaving', slug: 'your-information' },
+          ],
+        },
+        {
           label: 'Photos',
           items: [
             { label: 'Pictures and memories', slug: 'photos' },

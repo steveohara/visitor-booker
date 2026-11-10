@@ -46,9 +46,9 @@ async function req(S, url, { body, headers = {}, method } = {}) {
     t.ok(noSlash.status === 302 && noSlash.headers.get('location') === `/b/${home.slug}/`, '/b/address without the last slash is sent to /b/address/');
     t.ok((await req(S, '/b/nothere1/api/auth/me')).status === 404 && (await req(S, '/b/NOT-a-slug!/api/auth/me')).status === 404, 'an unknown board address is not found, and so is a made-up one');
     t.ok(viaSlug.headers.get('referrer-policy') === 'no-referrer' && noSlash.headers.get('referrer-policy') === 'no-referrer', 'every answer says the address must not be passed on to other sites (Referrer-Policy: no-referrer)');
-    const holding = await req(S, `/b/${home.slug}/`);
-    t.ok(holding.status === 200 && /not ready yet/.test(holding.text), 'the screens do not open under /b/ yet: a plain holding page, not an app that would talk to the wrong board');
-    t.ok(!/not ready yet/.test((await req(S, '/')).text), 'the original ward is still the app at the root');
+    const board = await req(S, `/b/${home.slug}/`);
+    t.ok(board.status === 200 && /<title>/.test(board.text) && !/not ready yet/.test(board.text) && board.text.includes('const BASE ='), 'the screens open under /b/address/: the same app, which works out its board from the address');
+    t.ok((await req(S, `/b/${home.slug}/admin`)).status === 200 && (await req(S, `/b/${home.slug}/talk`)).status === 200, 'and so do its own screen addresses');
 
     // ---------- the original ward through its address ----------
     const rootMe = await req(S, '/api/auth/me', { headers: { cookie: users.sam.cookie } });

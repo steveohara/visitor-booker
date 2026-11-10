@@ -77,3 +77,17 @@ phone numbers or photos. Never take them from a real site.
 
 Screenshots and other images in this folder are committed to git (they're source material for the help
 site), but the compiled site under `help/dist/` is not (see `help/README.md`).
+
+## Boards (taken by `tests/screenshots/boards.js`)
+
+| File | Shows |
+|---|---|
+| `boards-signin.png` | The sign-in screen with the links to find or make a board, and to get or erase your information |
+| `boards-find.png` | The Find a board sheet |
+| `boards-make.png` | The Make a new board sheet |
+| `boards-owner-invite.png` | Admin, Board: the Invite people card |
+| `boards-owner-space.png` | Admin, Board: the Space and texts card |
+| `boards-delete-board.png` | The Delete this board sheet |
+| `boards-leave.png` | The Delete my account sheet |
+| `boards-erase-ask.png` | Erase me from every board, step one |
+| `boards-erase-confirm.png` | Erase me from every board, what will happen and the ERASE box |

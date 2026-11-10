@@ -899,13 +899,17 @@ const cache = {
 
 // Personal key: identifies "my" bookings without any account. ?me=KEY moves it to another device.
 const qs = new URLSearchParams(location.search);
+// Which board this page belongs to: /b/<address>/ (every address and call below sits under it), or none for the original ward at the root.
+const BASE = (location.pathname.match(/^\/b\/[a-z0-9]{6,32}(?=\/|$)/) || [''])[0];
+const U = p => BASE + p;
+const relPath = () => location.pathname.slice(BASE.length) || '/';   // this page's address without the board prefix, for the router
 if (/^[A-Za-z0-9_-]{16,64}$/.test(qs.get('me') || '')) { ls.set('vkey', qs.get('me')); history.replaceState(null, '', location.pathname); }
-if (qs.get('code')) { ss.set('acode', qs.get('code')); history.replaceState(null, '', location.pathname); } // an invitation link (/?code=...) pre-fills the sign-up access code
+if (qs.get('code') || qs.get('j')) { ss.set('acode', qs.get('code') || qs.get('j')); history.replaceState(null, '', location.pathname); } // an invitation link (/?code=...) pre-fills the sign-up access code
 let KEY = ls.get('vkey');
 if (!KEY) { const a = new Uint8Array(18); crypto.getRandomValues(a); KEY = btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); ls.set('vkey', KEY); }
 
 const DEVICE_KEY = KEY; // this browser's own key; with accounts on, KEY becomes the account's key after sign-in
-const isAdminPath = /^\/admin(\/|$)/.test(location.pathname);   // /admin and its sections (/admin/insights, /admin/users)
+const isAdminPath = /^\/admin(\/|$)/.test(relPath());   // /admin and its sections (/admin/insights, /admin/users)
 const S = { user: null, accounts: false, users: null, tab: isAdminPath ? 'admin' : 'book', from: null, data: null, mine: null, pictures: null, picTimes: {}, memories: null,
   view: ls.get('vview') === 'grid' ? 'grid' : 'list', grid: null, gridFrom: null, selDay: null,
   adminTab: 'schedule', userSort: { by: 'name', dir: 1 }, stats: null, adminPw: ss.get('adminpw'), adminInfo: null, adminRoles: false,
@@ -920,7 +924,7 @@ async function api(path, body) {
   const headers = { 'x-key': KEY };
   if (S.adminPw) headers['x-admin'] = S.adminPw;
   if (body) headers['Content-Type'] = 'application/json';
-  const r = await fetch(path, { method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(U(path), { method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
   if (r.status === 401) {
     if (j.error === 'login') { if (!$('.auth-screen')) signedOut('Please sign in again.'); return new Promise(() => {}); } // account session ended (or blocked): the sign-in screen takes over, so callers just stop
@@ -1212,7 +1216,7 @@ async function loadPictures(fromCache) {
   S.pictures = r.pictures; S.thumbs = r.thumbs; S.picTimes = r.times || {};
   cache.set('pictures', r);
 }
-const galleryThumb = n => S.thumbs ? `/thumbs/${encodeURIComponent(n)}` : `/pictures/${encodeURIComponent(n)}`;
+const galleryThumb = n => S.thumbs ? U(`/thumbs/${encodeURIComponent(n)}`) : U(`/pictures/${encodeURIComponent(n)}`);
 // Shows the last answer this device has for the booking week/my visits at once (from localStorage, so it survives a
 // reload too), then quietly asks the server for the real one and redraws only if something actually changed. The
 // grid overview and the admin-only screens (insights, users) are never cached: they are asked for less often and
@@ -1236,6 +1240,7 @@ async function load(quiet) {
   }
   if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'insights') S.stats = await api('/api/admin/stats');
   if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'users') S.users = await api('/api/admin/users');
+  if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'board' && ownerNow()) S.boardInfo = await loadBoardInfo();
   // the schedule's slot sheet and the Users list both offer a message button, so both tabs need to know what is set up
   if (S.tab === 'admin' && S.adminInfo && (S.adminTab === 'users' || S.adminTab === 'schedule')) S.messaging = await api('/api/admin/messaging').catch(() => null);
   // the latest photos peek out of the header; fetch them once in the background
@@ -1331,7 +1336,7 @@ function parseRoute(pathname) {
   if (a === 'talk' && n === 1) return { ...r, tab: 'talk' };
   if (a === 'talk' && n === 2 && ROUTE_ID.test(b)) return { ...r, tab: 'talk', talkId: b };
   if (a === 'admin' && n === 1) return { ...r, tab: 'admin' };
-  if (a === 'admin' && n === 2 && ['schedule', 'insights', 'users'].includes(b)) return { ...r, tab: 'admin', adminTab: b };
+  if (a === 'admin' && n === 2 && ['schedule', 'insights', 'users', 'board'].includes(b)) return { ...r, tab: 'admin', adminTab: b };
   return { ...r, known: false };
 }
 // the address of what is on screen now
@@ -1351,10 +1356,10 @@ function syncUrl() {
   const section = T.id ? 'Talk board' : S.tab === 'play' && S.game && S.openGameId ? (GAME_KINDS[S.game.type] || 'Word game') : TAB_TITLE[S.tab];
   document.title = section ? `${section}: ${base}` : base;
   const path = routePath();
-  if (path === location.pathname) return;
+  if (U(path) === location.pathname) return;
   const replace = NAV.applying || NAV.replaceNext;
   NAV.replaceNext = false;
-  history[replace ? 'replaceState' : 'pushState']({ vb: 1 }, '', path);
+  history[replace ? 'replaceState' : 'pushState']({ vb: 1 }, '', U(path));
 }
 // Go to an address: from Back or Forward (popstate), or the address the page was opened on (first).
 async function routeTo(r, first) {
@@ -1362,7 +1367,7 @@ async function routeTo(r, first) {
   if (r.known && r.tab === 'admin' && S.adminRoles && !amAdmin()) toast('Only admins can open the admin section. Ask an admin to make you one.');
   if (!r.known || !tabAllowed(r.tab)) r = parseRoute('/');
   const here = routePath();
-  const stay = () => history.pushState({ vb: 1 }, '', here);   // undo the browser's move: this press was used up by closing something
+  const stay = () => history.pushState({ vb: 1 }, '', U(here));   // undo the browser's move: this press was used up by closing something
   if (!first) {
     if (OVERLAYS.size) { [...OVERLAYS].forEach(close => close()); stay(); return; }
     if (T.id && r.talkId !== T.id) {
@@ -1386,14 +1391,14 @@ async function routeTo(r, first) {
   // that, Back would leave the site at once, with no second press, and the board would be gone for the person using it.
   if (first && (r.talkId || r.gameId) && history.state?.vb !== 2) {
     const deep = location.pathname;
-    history.replaceState({ vb: 1 }, '', r.talkId ? '/talk' : '/play/games');
+    history.replaceState({ vb: 1 }, '', U(r.talkId ? '/talk' : '/play/games'));
     history.pushState({ vb: 2 }, '', deep);
   }
   NAV.applying++;
   try {
     if (r.tab === 'play') S.playTab = r.playTab;
     if (r.tab === 'settings') S.setTab = r.setTab;
-    if (r.tab === 'admin') S.adminTab = r.adminTab === 'users' && !S.accounts ? 'schedule' : r.adminTab;
+    if (r.tab === 'admin') S.adminTab = (r.adminTab === 'users' && !S.accounts) || (r.adminTab === 'board' && !ownerNow()) ? 'schedule' : r.adminTab;
     // The first time, the page has just been drawn for this tab, so only the tabs with their own data load it. After that every move loads afresh.
     if (!first || ['photos', 'play', 'talk'].includes(r.tab)) await selectTab(r.tab);
     if (r.gameId && r.gameId !== S.openGameId) {
@@ -1408,7 +1413,7 @@ async function routeTo(r, first) {
     syncUrl();
   } finally { NAV.applying--; }
 }
-addEventListener('popstate', () => { routeTo(parseRoute(location.pathname)).catch(e => console.warn('route', e)); });
+addEventListener('popstate', () => { routeTo(parseRoute(relPath())).catch(e => console.warn('route', e)); });
 
 async function selectTab(id) {
   if (S.tab === 'play' && id !== 'play') stopGamePoll();
@@ -1740,8 +1745,8 @@ function bookSheet(date, slot, admin) {
   const close = sheet(form);
 }
 
-const bookingPhotoUrl = f => `/booking-photos/${encodeURIComponent(f)}`;
-const bookingThumbUrl = f => `/booking-thumbs/${encodeURIComponent(f)}`;
+const bookingPhotoUrl = f => U(`/booking-photos/${encodeURIComponent(f)}`);
+const bookingThumbUrl = f => U(`/booking-thumbs/${encodeURIComponent(f)}`);
 // Full-size viewer for a booking's pictures; owner/admin get a Delete button. `after` runs once a picture has been deleted.
 function bookingLightbox(b, index, after) {
   lightbox([...b.photos], index, { url: bookingPhotoUrl, onDelete: async f => {
@@ -1803,8 +1808,8 @@ async function cancel(id, series, close, admin) {
 function mineView() {
   const list = S.mine?.bookings || [];
   const upcoming = list.filter(b => !b.past), past = list.filter(b => b.past);
-  const link = `${location.origin}/?me=${KEY}`;
-  const cal = `${location.origin}/ics/${KEY}.ics`;
+  const link = `${location.origin}${BASE}/?me=${KEY}`;
+  const cal = `${location.origin}${U(`/ics/${KEY}.ics`)}`;
   const item = (b, i) => h('div', { class: 'item', style: `animation-delay:${Math.min(i, 6) * 55}ms` },
     h('div', { class: 'row' },
       h('div', { class: 'datebadge' },
@@ -1864,7 +1869,7 @@ function settingsView() {
     accountCard = h('div', { class: 'help', style: 'margin-top:0' },
       h('b', {}, 'Account settings'),
       h('div', { class: 'muted', style: 'margin:2px 0 14px' }, 'Your visits follow you to any phone or computer, and confirmations are emailed here.'),
-      form);
+      form, leaveCard());
   } else if (S.accounts) {
     accountCard = h('div', { class: 'help', style: 'margin-top:0' }, h('b', {}, 'Account settings'),
       h('div', { class: 'muted', style: 'margin:2px 0' }, 'Sign in to change your name, email or password.'));
@@ -2952,7 +2957,7 @@ const TALK_STREAM_WAIT = 4000, TALK_STREAM_RETRY = 30_000, TALK_HIDDEN_MS = 15_0
 function talkConnect() {
   const id = T.id;
   if (!id) return;
-  const es = T.es = new EventSource('/api/talk/stream?id=' + encodeURIComponent(id));
+  const es = T.es = new EventSource(U('/api/talk/stream?id=' + encodeURIComponent(id)));
   const on = (ev, fn) => es.addEventListener(ev, e => { if (T.es !== es) return; try { fn(JSON.parse(e.data)); } catch (x) { console.warn(x); } });
   clearTimeout(T.esWait);
   T.esWait = setTimeout(() => {
@@ -3505,7 +3510,7 @@ const CAM_RETRY_MS = 3000, CAM_LOST_MS = 4000, CAM_MUTE_MS = 2500;
 // Above CAM_HEAVY_MS a look on average (a slow device) the rate is held to CAM_RATE_LIGHT whatever was asked for.
 const CAM_RATE_LIGHT = 15, CAM_RATE_SMOOTH = 30, CAM_RATE_IDLE = 4, CAM_NOFACE_MS = 1500, CAM_HEAVY_MS = 14;
 const CAM_SPEEDS = ['auto', 'light', 'smooth'];
-const camUrl = '/vendor/mediapipe/';
+const camUrl = U('/vendor/mediapipe/');
 // ----- face gestures for the whole app -----
 // The camera, the gestures and the head pointer belong to the device, not to a board or a game: they work on every screen while the camera is on,
 // and are set up in Settings. The settings are kept in localStorage ('vgestures'); the head pointer's in its own keys ('vhead…').
@@ -5020,7 +5025,7 @@ function photosView() {
 // opts.url(name) -> image URL (default: the gallery folder); opts.onDelete(name) -> adds a Delete button that removes that picture.
 function lightbox(pics, index, opts = {}) {
   let i = index;
-  const urlOf = opts.url || (n => `/pictures/${encodeURIComponent(n)}`);
+  const urlOf = opts.url || (n => U(`/pictures/${encodeURIComponent(n)}`));
   const img = h('img', { class: 'lb-anim lb-loading', src: urlOf(pics[i]), alt: '' });
   const spinner = h('div', { class: 'lb-spinner on', 'aria-hidden': 'true' });
   const count = h('span', { class: 'lb-count' }, `${i + 1} / ${pics.length}`);
@@ -5124,7 +5129,8 @@ function adminView() {
   const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Admin section' },
     h('button', { 'aria-pressed': S.adminTab === 'schedule', onclick: () => { S.adminTab = 'schedule'; load(); } }, ic('cal'), 'Schedule'),
     h('button', { 'aria-pressed': S.adminTab === 'insights', onclick: () => { S.adminTab = 'insights'; load(); } }, ic('chart'), 'Insights'),
-    S.accounts ? h('button', { 'aria-pressed': S.adminTab === 'users', onclick: () => { S.adminTab = 'users'; load(); } }, ic('users'), 'Users') : null);
+    S.accounts ? h('button', { 'aria-pressed': S.adminTab === 'users', onclick: () => { S.adminTab = 'users'; load(); } }, ic('users'), 'Users') : null,
+    ownerNow() ? h('button', { 'aria-pressed': S.adminTab === 'board', onclick: () => { S.adminTab = 'board'; load(); } }, ic('gear'), 'Board') : null);
   // A small, easy-to-miss line so an admin can check a deploy really landed (see deploy.sh and the README's Hosting section),
   // without it meaning anything to an ordinary visitor (it's admin-only, and never shown to them).
   const versionNote = S.adminInfo.version ? h('p', { class: 'muted', style: 'margin:14px 0 0;font-size:11px;opacity:.55' }, `Build ${S.adminInfo.version}`) : null;
@@ -5132,12 +5138,13 @@ function adminView() {
   // (the days for Schedule, the cards for Users, the KPIs/charts for Insights), with the build line pinned below it.
   if (S.adminTab === 'insights') return h('div', { class: 'admin-fill' }, seg, insightsView(), versionNote);
   if (S.adminTab === 'users') return h('div', { class: 'admin-fill' }, seg, usersView(), versionNote);
+  if (S.adminTab === 'board' && ownerNow()) return h('div', { class: 'admin-fill' }, seg, boardView(), versionNote);
   return h('div', { class: 'admin-fill' }, seg,
     h('div', { class: 'actions', style: 'margin:0 0 14px' },
       h('button', { class: 'btn', onclick: settingsSheet }, 'Settings & hours'),
       h('button', { class: 'btn', onclick: () => sheet(h('h3', {}, 'Calendar feed'),
         h('p', { class: 'muted' }, 'Subscribe to this in Google/Apple/Outlook calendar to see every visit. Keep it private.'),
-        h('input', { readonly: true, value: location.origin + S.adminInfo.icsPath, onclick: e => e.target.select() })) }, 'Calendar feed'),
+        h('input', { readonly: true, value: location.origin + U(S.adminInfo.icsPath), onclick: e => e.target.select() })) }, 'Calendar feed'),
       S.adminRoles ? null : h('button', { class: 'btn', onclick: adminSignOut }, 'Sign out')),   // with admin accounts, signing out of the account is the way out
     h('p', { class: 'muted', style: 'margin:0 0 8px;font-size:14px' }, 'Tap any slot to block it or cancel a booking. Contact details are only shown here.'),
     weekView(true),
@@ -5462,7 +5469,7 @@ function insightsView() {
 
 function adminSignOut() {
   S.adminPw = null; S.adminInfo = null; ss.set('adminpw', null);
-  if (isAdminPath) { location.href = '/'; return; }
+  if (isAdminPath) { location.href = BASE + '/'; return; }
   S.tab = 'book'; load();
   toast('Signed out');
 }
@@ -5640,10 +5647,194 @@ function resetBookingsSheet(closeSettings) {
     h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), go)));
 }
 
+// ---------- boards: finding, making, leaving, deleting, erasing ----------
+// The platform's own calls (/api/platform/...) belong to no board, so they never carry a board's address.
+async function platApi(path, body) {
+  const r = await fetch('/api/platform/' + path, { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(r.status === 404 && path === 'find' ? 'No board has that address or code.' : (j.error || 'Something went wrong')), { data: j, status: r.status });
+  return j;
+}
+const boardPath = (slug, code) => `/b/${slug}/${code ? '?j=' + encodeURIComponent(code) : ''}`;
+const fmtBytes = n => n >= 1048576 ? (n / 1048576).toFixed(n >= 10485760 ? 0 : 1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+const ownerNow = () => !!(S.accounts && S.user && S.user.role === 'owner');
+const textField = (label, attrs) => { const input = h('input', attrs); return { label: h('label', {}, label, input), input }; };
+// A sheet holding one form: `fn(close)` runs on submit and shows any error inline. `extra(close)` gives more nodes above the buttons.
+function formSheet({ title, intro, fields, submit, danger, fn, extra }) {
+  const err = h('p', { class: 'auth-err', role: 'alert' });
+  const btn = h('button', { class: 'btn ' + (danger ? 'danger' : 'primary'), type: 'submit' }, submit);
+  let close;
+  const form = h('form', { onsubmit: async e => {
+    e.preventDefault(); btn.disabled = true; err.textContent = '';
+    try { await fn(close); } catch (ex) { err.textContent = ex.message; }
+    btn.disabled = false;
+  } }, h('h3', {}, title), ...[].concat(intro || []).map(t => h('p', { class: 'muted', style: 'margin:6px 0 12px' }, t)), ...fields, err,
+  ...(extra ? extra(() => close()) : []), h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'), btn));
+  close = sheet(form);
+  close.btn = btn;
+  [...document.querySelectorAll('.scrim')].pop().classList.add('top');   // above the sign-in screen as well
+  return close;
+}
+function findBoardSheet(boardsOpen) {
+  const f = textField('Board address or join code', { name: 'label', required: true, autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', placeholder: 'e.g. ABCD-2345' });
+  formSheet({ title: 'Find a board', intro: 'Each person being visited has their own board. Ask the board\'s owner for its address or its join code.', fields: [f.label], submit: 'Find the board',
+    fn: async () => { const j = await platApi('find', { label: f.input.value.trim() }); location.assign(boardPath(j.slug, j.joinCode)); },
+    extra: close => boardsOpen ? [h('p', { style: 'margin:10px 0' }, 'Is there no board for the person you are visiting yet? ',
+      h('button', { class: 'linkbtn', type: 'button', onclick: () => { close(); makeBoardSheet(); } }, 'Make a new board'))] : [] });
+}
+function makeBoardSheet() {
+  const who = textField('Who is the board for?', { name: 'boardName', required: true, maxlength: 60, autocomplete: 'off', placeholder: 'e.g. Grandad, or Ward 9' });
+  const name = textField('Your name', { name: 'name', required: true, maxlength: 60, autocomplete: 'name' });
+  const email = textField('Your email', { name: 'email', type: 'email', required: true, autocomplete: 'email', autocapitalize: 'none', spellcheck: 'false' });
+  const pw = textField('Choose a password (at least 8 characters)', { name: 'password', type: 'password', required: true, minlength: 8, autocomplete: 'new-password' });
+  formSheet({ title: 'Make a new board', intro: 'You will be its owner. We email you a code to confirm it is you, then you can invite people.', fields: [who.label, name.label, email.label, pw.label], submit: 'Make the board',
+    fn: async close => {
+      const j = await platApi('boards/create', { boardName: who.input.value, name: name.input.value, email: email.input.value.trim(), password: pw.input.value });
+      close(); confirmBoardSheet(j.slug, email.input.value.trim().toLowerCase());
+    } });
+}
+function confirmBoardSheet(slug, email) {
+  const code = textField('Code', { class: 'code-input', name: 'code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 7, required: true, placeholder: '······', 'aria-label': '6-digit code' });
+  code.input.addEventListener('input', () => { code.input.value = code.input.value.replace(/\D/g, '').slice(0, 6); });
+  formSheet({ title: 'Check your email', intro: `Enter the 6-digit code we sent to ${email}. The board opens when you do.`, fields: [code.label], submit: 'Open my board',
+    fn: async () => {
+      const r = await fetch(`/b/${slug}/api/auth/verify`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, code: code.input.value, deviceKey: DEVICE_KEY }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'That code is not right.');
+      location.assign(`/b/${slug}/`);
+    } });
+}
+// "Send me everything" and "Erase me everywhere": prove the address with an emailed code, then (for erasing) see what will go and type ERASE.
+function yourInfoSheet(purpose) {
+  const erase = purpose === 'erase';
+  const email = textField('Your email', { name: 'email', type: 'email', required: true, autocomplete: 'email', autocapitalize: 'none', spellcheck: 'false' });
+  const code = textField('Code', { class: 'code-input', name: 'code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 7, placeholder: '······', 'aria-label': '6-digit code' });
+  code.input.addEventListener('input', () => { code.input.value = code.input.value.replace(/\D/g, '').slice(0, 6); });
+  let step = 'ask', sh;
+  code.label.hidden = true;
+  sh = formSheet({ title: erase ? 'Erase me from every board' : 'Send me everything', fields: [email.label, code.label],
+    intro: erase ? 'This removes your account and everything you own from every board you are on, and any board where you are the only owner. Your messages on other people\'s Talk boards stay, as "Former member". We email you a code first to be sure it is you.'
+      : 'This gives you a file of the information held about you on every board you are on. We email you a code first to be sure it is you.',
+    submit: 'Email me a code', danger: erase,
+    fn: async close => {
+      const addr = email.input.value.trim();
+      if (step === 'ask') {
+        await platApi('me/code', { email: addr, purpose: erase ? 'erase' : 'export' });
+        step = 'code'; email.input.readOnly = true; code.label.hidden = false; code.input.required = true; code.input.focus();
+        sh.btn.textContent = erase ? 'Show me what will be erased' : 'Download my information';
+        toast('If that address has an account, a code is on its way'); return;
+      }
+      if (!erase) {
+        const r = await fetch('/api/platform/export/data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: addr, code: code.input.value }) });
+        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'That code is not right.');
+        const url = URL.createObjectURL(await r.blob()), a = h('a', { href: url, download: 'my-information.json' });
+        document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+        toast('Your file has been downloaded'); close(); return;
+      }
+      const sum = await platApi('erase/summary', { email: addr, code: code.input.value });
+      close();
+      if (!sum.boards.length) { toast('No account was found for that address'); return; }
+      eraseConfirmSheet(sum);
+    } });
+}
+function eraseConfirmSheet(sum) {
+  const typed = textField('Type ERASE to confirm', { name: 'confirm', required: true, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });
+  const keep = h('input', { type: 'checkbox' });
+  const total = sum.boards.reduce((n, b) => n + (b.visits || 0), 0);
+  formSheet({ title: 'Erase me from every board?', danger: true, submit: 'Erase everything', fields: [
+    h('p', { style: 'margin:6px 0' }, `You are on ${plural(sum.boards.length, 'board', 'boards')}.${total ? ` ${plural(total, 'visit', 'visits')} of yours will be deleted, with their pictures.` : ''}`),
+    sum.boardsDeleted ? h('p', { style: 'margin:6px 0' }, `${plural(sum.boardsDeleted, 'board', 'boards')} where you are the only owner will be deleted for everyone, with everything on it. If you would rather hand a board to someone else first, close this and make them an owner on that board.`) : null,
+    h('p', { class: 'muted', style: 'margin:6px 0' }, 'This cannot be undone. We email you when it is finished.'),
+    typed.label, h('label', { class: 'check' }, keep, 'Keep a safety copy of anything I erase for 30 days')],
+  fn: async close => {
+    const j = await platApi('erase/confirm', { ticket: sum.ticket, confirm: typed.input.value.trim(), eraseBackups: !keep.checked });
+    close(); eraseProgressSheet(j.requestId);
+  } });
+}
+function eraseProgressSheet(id) {
+  const msg = h('p', { role: 'status', style: 'margin:6px 0' }, 'Erasing, board by board. You can close this: it carries on, and we email you at the end.');
+  const close = sheet(h('div', {}, h('h3', {}, 'Erasing'), msg, h('p', { class: 'muted', style: 'margin:6px 0' }, `Your reference: ${id}`), h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'))));
+  [...document.querySelectorAll('.scrim')].pop().classList.add('top');
+  const poll = async () => {
+    if (!document.body.contains(msg)) return;
+    try {
+      const s = await platApi('erase/status?id=' + encodeURIComponent(id));
+      if (s.state === 'finished') { msg.textContent = `Finished. You were removed from ${plural(s.boardsRemovedFrom || 0, 'board', 'boards')}${s.boardsDeleted ? ` and ${plural(s.boardsDeleted, 'board was', 'boards were')} deleted` : ''}.`; return; }
+    } catch {}
+    setTimeout(poll, 1500);
+  };
+  poll();
+}
+// Leaving this board: the person's own account and everything they own here.
+function leaveBoardSheet() {
+  const pw = textField('Your password', { name: 'password', type: 'password', required: true, autocomplete: 'current-password' });
+  const typed = textField('Type DELETE to confirm', { name: 'confirm', required: true, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });
+  formSheet({ title: 'Delete my account on this board', danger: true, submit: 'Delete my account',
+    intro: ['This deletes your account here and your visits (with their pictures), the games you started and the Talk boards you own. Your messages on other people\'s Talk boards stay, as "Former member". It cannot be undone.',
+      'If you are the only owner of this board you must make someone else an owner first (Admin, Users), or delete the board.'],
+    fields: [pw.label, typed.label],
+    fn: async close => {
+      try { await authApi('account/delete', { currentPassword: pw.input.value, confirm: typed.input.value.trim() }); }
+      catch (ex) { throw ex; }
+      close(); signedOut('Your account has been deleted.');
+    } });
+}
+const leaveCard = () => h('div', { class: 'help', style: 'margin-top:14px' }, h('b', {}, 'Delete my account'),
+  h('div', { class: 'muted', style: 'margin:2px 0 10px' }, 'Removes your account and everything you own on this board.'),
+  h('div', { class: 'actions' }, h('button', { class: 'btn danger', type: 'button', onclick: leaveBoardSheet }, 'Delete my account…')));
+// ---- Admin → Board (owners): invite, space and texts, download, delete ----
+async function loadBoardInfo() {
+  const [board, usage, summary] = await Promise.all([api('/api/admin/board'), api('/api/admin/usage').catch(() => null), api('/api/admin/board/summary').catch(() => null)]);
+  return { board, usage, summary };
+}
+function boardView() {
+  const info = S.boardInfo;
+  if (!info) return h('p', { class: 'muted' }, 'Loading…');
+  const { board, usage, summary } = info, invite = location.origin + board.invitePath;
+  const copy = (text, what) => async () => { try { await navigator.clipboard.writeText(text); toast(what + ' copied'); } catch { toast('Could not copy. Select it and copy it by hand.'); } };
+  const card = (title, ...kids) => h('div', { class: 'help', style: 'margin:0 0 14px' }, h('b', {}, title), ...kids);
+  const line = (a, b) => h('div', { style: 'display:flex;justify-content:space-between;gap:10px;margin:6px 0' }, h('span', { class: 'muted' }, a), h('b', {}, b));
+  const cards = [];
+  cards.push(card('Invite people',
+    h('div', { class: 'muted', style: 'margin:2px 0 10px' }, 'Anyone with the join code can make an account on this board. Send the link, or tell them the code.'),
+    line('Join code', board.joinCode), line('Board address', board.path),
+    h('input', { readonly: true, value: invite, 'aria-label': 'Invitation link', onclick: e => e.target.select() }),
+    h('div', { class: 'actions' },
+      h('button', { class: 'btn primary', type: 'button', onclick: copy(invite, 'Invitation link') }, 'Copy the invitation link'),
+      board.codeSetOnServer ? null : h('button', { class: 'btn', type: 'button', onclick: () => confirmSheet({ title: 'Make a new join code?', body: ['The old code and link stop working at once.', 'People who already have an account are not affected.'], confirmLabel: 'Make a new code', keepLabel: 'Keep it',
+        onConfirm: async () => { await api('/api/admin/board/rotate', {}); await load(); } }) }, 'Make a new code'))));
+  if (usage) {
+    const s = usage.storage, x = usage.sms, v = usage.visitPictures;
+    cards.push(card('Space and texts',
+      line('Pictures', s.capBytes ? `${fmtBytes(s.usedBytes)} of ${fmtBytes(s.capBytes)}` : fmtBytes(s.usedBytes)),
+      s.capBytes ? h('progress', { max: s.capBytes, value: Math.min(s.usedBytes, s.capBytes), 'aria-label': 'Space used for pictures', style: 'width:100%' }) : null,
+      v.keepDays ? h('p', { class: 'muted', style: 'margin:8px 0' }, `Visit pictures are removed ${v.keepDays} days after the visit.${v.expiringSoon ? ` ${plural(v.expiringSoon, 'picture goes', 'pictures go')} within two weeks.` : ''}`) : null,
+      x.available ? line('Text reminders', x.paused ? 'Paused for everyone' : x.on ? 'On' : 'Off') : null,
+      x.available && x.on && x.left != null ? line('Texts left this month', `${x.left} of ${x.allowance}`) : null,
+      x.available && !x.paused ? h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: async () => { await api('/api/admin/sms', { on: !x.on }); await load(); } }, x.on ? 'Turn texts off' : 'Turn texts on')) : null,
+      x.available && x.on ? h('p', { class: 'muted', style: 'margin:8px 0 0' }, 'When the texts run out, people who gave an email address still get their reminder by email.') : null));
+  }
+  cards.push(card('Download everything', h('div', { class: 'muted', style: 'margin:2px 0 10px' }, 'A zip file with this board\'s accounts, visits and pictures. It has no passwords.'),
+    h('div', { class: 'actions' }, h('a', { class: 'btn', style: 'text-decoration:none;text-align:center', href: U('/api/admin/board/export'), download: '' }, 'Download the zip'))));
+  if (summary && summary.canDelete) cards.push(card('Delete this board', h('div', { class: 'muted', style: 'margin:2px 0 10px' }, 'Removes the whole board for everyone. Download it first if you may want it.'),
+    h('div', { class: 'actions' }, h('button', { class: 'btn danger', type: 'button', onclick: () => deleteBoardSheet(summary) }, 'Delete this board…'))));
+  return h('div', {}, ...cards);
+}
+function deleteBoardSheet(sum) {
+  const pw = textField('Your password', { name: 'password', type: 'password', required: true, autocomplete: 'current-password' });
+  const typed = textField('Type DELETE to confirm', { name: 'confirm', required: true, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });
+  const keep = h('input', { type: 'checkbox' });
+  formSheet({ title: 'Delete this board for everyone?', danger: true, submit: 'Delete the board',
+    intro: `This deletes ${plural(sum.accounts, 'account', 'accounts')}, ${plural(sum.visits, 'visit', 'visits')}, ${plural(sum.visitPictures, 'visit picture', 'visit pictures')}, ${plural(sum.pictures, 'picture', 'pictures')}, ${plural(sum.talkBoards, 'Talk board', 'Talk boards')} and ${plural(sum.games, 'game', 'games')}. It cannot be undone.`,
+    fields: [pw.label, typed.label, h('label', { class: 'check' }, keep, 'Keep a copy of the data (not the pictures) for 30 days')],
+    fn: async () => { await api('/api/admin/board/delete', { currentPassword: pw.input.value, confirm: typed.input.value.trim(), eraseBackups: !keep.checked }); location.assign('/'); } });
+}
+
+async function boardsLink() { let open = false; try { open = !!(await platApi('config')).boardsOpen; } catch {} findBoardSheet(open); }
 // ---------- accounts: sign in / sign up / confirm email ----------
 let authInfo = { title: 'Book a visit', personName: '', personPhotoUrl: '', needsAccessCode: false };
 async function authApi(name, body) {
-  const r = await fetch('/api/auth/' + name, { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(U('/api/auth/' + name), { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && j.error === 'locked') { location.reload(); throw new Error('locked'); }
   if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong'), { data: j });
@@ -5666,8 +5857,8 @@ function showAuth(mode = 'signin', st = {}) {
   if (!el) { el = h('div', { class: 'auth-screen' }); document.body.append(el); }
   document.title = authInfo.title;
   // Remember that we're waiting for a code, so a reload (e.g. the phone dropping the page while the mail app is open) lands back here.
-  if (mode === 'verify' || mode === 'reset') ls.set('vpending', JSON.stringify({ mode, email: st.email, sentAt: st.sentAt || Date.now() }));
-  else ls.set('vpending', '');
+  if (mode === 'verify' || mode === 'reset') ls.set('vpending' + BASE, JSON.stringify({ mode, email: st.email, sentAt: st.sentAt || Date.now() }));
+  else ls.set('vpending' + BASE, '');
   const go = (m, s = {}) => showAuth(m, { email: st.email, ...s });
   const err = h('p', { class: 'auth-err', role: 'alert' });
   const email = h('input', { type: 'email', name: 'email', autocomplete: 'email', required: true, value: st.email || '', placeholder: 'you@example.com', autocapitalize: 'none', spellcheck: 'false' });
@@ -5680,11 +5871,11 @@ function showAuth(mode = 'signin', st = {}) {
     return h('form', { onsubmit: async e => {
       e.preventDefault();
       const label = btn.textContent; btn.disabled = true; btn.textContent = 'One moment…'; err.textContent = '';
-      try { await fn(new FormData(e.target)); } catch (ex) { ls.set('vpending', ''); if (ex.data?.accessDenied) { ss.set('acode', null); go('signin', { notice: ex.message, alert: true }); return; } err.textContent = ex.message; btn.disabled = false; btn.textContent = label; if (ex.data?.needsVerify) go('verify', { email: ex.data.email || email.value.trim(), notice: ex.message, sentAt: Date.now() }); }
+      try { await fn(new FormData(e.target)); } catch (ex) { ls.set('vpending' + BASE, ''); if (ex.data?.accessDenied) { ss.set('acode', null); go('signin', { notice: ex.message, alert: true }); return; } err.textContent = ex.message; btn.disabled = false; btn.textContent = label; if (ex.data?.needsVerify) go('verify', { email: ex.data.email || email.value.trim(), notice: ex.message, sentAt: Date.now() }); }
     } }, ...kids, err, btn);
   };
   const signedIn = r => {
-    S.user = r.user; KEY = r.user.key; el.remove(); ls.set('vpending', '');
+    S.user = r.user; KEY = r.user.key; el.remove(); ls.set('vpending' + BASE, '');
     sfx('done'); boot();
   };
   const submit = text => h('button', { class: 'btn primary', type: 'submit' }, text);
@@ -5698,7 +5889,7 @@ function showAuth(mode = 'signin', st = {}) {
     const access = authInfo.needsAccessCode ? h('input', { name: 'accessCode', required: true, autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', value: ss.get('acode') || '' }) : null;
     body = [form(async () => {
       st.name = name.value; st.email = email.value.trim();
-      ls.set('vpending', JSON.stringify({ mode: 'verify', email: st.email.toLowerCase(), sentAt: Date.now() })); // so a reload while the email is slow still lands on the code screen
+      ls.set('vpending' + BASE, JSON.stringify({ mode: 'verify', email: st.email.toLowerCase(), sentAt: Date.now() })); // so a reload while the email is slow still lands on the code screen
       await authApi('signup', { name: name.value, email: email.value, password: $('input[name=password]', el).value, accessCode: access?.value });
       go('verify', { email: email.value.trim().toLowerCase(), notice: `We've emailed a 6-digit code to ${email.value.trim()}.`, sentAt: Date.now() });
     }, h('label', {}, 'Your name', name), h('label', {}, 'Email', email), ...password('Choose a password', 'new-password'), h('p', { class: 'muted', style: 'margin:6px 0 0;font-size:13.5px' }, 'At least 8 characters.'),
@@ -5724,7 +5915,7 @@ function showAuth(mode = 'signin', st = {}) {
     head = ['Forgot your password?', "Enter your email and we'll send a code to set a new one."];
     body = [form(async () => {
       st.email = email.value.trim().toLowerCase();
-      ls.set('vpending', JSON.stringify({ mode: 'reset', email: st.email, sentAt: Date.now() }));
+      ls.set('vpending' + BASE, JSON.stringify({ mode: 'reset', email: st.email, sentAt: Date.now() }));
       await authApi('forgot', { email: st.email });
       go('reset', { email: st.email, notice: `If ${st.email} has an account, a code is on its way.`, sentAt: Date.now() });
     }, h('label', {}, 'Email', email), submit('Send code')), h('div', { class: 'auth-links' }, link('Back to sign in', 'signin'))];
@@ -5741,7 +5932,9 @@ function showAuth(mode = 'signin', st = {}) {
       st.email = email.value.trim();
       signedIn(await authApi('login', { email: email.value, password: $('input[name=password]', el).value, deviceKey: DEVICE_KEY }));
     }, h('label', {}, 'Email', email), ...password('Password', 'current-password'), submit('Sign in')),
-      h('div', { class: 'auth-links' }, link('Create an account', 'signup'), link('Forgot password?', 'forgot'))];
+      h('div', { class: 'auth-links' }, link('Create an account', 'signup'), link('Forgot password?', 'forgot')),
+      h('div', { class: 'auth-links' }, h('button', { class: 'linkbtn', type: 'button', onclick: boardsLink }, 'Find or make another board'),
+        h('button', { class: 'linkbtn', type: 'button', onclick: () => yourInfoSheet('export') }, 'Send me my information'), h('button', { class: 'linkbtn', type: 'button', onclick: () => yourInfoSheet('erase') }, 'Erase me from every board'))];
   }
   el.replaceChildren(h('div', { class: 'auth-card' }, h('div', { class: 'auth-head' }, authInfo.personPhotoUrl ? h('img', { class: 'auth-photo', src: authInfo.personPhotoUrl, alt: authInfo.personName || '' }) : null, h('h1', {}, head[0]), h('p', {}, head[1])), h('div', { class: 'auth-body' }, note, ...body),
     h('a', { class: 'auth-help-link', href: '/help/', target: '_blank', rel: 'noopener' }, 'Need help?')));
@@ -5754,7 +5947,7 @@ async function boot() {
     authInfo = { title: me.title || 'Book a visit', personName: me.personName || '', personPhotoUrl: me.personPhotoUrl || '', needsAccessCode: !!me.needsAccessCode };
     if (!me.user) {
       $('#app').replaceChildren();
-      let pend = null; try { pend = JSON.parse(ls.get('vpending') || 'null'); } catch {}
+      let pend = null; try { pend = JSON.parse(ls.get('vpending' + BASE) || 'null'); } catch {}
       if (pend?.email && Date.now() - pend.sentAt < 35 * 60_000) showAuth(pend.mode, { email: pend.email, sentAt: pend.sentAt, notice: 'Enter the code we emailed you. It can take a minute or two to arrive.' });
       else showAuth('signin');
       return;
@@ -5764,7 +5957,7 @@ async function boot() {
   }
   // The address the page was opened on (a bookmark, a reload, a shared link). The tab is set before the first draw so the right screen appears
   // at once; routeTo then loads what it needs and opens a game or board.
-  const r = parseRoute(location.pathname);
+  const r = parseRoute(relPath());
   if (r.known && tabAllowed(r.tab)) { S.tab = r.tab; S.playTab = r.playTab; S.adminTab = r.adminTab; S.setTab = r.setTab; }
   if (!tabAllowed(S.tab)) S.tab = 'book';   // opened on /admin by someone who is not an admin (the page starts on the Admin tab for that address)
   NAV.applying++;

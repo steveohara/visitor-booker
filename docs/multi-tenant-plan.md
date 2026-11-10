@@ -534,3 +534,95 @@ Where it differs from the text above, and why (each is easy to change):
 - **Boards are read one at a time without being kept in memory** when scanning for an address, so erasing does not load every board for good.
 - **Export is built in memory** and the zip uses the standard library (no new dependency). Limit: five downloads an hour per address.
 - **Code requests are 10 an hour per address**; one address is shut out after 8 wrong codes or passwords, as everywhere else.
+
+## 17. Phase 4 as built (10 November 2026)
+
+Built and run: `tests/tenancy.test.js` (isolation), `tests/erasure.test.js` (one person erased from every board), `tests/csp.test.js` (the policy in Chrome and WebKit),
+a content security policy on the app page, and `X-Content-Type-Options` and `X-Frame-Options` on every answer.
+
+- **Isolation.** Boards A and B each hold a visit with a picture, a picture, a Talk board with a sentence, a game and a calendar feed. Four callers (A's owner, an A visitor,
+  the account on A that has the same email and password as one on B, and nobody) call every route that `server.js` names (87, read from the source, so a route added later is swept
+  without anyone remembering to add it) with B's ids, once under A's address and once under B's. Nothing of B's may come back, nothing may crash, B's data file and picture folders
+  must not change, and no session may be given. Also checked: files and thumbnails (including path tricks), calendar feeds, live Talk streams (A's stream never carries B's typing),
+  the zip download, `platform.json` (no email or hash), no secret in any file of the data folder, and cookie flags.
+- **Erasure.** A person on four boards (the only owner of one) asks for erasure; the app is killed hard straight after confirming and the job finishes after the restart. Every file in the
+  data folder is then searched for their email, name, phone number, notes and account numbers (before erasing, the same search finds them in eight or more places, so it means something).
+  Visit pictures on disk, saved daily copies, the other people on each board, the owners, "Former member", the log and the final email are all checked.
+- **Headers.** The app page's policy: `default-src 'none'`, scripts only from the app itself plus the page's one inline script by hash, `'wasm-unsafe-eval'` for the face model, no other
+  site, `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'`, `form-action 'self'`. Styles allow `'unsafe-inline'` because the page sets style attributes from script;
+  that does not allow script. The hash is worked out at start-up after turning line ends into `\n`, because a browser does that before it hashes. Without it the whole page was refused in a
+  real browser, which is why `csp.test.js` runs one.
+
+Things found while writing them:
+
+- **The guessing guards are shared by every board from one address** (8 wrong codes or passwords, hourly limits). Correct for the purpose, but a test that sweeps every route has to restart
+  the app between sweeps. No change.
+- **A board's calendar feed address on another board answers with an empty calendar, not "not found".** Any unknown key does that (it is read as a visitor's own feed). No data leaks.
+  No change; say so if you want a 404.
+- **`getTenant` keeps every opened board in memory for ever.** Fine for a few boards; a thousand needs idle boards dropped. Left for phase 5 (cost controls) or 8.
+- **Every request body may be 3 MB, signed in or not** (one number for all routes). Phase 5 should give sign-up and the code routes a much smaller limit.
+- **Rate limits count by the address the server sees,** so `TRUST_PROXY=1` is required behind Caddy or the whole site shares one allowance.
+
+Not done: an outside review. The tests are repeatable proof, but the same author wrote the code and the checks. Someone else should read section 5 against the code before boards open to the public.
+
+## 18. Phase 5 as built, server side (10 November 2026)
+
+Built and tested (`tests/costs.test.js`): text allowances and the site budget with a kill switch and alerts; the cap on pictures; expiry of visit pictures; the warning for a
+board nobody uses; small request bodies for anyone not signed in; and the operator (sign-in, board list with numbers only, suspend, delete, allowance, budget, message an owner,
+erase on request). Not built: the operator's browser console, the owner's screens for usage, Help pages (phase 6), donations link, Web Push.
+
+Where it differs from section 8, and why (each is easy to change):
+
+- **Texts are off for a new board** and on for the original ward, which has no allowance (the site budget still counts its texts). Default allowance 30 a month.
+- **One door for texts:** `smsSend()` checks and counts; the real sender is `smsSendRaw()`. A text the service refuses is not counted. The count is taken before sending so two at once cannot both squeeze under the limit.
+- **A board that runs out** emails its owners once a month. There is no new fallback: people who gave an email address already get their reminder by email.
+- **The cap is on the total of pictures and visit pictures** (default 200 MB) and is checked from the size of the upload, so a board can be a little over after a very large file is removed and re-added. The original ward has no cap.
+- **Pictures are not resized on the server.** The browser already shrinks them before upload, and uploads are limited to about 2.5 MB each. Making `sharp` a normal dependency is still open.
+- **Visit pictures go 90 days after the visit on other boards; the original ward keeps them** (deleting a real person's pictures on a timer was not something to switch on silently). The owner is shown how many go in the next 14 days (`GET /api/admin/usage`); no email is sent for that.
+- **The inactive warning** is one email to the owners after 12 months with no signed-in use. `lastActive` is kept (once a day per board). Nothing is deleted automatically; the operator decides.
+- **Operator identity:** an email and a scrypt hash in the environment, plus an emailed code, then an 8 hour cookie for the operator routes only. It needs email set up. The hash comes from `node scripts/hash-password.js`.
+- **Erase on request** needs a reference and a tick that identity was checked another way, and runs the same job. The log keeps `via: "operator"` and the reference only. The reference must not contain personal details.
+- **Recent errors** shown to the operator are the server's own warnings with email addresses taken out. They are kept in memory and lost on restart.
+- **Smaller bodies:** 20 KB for the platform routes, the operator routes and every sign-in or sign-up route, 3 MB elsewhere. A larger one gets 413 (the connection may simply close).
+- **Housekeeping runs at 04:00 and at every start,** which loads each board once (starting already does that for thumbnails).
+
+Still open from section 8: the global budget does not know the real cost per text, only the count. Set `SMS_MONTHLY_BUDGET` from what you are willing to pay divided by the price of a text.
+
+## 19. Phase 6 as built: the browser screens and the Help (10 November 2026)
+
+Built and tested (`tests/boards-ui.test.js`, Chrome and WebKit): the app runs under `/b/<address>/`; making a board; finding a board by address or join code (the
+code carried into the sign-up form); the owner's **Admin, Board** tab; leaving a board; "Send me my information" and "Erase me from every board" from the sign-in screen.
+Help: `boards`, `running-your-board` and `your-information`, nine screenshots (`tests/screenshots/boards.js`), the Admin guide and Accounts pages updated, README and
+steering files updated. The Help builds, every page opens and every image loads.
+
+- **One page for every board.** The page works out its board from its address (`BASE`); every URL it builds goes through `U()`. The holding page is gone. Old root addresses for
+  the original ward still work as before, so nobody is signed out.
+- **The sign-in screen** gained three links. They are shown on every board's sign-in screen, because someone who has the wrong board open needs them most.
+- **Making a board** is a sheet, then a code sheet, then the board opens signed in. It needs `ALLOW_NEW_BOARDS`; the link is not shown to the sheet's reader when that is off.
+- **Erase me** shows numbers only, asks for ERASE, then follows the job (the reference is shown; closing the sheet does not stop it).
+- **Leaving a board** is on Settings, Account. The only owner is told why they cannot, in the server's words.
+- **Operator console in the browser: not built.** The operator routes are API only (phase 5). A page for them is a separate small job.
+- **Not done:** usage is shown to owners only on the Board tab (no warning bar elsewhere); the original ward does not get the Board tab's delete (it cannot be deleted).
+- **Shared in a browser:** `localStorage` is per site, not per board, so sound, theme and gesture settings carry between boards on one device (a feature, but say so).
+- **Found while testing:** WebKit reports "access control checks" when a page is left while a request is still loading. The test ignores exactly that message.
+
+## 20. Phase 7 as built: operations (10 November 2026)
+
+Built and tested (`tests/backup.test.js`): `scripts/backup.js`, `restore.js` and `restore-drill.js` (standard library only, including a small tar and the S3 signing), and `erased.json` with its
+start-up check. Written but **not run on a real server**: `ops/setup-server.sh` (syntax checked), `ops/Caddyfile` (not validated, no Caddy here), the systemd units and the env example.
+
+- **Encryption:** AES-256-GCM with a key from `BACKUP_KEY`. The key is on the server (the backup has to be made there) and a copy must be kept elsewhere. If you would rather the server could not read its own
+  backups, that means public-key encryption (the server holds only a public key); it is a small change to `backup-lib.js` and the plan did not ask for it.
+- **What is backed up:** each changed board's data, pictures and visit pictures, `platform.json` every run, and `erased.json` when it changes. Hourly, so an erasure reaches the store within the hour.
+- **Erased stays erased after a restore.** Section 10 said to re-run any erasure newer than the backup, but the log deliberately holds no address, so it cannot be re-run. Instead each erasure is kept as a keyed
+  hash of the address and a date in `erased.json` (new; `KEEP_ERASED_HASHES=0` turns it off). A restore always takes the newest copy of it, and the app removes matching accounts older than the date at every start.
+  **This is a privacy trade-off to confirm:** a keyed hash of an address is pseudonymous data. It is not in any board or in the log, and cannot be read without the server's `SESSION_SECRET`, but it is kept for ever.
+  The alternative is to keep nothing and accept that a restore can bring erased people back.
+- **Deleted boards** have their backups deleted at the next run. **Retention** is 30 days with the newest copy of each board always kept, so a person erased from a board can remain in older backups of it for up to 30 days;
+  the privacy notice (section 9) must say so.
+- **Health:** `/healthz` also says how old the last backup is and whether it is stale (over 36 hours).
+- **Not built:** the two-zone failover (phase 8), writing each save through to the store, pictures on S3 instead of disk, a Terraform or cloud-init version of the setup, alerting by mail from the server itself
+  (the monitor does that), and the Docker image running the backup (the timer runs it on the host; in Docker run it from the host against the volume).
+- **Found while testing:** the signing in S3 requests, the two-keys-a-page listing and a path that climbs out of the restore folder each needed checking against a stand-in; all three are in the test.
+
+**Phase 8 will not be built** (developer's decision, 10 November 2026). The service stays on one live server with backups and the restore drill. If a data centre is lost, recovery is a restore onto a new server (README, Operations).

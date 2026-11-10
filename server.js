@@ -37,7 +37,7 @@ const VONAGE_SMS_URL = process.env.VONAGE_SMS_URL || 'https://rest.nexmo.com/sms
 const TWILIO_API_URL = (process.env.TWILIO_API_URL || 'https://api.twilio.com').replace(/\/+$/, '');
 // Sends one SMS via whichever provider has a usable key. Resolves { ok, detail, network } and never throws; `detail` is the service's own
 // reason when it refused (and `network` is true when it could not be reached at all).
-async function smsSend(toE164, text) {
+async function smsSendRaw(toE164, text) {
   if (!SMS_PROVIDER) return { ok: false, detail: 'No text service is set up.' };
   try {
     if (SMS_PROVIDER === 'vonage') {
@@ -67,6 +67,15 @@ async function smsSend(toE164, text) {
 // Reminders are best-effort: they only want to know whether it went.
 const sendSms = async (toE164, text) => (await smsSend(toE164, text)).ok;
 const INDEX_HTML = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
+// The app page may run only its own script (named by hash, so the one inline script is allowed and an injected one is not), its own files and
+// the face model's WebAssembly. Nothing from another site, no plug-ins, no framing, no base tag, forms only to itself.
+const APP_CSP = (() => {
+  const m = INDEX_HTML.toString('utf8').match(/<script>([\s\S]*?)<\/script>/);
+  const hash = m ? `'sha256-${require('crypto').createHash('sha256').update(m[1].replace(/\r\n?/g, '\n')).digest('base64')}'` : '';   // a browser reads line ends as \n whatever the file has
+  return ["default-src 'none'", `script-src 'self' ${hash} 'wasm-unsafe-eval'`, "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
+    "media-src 'self' blob: mediastream:", "connect-src 'self'", "font-src 'self' data:", "worker-src 'self' blob:", "manifest-src 'self'",
+    "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'"].join('; ');
+})();
 // A short marker written fresh by deploy.sh every time it ships the app (see deploy.sh), so an admin can tell a
 // restart really picked up new code rather than just restarting the same thing again. There is no VERSION file on a
 // plain dev checkout (nobody deploys from one), so 'dev' there is expected, not a bug. VERSION_FILE is overridable so
@@ -350,7 +359,7 @@ function scheduleFor(date) {
 const endOf = start => fromMin(toMin(start) + db.config.slotMinutes);
 const blockFor = (date, start) => db.blocks.find(b => b.date === date && (!b.start || b.start === start));
 const id = () => crypto.randomBytes(9).toString('base64url');
-const APP_PATH = /^\/(?:|book|visits|photos|settings(?:\/(?:account|sounds|gestures))?|play(?:\/games|\/game\/[A-Za-z0-9_-]{1,64})?|talk(?:\/[A-Za-z0-9_-]{1,64})?|admin(?:\/(?:schedule|insights|users))?)\/?$/;
+const APP_PATH = /^\/(?:|book|visits|photos|settings(?:\/(?:account|sounds|gestures))?|play(?:\/games|\/game\/[A-Za-z0-9_-]{1,64})?|talk(?:\/[A-Za-z0-9_-]{1,64})?|admin(?:\/(?:schedule|insights|users|board))?)\/?$/;
 
 function problemWith(date, start, key) {
   if (!DATE_RE.test(date) || !TIME_RE.test(start)) return 'invalid slot';
@@ -383,7 +392,7 @@ function makeBooking(bookingKey, b) {
   const guestEmail = EMAIL_RE.test(String(b.email || '').trim()) ? normEmail(b.email) : '';
   // SMS reminder opt-in: only stored as a usable phone number when it's a UK mobile (reminders only ever cover
   // those) and the box was ticked. An invalid/non-UK number just means no reminder, not a booking error.
-  const smsPhone = SMS_REMINDERS && b.smsOptIn ? normalizeUkMobile(b.contact) : null;
+  const smsPhone = smsAvailable() && b.smsOptIn ? normalizeUkMobile(b.contact) : null;
   const created = [], skipped = [];
   for (let i = 0; i < weeks; i++) {
     const date = addDays(String(b.date), i * 7);
@@ -474,7 +483,7 @@ function week(from, days, key, admin) {
 }
 function publicConfig() {
   const { title, personName, faviconUrl, personPhotoUrl, location, notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone } = db.config;
-  return { title, personName, faviconUrl, personPhotoUrl, location, notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone, smsReminders: SMS_REMINDERS };
+  return { title, personName, faviconUrl, personPhotoUrl, location, notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone, smsReminders: smsAvailable() };
 }
 
 const thumbJobs = new Map(); // picture path -> in-flight promise, so a thumbnail is never built twice at once
@@ -1205,7 +1214,7 @@ function html(res, body) { res.writeHead(200, { 'Content-Type': 'text/html; char
 function body(req) {
   return new Promise((resolve, reject) => {
     let s = '';
-    req.on('data', c => { s += c; if (s.length > 3_000_000) { reject(new Error('too large')); req.destroy(); } });
+    req.on('data', c => { s += c; if (s.length > (req._maxBody || 3_000_000)) { reject(new Error('too large')); req.destroy(); } });
     req.on('end', () => { try { resolve(s ? JSON.parse(s) : {}); } catch { resolve({}); } });
   });
 }
@@ -1384,6 +1393,7 @@ function mailProblem(e) {
 }
 // The same for a test text.
 function smsProblem(r) {
+  if (r.blocked) return { problem: r.detail, detail: '' };
   const d = String(r.detail || ''), who = SMS_PROVIDER === 'vonage' ? 'Vonage' : 'Twilio', sender = SMS_PROVIDER === 'vonage' ? VONAGE_SMS_FROM : TWILIO_FROM_NUMBER;
   const problem = r.network ? `The server could not reach ${who}. Check that it has an internet connection.`
     : /credential|authenticat|unauthori|20003|invalid api/i.test(d) ? `${who} did not accept the keys. Check that ${SMS_PROVIDER === 'vonage' ? 'VONAGE_API_KEY and VONAGE_API_SECRET' : 'TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN'} were copied in full.`
@@ -1567,6 +1577,7 @@ function scheduleDailyReminders() {
         try { sendDailySmsReminders(); } catch (e) { console.warn('daily SMS reminder run failed:', e.message); }
       });
     }
+    dailyMaintenance();
     setTimeout(run, msUntilNext4amUtc());
   };
   setTimeout(run, msUntilNext4amUtc());
@@ -2290,9 +2301,9 @@ async function eachAccount(email, fn) {
   }
 }
 const plainMail = (to, subject, text) => mailLater({ to, subject, text });
-function startErasure(email, eraseBackups) {
+function startErasure(email, eraseBackups, extra = {}) {
   const jobId = crypto.randomBytes(9).toString('base64url');
-  (PLATFORM.erasureJobs ||= {})[jobId] = { id: jobId, email, eraseBackups, started: new Date().toISOString(), done: [], removedFrom: 0, deleted: 0, skipped: 0 };
+  (PLATFORM.erasureJobs ||= {})[jobId] = { id: jobId, email, eraseBackups, started: new Date().toISOString(), done: [], removedFrom: 0, deleted: 0, skipped: 0, ...extra };
   savePlatform();
   runErasure(jobId);
   return jobId;
@@ -2316,11 +2327,41 @@ async function runErasure(jobId) {
       await new Promise(r => setImmediate(r));
     }
     const finished = new Date().toISOString();
-    PLATFORM.erasureLog.push({ id: job.id, requested: job.started, finished, boardsRemovedFrom: job.removedFrom, boardsDeleted: job.deleted, skipped: job.skipped, outcome: job.skipped ? 'done, with accounts left that the operator must handle' : 'done' });
+    PLATFORM.erasureLog.push({ id: job.id, requested: job.started, finished, boardsRemovedFrom: job.removedFrom, boardsDeleted: job.deleted, skipped: job.skipped, ...(job.via ? { via: job.via, reference: job.reference } : {}), outcome: job.skipped ? 'done, with accounts left that the operator must handle' : 'done' });
     delete PLATFORM.erasureJobs[jobId]; savePlatform();
+    noteErased(job.email);
     plainMail(job.email, 'Your data has been erased', `Your account has been removed from ${job.removedFrom} board${job.removedFrom === 1 ? '' : 's'}${job.deleted ? `, and ${job.deleted} board${job.deleted === 1 ? ' was' : 's were'} deleted because you were the only owner` : ''}.\nFinished: ${finished}\nReference: ${job.id}${job.skipped ? '\n\nOne account is set up on the server itself and the site operator has been left to remove it.' : ''}\n\nMessages you wrote on other people's boards stay there as "Former member".`);
   } catch (e) { console.warn('erasure stopped, it will carry on at the next start:', e.message); }
   finally { ERASING.delete(jobId); }
+}
+// Who has asked to be erased, kept only as a keyed hash of the address and the date (never the address), in DATA_DIR/erased.json. It is backed up on its own
+// (scripts/backup.js), so that after a restore from an older copy the people who were erased since are erased again at start-up (applyErasedList) instead of
+// quietly coming back. An account made after the date is a new account and is left alone. KEEP_ERASED_HASHES=0 turns this off (then nothing is kept).
+const ERASED_FILE = path.join(DATA_DIR, 'erased.json');
+const KEEP_ERASED = !/^(0|false|no|off)$/i.test(process.env.KEEP_ERASED_HASHES || '1');
+const readErased = () => { try { return JSON.parse(fs.readFileSync(ERASED_FILE, 'utf8')).erased || []; } catch { return []; } };
+function noteErased(email) {
+  if (!KEEP_ERASED) return;
+  try { const list = readErased(); list.push({ h: emailKey(email), at: Date.now() }); writeJsonAtomic(ERASED_FILE, { erased: list }); }
+  catch (e) { console.warn('could not note an erasure for restores:', e.message); }
+}
+async function applyErasedList() {
+  const list = readErased(); if (!KEEP_ERASED || !list.length) return;
+  const byHash = new Map(list.map(x => [x.h, x.at]));
+  let accounts = 0, boards = 0;
+  for (const tid of Object.keys(PLATFORM.tenants)) {
+    if (!PLATFORM.tenants[tid]) continue;
+    await runIn(tenantForScan(tid), async () => {
+      for (const u of [...db.users]) {
+        const at = byHash.get(emailKey(u.email));
+        if (at == null || (u.createdAt || 0) > at) continue;
+        if (tid === PLATFORM.defaultTenant && isMasterUser(u)) continue;
+        if (tid !== PLATFORM.defaultTenant && soleOwner(u)) { deleteTenant(tid, false); boards++; accounts++; return; }
+        await eraseAccount(u, true); accounts++;
+      }
+    });
+  }
+  if (accounts) { PLATFORM.erasureLog.push({ id: 'restore-' + crypto.randomBytes(5).toString('base64url'), requested: null, finished: new Date().toISOString(), boardsRemovedFrom: accounts, boardsDeleted: boards, skipped: 0, via: 'erased-list', outcome: 'people who had been erased were removed again after a restore' }); savePlatform(); console.log(`erased list: ${accounts} account${accounts === 1 ? '' : 's'} removed again`); }
 }
 // Checks an emailed code for this address and purpose (and uses it up). False, with the response already sent, when it is wrong.
 function takeCode(req, res, email, purpose, given) {
@@ -2365,7 +2406,6 @@ async function serveVendor(req, res, reqPath) {
 }
 
 // ---------- boards: finding one, making one, and the address /b/<slug>/ ----------
-const HOLDING_PAGE = '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Visits</title>'
   + '<body style="font:18px system-ui;max-width:30em;margin:12vh auto;padding:0 20px;color:#1d2433"><h1 style="font-size:1.4em">This board\'s pages are not ready yet</h1>'
   + '<p>The board exists, but its screens do not open from this address yet. Please check back soon.</p>';
 const PENDING_OK = new Set(['/api/auth/verify', '/api/auth/resend']);   // a board that is waiting for its owner to confirm the email can only do this
@@ -2494,6 +2534,241 @@ async function platformRoute(req, res, p) {
   return send(res, 404, { error: 'not found' });
 }
 
+// ---------- cost controls and the operator (docs/multi-tenant-plan.md, sections 8 and 4.1) ----------
+// Texts: off for a new board until its owner turns them on, a monthly allowance for each board, one budget for the whole site with a kill switch
+// and alerts at 50, 80 and 100 per cent. Pictures: a cap on each board's total. Visit pictures: removed some time after the visit. The operator
+// (set in the environment) sees numbers and statuses, never what a board holds.
+const SMS_TENANT_ALLOWANCE = Math.max(0, parseInt(process.env.SMS_TENANT_ALLOWANCE ?? '30', 10) || 0);
+const SMS_MONTHLY_BUDGET = Math.max(0, parseInt(process.env.SMS_MONTHLY_BUDGET || '0', 10) || 0);   // texts a month for the whole site; 0 = no limit
+const STORAGE_CAP = Math.max(0, parseFloat(process.env.STORAGE_CAP_MB ?? '200') || 0) * 1048576;       // bytes of pictures per board (not the original ward); 0 = no limit
+const VISIT_PHOTO_DAYS = Math.max(0, parseInt(process.env.VISIT_PHOTO_DAYS ?? '90', 10) || 0);          // visit pictures go this long after the visit (not the original ward); 0 = keep
+const INACTIVE_MONTHS = Math.max(0, parseInt(process.env.INACTIVE_MONTHS ?? '12', 10) || 0);            // a board nobody has used for this long gets a warning email; 0 = never
+const OPERATOR_EMAIL = normEmail(process.env.OPERATOR_EMAIL || ''), OPERATOR_HASH = process.env.OPERATOR_PASSWORD_HASH || '';
+
+// The last warnings the server wrote (with email addresses taken out), for the operator to see what is going wrong.
+const RECENT_ERRORS = [];
+{
+  const was = console.warn.bind(console);
+  console.warn = (...a) => {
+    RECENT_ERRORS.push({ at: new Date().toISOString(), text: redact(a.map(String).join(' ')).replace(/[^\s@]+@[^\s@]+/g, '[email]').slice(0, 200) });
+    if (RECENT_ERRORS.length > 50) RECENT_ERRORS.shift();
+    was(...a);
+  };
+}
+
+const monthKey = () => new Date().toISOString().slice(0, 7);
+function platSms() {
+  const s = (PLATFORM.sms ||= { month: monthKey(), used: 0, budget: null, killed: false, alerted: [] });
+  if (s.month !== monthKey()) { s.month = monthKey(); s.used = 0; s.alerted = []; }
+  return s;
+}
+const smsBudget = () => { const b = platSms().budget; return b == null ? SMS_MONTHLY_BUDGET : b; };
+function tenantRec() { try { return PLATFORM.tenants[cur().id] || null; } catch { return null; } }
+function smsTenantState(rec) { if (rec.smsMonth !== monthKey()) { rec.smsMonth = monthKey(); rec.smsUsed = 0; delete rec.smsNotified; } return rec; }
+const smsOnFor = rec => rec.id === PLATFORM.defaultTenant ? rec.smsOn !== false : rec.smsOn === true;
+const smsAllowanceFor = rec => rec.smsAllowance != null ? rec.smsAllowance : (rec.id === PLATFORM.defaultTenant ? Infinity : SMS_TENANT_ALLOWANCE);
+function smsWhyNot(rec) {
+  const s = platSms(), budget = smsBudget();
+  if (s.killed) return 'Text messages are paused on this site for now.';
+  if (budget && s.used >= budget) return 'This site has used all of its texts for the month.';
+  if (!rec) return null;
+  if (!smsOnFor(rec)) return 'Text messages are switched off for this board.';
+  smsTenantState(rec);
+  if ((rec.smsUsed || 0) >= smsAllowanceFor(rec)) return 'This board has used its texts for the month.';
+  return null;
+}
+// Whether the booking form should offer the reminder box on this board.
+const smsAvailable = () => { if (!SMS_REMINDERS) return false; const r = tenantRec(); return !r || (smsOnFor(r) && !platSms().killed); };
+const ownerEmails = () => db.users.filter(u => u.verified && !u.blocked && u.email && roleOf(u) === 'owner').map(u => u.email);
+function countSms(rec, by) {
+  const s = platSms(), budget = smsBudget();
+  s.used += by; if (rec) rec.smsUsed = Math.max(0, (rec.smsUsed || 0) + by);
+  if (by > 0 && budget && OPERATOR_EMAIL) for (const pc of [50, 80, 100]) {
+    if (s.used * 100 >= budget * pc && !s.alerted.includes(pc)) {
+      s.alerted.push(pc);
+      plainMail(OPERATOR_EMAIL, `Texts: ${pc}% of this month's budget used`, `${s.used} of ${budget} texts have been sent this month.${pc === 100 ? ' Texts have stopped until next month, or until you raise the budget.' : ''}`);
+    }
+  }
+  savePlatform();
+}
+// The one place a text goes out through: checks the site's switch and budget and the board's allowance, and counts it.
+async function smsSend(toE164, text) {
+  const rec = tenantRec();
+  const why = SMS_PROVIDER ? smsWhyNot(rec) : null;
+  if (why) {
+    if (rec && /this board has used/i.test(why) && rec.smsNotified !== monthKey()) {   // tell the owners once a month, and visits still get their email reminder
+      rec.smsNotified = monthKey(); savePlatform();
+      for (const to of ownerEmails()) plainMail(to, 'Your board has used its texts for the month', 'Text reminders have paused until next month. People who gave an email address still get their reminder by email.');
+    }
+    return { ok: false, blocked: true, detail: why };
+  }
+  countSms(rec, 1);
+  const r = await smsSendRaw(toE164, text);
+  if (!r.ok) countSms(rec, -1);
+  return r;
+}
+
+// Pictures: all of a board's pictures and visit pictures share one cap.
+const dirBytes = d => dirFiles(d).reduce((n, f) => { try { return n + fs.statSync(f).size; } catch { return n; } }, 0);
+const storageUsed = () => dirBytes(picturesDir()) + dirBytes(bookingPhotoDir());
+const storageCap = () => isDefaultTenant() ? 0 : STORAGE_CAP;
+const storageFull = extra => { const cap = storageCap(); return cap > 0 && storageUsed() + extra > cap; };
+const FULL_MSG = 'This board has used all of its space for pictures. Remove some pictures to add more.';
+const photoCutoff = (extraDays = 0) => new Date(Date.now() - (VISIT_PHOTO_DAYS - extraDays) * 86_400_000).toISOString().slice(0, 10);
+// Visit pictures go VISIT_PHOTO_DAYS after the visit (the original ward keeps them).
+function sweepVisitPhotos() {
+  if (isDefaultTenant() || !VISIT_PHOTO_DAYS) return 0;
+  const cutoff = photoCutoff();
+  let n = 0;
+  for (const b of db.bookings) if (b.photos && b.photos.length && b.date < cutoff) { n += b.photos.length; deleteBookingPhotos([b]); b.photos = []; }
+  if (n) save();
+  return n;
+}
+const photosExpiringSoon = () => {
+  if (isDefaultTenant() || !VISIT_PHOTO_DAYS) return 0;
+  const from = photoCutoff(), to = photoCutoff(14);
+  return db.bookings.filter(b => b.photos && b.photos.length && b.date >= from && b.date < to).reduce((n, b) => n + b.photos.length, 0);
+};
+
+// The board counts as used on any day someone signed in does anything. A warning that was sent is forgotten as soon as it is.
+function touchActive() {
+  const rec = tenantRec(); if (!rec) return;
+  const d = new Date().toISOString().slice(0, 10);
+  if (rec.lastActive !== d || rec.warnedInactive) { rec.lastActive = d; delete rec.warnedInactive; savePlatform(); }
+}
+function inactiveWarning(rec) {
+  if (!INACTIVE_MONTHS || rec.id === PLATFORM.defaultTenant || rec.warnedInactive) return;
+  const since = Date.parse(rec.lastActive || rec.created);
+  if (!(Date.now() - since > INACTIVE_MONTHS * 30.44 * 86_400_000)) return;
+  rec.warnedInactive = new Date().toISOString().slice(0, 10); savePlatform();
+  for (const to of ownerEmails()) plainMail(to, 'Is your board still wanted?', `Nobody has used your board for ${INACTIVE_MONTHS} months. Sign in to keep it. If it is not wanted, you can delete it, or download everything first, from the Admin section.`);
+}
+// Once a day (and when the server starts): visit pictures past their time, and warnings about boards nobody uses.
+async function dailyMaintenance() {
+  for (const [tid, rec] of Object.entries(PLATFORM.tenants)) {
+    if (rec.status !== 'active' || tid === PLATFORM.defaultTenant) continue;
+    try { await runIn(getTenant(tid), async () => { sweepVisitPhotos(); inactiveWarning(rec); }); } catch (e) { console.warn('board housekeeping failed:', e.message); }
+  }
+}
+
+// ---------- the operator ----------
+// Set OPERATOR_EMAIL and OPERATOR_PASSWORD_HASH (make the hash with `node server.js hash-password`). Signing in needs the password and then a
+// code emailed to that address. The console works on board ids and numbers only: it never shows what a board holds, and a message to an
+// owner is sent by the server, which finds the address inside the board.
+const opSig = exp => crypto.createHmac('sha256', MASTER_SECRET).update('operator|' + exp).digest('base64url');
+const OP_HOURS = 8;
+const opCookie = req => { const exp = Date.now() + OP_HOURS * 3_600_000, secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''; return `vo=${exp}.${opSig(exp)}; Path=/api/operator; Max-Age=${OP_HOURS * 3600}; HttpOnly; SameSite=Strict${secure}`; };
+function operatorOk(req) {
+  const c = (req.headers.cookie || '').split(/;\s*/).find(x => x.startsWith('vo='));
+  if (!c) return false;
+  const [exp, sig] = c.slice(3).split('.');
+  return +exp > Date.now() && !!sig && safeEq(sig, opSig(exp));
+}
+let OP_CODE = null;
+async function operatorRoute(req, res, p) {
+  if (!OPERATOR_EMAIL || !OPERATOR_HASH || !ACCOUNTS) return send(res, 404, { error: 'not found' });
+  const tooMany = () => send(res, 429, { error: 'Too many attempts. Please wait a few minutes and try again.' });
+  const post = req.method === 'POST';
+  if (post && p === '/api/operator/login') {
+    if (limited(req, 'oplogin', 10, 3_600_000) || blocked(req)) return tooMany();
+    const b = await body(req), emailOk = normEmail(b.email) === OPERATOR_EMAIL;
+    const pwOk = await checkPw(String(b.password ?? ''), emailOk ? OPERATOR_HASH : DUMMY_HASH).catch(() => false);
+    if (!emailOk || !pwOk) { noteFail(req); return send(res, 403, { error: 'Those details are not right.' }); }
+    const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+    OP_CODE = { hash: crypto.createHash('sha256').update('op|' + code).digest('hex'), exp: Date.now() + CODE_TTL, tries: 0 };
+    plainMail(OPERATOR_EMAIL, `${code} is your operator code`, `Your operator code is ${code}\nIt works for 30 minutes.`);
+    return send(res, 200, { ok: true, step: 'code' });
+  }
+  if (post && p === '/api/operator/verify') {
+    if (limited(req, 'opverify', 20, 3_600_000) || blocked(req)) return tooMany();
+    const b = await body(req), code = String(b.code ?? '').replace(/\s/g, '');
+    const bad = () => { noteFail(req); return send(res, 400, { error: "That code isn't right." }); };
+    if (!OP_CODE || Date.now() > OP_CODE.exp || !/^\d{6}$/.test(code)) return bad();
+    if (!safeEq(crypto.createHash('sha256').update('op|' + code).digest('hex'), OP_CODE.hash)) { if (++OP_CODE.tries >= CODE_TRIES) OP_CODE = null; return bad(); }
+    OP_CODE = null;
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Set-Cookie': opCookie(req) });
+    return res.end(JSON.stringify({ ok: true }));
+  }
+  if (!operatorOk(req)) return send(res, 401, { error: 'operator' });
+  if (post && p === '/api/operator/logout') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': 'vo=; Path=/api/operator; Max-Age=0; HttpOnly; SameSite=Strict' });
+    return res.end('{"ok":true}');
+  }
+  const rec = id => { const r = PLATFORM.tenants[String(id ?? '')]; return r && r.id !== PLATFORM.defaultTenant ? r : null; };
+  if (req.method === 'GET' && p === '/api/operator/summary') {
+    const s = platSms(), byStatus = {};
+    for (const r of Object.values(PLATFORM.tenants)) byStatus[r.status] = (byStatus[r.status] || 0) + 1;
+    return send(res, 200, {
+      sms: { month: s.month, used: s.used, budget: smsBudget() || null, killed: !!s.killed, provider: !!SMS_PROVIDER, tenantAllowance: SMS_TENANT_ALLOWANCE },
+      boards: byStatus, storageCapMb: STORAGE_CAP ? Math.round(STORAGE_CAP / 1048576) : null, visitPictureDays: VISIT_PHOTO_DAYS || null,
+      erasures: Object.values(PLATFORM.erasureJobs || {}).map(j => ({ id: j.id, started: j.started, boardsDone: j.done.length, removedFrom: j.removedFrom, deleted: j.deleted, skipped: j.skipped, via: j.via || 'person' })),
+      errors: RECENT_ERRORS.slice(-20), version: APP_VERSION,
+    });
+  }
+  if (req.method === 'GET' && p === '/api/operator/boards') {
+    const out = [];
+    for (const [tid, r] of Object.entries(PLATFORM.tenants)) {
+      const row = { id: tid, original: tid === PLATFORM.defaultTenant, status: r.status, created: r.created, lastActive: r.lastActive || null };
+      try {
+        await runIn(tenantForScan(tid), async () => {
+          smsTenantState(r);
+          Object.assign(row, { accounts: db.users.length, visits: db.bookings.length, storageBytes: storageUsed(), smsOn: smsOnFor(r), smsUsed: r.smsUsed || 0, smsAllowance: Number.isFinite(smsAllowanceFor(r)) ? smsAllowanceFor(r) : null });
+        });
+      } catch { row.unreadable = true; }
+      out.push(row);
+    }
+    return send(res, 200, { boards: out });
+  }
+  if (!post) return send(res, 404, { error: 'not found' });
+  const b = await body(req);
+  if (p === '/api/operator/boards/status') {
+    const r = rec(b.id);
+    if (!r || !['active', 'suspended'].includes(b.status) || r.status === 'pending') return send(res, 400, { error: 'That board cannot be changed.' });
+    r.status = b.status; savePlatform();
+    if (b.status === 'suspended') dropTalkClients(c => c.tid === r.id);
+    return send(res, 200, { ok: true, status: r.status });
+  }
+  if (p === '/api/operator/boards/delete') {
+    const r = rec(b.id);
+    if (!r || b.confirm !== 'DELETE') return send(res, 400, { error: 'Type DELETE and name a board.' });
+    deleteTenant(r.id, false);
+    return send(res, 200, { ok: true });
+  }
+  if (p === '/api/operator/boards/sms') {
+    const r = rec(b.id); if (!r) return send(res, 400, { error: 'That board cannot be changed.' });
+    if ('allowance' in b) { const n = b.allowance === null ? null : parseInt(b.allowance, 10); if (n !== null && !(n >= 0 && n <= 100000)) return send(res, 400, { error: 'Allowance must be a number from 0 to 100000.' }); r.smsAllowance = n; if (n === null) delete r.smsAllowance; }
+    if ('on' in b) r.smsOn = !!b.on;
+    savePlatform();
+    return send(res, 200, { ok: true });
+  }
+  if (p === '/api/operator/sms') {
+    const s = platSms();
+    if ('budget' in b) { const n = b.budget === null ? null : parseInt(b.budget, 10); if (n !== null && !(n >= 0 && n <= 10_000_000)) return send(res, 400, { error: 'Budget must be a number.' }); s.budget = n; s.alerted = []; }
+    if ('killed' in b) s.killed = !!b.killed;
+    savePlatform();
+    return send(res, 200, { ok: true, budget: smsBudget() || null, killed: !!s.killed });
+  }
+  if (p === '/api/operator/boards/message') {
+    if (limited(req, 'opmsg', 20, 3_600_000)) return tooMany();
+    const r = rec(b.id), text = clean(b.message, 2000);
+    if (!r || !text) return send(res, 400, { error: 'Choose a board and write a message.' });
+    let sent = 0;
+    await runIn(tenantForScan(r.id), async () => { for (const to of ownerEmails()) { plainMail(to, clean(b.subject, 120) || 'A message about your board', text); sent++; } });
+    return send(res, 200, { ok: true, sent });
+  }
+  // Someone asks by post or email to be erased: the operator checks who they are another way, then starts the same job the person would. The log
+  // keeps only that it came from the operator and a short reference (a ticket number), never a name or an address.
+  if (p === '/api/operator/erase') {
+    if (limited(req, 'operase', 20, 3_600_000)) return tooMany();
+    const email = normEmail(b.email), ref = clean(b.reference, 40);
+    if (!EMAIL_RE.test(email) || email.length > 254 || b.identityChecked !== true || !ref) return send(res, 400, { error: 'Give the address, a short reference, and confirm that you checked who is asking.' });
+    let has = false; await eachAccount(email, async () => { has = true; });
+    if (!has) return send(res, 404, { error: 'No account has that address.' });
+    return send(res, 200, { ok: true, requestId: startErasure(email, true, { via: 'operator', reference: ref }) });
+  }
+  return send(res, 404, { error: 'not found' });
+}
+
 // Every request starts here: find its board from the address, then run it inside that board.
 //   /b/<slug>/...      that board (the prefix is removed, so the board's routes see the same paths as ever)
 //   /?b=<slug or code> a link or QR code: sent on to /b/<slug>/ (a join code also carries ?j= so the sign-up form can fill it in)
@@ -2501,7 +2776,12 @@ async function platformRoute(req, res, p) {
 //   anything else      the original ward, served at the root
 async function handle(req, res) {
   res.setHeader('Referrer-Policy', 'no-referrer');   // a board's address is not a secret, but it should not be passed on to other sites
+  res.setHeader('X-Content-Type-Options', 'nosniff');   // an uploaded picture is never run as a page or script
+  res.setHeader('X-Frame-Options', 'DENY');
   const q = req.url.indexOf('?'), pathPart = q < 0 ? req.url : req.url.slice(0, q), qs = q < 0 ? '' : req.url.slice(q);
+  // Nobody who is not signed in needs to send more than a few lines, so they may not send more (everything else may send a picture).
+  if (pathPart.startsWith('/api/platform/') || pathPart.startsWith('/api/operator/') || /\/api\/auth\//.test(pathPart)) req._maxBody = 20_000;
+  if (pathPart.startsWith('/api/operator/')) return operatorRoute(req, res, pathPart);
   if (pathPart.startsWith('/api/platform/')) return platformRoute(req, res, pathPart);
   const m = pathPart.match(/^\/b\/([^/]*)(\/.*)?$/);
   if (!m) {
@@ -2528,7 +2808,12 @@ async function route(req, res) {
   const p = url.pathname;
   let key = KEY_RE.test(req.headers['x-key'] || '') ? req.headers['x-key'] : null;
 
-  if (p === '/healthz') return send(res, 200, { ok: true, version: APP_VERSION });
+  if (p === '/healthz') {
+    // Also says how long ago the last backup ran (scripts/backup.js keeps backup-state.json up to date), so one uptime monitor can warn about both.
+    let backup = null;
+    try { const age = (Date.now() - fs.statSync(path.join(DATA_DIR, 'backup-state.json')).mtimeMs) / 3_600_000; backup = { ageHours: Math.round(age * 10) / 10, stale: age > 36 }; } catch {}
+    return send(res, 200, { ok: true, version: APP_VERSION, backup });
+  }
 
   const m = p.match(/^\/ics\/([A-Za-z0-9_-]+)\.ics$/);
   if (m) {
@@ -2560,9 +2845,7 @@ async function route(req, res) {
   }
 
   // The app's own addresses (see routeTo in public/index.html), so a bookmark or a reload of any screen opens it. Anything else is still a 404.
-  // The screens do not know about board addresses yet, so under /b/<slug>/ there is a holding page and not an app that would talk to the wrong board.
-  if (req.method === 'GET' && req._viaSlug && APP_PATH.test(p)) return html(res, HOLDING_PAGE);
-  if (req.method === 'GET' && APP_PATH.test(p)) return html(res, INDEX_HTML);
+  if (req.method === 'GET' && APP_PATH.test(p)) { res.setHeader('Content-Security-Policy', APP_CSP); return html(res, INDEX_HTML); }
 
   // With accounts on, everything below needs a signed-in, confirmed, unblocked user, and "who is this" comes from the session.
   let me = null;
@@ -2571,6 +2854,7 @@ async function route(req, res) {
     me = sessionUser(req);
     if (!me) return send(res, 401, { error: 'login' });
     key = me.key; req._me = me;
+    touchActive();
   }
 
   if (req.method === 'GET' && p.startsWith('/vendor/')) return serveVendor(req, res, p);
@@ -2682,6 +2966,7 @@ async function route(req, res) {
     target.photos = target.photos || [];
     if (p === '/api/photo/add') {
       if (!validBookingPhoto(b.photo)) return send(res, 400, { error: 'That picture is invalid or too large' });
+      if (storageFull(Math.floor(b.photo.length * 0.75))) return send(res, 413, { error: FULL_MSG });
       if (target.photos.length >= MAX_BOOKING_PHOTOS) return send(res, 400, { error: `Up to ${MAX_BOOKING_PHOTOS} pictures per visit` });
       target.photos.push(storeBookingPhoto(b.photo));
     } else {
@@ -3056,6 +3341,7 @@ async function route(req, res) {
     // Gallery pictures (the pictures/ folder): the admin can add and remove them from the Photos tab.
     if (req.method === 'POST' && p === '/api/admin/pictures/add') {
       if (!validBookingPhoto(b.photo)) return send(res, 400, { error: 'That picture is invalid or too large' });
+      if (storageFull(Math.floor(b.photo.length * 0.75))) return send(res, 413, { error: FULL_MSG });
       const [, kind, b64] = b.photo.match(/^data:image\/(png|jpe?g|webp);base64,(.*)$/);
       const name = 'photo-' + id() + '.' + (kind === 'jpeg' ? 'jpg' : kind);
       fs.mkdirSync(picturesDir(), { recursive: true });
@@ -3178,6 +3464,22 @@ async function route(req, res) {
       rec.joinCode = newJoinCode(); savePlatform();
       return send(res, 200, { ok: true, slug: rec.slug, joinCode: rec.joinCode, invitePath: '/b/' + rec.slug + '/?j=' + rec.joinCode });
     }
+    // What this board is using: space for pictures, texts left this month, and visit pictures about to be removed.
+    if (req.method === 'GET' && p === '/api/admin/usage') {
+      const r = smsTenantState(tenantRec()), cap = storageCap(), allow = smsAllowanceFor(r);
+      return send(res, 200, {
+        storage: { usedBytes: storageUsed(), capBytes: cap || null },
+        sms: { available: !!SMS_PROVIDER, on: smsOnFor(r), month: r.smsMonth, used: r.smsUsed || 0, allowance: Number.isFinite(allow) ? allow : null, left: Number.isFinite(allow) ? Math.max(0, allow - (r.smsUsed || 0)) : null, paused: !!platSms().killed },
+        visitPictures: { keepDays: isDefaultTenant() || !VISIT_PHOTO_DAYS ? null : VISIT_PHOTO_DAYS, expiringSoon: photosExpiringSoon() },
+      });
+    }
+    // The owner switches texts on or off for this board.
+    if (req.method === 'POST' && p === '/api/admin/sms') {
+      if (!can(me, 'invite')) return send(res, 403, { error: 'Only an owner can do this.' });
+      if (!SMS_PROVIDER) return send(res, 400, { error: 'Text messages are not set up on this site.' });
+      tenantRec().smsOn = !!b.on; savePlatform();
+      return send(res, 200, { ok: true, on: smsOnFor(tenantRec()) });
+    }
     // What deleting this board would remove, for the sheet that asks the owner to confirm.
     if (req.method === 'GET' && p === '/api/admin/board/summary') {
       if (!can(me, 'invite')) return send(res, 403, { error: 'Only an owner can do this.' });
@@ -3263,7 +3565,7 @@ sweepPendingBoards();
 sweepDeletedCopies();
 if (!SESSION_SECRET_FROM_ENV) console.warn('WARNING: SESSION_SECRET is not set, so a signing key is kept in DATA_DIR/session.key. Set SESSION_SECRET in the environment so no key sits beside the data.');
 for (const jobId of Object.keys(PLATFORM.erasureJobs)) runErasure(jobId);   // an erasure that was running when the server stopped carries on
-http.createServer((req, res) => handle(req, res).catch(e => { console.error(e); send(res, 500, { error: 'Something went wrong' }); }))
+http.createServer((req, res) => handle(req, res).catch(e => { console.error(e); send(res, e && e.message === 'too large' ? 413 : 500, { error: e && e.message === 'too large' ? 'That is too large.' : 'Something went wrong' }); }))
   .listen(PORT, () => {
     console.log(`Visit booker on http://localhost:${PORT}${ADMIN_PASSWORD || ADMIN_ROLES ? '' : '  (admin disabled: set ADMIN_PASSWORD)'}`);
     if (ADMIN_ROLES) runIn(tenantFor(), () => {
@@ -3282,4 +3584,6 @@ http.createServer((req, res) => handle(req, res).catch(e => { console.error(e); 
     console.log(SMS_PROVIDER ? `SMS reminders on via ${SMS_PROVIDER === 'vonage' ? 'Vonage' : 'Twilio'} (UK mobiles only)` : 'SMS reminders off (set VONAGE_API_KEY/VONAGE_API_SECRET, or TWILIO_ACCOUNT_SID/TWILIO_AUTH_TOKEN/TWILIO_FROM_NUMBER, to enable)');
     for (const id of Object.keys(PLATFORM.tenants)) runIn(getTenant(id), syncThumbs);
     scheduleDailyReminders();
+    dailyMaintenance();
+    applyErasedList().catch(e => console.warn('erased list failed:', e.message));
   });
