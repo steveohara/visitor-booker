@@ -1,0 +1,45 @@
+help/src/content/docs/playing-together.mdx
+  h_32373f709924d7 40-41,114-125,129
+  h_32373f709924d7 42,126
+README.md
+  h_32373f709924d7 80,86-89,143,155
+help/src/content/docs/annagram.mdx
+  h_32373f709924d7 74
+help/src/content/docs/boggle.mdx
+  h_32373f709924d7 127-129
+help/src/content/docs/connections.mdx
+  h_32373f709924d7 82,84
+help/src/content/docs/countdown-games.mdx
+  h_32373f709924d7 140
+help/src/content/docs/word-game.mdx
+  h_32373f709924d7 43,125-127,130
+public/index.html
+  h_32373f709924d7 580-583,1578-1579,2149,2175,2251,2410,2427,2430,2619,2871-2888,2901,2928,2938,4703,4707,4891,4907,4914,4934,4952
+server.js
+  h_32373f709924d7 628-670,717,899,1018,1083,1173,1197,1207,3121-3122,3134-3135,3147-3148,3156-3157,3163-3170
+tests/annagram-ui.test.js
+  h_32373f709924d7 83,100
+tests/connections-competitive-ui.test.js
+  h_32373f709924d7 70
+tests/connections-ui.test.js
+  h_32373f709924d7 110
+tests/game-newgame.test.js
+  h_32373f709924d7 123-124,129
+tests/game-rounds-ui.test.js
+  h_32373f709924d7 1-52
+tests/game-rounds.test.js
+  h_32373f709924d7 1-84
+tests/join-ui.test.js
+  h_32373f709924d7 109-110,113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f1736e6de089626170db87d849d5cb22eaef532c",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
