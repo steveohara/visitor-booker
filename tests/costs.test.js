@@ -192,6 +192,16 @@ const hashOf = pw => { const salt = crypto.randomBytes(16); return `scrypt$${sal
     // ---------- suspend, delete, message, erase on request ----------
     t.ok((await req(S, '/api/operator/boards/status', { body: { id: idB, status: 'suspended' }, headers: OP })).ok && (await req(S, `/b/${B.slug}/api/week`, { headers: B.owner })).status === 404, 'a suspended board is not found by anyone');
     t.ok((await req(S, '/api/operator/boards/status', { body: { id: idB, status: 'active' }, headers: OP })).ok && (await req(S, `/b/${B.slug}/api/week`, { headers: B.owner })).ok, 'and opens again when the operator says so');
+    // ---------- the master account of the original ward is the operator in the browser ----------
+    const M = { cookie: ward.sam.cookie };
+    t.ok((await req(S, '/api/operator/me', { headers: M })).j.via === 'master' && (await req(S, '/api/operator/boards', { headers: M })).ok, 'the master account, signed in on the original ward, can use the operator routes without the separate login');
+    t.ok((await req(S, '/api/operator/me', { headers: A.owner })).status === 401 && (await req(S, '/api/operator/me', { headers: { cookie: (await makeUsers(S, { bystander: 'Bea Stander' })).bystander.cookie } })).status === 401 && (await req(S, '/api/operator/me')).status === 401, 'a board owner, an ordinary account on the ward and nobody are refused');
+    const listM = await req(S, '/api/operator/boards', { headers: M });
+    t.ok(listM.j.boards.every(b => /^[a-z0-9]{6,32}$/.test(b.slug)) && !/@|Board [A-D]|Owa|Owb|Sam|Vic/.test(listM.text), "the list has each board's address and numbers, and no names or email addresses");
+    t.ok((await req(S, '/api/operator/boards/status', { body: { id: idB, status: 'archived' }, headers: M })).ok && (await req(S, `/b/${B.slug}/api/week`, { headers: B.owner })).status === 404 && (await req(S, '/api/operator/boards', { headers: M })).j.boards.find(b => b.id === idB).status === 'archived', 'archiving closes a board and lists it as archived');
+    t.ok((await req(S, '/api/operator/boards/status', { body: { id: idB, status: 'active' }, headers: M })).ok && (await req(S, `/b/${B.slug}/api/week`, { headers: B.owner })).ok, 'and it opens again');
+    const wrongPw = await req(S, '/api/operator/boards/delete', { body: { id: idD, confirm: 'DELETE', currentPassword: 'not-the-password' }, headers: M });
+    t.ok(wrongPw.status === 403 && plat().tenants[idD], 'as the master account, deleting a board needs the password again, and a wrong one deletes nothing');
     t.ok((await req(S, '/api/operator/boards/status', { body: { id: idWard, status: 'suspended' }, headers: OP })).status === 400 && (await req(S, '/api/operator/boards/delete', { body: { id: idWard, confirm: 'DELETE' }, headers: OP })).status === 400, 'the original ward cannot be suspended or deleted from here');
     const msg = await req(S, '/api/operator/boards/message', { body: { id: idC, subject: 'Hello', message: 'Please check your board.' }, headers: OP });
     t.ok(msg.ok && msg.j.sent === 1 && !/@/.test(msg.text) && await until(() => mailsTo('owc@example.com').some(m => /Please check your board/.test(m.text)), 3000, 50), 'the operator can message an owner; the server finds the address and the operator never sees it');

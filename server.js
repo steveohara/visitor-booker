@@ -359,7 +359,7 @@ function scheduleFor(date) {
 const endOf = start => fromMin(toMin(start) + db.config.slotMinutes);
 const blockFor = (date, start) => db.blocks.find(b => b.date === date && (!b.start || b.start === start));
 const id = () => crypto.randomBytes(9).toString('base64url');
-const APP_PATH = /^\/(?:|book|visits|photos|settings(?:\/(?:account|sounds|gestures))?|play(?:\/games|\/game\/[A-Za-z0-9_-]{1,64})?|talk(?:\/[A-Za-z0-9_-]{1,64})?|admin(?:\/(?:schedule|insights|users|board))?)\/?$/;
+const APP_PATH = /^\/(?:|book|visits|photos|settings(?:\/(?:account|sounds|gestures))?|play(?:\/games|\/game\/[A-Za-z0-9_-]{1,64})?|talk(?:\/[A-Za-z0-9_-]{1,64})?|admin(?:\/(?:schedule|insights|users|board|operator))?)\/?$/;
 
 function problemWith(date, start, key) {
   if (!DATE_RE.test(date) || !TIME_RE.test(start)) return 'invalid slot';
@@ -2664,10 +2664,13 @@ function operatorOk(req) {
 }
 let OP_CODE = null;
 async function operatorRoute(req, res, p) {
-  if (!OPERATOR_EMAIL || !OPERATOR_HASH || !ACCOUNTS) return send(res, 404, { error: 'not found' });
+  // Two ways in: the operator identity from the environment (password, then an emailed code), or the signed-in master account of the original ward.
+  const separate = !!(OPERATOR_EMAIL && OPERATOR_HASH);
+  if (!ACCOUNTS || (!separate && !ADMIN_ROLES)) return send(res, 404, { error: 'not found' });
   const tooMany = () => send(res, 429, { error: 'Too many attempts. Please wait a few minutes and try again.' });
   const post = req.method === 'POST';
   if (post && p === '/api/operator/login') {
+    if (!separate) return send(res, 404, { error: 'not found' });
     if (limited(req, 'oplogin', 10, 3_600_000) || blocked(req)) return tooMany();
     const b = await body(req), emailOk = normEmail(b.email) === OPERATOR_EMAIL;
     const pwOk = await checkPw(String(b.password ?? ''), emailOk ? OPERATOR_HASH : DUMMY_HASH).catch(() => false);
@@ -2678,6 +2681,7 @@ async function operatorRoute(req, res, p) {
     return send(res, 200, { ok: true, step: 'code' });
   }
   if (post && p === '/api/operator/verify') {
+    if (!separate) return send(res, 404, { error: 'not found' });
     if (limited(req, 'opverify', 20, 3_600_000) || blocked(req)) return tooMany();
     const b = await body(req), code = String(b.code ?? '').replace(/\s/g, '');
     const bad = () => { noteFail(req); return send(res, 400, { error: "That code isn't right." }); };
@@ -2687,7 +2691,12 @@ async function operatorRoute(req, res, p) {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Set-Cookie': opCookie(req) });
     return res.end(JSON.stringify({ ok: true }));
   }
-  if (!operatorOk(req)) return send(res, 401, { error: 'operator' });
+  let masterUser = null;
+  if (!operatorOk(req)) {
+    masterUser = await runIn(tenantFor(), async () => { const u = sessionUser(req); return u && isMasterUser(u) && u.verified && !u.blocked ? u : null; });
+    if (!masterUser) return send(res, 401, { error: 'operator' });
+  }
+  if (req.method === 'GET' && p === '/api/operator/me') return send(res, 200, { ok: true, via: masterUser ? 'master' : 'operator' });
   if (post && p === '/api/operator/logout') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': 'vo=; Path=/api/operator; Max-Age=0; HttpOnly; SameSite=Strict' });
     return res.end('{"ok":true}');
@@ -2706,7 +2715,7 @@ async function operatorRoute(req, res, p) {
   if (req.method === 'GET' && p === '/api/operator/boards') {
     const out = [];
     for (const [tid, r] of Object.entries(PLATFORM.tenants)) {
-      const row = { id: tid, original: tid === PLATFORM.defaultTenant, status: r.status, created: r.created, lastActive: r.lastActive || null };
+      const row = { id: tid, slug: r.slug, original: tid === PLATFORM.defaultTenant, status: r.status, created: r.created, lastActive: r.lastActive || null };
       try {
         await runIn(tenantForScan(tid), async () => {
           smsTenantState(r);
@@ -2721,14 +2730,16 @@ async function operatorRoute(req, res, p) {
   const b = await body(req);
   if (p === '/api/operator/boards/status') {
     const r = rec(b.id);
-    if (!r || !['active', 'suspended'].includes(b.status) || r.status === 'pending') return send(res, 400, { error: 'That board cannot be changed.' });
+    if (!r || !['active', 'suspended', 'archived'].includes(b.status) || r.status === 'pending') return send(res, 400, { error: 'That board cannot be changed.' });
     r.status = b.status; savePlatform();
-    if (b.status === 'suspended') dropTalkClients(c => c.tid === r.id);
+    if (b.status !== 'active') dropTalkClients(c => c.tid === r.id);
     return send(res, 200, { ok: true, status: r.status });
   }
   if (p === '/api/operator/boards/delete') {
     const r = rec(b.id);
     if (!r || b.confirm !== 'DELETE') return send(res, 400, { error: 'Type DELETE and name a board.' });
+    // Signed in as the master account, the password is asked for again before a board is destroyed.
+    if (masterUser && !(await checkPw(String(b.currentPassword ?? ''), masterUser.hash).catch(() => false))) { noteFail(req); return send(res, 403, { error: 'Your password is wrong.' }); }
     deleteTenant(r.id, false);
     return send(res, 200, { ok: true });
   }

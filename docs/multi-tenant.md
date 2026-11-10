@@ -64,7 +64,7 @@ DATA_DIR/
 
 | Action | What happens |
 |---|---|
-| Suspend / reopen | Operator only. Data kept, nobody can enter, live streams close, reminders stop. |
+| Disable or archive / reopen | Operator only. Data kept, nobody can enter, live streams close, reminders stop. The two differ only in how the operator lists them. |
 | Leave | An account deletes itself with its password and `DELETE`. The only owner cannot; they make someone else an owner first, or delete the board. |
 | Delete a board | An owner, with password and `DELETE`, after a sheet with real counts. The whole folder goes. A copy of `db.json` (not pictures) is kept 30 days only if asked. |
 | Download | An owner gets a zip of the board's data and pictures, without password hashes, codes or device keys. |
@@ -104,8 +104,9 @@ There is no list of who is on which board, so the tools search every board for a
   the operator at 50%, 80% and 100%. Every text goes through `smsSend()`.
 - **Space:** one cap on a board's pictures and visit pictures together. Visit pictures are removed 90 days after the visit. The original ward has no cap and
   keeps its pictures.
-- **The operator** (`OPERATOR_EMAIL`, `OPERATOR_PASSWORD_HASH`, emailed code) sees board ids and numbers only. It can suspend, delete, set allowances, set the
-  budget and kill switch, message an owner (the server finds the address) and start an erasure on request.
+- **The operator** is the master account of the original ward, signed in (Admin, Operator), or a separate identity from `OPERATOR_EMAIL` and `OPERATOR_PASSWORD_HASH` with an emailed code. It sees
+  board addresses and numbers only, never names, content or addresses. It can disable, archive and reopen a board, delete one (the master account's password is asked for again), set allowances,
+  set the budget and kill switch, message an owner (the server finds the address) and start an erasure on request. Disabled and archived boards are closed to everyone and keep all their data.
 
 ## Operations
 

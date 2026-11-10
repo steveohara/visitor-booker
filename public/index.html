@@ -1262,6 +1262,7 @@ async function load(quiet) {
   if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'insights') S.stats = await api('/api/admin/stats');
   if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'users') S.users = await api('/api/admin/users');
   if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'board' && ownerNow()) S.boardInfo = await loadBoardInfo();
+  if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'operator' && operatorNow()) { const keep = S.op && { q: S.op.q, filter: S.op.filter }; S.op = { ...await loadOperator(), ...keep }; }
   // the schedule's slot sheet and the Users list both offer a message button, so both tabs need to know what is set up
   if (S.tab === 'admin' && S.adminInfo && (S.adminTab === 'users' || S.adminTab === 'schedule')) S.messaging = await api('/api/admin/messaging').catch(() => null);
   // the latest photos peek out of the header; fetch them once in the background
@@ -1357,7 +1358,7 @@ function parseRoute(pathname) {
   if (a === 'talk' && n === 1) return { ...r, tab: 'talk' };
   if (a === 'talk' && n === 2 && ROUTE_ID.test(b)) return { ...r, tab: 'talk', talkId: b };
   if (a === 'admin' && n === 1) return { ...r, tab: 'admin' };
-  if (a === 'admin' && n === 2 && ['schedule', 'insights', 'users', 'board'].includes(b)) return { ...r, tab: 'admin', adminTab: b };
+  if (a === 'admin' && n === 2 && ['schedule', 'insights', 'users', 'board', 'operator'].includes(b)) return { ...r, tab: 'admin', adminTab: b };
   return { ...r, known: false };
 }
 // the address of what is on screen now
@@ -1419,7 +1420,7 @@ async function routeTo(r, first) {
   try {
     if (r.tab === 'play') S.playTab = r.playTab;
     if (r.tab === 'settings') S.setTab = r.setTab;
-    if (r.tab === 'admin') S.adminTab = (r.adminTab === 'users' && !S.accounts) || (r.adminTab === 'board' && !ownerNow()) ? 'schedule' : r.adminTab;
+    if (r.tab === 'admin') S.adminTab = (r.adminTab === 'users' && !S.accounts) || (r.adminTab === 'board' && !ownerNow()) || (r.adminTab === 'operator' && !operatorNow()) ? 'schedule' : r.adminTab;
     // The first time, the page has just been drawn for this tab, so only the tabs with their own data load it. After that every move loads afresh.
     if (!first || ['photos', 'play', 'talk'].includes(r.tab)) await selectTab(r.tab);
     if (r.gameId && r.gameId !== S.openGameId) {
@@ -5151,7 +5152,8 @@ function adminView() {
     h('button', { 'aria-pressed': S.adminTab === 'schedule', onclick: () => { S.adminTab = 'schedule'; load(); } }, ic('cal'), 'Schedule'),
     h('button', { 'aria-pressed': S.adminTab === 'insights', onclick: () => { S.adminTab = 'insights'; load(); } }, ic('chart'), 'Insights'),
     S.accounts ? h('button', { 'aria-pressed': S.adminTab === 'users', onclick: () => { S.adminTab = 'users'; load(); } }, ic('users'), 'Users') : null,
-    ownerNow() ? h('button', { 'aria-pressed': S.adminTab === 'board', onclick: () => { S.adminTab = 'board'; load(); } }, ic('gear'), 'Board') : null);
+    ownerNow() ? h('button', { 'aria-pressed': S.adminTab === 'board', onclick: () => { S.adminTab = 'board'; load(); } }, ic('gear'), 'Board') : null,
+    operatorNow() ? h('button', { 'aria-pressed': S.adminTab === 'operator', onclick: () => { S.adminTab = 'operator'; load(); } }, ic('list'), 'Operator') : null);
   // A small, easy-to-miss line so an admin can check a deploy really landed (see deploy.sh and the README's Hosting section),
   // without it meaning anything to an ordinary visitor (it's admin-only, and never shown to them).
   const versionNote = S.adminInfo.version ? h('p', { class: 'muted', style: 'margin:14px 0 0;font-size:11px;opacity:.55' }, `Build ${S.adminInfo.version}`) : null;
@@ -5160,6 +5162,7 @@ function adminView() {
   if (S.adminTab === 'insights') return h('div', { class: 'admin-fill' }, seg, insightsView(), versionNote);
   if (S.adminTab === 'users') return h('div', { class: 'admin-fill' }, seg, usersView(), versionNote);
   if (S.adminTab === 'board' && ownerNow()) return h('div', { class: 'admin-fill' }, seg, boardView(), versionNote);
+  if (S.adminTab === 'operator' && operatorNow()) return h('div', { class: 'admin-fill' }, seg, operatorView(), versionNote);
   return h('div', { class: 'admin-fill' }, seg,
     h('div', { class: 'actions', style: 'margin:0 0 14px' },
       h('button', { class: 'btn', onclick: settingsSheet }, 'Settings & hours'),
@@ -5803,6 +5806,94 @@ function leaveBoardSheet() {
 const leaveCard = () => h('div', { class: 'help', style: 'margin-top:14px' }, h('b', {}, 'Delete my account'),
   h('div', { class: 'muted', style: 'margin:2px 0 10px' }, 'Removes your account and everything you own on this board.'),
   h('div', { class: 'actions' }, h('button', { class: 'btn danger', type: 'button', onclick: leaveBoardSheet }, 'Delete my account…')));
+// ---- Admin → Operator (the master account of the original ward): every board, with the controls ----
+// Board ids, addresses and numbers only. Nothing a board holds, and no names or emails (a message to an owner is sent by the server).
+const operatorNow = () => !!(S.user && S.user.master && !BASE);
+async function opApi(path, body) {
+  const r = await fetch(path, { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong'), { data: j, status: r.status });
+  return j;
+}
+async function loadOperator() {
+  const [summary, list] = await Promise.all([opApi('/api/operator/summary'), opApi('/api/operator/boards')]);
+  return { summary, boards: list.boards };
+}
+const opDay = d => d ? String(d).slice(0, 10) : 'never';
+const OP_STATUS = { active: 'Open', suspended: 'Disabled', archived: 'Archived', pending: 'Waiting for its owner to confirm' };
+function opConfirm(title, body, label, fn) { confirmSheet({ title, body, confirmLabel: label, keepLabel: 'Cancel', onConfirm: async () => { await fn(); toast('Done'); await load(); } }); }
+function operatorView() {
+  const op = S.op;
+  if (!op) return h('p', { class: 'muted' }, 'Loading…');
+  const { summary: sm, boards } = op, q = (op.q || '').trim().toLowerCase(), filt = op.filter || 'all';
+  const card = (title, ...kids) => h('div', { class: 'help', style: 'margin:0 0 14px' }, h('b', {}, title), ...kids);
+  const line = (a, b) => h('div', { style: 'display:flex;justify-content:space-between;gap:10px;margin:6px 0' }, h('span', { class: 'muted' }, a), h('b', {}, b));
+  const counts = Object.entries(sm.boards).map(([k, n]) => `${n} ${(OP_STATUS[k] || k).toLowerCase()}`).join(', ');
+  const budget = h('input', { type: 'number', min: 0, inputmode: 'numeric', 'aria-label': 'Monthly text budget (0 for no limit)', value: sm.sms.budget || 0, style: 'max-width:9em' });
+  const site = card('The site',
+    line('Boards', counts), line('Texts this month', sm.sms.budget ? `${sm.sms.used} of ${sm.sms.budget}` : `${sm.sms.used} (no budget set)`),
+    line('Texts', sm.sms.killed ? 'Paused for everyone' : sm.sms.provider ? 'Running' : 'No text service set up'),
+    h('label', { style: 'display:block;margin:10px 0 0' }, 'Monthly budget (0 for no limit) ', budget),
+    h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px;margin-top:10px' },
+      h('button', { class: 'btn', type: 'button', onclick: async () => { try { await opApi('/api/operator/sms', { budget: +budget.value || 0 }); toast('Budget saved'); await load(); } catch (e) { toast(e.message); } } }, 'Save budget'),
+      h('button', { class: sm.sms.killed ? 'btn primary' : 'btn danger', type: 'button', onclick: () => opConfirm(sm.sms.killed ? 'Let texts go out again?' : 'Stop every text now?',
+        sm.sms.killed ? 'Boards with texts on, and texts left, can send again.' : 'No board can send a text until you switch this back. Email reminders carry on.', sm.sms.killed ? 'Resume texts' : 'Pause all texts', () => opApi('/api/operator/sms', { killed: !sm.sms.killed })) }, sm.sms.killed ? 'Resume texts' : 'Pause all texts')),
+    sm.erasures.length ? h('p', { class: 'muted', style: 'margin:8px 0 0' }, `${plural(sm.erasures.length, 'erasure is', 'erasures are')} running.`) : null,
+    h('details', { style: 'margin-top:8px' }, h('summary', {}, `Recent warnings from the server (${sm.errors.length})`),
+      sm.errors.length ? h('ul', { style: 'margin:6px 0;padding-left:18px;font-size:13px' }, sm.errors.slice().reverse().map(e => h('li', {}, `${e.at.slice(0, 16).replace('T', ' ')}  ${e.text}`))) : h('p', { class: 'muted' }, 'None.')));
+
+  const search = h('input', { type: 'search', 'aria-label': 'Find a board by its address or id', placeholder: 'Find by address', value: op.q || '', style: 'flex:1 1 100%' });
+  const sel = h('select', { 'aria-label': 'Show boards', style: 'flex:1 1 100%' }, [['all', 'All boards'], ['active', 'Open'], ['suspended', 'Disabled'], ['archived', 'Archived'], ['pending', 'Waiting']].map(([v, t]) => h('option', { value: v, selected: v === filt }, t)));
+  const shown = boards.filter(b => (filt === 'all' || b.status === filt) && (!q || b.slug.includes(q) || b.id.toLowerCase().includes(q)));
+  const list = h('div', {}, shown.length ? shown.map(boardRow) : h('p', { class: 'muted' }, 'No board matches.'));
+  const redraw = () => list.replaceChildren(...(() => { op.q = search.value; op.filter = sel.value; const qq = search.value.trim().toLowerCase();
+    const r = boards.filter(b => (sel.value === 'all' || b.status === sel.value) && (!qq || b.slug.includes(qq) || b.id.toLowerCase().includes(qq))); return r.length ? r.map(boardRow) : [h('p', { class: 'muted' }, 'No board matches.')]; })());
+  search.addEventListener('input', redraw); sel.addEventListener('change', redraw);
+  const all = card(`Boards (${boards.length})`, h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:8px 0' }, search, sel), list);
+
+  const email = textField('Their email address', { name: 'email', type: 'email', required: true, autocapitalize: 'none', spellcheck: 'false' });
+  const ref = textField('A short reference (a ticket number, not a name)', { name: 'reference', required: true, maxlength: 40, autocomplete: 'off' });
+  const checked = h('input', { type: 'checkbox' });
+  const erase = card('Erase someone on request', h('div', { class: 'muted', style: 'margin:2px 0 8px' }, 'For a request that came by email or post. Check who is asking first, then this runs the same erasure as "Erase me from every board".'),
+    h('form', { onsubmit: async e => { e.preventDefault(); try { const r = await opApi('/api/operator/erase', { email: email.input.value.trim(), reference: ref.input.value.trim(), identityChecked: checked.checked }); toast('Started. Reference ' + r.requestId); email.input.value = ''; ref.input.value = ''; checked.checked = false; } catch (ex) { toast(ex.message); } } },
+      email.label, ref.label, h('label', { class: 'check' }, checked, 'I have checked that this person is who they say they are'), h('div', { class: 'actions' }, h('button', { class: 'btn danger', type: 'submit' }, 'Erase them from every board'))));
+  return h('div', {}, site, all, erase);
+}
+function boardRow(b) {
+  const kids = [h('div', { style: 'display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap' }, h('b', {}, b.original ? 'The original board' : '/b/' + b.slug + '/'), h('span', { class: 'muted' }, OP_STATUS[b.status] || b.status)),
+    h('div', { class: 'muted', style: 'font-size:13.5px;margin:4px 0' }, `Made ${opDay(b.created)}. Last used ${opDay(b.lastActive)}. ${plural(b.accounts ?? 0, 'account', 'accounts')}, ${plural(b.visits ?? 0, 'visit', 'visits')}, ${fmtBytes(b.storageBytes || 0)} of pictures.`),
+    h('div', { class: 'muted', style: 'font-size:13.5px;margin:4px 0' }, b.smsOn ? `Texts on: ${b.smsUsed} used${b.smsAllowance != null ? ' of ' + b.smsAllowance : ''} this month.` : 'Texts off.')];
+  if (!b.original && b.status !== 'pending') {
+    const set = status => () => opApi('/api/operator/boards/status', { id: b.id, status });
+    kids.push(h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px;margin-top:10px' },
+      b.status === 'active' ? h('button', { class: 'btn', type: 'button', onclick: () => opConfirm('Disable this board?', ['Nobody can open it, its live boards close and reminders stop. Everything is kept.', 'You can open it again at any time.'], 'Disable', set('suspended')) }, 'Disable') : h('button', { class: 'btn primary', type: 'button', onclick: () => opConfirm('Open this board again?', 'People can use it again.', 'Open it', set('active')) }, 'Open again'),
+      b.status !== 'archived' ? h('button', { class: 'btn', type: 'button', onclick: () => opConfirm('Archive this board?', ['It is closed like a disabled board and listed as archived, for a board that is finished with but may be wanted again. Everything is kept.', 'You can open it again at any time.'], 'Archive', set('archived')) }, 'Archive') : null,
+      h('button', { class: 'btn', type: 'button', onclick: () => opMessage(b) }, 'Message owners'),
+      h('button', { class: 'btn', type: 'button', onclick: () => opTexts(b) }, 'Texts…'),
+      h('button', { class: 'btn danger', type: 'button', onclick: () => opDelete(b) }, 'Delete…')));
+  } else if (!b.original) kids.push(h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px;margin-top:10px' }, h('button', { class: 'btn danger', type: 'button', onclick: () => opDelete(b) }, 'Delete…')));
+  return h('div', { style: 'border-top:1px solid var(--line);padding:10px 0' }, ...kids);
+}
+function opMessage(b) {
+  const subject = textField('Subject', { name: 'subject', maxlength: 120, value: 'A message about your board' });
+  const msg = h('textarea', { rows: 6, maxlength: 2000, required: true, 'aria-label': 'Message' });
+  formSheet({ title: 'Message the owners', intro: 'It goes to the people who own this board. You do not see their addresses.', fields: [subject.label, h('label', {}, 'Message', msg)], submit: 'Send',
+    fn: async close => { const r = await opApi('/api/operator/boards/message', { id: b.id, subject: subject.input.value, message: msg.value }); toast(`Sent to ${plural(r.sent, 'owner', 'owners')}`); close(); } });
+}
+function opTexts(b) {
+  const allowance = textField('Texts a month (blank for the site default)', { name: 'allowance', type: 'number', min: 0, inputmode: 'numeric', value: b.smsAllowance == null ? '' : b.smsAllowance });
+  const on = h('input', { type: 'checkbox', checked: !!b.smsOn });
+  formSheet({ title: 'Texts for this board', fields: [allowance.label, h('label', { class: 'check' }, on, 'Texts are switched on')], submit: 'Save',
+    fn: async close => { await opApi('/api/operator/boards/sms', { id: b.id, allowance: allowance.input.value === '' ? null : +allowance.input.value, on: on.checked }); toast('Saved'); close(); await load(); } });
+}
+function opDelete(b) {
+  const pw = textField('Your password', { name: 'password', type: 'password', required: true, autocomplete: 'current-password' });
+  const typed = textField('Type DELETE to confirm', { name: 'confirm', required: true, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });
+  formSheet({ title: 'Delete this board for everyone?', danger: true, submit: 'Delete the board', fields: [pw.label, typed.label],
+    intro: [`This deletes /b/${b.slug}/ with its ${plural(b.accounts ?? 0, 'account', 'accounts')}, ${plural(b.visits ?? 0, 'visit', 'visits')} and pictures. It cannot be undone and no copy is kept.`, 'The owners are not told. Disable or archive it instead if you only want it closed.'],
+    fn: async close => { await opApi('/api/operator/boards/delete', { id: b.id, confirm: typed.input.value.trim(), currentPassword: pw.input.value }); toast('Board deleted'); close(); await load(); } });
+}
+
 // ---- Admin → Board (owners): invite, space and texts, download, delete ----
 async function loadBoardInfo() {
   const [board, usage, summary] = await Promise.all([api('/api/admin/board'), api('/api/admin/usage').catch(() => null), api('/api/admin/board/summary').catch(() => null)]);

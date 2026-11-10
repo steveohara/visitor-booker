@@ -92,3 +92,11 @@ site), but the compiled site under `help/dist/` is not (see `help/README.md`).
 | `boards-leave.png` | The Delete my account sheet |
 | `boards-erase-ask.png` | Erase me from every board, step one |
 | `boards-erase-confirm.png` | Erase me from every board, what will happen and the ERASE box |
+
+## Operator (taken by `tests/screenshots/operator.js`)
+
+| File | Shows |
+|---|---|
+| `operator-site.png` | Admin, Operator: the site card (boards, texts, budget, pause all texts) |
+| `operator-boards.png` | Admin, Operator: the list of boards with their controls |
+| `operator-delete.png` | The sheet that deletes a board |
