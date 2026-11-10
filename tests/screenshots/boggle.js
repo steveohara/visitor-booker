@@ -93,7 +93,7 @@ const openCard = (page, re) => page.evaluate(src => [...document.querySelectorAl
     for (const i of trail.slice(0, 3)) { await phone.locator(`.gk .tk-key.bogtile[data-tile="${i}"]`).click(); await wait(350); }
     await wait(900);
     await shot(phone, 'boggle-board-phone');
-    await phone.click('.gk .tk-btn:has-text("Close board")'); await wait(900); await phone.click('.gk .tk-btn.armed'); await wait(900);
+    await phone.click('.gk .tk-btn:has-text("Close game")'); await wait(900); await phone.click('.gk .tk-btn.armed'); await wait(900);
     await shot(phone, 'boggle-game-screen');
     await phone.ctx.close();
 

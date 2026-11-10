@@ -125,7 +125,7 @@ async function run(t, S, users, browser, label) {
   await press(pr, 0, 1, 2, 3);
   await until(async () => (await found(pr)).includes('plan'));
   t.ok((await found(pr)).join() === 'plan', `${label}: PLAN is new for Priya (each player has their own list)`);
-  await pr.click('.gk .tk-btn:has-text("Close board")'); await wait(900); await pr.click('.gk .tk-btn.armed'); await wait(300);
+  await pr.click('.gk .tk-btn:has-text("Close game")'); await wait(900); await pr.click('.gk .tk-btn.armed'); await wait(300);
   await pr.waitForSelector('.wg-game');
   const live = await pr.innerText('.wg-game');
   t.ok(/Sam Okafor/.test(live) && /3 words/.test(live) && !/planet/i.test(live), `${label}: on the game screen Priya sees Sam's word count but not his words`);

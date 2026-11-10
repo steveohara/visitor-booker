@@ -19,7 +19,7 @@ const goGames = async page => {
   await page.click('.tabs button[aria-label="Play"]'); await page.waitForSelector('.seg'); await wait(600);
   await page.evaluate(() => [...document.querySelectorAll('.seg button')].find(x => x.textContent.includes('Games')).click()); await wait(700);
 };
-const closeBoard = async page => { await page.click('.gk .tk-btn:has-text("Close board")'); await wait(900); await page.click('.gk .tk-btn.armed'); await wait(800); };
+const closeBoard = async page => { await page.click('.gk .tk-btn:has-text("Close game")'); await wait(900); await page.click('.gk .tk-btn.armed'); await wait(800); };
 
 (async () => {
   const S = await startApp({ accounts: true });

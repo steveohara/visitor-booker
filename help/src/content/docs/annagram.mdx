@@ -3,8 +3,6 @@ title: Annagram
 description: Put the letters of a jumbled word back in order before the time runs out. The quicker you are, the more points you get.
 ---
 
-
-
 import {Aside, Steps} from '@astrojs/starlight/components';
 import Screenshot from '../../components/Screenshot.astro';
 import newGame from '../../assets/screenshots/annagram-new-game.png';
@@ -25,7 +23,10 @@ Like the other games, you need to be signed in (see [Accounts and email](/help/a
 1. Open **Play → Games → New game** and choose **Annagram**.
 2. Choose the **theme** for the word: **Geography**, **History**, **Sport**, **Science & Technology**, **Literature** or **Music**.
 3. Choose how many **minutes** the game runs. It starts at **5**. You can pick anything from 1 minute up to 3 hours.
-4. Tick the people to invite (or leave everyone unticked, because other people can ask to join), and choose **Start game**.
+4. **End the round as soon as someone finishes it** is ticked by default, so the round stops there and then for
+   everyone the moment the first person solves it; untick it if you'd rather everyone played on until they solve it
+   themselves or time runs out.
+5. Tick the people to invite (or leave everyone unticked, because other people can ask to join), and choose **Start game**.
 
 </Steps>
 
@@ -61,13 +62,17 @@ If you do not solve it you score 0, but you still count as having played.
 
 ## When the game ends
 
-The game ends when the time runs out, or sooner, when everyone who was invited has solved it. The word is then shown to
-everyone, with each person's time and points. **Whoever scores the most wins**, and if two people are exactly level they both
-win. If nobody solved it, there is no winner.
+By default, the game ends the moment the **first person solves it**: the round stops there and then for everyone
+else, even if they are still partway through, and the result screen says who solved it first. Untick **End the round
+as soon as someone finishes it** when starting the game to let everyone have their own turn instead: then it ends
+when the time runs out, or sooner if everyone who was invited solves it first. Either way, the word is then shown to
+everyone, with each person's time and points. **Whoever scores the most wins**, and if two people are exactly level
+(only possible with that setting unticked) they both win. If nobody solved it, there is no winner.
 
 <Screenshot src={results} alt="The results of an Annagram game: each player's time and points with the winner marked, and the word spelled out" caption="The results. The word is shown to everyone once the game has ended." width={320} />
 
-A **New game with the same players** button starts another game with the same people and the same theme.
+A **New game with the same players** button starts another game with the same people, the same theme and the same
+choice of ending the round on the first solve or letting everyone finish.
 
 ## The league
 

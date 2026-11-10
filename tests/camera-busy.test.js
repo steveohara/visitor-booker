@@ -101,7 +101,7 @@ const { suite, startApp, call, makeUsers, asUser, launch, openAs, wait, until, R
     await until(async () => (await tracks()) === 6, 8000);
     await setBusy(true); await steal(); await until(inUse, 3000);
     await p.click('.gk .tk-menu >> text=Back to the board'); await wait(300);
-    await p.click('.gk .tk-btn:has-text("Close board")'); await wait(900); await p.click('.gk .tk-btn.armed'); await wait(700);
+    await p.click('.gk .tk-btn:has-text("Close game")'); await wait(900); await p.click('.gk .tk-btn.armed'); await wait(700);
     // the camera belongs to the app, not the board: closing the board keeps the choice, and it starts by itself when it is free
     const appChip = () => p.evaluate(() => { const c = document.querySelector('.gx-chip'); return c && !c.hidden ? c.textContent : ''; });
     t.ok(await saved() === 'on' && /in use elsewhere/i.test(await appChip()), 'closing the board keeps the camera on for the rest of the app, and the note at the bottom says it is in use elsewhere: "' + await appChip() + '"');

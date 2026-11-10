@@ -5,7 +5,7 @@
 // Everything is made up, in a throwaway copy of the app. The puzzle is fixed by patching the database so the pictures read well.
 const fs = require('fs');
 const path = require('path');
-const { ROOT, startApp, call, makeUsers, asUser, launch, openAs, wait, until } = require('../helpers');
+const { ROOT, startApp, call, makeUsers, asUser, launch, openAs, wait, until, readTenantDb } = require('../helpers');
 
 const OUT = process.env.OUT || path.join(ROOT, 'help', 'src', 'assets', 'screenshots');
 fs.mkdirSync(OUT, { recursive: true });
@@ -45,7 +45,7 @@ const shot = async (page, name, opts = {}) => { await page.screenshot({ path: pa
     // start the round with a known puzzle, and get its real groups
     await post('tom', '/api/game/join', { id: g.id });
     await post('sam', '/api/game/connections/start', { id: g.id });
-    const answer = JSON.parse(fs.readFileSync(path.join(S.DATA, 'db.json'), 'utf8')).games.find(x => x.id === g.id).answer;
+    const answer = readTenantDb(S.DATA).games.find(x => x.id === g.id).answer;
     const tilesOf = group => answer.map((a, i) => [a, i]).filter(([a]) => a === group).map(([, i]) => i);
 
     // the board, with one group already found and one mistake made

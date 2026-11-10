@@ -19,7 +19,7 @@ const pickKind = (page, label) => page.evaluate(l => [...document.querySelectorA
 const openNewGame = async page => {
   await page.evaluate(() => [...document.querySelectorAll('button')].find(x => /New game/.test(x.textContent)).click()); await wait(700);
 };
-const tick = (page, names) => page.evaluate(names => { for (const b of [...document.querySelectorAll('.sheet label.check')]) if (names.includes(b.querySelector('.jn-name').textContent.trim())) b.querySelector('input').click(); }, names);   // by name: the list is in alphabetical order
+const tick = (page, names) => page.evaluate(names => { for (const b of [...document.querySelectorAll('.sheet .jn-list label.check')]) if (names.includes(b.querySelector('.jn-name').textContent.trim())) b.querySelector('input').click(); }, names);   // by name: the list is in alphabetical order
 
 (async () => {
   const S = await startApp({ accounts: true });

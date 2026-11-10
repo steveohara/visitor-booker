@@ -3,10 +3,6 @@ title: Boggle
 description: Find as many words as you can in a grid of 16 letters before the time runs out.
 ---
 
-
-
-
-
 import {Aside, Steps} from '@astrojs/starlight/components';
 import Screenshot from '../../components/Screenshot.astro';
 import board from '../../assets/screenshots/boggle-board.png';
@@ -108,7 +104,7 @@ The Boggle board works in all the same ways as the word game's board.
 <Screenshot src={boardMenu} alt="The Boggle board's menu, with how tiles are chosen, the camera switch, Tracking speed and the head pointer controls" caption="Menu on the Boggle board. The settings are shared with the word game's board." width={640} />
 
 Closing the board takes two presses (it says **Tap again to close**), so a stray glance cannot shut it. The browser's
-**Back** button counts as a press of **Close board**. The board keeps the screen awake, and the
+**Back** button counts as a press of **Close game**. The board keeps the screen awake, and the
 time left is shown at the top.
 
 ## The game screen

@@ -3,35 +3,26 @@ title: Welcome
 description: What Visit booker is for and how this help site is organised.
 ---
 
-
-
-
-
-
-
-
 import {Card, CardGrid, LinkCard} from '@astrojs/starlight/components';
-import Screenshot from '../../components/Screenshot.astro';
-import headerCollapsed from '../../assets/screenshots/header-collapsed.png';
-import headerExpanded from '../../assets/screenshots/header-expanded.png';
 
 Visit booker is a simple way to arrange visits without calling back and forth to find a free time: see
 which slots are free, book one in a few taps, and (optionally) get an email or text reminder on the
-morning of the visit.
+morning of the visit. It started as a way for friends and family to book a visiting slot with someone on
+a ward, without the usual phone tag to find a time that suits everyone, and it has grown from there.
+
+The aim throughout is to make visiting, and staying in touch, as easy as possible for everyone involved:
+
+- **No app to install and no account needed to get started.** Open a link, see what's free, book it.
+- **The admin can see and manage everything**, so a mix-up or a mistake is always fixable from their side.
+- **Games and a shared Talk board**, so a visit (or the time between visits) can be about more than just
+  the booking. Signed-in visitors can play word and number games together, and a Talk board gives someone
+  who can't speak a shared alphabet board that everyone added to it can see update live.
+- **Built for everyone who needs it, including the person being visited.** The Talk board works with an
+  iPad's Eye Tracking, Dwell Control or Switch Control, and with face gestures and a head pointer, for
+  someone who is paralysed and using only their eyes or small head movements.
 
 This help site covers both sides of the app: booking a visit as a friend or family member, and running
 things as the admin (the person managing the schedule).
-
-## The header, on a phone
-
-Once you are signed in, the coloured header at the top (the person's photo and name, with **Sign out**) starts
-collapsed on a phone, to leave more room for the booking list, a game or a board underneath. A slim bar with a small
-photo, the name, and a chevron (⌄) stays at the top; tap it to slide the full header open, and tap it again to
-collapse it. It always starts collapsed when the app is opened. On a wider screen, where the header sits in its own
-side panel, it is always shown in full.
-
-<Screenshot src={headerCollapsed} alt="The collapsed header: a small photo, the name Margaret, and a chevron pointing down" caption="Collapsed (the default on a phone)." />
-<Screenshot src={headerExpanded} alt="The expanded header: the full photo, name, sub-line and a Sign out button" caption="Tap the bar to open it." />
 
 <CardGrid>
   <LinkCard title="Booking a visit" href="/help/booking-a-visit/" description="Find a free slot and book it." />
@@ -60,7 +51,8 @@ example, a bookmark of a Talk board opens that board, a bookmark of **Play** ope
 A few things are there to stop a stray press doing too much:
 
 - If a window is open over the screen (a booking form, a picture, a menu), **Back** closes it first and stays where you are.
-- On a Talk board or an alphabet board, **Back** works like the board's **Close board** button, so it takes two
+- On a Talk board, **Back** works like the board's **Close board** button; on a word game or Boggle board, it
+  works like **Close game**. Either way it takes two
   separate presses. The first one makes the button say **Tap again to close**.
 - **Back** from a game you are still playing asks first, in the same way as **All games** does.
 

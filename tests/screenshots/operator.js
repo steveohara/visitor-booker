@@ -31,7 +31,7 @@ async function req(S, url, body, headers = {}) {
     await p.evaluate(() => document.activeElement && document.activeElement.blur());
     await p.locator('.help', { hasText: 'The site' }).first().screenshot({ path: path.join(OUT, 'operator-site.png') }); console.log('shot operator-site');
     await p.locator('.help', { hasText: 'Boards (' }).last().screenshot({ path: path.join(OUT, 'operator-boards.png') }); console.log('shot operator-boards');
-    await p.getByRole('button', { name: 'Delete…' }).first().click(); await wait(600);
+    await p.getByRole('button', { name: /^Delete \// }).first().click(); await wait(600);
     await p.evaluate(() => document.activeElement && document.activeElement.blur()); await wait(300);
     await p.locator('.scrim:not(.closing) .sheet').last().screenshot({ path: path.join(OUT, 'operator-delete.png') }); console.log('shot operator-delete');
     await p.ctx.close();

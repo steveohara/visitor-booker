@@ -3,13 +3,6 @@ title: Word game
 description: A quick, live, Wordle-style game between signed-in visitors.
 ---
 
-
-
-
-
-
-
-
 import Screenshot from '../../components/Screenshot.astro';
 import league from '../../assets/screenshots/league.png';
 import games from '../../assets/screenshots/play-games.png';
@@ -32,14 +25,23 @@ tab lets you start or join a quick word-guessing game with other signed-in visit
 
 1. Start a game from **Play → Games → New game**, pick how many minutes the round runs for, and
    invite whoever else you want to play against. Other people can ask to join too (see
-   [Starting and joining games](/help/playing-together/)).
+   [Starting and joining games](/help/playing-together/)). **End the round as soon as someone solves it** is
+   ticked by default, so the round stops there and then for everyone the moment the first person gets it;
+   untick it if you'd rather everyone played on to the deadline.
 2. Everyone races the same secret 5-letter word against the same deadline. Joining partway through
    just means less time, since the clock starts when the game is created, not when each player joins.
 3. You get up to 6 guesses. Each one has to be a real 5-letter word from our word list, which has around five thousand everyday words. People's names are not accepted, and neither are made-up words, and the game tells you if a word is turned away so you can try another.
-4. Your guesses are private until the round ends. The round ends when everyone still playing has finished, or time
-   runs out. Then everyone's guesses and the answer are revealed.
+4. Your guesses are private until the round ends. The round ends when the first person solves it (the default), everyone
+   still playing has finished, or time runs out. Then everyone's guesses and the answer are revealed,
+   with who solved it first picked out.
 
 </Steps>
+
+<Aside type="note">
+  With **End the round as soon as someone solves it** ticked (the default), anyone still guessing when that happens is marked as not
+  having solved it, even if they never ran out of guesses themselves, and their guesses so far are shown as they were.
+  **New game with the same players** carries the setting over to the next round.
+</Aside>
 
 <Screenshot src={newGameSheet} alt="The New game sheet with the round length and the people to invite" caption="New game: choose the round length and who to invite." />
 
@@ -116,7 +118,7 @@ board** on the game screen brings it back.
 <Screenshot src={boardMenu} alt="The alphabet board's menu, with how keys are chosen, the camera switch, Tracking speed and the head pointer controls" caption="Menu on the alphabet board." width={640} />
 
 - **Closing** the board takes two presses (it says **Tap again to close**), so a stray glance can’t shut it. The
-  browser's **Back** button counts as a press of **Close board** too. Closing the board does not take you out of the game; choosing **All games** on the game screen does (it asks first). It keeps the screen awake, and
+  browser's **Back** button counts as a press of **Close game** too. Closing the board does not take you out of the game; choosing **All games** on the game screen does (it asks first). It keeps the screen awake, and
   the time left is shown at the top. When time runs out it says so and reveals the word.
 
 <Aside type="note">

@@ -19,7 +19,7 @@ async function run(t, S, users, browser, label) {
   const ticked = p => p.$$eval('.sheet .jn-list label.check input:checked', e => e.map(x => x.parentElement.querySelector('.jn-name').textContent.trim()));
   const facts = (p, name) => p.evaluate(n => { const row = [...document.querySelectorAll('.sheet .jn-list label.check')].find(x => x.querySelector('.jn-name').textContent.trim() === n); return { chips: [...row.querySelectorAll('.jn-stats [aria-hidden]')].map(x => x.textContent.trim()), words: row.querySelector('.jn-stats').title, height: Math.round(row.getBoundingClientRect().height) }; }, name);
   const card = (p, re) => p.evaluate(src => { const c = [...document.querySelectorAll('.wg-card')].find(x => new RegExp(src).test(x.innerText)); if (c) c.click(); return !!c; }, re);
-  const closeBoard = async p => { await p.click('.gk .tk-btn:has-text("Close board")'); await wait(900); await p.click('.gk .tk-btn.armed'); await wait(700); };
+  const closeBoard = async p => { await p.click('.gk .tk-btn:has-text("Close game")'); await wait(900); await p.click('.gk .tk-btn.armed'); await wait(700); };
 
   // ---------- the invitation list
   await dropGames(S, users.sam);

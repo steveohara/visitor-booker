@@ -1,10 +1,7 @@
 ---
 title: Connections
-description: Sort 16 words into 4 connected groups with your whole team, against the clock and a shared mistake limit.
+description: Sort 16 words into 4 connected groups, either racing everyone else or working together as a team, against the clock.
 ---
-
-
-
 
 import {Aside, Steps} from '@astrojs/starlight/components';
 import Screenshot from '../../components/Screenshot.astro';
@@ -16,9 +13,10 @@ import leagueShot from '../../assets/screenshots/connections-league.png';
 
 Connections sits beside the other games in the **Play** tab, based on the
 [New York Times game of the same name](https://www.nytimes.com/games/connections). You get a grid of **16 words** that
-sort into **4 groups of 4**, each connected in some way: a theme, a category, something they share. Unlike the other
-games here, Connections is **not** a race between players. Your whole team shares one board and solves it together,
-from your own devices, against the clock and a shared number of mistakes.
+sort into **4 groups of 4**, each connected in some way: a theme, a category, something they share. By default it is a
+race: everyone gets the same 16 words but plays their own board, and the first to find all four groups wins. Untick
+**Play against each other** when starting the game to play as one team instead, sharing a single board and a mistake
+limit between you.
 
 Like the other games, you need to be signed in (see [Accounts and email](/help/accounts-and-email/)).
 
@@ -27,8 +25,9 @@ Like the other games, you need to be signed in (see [Accounts and email](/help/a
 <Steps>
 
 1. Open **Play → Games → New game** and choose **Connections**.
-2. Choose the **round length** in minutes (10 to start) and how many **mistakes the team can make** between them (4
-   to start). Both can be changed, from 1 minute up to 3 hours, and 1 to 20 mistakes.
+2. Choose the **round length** in minutes (10 to start) and how many **mistakes** are allowed (4 to start, 1 to 20).
+   **Play against each other** is ticked by default, so each mistake limit is per player; untick it to share one
+   board and one mistake limit as a team instead.
 3. Tick the people to invite (or leave everyone unticked, because other people can ask to join), and choose
    **Create game**.
 
@@ -38,65 +37,70 @@ Like the other games, you need to be signed in (see [Accounts and email](/help/a
 
 This opens a **lobby**, the same as [Letters and Numbers](/help/countdown-games/): nothing is drawn and no clock is
 running yet. The people you invited find the game in their **Play → Games** list, open it and choose **Join**. When
-everyone on the team is there, whoever made the game chooses **Start the round**. The grid appears on every device at
+everyone is there, whoever made the game chooses **Start the round**. The grid appears on every device at
 the same moment, with the clock running.
 
 <Screenshot src={lobby} alt="A Connections lobby: who has joined, how the game works and the Start the round button" caption="The lobby. Only the person who made the game sees the Start button." />
 
 Anyone else signed in can see the lobby under **Games you can join** and ask to join, and anyone already in the game
 can let them in (see [Starting and joining games](/help/playing-together/)). Someone let in after the round has
-started still joins the same shared board, with whatever time is left.
+started still joins the same puzzle, with whatever time is left.
 
-## Playing
+## Playing against each other (the default)
 
-The 16 words are jumbled up on the grid. **Tap four words** you think belong together, then choose **Connect**
-(pressing <kbd>Enter</kbd> on a keyboard does the same thing once four are picked). Tap a word again to put it back if
-you change your mind.
+Everyone gets the very same 16 words and the very same 4 groups, but plays on their own board, independently. **Tap
+four words** you think belong together, then choose **Connect** (pressing <kbd>Enter</kbd> on a keyboard does the same
+thing once four are picked). Tap a word again to put it back if you change your mind.
+
+- **Your own board, your own mistakes.** A correct group of four is locked in on your board straight away, and slides
+  up into the next free row, same as the team game. A wrong guess uses up one of your own mistakes, shown as dots
+  under your grid. Nobody else's guesses or mistakes show up on your board.
+- **Everyone else's progress shows as a number only.** The standings above the board say how many groups each other
+  player has found and how many mistakes they have made, but never which groups, so nobody can read an opponent's
+  hand mid-round.
+- **Using up your own mistakes puts you out,** without ending the round for anyone still trying.
+- **The first person to find all four groups wins**, and the round ends there and then for everyone else, even if
+  they are still partway through. The result screen names the winner and their score, and reveals the full answer to
+  everyone. If nobody manages it before time runs out, nobody wins that round.
+
+## Playing as a team
+
+Untick **Play against each other** when starting the game for the cooperative version: everyone shares **one** board
+and **one** mistake limit, and plays it together from your own devices.
 
 - **Anyone on the team can guess.** It is one shared board: whoever presses Connect first, right or wrong, is seen by
   everyone else on their own device within a few seconds.
 - **A correct group of four is locked in for the whole team straight away**, shown in its own colour with its words no
-  longer pickable. The four words slide up into the next free row from the top, and the rest of the grid closes up to
-  fill the gap, keeping everyone else's relative order, so the board fills downwards as the team gets things right.
-  What the connection actually is stays hidden until that group is found, or the round ends.
-- **A wrong guess** (the four are not all the same group) uses up one of the team's shared mistakes, shown as dots
-  under the grid. Guessing a group that has already been found again also counts as a mistake, not a free pass.
+  longer pickable. What the connection actually is stays hidden until that group is found, or the round ends.
+- **A wrong guess** (the four are not all the same group) uses up one of the team's shared mistakes. Guessing a group
+  that has already been found again also counts as a mistake, not a free pass.
+- **The round ends** when all 4 groups are found (a team win), the shared mistake limit is used up, or the clock runs
+  out. Either way, every group's label and the full answer are shown to everyone.
 
-<Screenshot src={board} alt="A Connections board in progress: a timer, 16 word tiles with one group already found and highlighted, a row of mistake dots with one used, and Clear and Connect buttons" caption="One group found, one mistake made. Everyone on the team sees this." width={320} />
-
-## When the round ends
-
-The round ends, whichever happens first:
-
-- **All 4 groups are found.** The team wins.
-- **The shared mistake limit is used up.**
-- **The clock runs out.**
-
-Either way, every group's label and the full answer are shown to everyone.
+<Screenshot src={board} alt="A Connections board in progress: a timer, 16 word tiles with one group already found and highlighted, a row of mistake dots with one used, and Clear and Connect buttons" caption="One group found, one mistake made." width={320} />
 
 <Screenshot src={results} alt="The end of a solved Connections round: the full grid coloured by group, the four group labels underneath, and a Play again with the same people button" caption="Solved it. The labels and the full grid are revealed." width={320} />
 
-A **Play again with the same people** button starts another round with the same team, the same length and the same
-mistake limit.
+A **Play again with the same people** button starts another round with the same people, the same length, the same
+mistake limit and the same choice of playing against each other or as a team.
 
 ## The league
 
 Connections has its own league on the **Play → League** page. Choose **Connections** above the table. Points from
-different games are never added together.
-
-Because Connections is a team game, **everyone who joined a finished round gets the same result**, whether or not they
-personally pressed the winning guess.
+different games are never added together, and games played against each other and as a team are counted together.
 
 <Screenshot src={leagueShot} alt="The Connections league table with a panel explaining how it is scored" caption="The Connections league. The panel under the table explains the scoring." />
 
-The team scores 25 points for each group found, minus 5 for every mistake. Finding all 4 wins the round and adds a
-further 50 points, plus up to 50 more for speed: the full 50 the moment the clock starts, falling steadily to 0 at the
-deadline. Running out of time or out of mistakes with groups still unfound is a loss, scored on whatever the team
-found before that happened. The columns are:
+Scoring is 25 points for each group found, minus 5 for every mistake. Finding all 4 (the winner, in a versus game; the
+whole team, in a team game) adds a further 50 points, plus up to 50 more for speed: the full 50 the moment the clock
+starts, falling steadily to 0 at the deadline. Running out of time or out of mistakes with groups still unfound is a
+loss, scored on whatever was found before that happened. In a team game **everyone who joined a finished round gets
+the same result**, whether or not they personally pressed the winning guess; in a versus game, each player keeps
+their own. The columns are:
 
 - **Played:** the rounds you were in.
-- **Wins:** the rounds your team won.
-- **Avg groups:** how many of the 4 groups your team found, in each round you played.
+- **Wins:** the rounds you (or your team) won.
+- **Avg groups:** how many of the 4 groups you (or your team) found, in each round you played.
 - **Points:** the total. Players are ranked by points, then by wins.
 
 An admin can clear the leagues; see the [Admin guide](/help/admin-guide/#clearing-the-league-tables).

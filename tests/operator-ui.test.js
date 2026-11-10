@@ -47,7 +47,7 @@ async function req(S, url, body, headers = {}) {
       const body = await p.locator('body').innerText();
       t.ok(/Boards \(3\)/.test(body) && body.includes('/b/' + A.slug + '/') && body.includes('/b/' + B.slug + '/') && body.includes('The original board'), `${kind}: the master account sees every board by its address`);
       t.ok(!/@example\.com|Operator Board|Ola Alpha|Olu Beta/.test(body), `${kind}: with no names or email addresses on the screen`);
-      t.ok(!(await p.getByRole('button', { name: 'Delete…' }).first().isDisabled()) && (await p.getByRole('button', { name: 'Disable' }).count()) === 2, `${kind}: each board but the original has its controls (two boards, so two Disable buttons)`);
+      t.ok(!(await p.getByRole('button', { name: /^Delete \// }).first().isDisabled()) && (await p.getByRole('button', { name: 'Disable' }).count()) === 2, `${kind}: each board but the original has its controls (two boards, so two Disable buttons)`);
 
       // find by address
       await p.locator('input[aria-label="Find a board by its address or id"]').fill(B.slug);
@@ -101,7 +101,7 @@ async function req(S, url, body, headers = {}) {
 
       // delete needs the password and the word
       if (kind === 'webkit') {   // chrome keeps board A for webkit; webkit deletes it, and chrome has deleted a board of its own below
-        await row(A.slug).getByRole('button', { name: 'Delete…' }).click(); await wait(500);
+        await row(A.slug).getByRole('button', { name: /^Delete \// }).click(); await wait(500);
         const sh = p.locator('.scrim:not(.closing) .sheet');
         await sh.locator('input[name=password]').fill('wrong-password-1'); await sh.locator('input[name=confirm]').fill('DELETE');
         await sh.getByRole('button', { name: 'Delete the board' }).click();
@@ -113,7 +113,7 @@ async function req(S, url, body, headers = {}) {
       } else {
         const C = await makeBoard('opc@example.com', 'Ola Gamma', 'Operator Board C');
         await p.reload(); await p.waitForSelector('text=The site', { timeout: 15000 });
-        await row(C.slug).getByRole('button', { name: 'Delete…' }).click(); await wait(500);
+        await row(C.slug).getByRole('button', { name: /^Delete \// }).click(); await wait(500);
         const sh = p.locator('.scrim:not(.closing) .sheet');
         await sh.locator('input[name=password]').fill('correct-horse-9'); await sh.locator('input[name=confirm]').fill('delete');
         await sh.getByRole('button', { name: 'Delete the board' }).click(); await wait(1200);

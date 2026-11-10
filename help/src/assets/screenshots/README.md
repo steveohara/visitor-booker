@@ -23,8 +23,7 @@ Put the `import` lines directly under the page's front matter, with a blank line
 
 | Page | Screenshots |
 |---|---|
-| Welcome | `header-collapsed`, `header-expanded` (made by `tests/screenshots/header.js`) |
-| Booking a visit | `week-list-view`, `week-overview`, `book-sheet` |
+| Booking a visit | `week-list-view`, `week-overview`, `book-sheet`, `header-collapsed`, `header-expanded` (the last two made by `tests/screenshots/header.js`) |
 | Managing your visits | `my-visits`, `manage-visit` |
 | Pictures and memories | `photos-tab` |
 | SMS reminders | `book-sheet-sms-optin` |

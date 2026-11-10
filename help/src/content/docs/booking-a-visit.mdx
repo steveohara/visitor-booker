@@ -3,15 +3,24 @@ title: Booking a visit
 description: How to find a free slot and book it.
 ---
 
-
-
-
-
 import Screenshot from '../../components/Screenshot.astro';
 import weekList from '../../assets/screenshots/week-list-view.png';
 import weekOverview from '../../assets/screenshots/week-overview.png';
 import bookSheet from '../../assets/screenshots/book-sheet.png';
+import headerCollapsed from '../../assets/screenshots/header-collapsed.png';
+import headerExpanded from '../../assets/screenshots/header-expanded.png';
 import {Aside, Steps} from '@astrojs/starlight/components';
+
+## The header, on a phone
+
+Once you are signed in, the coloured header at the top (the person's photo and name, with **Sign out**) starts
+collapsed on a phone, to leave more room for the booking list, a game or a board underneath. A slim bar with a small
+photo, the name, and a chevron (⌄) stays at the top; tap it to slide the full header open, and tap it again to
+collapse it. It always starts collapsed when the app is opened. On a wider screen, where the header sits in its own
+side panel, it is always shown in full.
+
+<Screenshot src={headerCollapsed} alt="The collapsed header: a small photo, the name Margaret, and a chevron pointing down" caption="Collapsed (the default on a phone)." />
+<Screenshot src={headerExpanded} alt="The expanded header: the full photo, name, sub-line and a Sign out button" caption="Tap the bar to open it." />
 
 ## Find a free slot
 

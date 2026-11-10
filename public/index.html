@@ -339,6 +339,16 @@ textarea{min-height:70px;resize:vertical}
 .actions .btn{flex:1;padding:13px}
 .check{display:flex;gap:10px;align-items:center;font-weight:400}
 .check input{width:auto;margin:0}
+/* A toggle switch for a single on/off mode setting (not a list of agreements, which stays a plain checkbox): still a
+   real checkbox for keyboard, screen reader, label and form semantics, just restyled with appearance:none into a
+   sliding track and thumb instead of a box and tick (a generated ::after, not a second element on top of it, so a
+   click or a test's .check()/.uncheck() lands on the real control and not a decorative sibling). */
+.switch{display:flex;gap:10px;align-items:center;font-weight:400;cursor:pointer;min-height:36px}
+.switch input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:27px;margin:0;border-radius:999px;background:var(--line-strong);position:relative;cursor:pointer;transition:background-color .2s var(--ease)}
+.switch input::after{content:'';position:absolute;top:2px;left:2px;width:23px;height:23px;border-radius:50%;background:#fff;box-shadow:var(--shadow-sm);transition:transform .2s var(--spring)}
+.switch input:checked{background:var(--grad)}
+.switch input:checked::after{transform:translateX(19px)}
+.switch input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:16px;max-width:92vw;z-index:20;box-shadow:var(--shadow-lg);font-weight:550;animation:toastIn .45s var(--spring) both}
 .toast.leaving{animation:toastOut .25s var(--ease) forwards}
 /* ---- game invitations: a tab docked to the right edge that pulls out a drawer, on any screen ---- */
@@ -397,12 +407,18 @@ textarea{min-height:70px;resize:vertical}
    scrolls to fit the space, and the buttons stay right after it instead of a gap below short content or an overlap
    with a tall list. Scoped to this one sheet (:has(.jn-form)) so every other sheet keeps its ordinary shrink-to-content
    height. Flex sizing only passes to a direct child, so every wrapper between the form and the list (jn-invite-wrap,
-   jn-invite-inner) has to be a flex column too, each with min-height:0 so it is allowed to shrink below its content's
-   natural size instead of overflowing its own box. */
+   jn-invite-inner) has to be a flex column too. jn-form and jn-list get min-height:0, so the list is the thing that
+   gives up its height first, right down to nothing. jn-invite-wrap and jn-invite-inner get a small explicit
+   min-height instead of 0 (a nested flex column's automatic minimum does not reliably look through to a shrinkable
+   grandchild, so leaving them at the default or at 0 either overflows onto the buttons or hides the always-visible
+   Invite heading, search box and invited-count line): the numbers are just enough for those three, with the list
+   given nothing. jn-invite-inner's overflow:hidden is the last-resort safety net for a font size or a long name this
+   estimate did not allow for -- a clipped edge, never something sitting on top of the Cancel/Create buttons. If
+   there still isn't room even for that, the sheet's own scrollbar takes over (it scrolls as a whole, title and all). */
 .sheet:has(.jn-form){display:flex;flex-direction:column}
 .jn-form{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
-.jn-invite-wrap{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
-.jn-invite-inner{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+.jn-invite-wrap{display:flex;flex-direction:column;flex:1 1 auto;min-height:100px}
+.jn-invite-inner{display:flex;flex-direction:column;flex:1 1 auto;min-height:74px;overflow:hidden}
 .jn-form .jn-list{flex:0 1 auto;min-height:0}
 .jn-form .actions{flex:none}
 .jn-name{font-weight:550;font-size:15px;flex:1 1 auto;min-width:0}
@@ -431,6 +447,7 @@ textarea{min-height:70px;resize:vertical}
 .badge.um-admin{background:var(--grad);color:#fff;border-color:transparent}
 .um-btn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;margin:2px 0;border-radius:10px;border:1px solid var(--line-strong);background:var(--card);color:var(--accent);cursor:pointer;vertical-align:middle}
 .um-btn .ic{width:19px;height:19px}
+.um-btn.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 55%,transparent)}
 .ms-box{margin:16px 0 6px;padding:14px;border:1px solid var(--line,rgba(120,130,170,.35));border-radius:16px;background:color-mix(in srgb,var(--card) 70%,transparent)}
 .ms-sec{margin:0 0 18px}.ms-sec:last-of-type{margin-bottom:6px}
 .ms-sec h4{margin:0 0 6px;font-size:17px}
@@ -613,7 +630,14 @@ textarea{min-height:70px;resize:vertical}
 .tg-result.tg-best-possible{border-style:dashed;background:transparent}
 .tg-result .tg-w{font-size:22px;font-weight:850;letter-spacing:.04em;text-transform:uppercase}
 .tg-result ul{margin:4px 0 0;padding-left:20px;font-size:14px;color:var(--muted)}
-.kind-seg{display:flex;flex-wrap:wrap}
+/* The New game sheet's game-kind picker: six choices now, more than comfortably fit a phone-width row at their
+   normal, easy-to-tap size (shrinking them to fit, or letting them wrap to a second row, was tried and rejected --
+   see product.md on target spacing). A single row that scrolls sideways keeps every button full size; the selected
+   one is scrolled into view by itself (see inviteSheet in index.html) so switching games never leaves the pressed
+   pill out of sight. */
+.kind-seg{display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.kind-seg::-webkit-scrollbar{display:none}
+.kind-seg button{flex:none;white-space:nowrap;scroll-snap-align:start}
 /* ---- Connections ---- */
 .cg-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
 .cg-tile{min-height:56px;padding:6px 4px;border-radius:14px;border:2px solid var(--line-strong);background:var(--card);color:var(--ink);font:inherit;font-weight:700;font-size:clamp(9px,2.6vw,13px);line-height:1.15;cursor:pointer;display:grid;place-items:center;text-transform:uppercase;text-align:center;overflow-wrap:anywhere;hyphens:auto}
@@ -1006,6 +1030,7 @@ const ICONS = {
   face: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',
   mic: '<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>',
   chevron: '<path d="M6 9l6 6 6-6"/>',
+  trash: '<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/><path d="M10 11v6M14 11v6"/>',
 };
 const SVGNS = 'http://www.w3.org/2000/svg';
 function ic(name) {
@@ -1546,7 +1571,7 @@ async function gamePlayAgain() {
   const others = Object.keys(g.players).filter(uid => uid !== S.user.id);   // the people who were in the game, not everyone who was invited
   const timed = isTimedGame(g), fixedLength = g.type === 'letters' || g.type === 'numbers';
   const minutes = fixedLength ? undefined : Math.min(180, Math.max(1, Math.round((g.deadline - g.createdAt) / 60000)));
-  const r = await api('/api/game/create', { invited: others, minutes, type: g.type, theme: g.type === 'anagram' ? g.theme : undefined, maxMistakes: g.type === 'connections' ? g.maxMistakes : undefined });
+  const r = await api('/api/game/create', { invited: others, minutes, type: g.type, theme: g.type === 'anagram' ? g.theme : undefined, maxMistakes: g.type === 'connections' ? g.maxMistakes : undefined, raceToFinish: (g.type === 'word' || g.type === 'anagram') ? g.raceToFinish : undefined, competitive: g.type === 'connections' ? g.competitive : undefined });
   sfx('done'); toast(timed ? 'New game ready: start the round when everyone has joined' : 'New game started 🎮');
   await openGame(r.id);
 }
@@ -2029,7 +2054,7 @@ const GAME_BLURBS = {
   numbers: 'Six numbers and a target. One minute to get as close to the target as you can with + − × ÷. You start the round when everyone has joined.',
   boggle: 'A grid of 16 letters. Join touching tiles to spell as many words as you can before time runs out. Every word is recognised as you spell it.',
   anagram: 'A jumbled word of 8 letters or more from a theme you choose, with a hint. Put the letters back in order before time runs out. The quicker you solve it, the more points you get.',
-  connections: 'A grid of 16 words that sort into 4 groups of 4, each connected in some way. Your whole team shares one board and plays it together, against the clock and a shared mistake limit. You start the round when everyone has joined.',
+  connections: 'A grid of 16 words that sort into 4 groups of 4. Race to find them all first, or untick below to play as one team instead.',
 };
 const GAME_MINUTES = { word: 5, boggle: 1, anagram: 5, connections: 10 };   // the length offered when starting a game that runs for a chosen time
 const timesLength = k => k === 'word' || k === 'boggle' || k === 'anagram' || k === 'connections';   // these run for a length of time chosen by whoever starts them
@@ -2074,13 +2099,23 @@ function inviteSheet() {
   const themeBox = h('div', { class: 'ag-themes', role: 'group', 'aria-label': 'Theme for the word', style: type === 'anagram' ? '' : 'display:none' }, h('b', {}, 'Theme'), h('div', { class: 'ag-theme-grid' }, themeBtns));
   // Connections only: the host chooses how many wrong guesses the whole team is allowed before the round ends.
   const maxMistakes = h('input', { type: 'number', min: 1, max: 20, value: 4, inputmode: 'numeric' });
-  const maxMistakesLabel = h('label', { style: 'margin-top:8px;' + (type === 'connections' ? '' : 'display:none') }, 'Mistakes the team can make', maxMistakes);
+  const maxMistakesText = h('span', {}, 'Mistakes allowed, each');
+  const maxMistakesLabel = h('label', { style: 'margin-top:8px;' + (type === 'connections' ? '' : 'display:none') }, maxMistakesText, maxMistakes);
+  // Connections only: play as one team sharing a board, or race each other on the same puzzle -- the first to finish within
+  // their own mistake limit wins, and the round ends there and then for everyone. On by default: untick it for the team game.
+  const competitive = h('input', { type: 'checkbox', checked: true, onchange: () => { maxMistakesText.textContent = competitive.checked ? 'Mistakes allowed, each' : 'Mistakes the team can make'; } });
+  const competitiveLabel = h('label', { class: 'switch', style: 'margin-top:8px;' + (type === 'connections' ? '' : 'display:none') }, competitive, 'Play against each other, not as a team');
+  // Word game and Annagram: end the round there and then for everyone as soon as the first person actually finishes it,
+  // rather than waiting for the deadline or for everyone still playing to finish. On by default: untick it to let everyone
+  // keep playing until time runs out.
+  const race = h('input', { type: 'checkbox', checked: true });
+  const raceLabel = h('label', { class: 'switch', style: 'margin-top:8px;' + (type === 'word' || type === 'anagram' ? '' : 'display:none') }, race, 'End the round as soon as someone finishes it');
   const go = h('button', { class: 'btn primary', type: 'submit' }, goLabel(type));
   const err = h('p', { class: 'auth-err', role: 'alert' });
   const kindsLabel = h('b', { id: 'jn-kind-label' }, 'Choose a game');
   const kinds = h('div', { class: 'seg kind-seg', role: 'group', 'aria-labelledby': 'jn-kind-label' }, Object.entries(GAME_KINDS).map(([k, label]) =>
     h('button', { type: 'button', 'aria-pressed': k === type, onclick: () => {
-      type = k; if (!edited && GAME_MINUTES[k]) minutes.value = GAME_MINUTES[k]; blurb.textContent = GAME_BLURBS[k]; minutesLabel.style.display = timesLength(k) ? '' : 'none'; themeBox.style.display = k === 'anagram' ? '' : 'none'; maxMistakesLabel.style.display = k === 'connections' ? '' : 'none'; go.textContent = goLabel(k);
+      type = k; if (!edited && GAME_MINUTES[k]) minutes.value = GAME_MINUTES[k]; blurb.textContent = GAME_BLURBS[k]; minutesLabel.style.display = timesLength(k) ? '' : 'none'; themeBox.style.display = k === 'anagram' ? '' : 'none'; maxMistakesLabel.style.display = k === 'connections' ? '' : 'none'; competitiveLabel.style.display = k === 'connections' ? '' : 'none'; raceLabel.style.display = k === 'word' || k === 'anagram' ? '' : 'none'; go.textContent = goLabel(k);
       kinds.querySelectorAll('button').forEach(btn => btn.setAttribute('aria-pressed', String(btn === kinds._btns[k])));
     } }, label)));
   kinds._btns = Object.fromEntries(Object.keys(GAME_KINDS).map((k, i) => [k, kinds.children[i]]));
@@ -2105,7 +2140,7 @@ function inviteSheet() {
     err.textContent = '';
     go.disabled = true; go.textContent = 'Starting…';
     try {
-      const r = await api('/api/game/create', { invited: [...picked], minutes: minutes.value, type, theme: type === 'anagram' ? theme : undefined, maxMistakes: type === 'connections' ? maxMistakes.value : undefined });
+      const r = await api('/api/game/create', { invited: [...picked], minutes: minutes.value, type, theme: type === 'anagram' ? theme : undefined, maxMistakes: type === 'connections' ? maxMistakes.value : undefined, raceToFinish: (type === 'word' || type === 'anagram') ? race.checked : undefined, competitive: type === 'connections' ? competitive.checked : undefined });
       if (type === 'anagram') ls.set('vanatheme', theme);
       close(); sfx('done'); toast(hasLobby(type) ? 'Game created: start the round when everyone has joined' : 'Game started 🎮');
       openGame(r.id);
@@ -2116,10 +2151,13 @@ function inviteSheet() {
     themeBox,
     minutesLabel,
     maxMistakesLabel,
+    competitiveLabel,
+    raceLabel,
     h('div', { class: 'jn-invite-wrap', style: 'margin-top:8px' }, h('b', {}, 'Invite'), h('div', { class: 'jn-invite-inner', style: 'margin-top:4px' }, rows)),
     err,
     h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), go));
   const close = sheet(form);
+  requestAnimationFrame(() => kinds._btns[type]?.scrollIntoView({ inline: 'center', block: 'nearest' }));   // the kind picker scrolls sideways now (six games); start on whichever one is already chosen, not wherever the row happens to start
 }
 // A row of 5 letter tiles for one guess, coloured by the per-letter result (or blank/grey while the game is still live
 // and it's not your own guess being shown).
@@ -2130,7 +2168,7 @@ const GAME_KINDS = { word: 'Word game', letters: 'Letters', numbers: 'Numbers', 
 const isTimedGame = g => !!g && (g.type === 'letters' || g.type === 'numbers' || g.type === 'connections');
 function gameCard(g) {
   const kind = g.type || 'word', timed = isTimedGame(g), n = Object.keys(g.players).length;
-  const title = (g.hostId === S.user.id ? 'Your' : `${g.hostName}'s`) + (kind !== 'word' ? ` ${GAME_KINDS[kind]} game` : ' game');
+  const title = (g.hostId === S.user.id ? 'Your' : `${g.hostName}'s`) + (kind !== 'word' ? ` ${GAME_KINDS[kind]} game` : ' game') + (kind === 'connections' && g.competitive ? ' (versus)' : '');
   const sub = g.status === 'ended' ? `${n} played · Ended`
     : g.status === 'lobby' ? `${n} in the lobby · waiting to start`
     : timed ? `${n} playing · ${timeLeftLabel(g.deadline - (g.now - Date.now()))}` : null;
@@ -2143,7 +2181,7 @@ function gameCard(g) {
 }
 // A game somebody else started that you were not invited to: who started it, who is in it, and a button to ask to join.
 function openGameCard(o, inGame) {
-  const title = `${o.hostName}'s ${GAME_KINDS[o.type] || 'Word game'} game`;
+  const title = `${o.hostName}'s ${GAME_KINDS[o.type] || 'Word game'} game` + (o.type === 'connections' && o.competitive ? ' (versus)' : '');
   const when = o.status === 'lobby' ? 'In the lobby, waiting to start' : o.deadline ? timeLeftLabel(o.deadline - (o.now - Date.now())) : 'Live now';
   const refresh = async () => { await loadGames(); render(); };
   const ask = async e => { e.currentTarget.disabled = true; try { await api('/api/game/request', { id: o.id }); sfx('book'); await refresh(); } catch (ex) { toast(ex.message); e.currentTarget.disabled = false; } };
@@ -2182,7 +2220,7 @@ async function tgPoll() {
     // A teammate on another device may have just found a group: animate the same reorder here too, rather than the
     // grid silently jumping to its new layout on the next poll.
     const wasConnections = S.game && S.game.type === 'connections' && fresh.type === 'connections';
-    const newlySolved = wasConnections && fresh.status === 'live' && fresh.solved.length > S.game.solved.length;
+    const newlySolved = wasConnections && !fresh.competitive && fresh.status === 'live' && fresh.solved.length > S.game.solved.length;
     S.game = fresh;
     if (newlySolved) cgAnimateReorder(cgOrderFor(fresh)); else tgRefresh();
   } catch {}
@@ -2398,16 +2436,21 @@ const tgAgain = () => h('button', { class: 'btn primary', style: 'margin:10px 0'
 // to fill the gaps, keeping their relative order, so the board fills downwards as the team gets things right.
 const CG = { id: null, picked: [], busy: false, flash: null, order: null };
 function cgOrderFor(g) {
-  const found = new Set(g.solved.flatMap(s => s.words).map(w => g.grid.indexOf(w)));
-  const bySlot = i => g.solved.findIndex(s => s.words.includes(g.grid[i]));
+  const solved = cgMySolved(g);
+  const found = new Set(solved.flatMap(s => s.words).map(w => g.grid.indexOf(w)));
+  const bySlot = i => solved.findIndex(s => s.words.includes(g.grid[i]));
   const solvedTiles = g.grid.map((w, i) => i).filter(i => found.has(i)).sort((a, b) => bySlot(a) - bySlot(b) || a - b);
   const restTiles = g.grid.map((w, i) => i).filter(i => !found.has(i));
   return [...solvedTiles, ...restTiles];
 }
+// Team games share one solved/mistakes between everyone; competitive games keep each player's own, so the board (and the
+// mistake dots) reflect what the viewer themselves has found, not what anyone else has.
+const cgMySolved = g => g.competitive ? ((g.players[S.user.id] || {}).solved || []) : g.solved;
+const cgMyMistakes = g => g.competitive ? ((g.players[S.user.id] || {}).mistakes || 0) : (g.mistakes || 0);
 function cgContent(g, me, mine) {
   if (CG.id !== g.id) Object.assign(CG, { id: g.id, picked: [], busy: false, flash: null, order: null });
   if (g.grid && (!CG.order || CG.order.length !== g.grid.length)) CG.order = cgOrderFor(g);
-  const out = [jnRequests(g), cgTeam(g)];
+  const out = [jnRequests(g), g.competitive ? cgStandings(g) : cgTeam(g)];
   if (g.status === 'lobby') out.push(...cgLobby(g, me, mine));
   else if (g.status === 'live') out.push(...(me ? cgBoard(g, me) : tgLate(g)));
   else out.push(...cgResults(g));
@@ -2422,9 +2465,22 @@ function cgTeam(g) {
     h('span', {}, p.name, p.uid === S.user.id ? ' (you)' : ''), h('span', { class: 'muted' }, 'On the team')))),
     waiting.length && g.status !== 'ended' ? h('p', { class: 'muted', style: 'font-size:13px' }, `Waiting to join: ${waiting.join(', ')}`) : null);
 }
+// Competitive: everyone plays their own board, so this shows each player's own progress as a count only -- never which
+// groups they have found, so nobody can read an opponent's hand mid-race. Full detail comes back once the round has ended.
+function cgStandings(g) {
+  const ended = g.status === 'ended';
+  const rows = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p }));
+  const waiting = g.invited.filter(p => !p.joined).map(p => p.name);
+  return h('div', {}, h('div', { class: 'wg-standings' }, rows.map(p => h('div', { class: 'wg-standing-row' },
+    h('span', {}, p.name, p.uid === S.user.id ? ' (you)' : '', g.winnerId === p.uid ? ' 🏆' : ''),
+    h('span', { class: 'muted' }, ended ? (p.won ? `Won it · ${p.points} pts` : `${p.groupsFound} of 4 · ${p.points} pts`)
+      : g.status === 'lobby' ? 'In the lobby' : p.finishedAt ? 'Out of guesses' : `${p.groupsFound} of 4 · ${plural(p.mistakes, 'mistake', 'mistakes')}`)))),
+    waiting.length && !ended ? h('p', { class: 'muted', style: 'font-size:13px' }, `Waiting to join: ${waiting.join(', ')}`) : null);
+}
 function cgLobby(g, me, mine) {
-  const out = [h('p', { class: 'muted' },
-    `You get 16 words that sort into 4 groups of 4, each connected in some way. Pick four you think belong together and press Connect. Your whole team shares one board: anyone can make a guess, and a correct one is locked in for everyone. You have ${plural(g.maxMistakes, 'mistake', 'mistakes')} between you.`)];
+  const out = [h('p', { class: 'muted' }, g.competitive
+    ? `You get 16 words that sort into 4 groups of 4, each connected in some way. Everyone plays the same puzzle on their own board: pick four you think belong together and press Connect. The first to find all four groups within ${plural(g.maxMistakes, 'mistake', 'mistakes')} wins, and the round ends there and then for everyone. If nobody manages it before time's up, nobody wins.`
+    : `You get 16 words that sort into 4 groups of 4, each connected in some way. Pick four you think belong together and press Connect. Your whole team shares one board: anyone can make a guess, and a correct one is locked in for everyone. You have ${plural(g.maxMistakes, 'mistake', 'mistakes')} between you.`)];
   if (!me) out.push(h('button', { class: 'btn primary', onclick: tgJoin }, `Join ${g.hostName}'s game`));
   else if (mine) {
     out.push(h('p', {}, 'When everyone on the team has joined, start the round. The clock starts straight away.'));
@@ -2440,7 +2496,7 @@ function cgLobby(g, me, mine) {
 const CG_GROUP_CLASS = ['cg-g0', 'cg-g1', 'cg-g2', 'cg-g3'];
 function cgSolvedGroupAt(g, i) {
   const word = g.grid[i];
-  return g.solved.find(s => s.words.includes(word));
+  return cgMySolved(g).find(s => s.words.includes(word));
 }
 function cgTile(g, i, disabled) {
   const word = g.grid[i], solved = cgSolvedGroupAt(g, i), picked = CG.picked.includes(i);
@@ -2518,7 +2574,8 @@ function cgBoard(g, me) {
 // Just the parts that redraw on every tap/guess (the grid, the message, the Connect button and the mistakes), separated from the
 // timer so a tap does not have to rebuild the whole screen.
 function cgBoardOnly(g, me) {
-  const solvedLabels = g.solved.map(s => s.label);
+  const solved = cgMySolved(g), mistakes = cgMyMistakes(g);
+  const solvedLabels = solved.map(s => s.label);
   const msg = CG.flash
     ? (CG.flash.kind === 'group' ? h('p', { class: 'tg-msg', role: 'status' }, `Found it: ${CG.flash.label}`) : h('p', { class: 'tg-msg err', role: 'status' }, 'Not a group. Try again.'))
     : h('p', { class: 'tg-sub' }, 'Pick four words you think belong together.');
@@ -2526,8 +2583,8 @@ function cgBoardOnly(g, me) {
     msg,
     h('div', { class: 'cg-grid', role: 'group', 'aria-label': 'The word grid', id: 'cg-grid' }, CG.order.map(i => cgTile(g, i, CG.busy))),
     h('div', { class: 'cg-mistakes', role: 'status', 'aria-label': 'Mistakes made' },
-      Array.from({ length: g.maxMistakes }, (_, i) => h('span', { class: 'cg-dot' + (i < g.mistakes ? ' used' : ''), 'aria-hidden': 'true' })),
-      h('span', { class: 'cg-sr' }, `${g.mistakes} of ${g.maxMistakes} mistakes used`)),
+      Array.from({ length: g.maxMistakes }, (_, i) => h('span', { class: 'cg-dot' + (i < mistakes ? ' used' : ''), 'aria-hidden': 'true' })),
+      h('span', { class: 'cg-sr' }, `${mistakes} of ${g.maxMistakes} mistakes used`)),
     solvedLabels.length ? h('ul', { class: 'cg-found', 'aria-label': 'Groups found so far' }, solvedLabels.map(l => h('li', {}, '✓ ', l))) : null,
     h('div', { class: 'tg-actions' },
       h('button', { class: 'btn', type: 'button', onclick: () => { CG.picked = []; cgRefresh(); }, disabled: !CG.picked.length || CG.busy }, 'Clear'),
@@ -2538,10 +2595,18 @@ function cgKey(e) {
   if (e.key === 'Enter' && S.game && S.game.type === 'connections' && S.game.status === 'live' && CG.picked.length === CONNECTIONS_GROUP_SIZE && !document.querySelector('.sheet')) { e.preventDefault(); cgConnect(); }
 }
 function cgResults(g) {
-  const won = g.won;
-  const out = [h('p', { class: 'tg-best', style: 'text-align:center' },
-    won ? `Solved it! Your team found all four groups, with ${g.mistakes} mistake${g.mistakes === 1 ? '' : 's'}.`
-      : `Time's up, or out of mistakes. Your team found ${plural(g.solved.length, 'group', 'groups')} of 4.`)];
+  const out = [];
+  if (g.competitive) {
+    const winner = g.winnerId ? g.players[g.winnerId] : null;
+    out.push(h('p', { class: 'tg-best', style: 'text-align:center' }, winner
+      ? `${g.winnerName}${g.winnerId === S.user.id ? ' (you)' : ''} solved it first, with ${plural(winner.points, 'point', 'points')}! The round ended there and then.`
+      : "Time's up. Nobody found all four groups, so nobody wins this round."));
+  } else {
+    const won = g.won;
+    out.push(h('p', { class: 'tg-best', style: 'text-align:center' },
+      won ? `Solved it! Your team found all four groups, with ${g.mistakes} mistake${g.mistakes === 1 ? '' : 's'}.`
+        : `Time's up, or out of mistakes. Your team found ${plural(g.solved.length, 'group', 'groups')} of 4.`));
+  }
   if (Array.isArray(g.labels) && Array.isArray(g.answer)) {
     const byRow = g.grid.map((w, i) => i).sort((a, b) => g.answer[a] - g.answer[b] || a - b);
     out.push(h('div', { class: 'cg-grid cg-grid-static' }, byRow.map(i => h('span', { class: 'cg-tile solved ' + CG_GROUP_CLASS[g.answer[i]] }, g.grid[i]))));
@@ -2830,6 +2895,10 @@ function liveGameView() {
   }
 
   if (ended) {
+    if (g.raceToFinish) {
+      const winner = Object.values(g.players).find(p => p.won);
+      out.push(h('p', { class: 'wg-word' }, winner ? `${winner.name} solved it first, so the round ended there and then.` : 'The round ended before anyone solved it.'));
+    }
     out.push(h('div', { class: 'h-section' }, "Everyone's guesses"));
     out.push(...Object.entries(g.players).map(([uid, p]) => h('div', { class: 'wg-reveal' },
       h('b', {}, p.name, uid === S.user.id ? ' (you)' : ''),
@@ -4576,8 +4645,8 @@ function buildGameBoard() {
   ui.time = h('span', { class: 'tk-chip', role: 'timer' });
   ui.cam = h('span', { class: 'tk-chip', hidden: true, role: 'status' });
   ui.ask = h('span', { class: 'tk-chip', hidden: true, role: 'status' });
-  ui.closeLabel = h('span', { class: 'tk-close-label' }, 'Close board');
-  ui.closeBtn = h('button', { class: 'tk-btn tk-close', type: 'button', 'aria-label': 'Close the board and go back to the game', onclick: () => gameCloseArm() }, '✕ ', ui.closeLabel);
+  ui.closeLabel = h('span', { class: 'tk-close-label' }, 'Close game');
+  ui.closeBtn = h('button', { class: 'tk-btn tk-close', type: 'button', 'aria-label': 'Close the game and go back to the app', onclick: () => gameCloseArm() }, '✕ ', ui.closeLabel);
   const top = h('div', { class: 'tk-top' },
     h('button', { class: 'tk-btn', type: 'button', onclick: () => gameMenu() }, ic('gear'), ' Menu'),
     h('div', { class: 'tk-who' }, ui.title, h('div', { class: 'tk-chips' }, ui.time, ui.cam, ui.ask)),
@@ -4809,6 +4878,10 @@ function agContent() {
     if (waiting.length) out.push(h('p', { class: 'muted', style: 'font-size:13px' }, `Waiting to join: ${waiting.join(', ')}`));
   }
   if (ended) {
+    if (g.raceToFinish) {
+      const winner = Object.values(g.players).find(p => p.won);
+      out.push(h('p', { class: 'ag-msg' }, winner ? `${winner.name} solved it first, so the round ended there and then.` : 'The round ended before anyone solved it.'));
+    }
     out.push(h('div', { class: 'ag-word', style: `--per:${g.word.length <= 10 ? g.word.length : Math.ceil(g.word.length / 2)}` }, [...g.word.toUpperCase()].map(c => h('span', { class: 'ag-slot filled' }, c))));
     out.push(h('p', { class: 'ag-msg' }, 'The word was ', h('b', {}, g.word.toUpperCase()), ` (${g.themeName}).`));
     out.push(newGameButton());
@@ -4947,10 +5020,10 @@ function gameCloseArm() {
   if (G.closeArmedAt && now - G.closeArmedAt > 600) { closeGameBoard(); return; }
   if (G.closeArmedAt) return;
   G.closeArmedAt = now;
-  ui.closeBtn.classList.add('armed'); ui.closeBtn.setAttribute('aria-label', 'Tap again to close the alphabet board'); ui.closeLabel.textContent = 'Tap again to close';
+  ui.closeBtn.classList.add('armed'); ui.closeBtn.setAttribute('aria-label', 'Tap again to close the game'); ui.closeLabel.textContent = 'Tap again to close';
   clearTimeout(G.closeTimer); G.closeTimer = setTimeout(() => {
     G.closeArmedAt = 0;
-    if (G.ui && G.ui.closeBtn) { G.ui.closeBtn.classList.remove('armed'); G.ui.closeBtn.setAttribute('aria-label', 'Close the alphabet board and go back to the game'); G.ui.closeLabel.textContent = 'Close board'; }
+    if (G.ui && G.ui.closeBtn) { G.ui.closeBtn.classList.remove('armed'); G.ui.closeBtn.setAttribute('aria-label', 'Close the game and go back to the app'); G.ui.closeLabel.textContent = 'Close game'; }
   }, 4000);
 }
 
@@ -4974,7 +5047,7 @@ function gameMenu(refresh) {
   ui.menu = h('div', { class: 'tk-menu', role: 'dialog', 'aria-label': 'Alphabet board settings' },
     h('div', { class: 'tk-menu-in' },
       h('div', { class: 'tk-menu-head' }, h('h2', {}, bog ? 'Boggle board' : 'Alphabet board'), h('div', { class: 'tk-menu-btns' },
-        h('button', { class: 'btn', type: 'button', onclick: () => closeGameBoard() }, 'Close board'),
+        h('button', { class: 'btn', type: 'button', onclick: () => closeGameBoard() }, 'Close game'),
         h('button', { class: 'btn primary', type: 'button', onclick: gameMenuClose }, 'Back to the board'))),
       h('p', { class: 'muted tk-note' }, bog ? 'These settings are kept on this device, and are the same ones the word game uses. The board has the 16 tiles, Delete and Clear. A word is added the moment it is spelled, so there is no Guess.' : 'These settings are kept on this device. The board has the letters A to Z, Delete, Clear and Guess, and nothing else.'),
       sec('How keys are chosen',
@@ -5861,7 +5934,10 @@ function operatorView() {
   return h('div', {}, site, all, erase);
 }
 function boardRow(b) {
-  const kids = [h('div', { style: 'display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap' }, h('b', {}, b.original ? 'The original board' : '/b/' + b.slug + '/'), h('span', { class: 'muted' }, OP_STATUS[b.status] || b.status)),
+  const label = b.original ? 'The original board' : '/b/' + b.slug + '/';
+  const kids = [h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap' }, h('b', {}, label),
+      h('div', { style: 'display:flex;align-items:center;gap:8px' }, h('span', { class: 'muted' }, OP_STATUS[b.status] || b.status),
+        !b.original ? h('button', { class: 'um-btn danger', type: 'button', 'aria-label': `Delete ${label}`, title: `Delete ${label}`, onclick: () => opDelete(b) }, ic('trash')) : null)),
     h('div', { class: 'muted', style: 'font-size:13.5px;margin:4px 0' }, `Made ${opDay(b.created)}. Last used ${opDay(b.lastActive)}. ${plural(b.accounts ?? 0, 'account', 'accounts')}, ${plural(b.visits ?? 0, 'visit', 'visits')}, ${fmtBytes(b.storageBytes || 0)} of pictures.`),
     h('div', { class: 'muted', style: 'font-size:13.5px;margin:4px 0' }, b.smsOn ? `Texts on: ${b.smsUsed} used${b.smsAllowance != null ? ' of ' + b.smsAllowance : ''} this month.` : 'Texts off.')];
   if (!b.original && b.status !== 'pending') {
@@ -5870,9 +5946,8 @@ function boardRow(b) {
       b.status === 'active' ? h('button', { class: 'btn', type: 'button', onclick: () => opConfirm('Disable this board?', ['Nobody can open it, its live boards close and reminders stop. Everything is kept.', 'You can open it again at any time.'], 'Disable', set('suspended')) }, 'Disable') : h('button', { class: 'btn primary', type: 'button', onclick: () => opConfirm('Open this board again?', 'People can use it again.', 'Open it', set('active')) }, 'Open again'),
       b.status !== 'archived' ? h('button', { class: 'btn', type: 'button', onclick: () => opConfirm('Archive this board?', ['It is closed like a disabled board and listed as archived, for a board that is finished with but may be wanted again. Everything is kept.', 'You can open it again at any time.'], 'Archive', set('archived')) }, 'Archive') : null,
       h('button', { class: 'btn', type: 'button', onclick: () => opMessage(b) }, 'Message owners'),
-      h('button', { class: 'btn', type: 'button', onclick: () => opTexts(b) }, 'Texts…'),
-      h('button', { class: 'btn danger', type: 'button', onclick: () => opDelete(b) }, 'Delete…')));
-  } else if (!b.original) kids.push(h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px;margin-top:10px' }, h('button', { class: 'btn danger', type: 'button', onclick: () => opDelete(b) }, 'Delete…')));
+      h('button', { class: 'btn', type: 'button', onclick: () => opTexts(b) }, 'Texts…')));
+  }
   return h('div', { style: 'border-top:1px solid var(--line);padding:10px 0' }, ...kids);
 }
 function opMessage(b) {

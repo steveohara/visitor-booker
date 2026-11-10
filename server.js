@@ -593,6 +593,8 @@ function gameStatus(g) {
   if (g.type === 'connections') return connectionsStatus(g);
   if (g.type === 'boggle') return Date.now() >= g.deadline ? 'ended' : 'live';   // a Boggle round simply runs until the clock is up
   if (Date.now() >= g.deadline) return 'ended';
+  // With "race to finish", the first person to actually solve it (not just run out of guesses) ends the round there and then, for everyone.
+  if (g.raceToFinish && Object.values(g.players).some(p => p.won)) return 'ended';
   const everyoneDone = [g.hostId, ...g.invited].every(uid => {
     const p = g.players[uid];
     return p ? p.finishedAt : !db.users.some(u => u.id === uid); // someone who never joined can't block the round ending
@@ -609,7 +611,7 @@ function finalizeGame(g) {
   if (g.finalized || gameStatus(g) !== 'ended') return;
   for (const [uid, p] of Object.entries(g.players)) {
     if (p.finishedAt) continue;
-    p.finishedAt = g.deadline; p.won = false; p.points = 0;
+    p.finishedAt = Date.now(); p.won = false; p.points = 0;   // Date.now(), not g.deadline: with "race to finish" the round can end well before the deadline
     applyLeagueResult(uid, false, p.guesses.length, 0);
   }
   g.finalized = true;
@@ -622,7 +624,7 @@ function finalizeGame(g) {
 const MAX_REQUESTS = 20;
 const IN_A_GAME = 'You are already in a game. Leave it first (open it, then choose All games), then you can start or join another.';
 const nameOf = id => (db.users.find(u => u.id === id) || {}).name || 'Former member';
-const newPlayerRecord = g => isTimed(g) || g.type === 'connections' ? { joinedAt: Date.now() } : g.type === 'boggle' ? { joinedAt: Date.now(), words: [] } : g.type === 'anagram' ? { joinedAt: Date.now() } : { joinedAt: Date.now(), guesses: [] };
+const newPlayerRecord = g => isTimed(g) || (g.type === 'connections' && !g.competitive) ? { joinedAt: Date.now() } : g.type === 'connections' ? { joinedAt: Date.now(), guesses: 0, solved: [], mistakes: 0 } : g.type === 'boggle' ? { joinedAt: Date.now(), words: [] } : g.type === 'anagram' ? { joinedAt: Date.now() } : { joinedAt: Date.now(), guesses: [] };
 const isPlayingNow = (g, uid) => !!g.players[uid] && !g.players[uid].finishedAt && gameStatus(g) !== 'ended';
 const currentGameOf = uid => db.games.find(g => isPlayingNow(g, uid));
 // Who is asking to join: shown only to the people already in the game.
@@ -634,7 +636,7 @@ function requestsFor(g, viewerId) {
 function openGamesFor(uid) {
   return db.games.filter(g => g.hostId !== uid && !g.invited.includes(uid) && !g.players[uid] && Object.keys(g.players).length && gameStatus(g) !== 'ended')
     .sort((a, b) => b.createdAt - a.createdAt)
-    .map(g => ({ id: g.id, type: g.type || 'word', theme: g.type === 'anagram' ? ANAGRAM_THEMES[g.theme] : undefined, maxMistakes: g.type === 'connections' ? g.maxMistakes : undefined, hostName: nameOf(g.hostId), status: gameStatus(g), createdAt: g.createdAt, deadline: g.deadline || null, now: Date.now(),
+    .map(g => ({ id: g.id, type: g.type || 'word', theme: g.type === 'anagram' ? ANAGRAM_THEMES[g.theme] : undefined, maxMistakes: g.type === 'connections' ? g.maxMistakes : undefined, competitive: g.type === 'connections' ? !!g.competitive : undefined, hostName: nameOf(g.hostId), status: gameStatus(g), createdAt: g.createdAt, deadline: g.deadline || null, now: Date.now(),
       players: Object.keys(g.players).map(nameOf).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })),
       requested: (g.requests || []).some(r => r.uid === uid) }));
 }
@@ -669,7 +671,7 @@ function publicGameCore(g, viewerId) {
   }]));
   return {
     id: g.id, hostId: g.hostId, hostName: names(g.hostId), createdAt: g.createdAt, deadline: g.deadline,
-    maxGuesses: MAX_GUESSES, status,
+    maxGuesses: MAX_GUESSES, status, raceToFinish: !!g.raceToFinish,
     invited: g.invited.map(uid => ({ id: uid, name: names(uid), joined: !!g.players[uid] })),
     players, word: ended ? g.word : undefined,
   };
@@ -1018,7 +1020,7 @@ function finalizeAnagram(g) {
   g.finalized = true;
   const entries = Object.entries(g.players), top = Math.max(0, ...entries.filter(([, p]) => p.solved).map(([, p]) => p.points || 0));
   for (const [uid, p] of entries) {
-    p.finishedAt ||= g.deadline;
+    p.finishedAt ||= Date.now();   // not g.deadline: with "race to finish" the round can end well before the deadline
     p.points = p.solved ? p.points || 0 : 0; p.won = !!p.solved && p.points === top;
     applyTimedResult(uid, 'anagram', p.won, p.points, p.solved ? Math.round((p.finishedAt - p.joinedAt) / 100) / 10 : null);
   }
@@ -1035,7 +1037,7 @@ function publicAnagramGame(g, viewerId) {
   }]));
   return {
     id: g.id, type: 'anagram', hostId: g.hostId, hostName: names(g.hostId), createdAt: g.createdAt, deadline: g.deadline, now: Date.now(), status,
-    theme: g.theme, themeName: ANAGRAM_THEMES[g.theme], length: g.word.length,
+    theme: g.theme, themeName: ANAGRAM_THEMES[g.theme], length: g.word.length, raceToFinish: !!g.raceToFinish,
     // Only someone who has joined sees the letters and the hint (so no one gets a head start before their own clock runs), and the word
     // itself only once they have solved it or the round is over.
     letters: me ? g.letters : undefined, hint: me ? g.hint : undefined, word: ended || (me && me.solved) ? g.word : undefined,
@@ -1080,9 +1082,21 @@ function connectionsGroupOf(g, tileIndexes) {
   return groups.every(gr => gr === groups[0]) ? groups[0] : -1;
 }
 // A round ends when every group is found, the shared mistake limit is used up, or the clock runs out -- whichever comes first.
+// In "play against each other" (competitive) games there is no shared solved/mistakes: each player has their own, and the round
+// ends the instant anyone actually wins, or the moment nobody still has a chance to (everyone has won or used up their own
+// mistakes), or the clock runs out -- whichever comes first.
 function connectionsStatus(g) {
   const now = Date.now();
   if (!g.startedAt) return now - g.createdAt > LOBBY_MS ? 'ended' : 'lobby';
+  if (g.competitive) {
+    if (g.winnerId) return 'ended';
+    if (now >= g.deadline) return 'ended';
+    const everyoneDone = [g.hostId, ...g.invited].every(uid => {
+      const p = g.players[uid];
+      return p ? p.finishedAt : !db.users.some(u => u.id === uid);
+    });
+    return everyoneDone ? 'ended' : 'live';
+  }
   if (g.solved.length === CONNECTIONS_GROUPS) return 'ended';
   if (g.mistakes >= g.maxMistakes) return 'ended';
   if (now >= g.deadline) return 'ended';
@@ -1090,17 +1104,33 @@ function connectionsStatus(g) {
 }
 // The whole team shares one result: solved is a win, scored by how many groups were found, a bonus for finishing, fewer mistakes, and
 // speed; everyone who joined is rolled into the Connections league with the same outcome, because they played the same shared board.
+// In a competitive game, each player is scored from their own groups and mistakes; only the first person to finish (`g.winnerId`) gets
+// the solve bonus and the speed bonus, and anyone who never finished is marked as not having solved it, same as running out of time.
 function finalizeConnections(g) {
   if (g.finalized || connectionsStatus(g) !== 'ended') return;
   g.finalized = true;
   if (g.startedAt) {
-    const won = g.solved.length === CONNECTIONS_GROUPS;
-    const span = Math.max(1, g.deadline - g.startedAt), taken = Math.max(0, (g.endedAt || g.deadline) - g.startedAt);
-    const speedBonus = won ? Math.round(CONNECTIONS_SPEED_MAX * Math.max(0, 1 - taken / span)) : 0;
-    const points = Math.max(0, g.solved.length * CONNECTIONS_GROUP_POINTS - g.mistakes * 5) + (won ? CONNECTIONS_SOLVE_BONUS + speedBonus : 0);
-    for (const uid of Object.keys(g.players)) {
-      g.players[uid].finishedAt ||= g.endedAt || g.deadline;
-      applyTimedResult(uid, 'connections', won, points, g.solved.length);
+    if (g.competitive) {
+      const span = Math.max(1, g.deadline - g.startedAt);
+      for (const uid of Object.keys(g.players)) {
+        const p = g.players[uid];
+        p.finishedAt ||= g.endedAt || Date.now();
+        const won = g.winnerId === uid;
+        const taken = Math.max(0, p.finishedAt - g.startedAt);
+        const speedBonus = won ? Math.round(CONNECTIONS_SPEED_MAX * Math.max(0, 1 - taken / span)) : 0;
+        const points = Math.max(0, (p.solved || []).length * CONNECTIONS_GROUP_POINTS - (p.mistakes || 0) * 5) + (won ? CONNECTIONS_SOLVE_BONUS + speedBonus : 0);
+        p.won = won; p.points = points;
+        applyTimedResult(uid, 'connections', won, points, (p.solved || []).length);
+      }
+    } else {
+      const won = g.solved.length === CONNECTIONS_GROUPS;
+      const span = Math.max(1, g.deadline - g.startedAt), taken = Math.max(0, (g.endedAt || g.deadline) - g.startedAt);
+      const speedBonus = won ? Math.round(CONNECTIONS_SPEED_MAX * Math.max(0, 1 - taken / span)) : 0;
+      const points = Math.max(0, g.solved.length * CONNECTIONS_GROUP_POINTS - g.mistakes * 5) + (won ? CONNECTIONS_SOLVE_BONUS + speedBonus : 0);
+      for (const uid of Object.keys(g.players)) {
+        g.players[uid].finishedAt ||= g.endedAt || g.deadline;
+        applyTimedResult(uid, 'connections', won, points, g.solved.length);
+      }
     }
   }
   save();
@@ -1109,9 +1139,27 @@ function publicConnectionsGame(g, viewerId) {
   finalizeConnections(g);
   const status = connectionsStatus(g), ended = status === 'ended', me = g.players[viewerId];
   const names = id => (db.users.find(u => u.id === id) || {}).name || 'Former member';
+  // Competitive: everyone gets the same 16 words, but plays their own board, so each player's own groups and mistakes are
+  // theirs alone. Your own groups are always shown to you (they're your own guesses); someone else's stay as a plain
+  // count until the round ends, so nobody can read an opponent's progress off their screen mid-race.
+  if (g.competitive) {
+    const players = Object.fromEntries(Object.entries(g.players).map(([uid, p]) => [uid, {
+      name: names(uid), joinedAt: p.joinedAt, finishedAt: p.finishedAt || null, won: !!p.won, points: p.points || 0,
+      groupsFound: (p.solved || []).length, mistakes: p.mistakes || 0, guesses: p.guesses || 0,
+      solved: (ended || uid === viewerId) ? (p.solved || []).map(gr => ({ group: gr, label: g.labels[gr], words: g.grid.filter((w, i) => g.answer[i] === gr) })) : undefined,
+    }]));
+    return {
+      id: g.id, type: 'connections', competitive: true, hostId: g.hostId, hostName: names(g.hostId), createdAt: g.createdAt,
+      startedAt: g.startedAt || null, deadline: g.deadline || null, now: Date.now(), status, maxMistakes: g.maxMistakes,
+      grid: g.startedAt ? g.grid : undefined,
+      labels: ended ? g.labels : undefined, answer: ended ? g.answer : undefined,
+      winnerId: g.winnerId || null, winnerName: g.winnerId ? names(g.winnerId) : null,
+      invited: g.invited.map(uid => ({ id: uid, name: names(uid), joined: !!g.players[uid] })), players,
+    };
+  }
   const players = Object.fromEntries(Object.entries(g.players).map(([uid, p]) => [uid, { name: names(uid), joinedAt: p.joinedAt, finishedAt: p.finishedAt || null, guesses: p.guesses || 0 }]));
   return {
-    id: g.id, type: 'connections', hostId: g.hostId, hostName: names(g.hostId), createdAt: g.createdAt, startedAt: g.startedAt || null, deadline: g.deadline || null, now: Date.now(), status,
+    id: g.id, type: 'connections', competitive: false, hostId: g.hostId, hostName: names(g.hostId), createdAt: g.createdAt, startedAt: g.startedAt || null, deadline: g.deadline || null, now: Date.now(), status,
     maxMistakes: g.maxMistakes,
     // The grid and the group labels only once the round has started (so a lobby gives nothing away); the group each word belongs to stays
     // hidden until that whole group has been found correctly, or the round is over, when every group and label is revealed.
@@ -3035,9 +3083,11 @@ async function route(req, res) {
         if (!CONNECTIONS_PUZZLES.length) return send(res, 503, { error: 'Connections is not available right now.' });
         const parsedMistakes = parseInt(b.maxMistakes);
         const maxMistakes = Math.min(Math.max(Number.isFinite(parsedMistakes) ? parsedMistakes : CONNECTIONS_DEFAULT_MISTAKES, CONNECTIONS_MIN_MISTAKES), CONNECTIONS_MAX_MISTAKES);
+        const competitive = !!b.competitive;
         // A lobby, same as Letters and Numbers: nothing is drawn until the host starts the round, so the whole team sees the grid at once.
-        const g = { id: id(), type: 'connections', hostId: me.id, createdAt: now, startedAt: null, deadline: null, minutes, maxMistakes,
-          solved: [], mistakes: 0, invited, players: { [me.id]: { joinedAt: now } } };
+        // Competitive: each player gets their own solved/mistakes instead of the team's shared ones (see newPlayerRecord).
+        const g = { id: id(), type: 'connections', hostId: me.id, createdAt: now, startedAt: null, deadline: null, minutes, maxMistakes, competitive,
+          solved: [], mistakes: 0, invited, players: { [me.id]: competitive ? { joinedAt: now, guesses: 0, solved: [], mistakes: 0 } : { joinedAt: now } } };
         db.games.push(g);
         save();
         return send(res, 200, publicGame(g, me.id));
@@ -3048,7 +3098,7 @@ async function route(req, res) {
         if (!ANAGRAM_THEMES[theme]) return send(res, 400, { error: 'Choose a theme for the word.' });
         if (!(ANAGRAMS[theme] || []).length) return send(res, 503, { error: 'There are no words for that theme right now.' });
         const pick = drawAnagram(theme);
-        const g = { id: id(), type: 'anagram', hostId: me.id, theme, word: pick.word, hint: pick.hint, letters: pick.letters, createdAt: now, deadline: now + minutes * 60_000,
+        const g = { id: id(), type: 'anagram', hostId: me.id, theme, word: pick.word, hint: pick.hint, letters: pick.letters, createdAt: now, deadline: now + minutes * 60_000, raceToFinish: !!b.raceToFinish,
           invited, players: { [me.id]: { joinedAt: now } } };
         db.games.push(g);
         save();
@@ -3062,7 +3112,7 @@ async function route(req, res) {
         save();
         return send(res, 200, publicGame(g, me.id));
       }
-      const g = { id: id(), hostId: me.id, word: randomWord(), createdAt: now, deadline: now + minutes * 60_000,
+      const g = { id: id(), hostId: me.id, word: randomWord(), createdAt: now, deadline: now + minutes * 60_000, raceToFinish: !!b.raceToFinish,
         invited, players: { [me.id]: { joinedAt: now, guesses: [] } } };
       db.games.push(g);
       save();
@@ -3163,7 +3213,9 @@ async function route(req, res) {
       if ((player.wrong || 0) >= ANAGRAM_MAX_WRONG) return send(res, 429, { error: 'That is a lot of tries. Have a think and look at the hint again.' });
       if (attempt !== g.word) { player.wrong = (player.wrong || 0) + 1; save(); return send(res, 200, { ...publicGame(g, me.id), result: { kind: 'wrong' } }); }
       const now = Date.now();
-      player.solved = true; player.finishedAt = now; player.points = anagramPoints(player, g, now);
+      // `won` here is provisional (whoever solves it first in a "race to finish" game): finalizeAnagram works out the
+      // real winner once the round has ended (fastest of everyone who solved it), overwriting this either way.
+      player.solved = true; player.finishedAt = now; player.points = anagramPoints(player, g, now); player.won = true;
       save();
       return send(res, 200, { ...publicGame(g, me.id), result: { kind: 'solved', points: player.points, seconds: Math.round((now - player.joinedAt) / 100) / 10 } });
     }
@@ -3206,6 +3258,23 @@ async function route(req, res) {
       if (status === 'ended') return send(res, 400, { error: 'The round has ended.' });
       const groupOf = connectionsGroupOf(g, (b.tiles || []).map(n => parseInt(n)));
       if (groupOf === null) return send(res, 400, { error: 'Choose exactly four different tiles on the grid.' });
+      // Competitive: this guess only ever touches the one player's own solved/mistakes, never the game's shared fields, and someone who
+      // has already won or used up their own mistakes cannot guess any more, even while the round carries on for everyone else.
+      if (g.competitive) {
+        if (player.finishedAt) return send(res, 400, { error: 'This game has ended for you.' });
+        player.guesses = (player.guesses || 0) + 1;
+        const already = groupOf !== -1 && player.solved.includes(groupOf);
+        const correct = groupOf !== -1 && !already;
+        if (correct) player.solved.push(groupOf); else player.mistakes = (player.mistakes || 0) + 1;
+        if (player.solved.length === CONNECTIONS_GROUPS) {
+          player.finishedAt = Date.now(); player.won = true;
+          if (!g.winnerId) { g.winnerId = me.id; g.endedAt = player.finishedAt; }
+        } else if (player.mistakes >= g.maxMistakes) {
+          player.finishedAt = Date.now(); player.won = false;
+        }
+        save();
+        return send(res, 200, { ...publicGame(g, me.id), result: { kind: correct ? 'group' : 'wrong', label: correct ? g.labels[groupOf] : undefined } });
+      }
       player.guesses = (player.guesses || 0) + 1;
       const already = groupOf !== -1 && g.solved.includes(groupOf);
       const correct = groupOf !== -1 && !already;

@@ -97,7 +97,7 @@ const act = (p, name) => p.click(`.gk .tk-key[data-act="${name}"]`);
 
   // ================= closing needs two presses =================
   await pat.click('.gk .tk-close'); await wait(150);
-  ok(await pat.$('.gk') !== null && /Tap again/.test(await pat.$eval('.gk .tk-close', e => e.textContent)), 'Close board asks “Tap again to close” first');
+  ok(await pat.$('.gk') !== null && /Tap again/.test(await pat.$eval('.gk .tk-close', e => e.textContent)), 'Close game asks “Tap again to close” first');
   await wait(900); await pat.click('.gk .tk-close'); await wait(500);
   ok(await pat.$('.gk') === null && await pat.$('.wg-game') !== null, 'a second press closes it and returns to the game screen');
   ok(pat.errs.length === 0, 'no page errors' + (pat.errs.length ? ': ' + pat.errs.join(' | ') : ''));

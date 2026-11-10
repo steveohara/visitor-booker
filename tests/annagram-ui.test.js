@@ -31,6 +31,8 @@ async function run(t, S, users, browser, label) {
   t.ok(await sam.$$eval('.sheet .ag-theme', e => e.every(b => b.getBoundingClientRect().height >= 44)), `${label}: the theme buttons are big enough to hit`);
   await sam.click('.sheet .ag-theme:has-text("Science")'); await wait(150);
   t.ok(await sam.$eval('.sheet .ag-theme[aria-pressed=true]', e => e.textContent) === 'Science & Technology', `${label}: another theme can be chosen`);
+  t.ok(await sam.locator('.sheet label.switch', { hasText: 'End the round as soon as someone finishes it' }).locator('input').isChecked(), `${label}: Annagram's race-to-finish setting is on by default`);
+  await sam.locator('.sheet label.switch', { hasText: 'End the round as soon as someone finishes it' }).locator('input').uncheck();   // this test wants everyone to get a turn, so it opts out
   await sam.evaluate(() => [...document.querySelectorAll('.sheet label.check')].find(x => /Priya/.test(x.textContent)).querySelector('input').click());
   await sam.click('.sheet button[type=submit]');
   await sam.waitForSelector('.ag-tile');
