@@ -223,6 +223,12 @@ function normalizeDb(d) {
 }
 const newTenantId = () => 't' + crypto.randomBytes(6).toString('hex');
 const newSlug = () => crypto.randomBytes(9).toString('base64url').toLowerCase().replace(/[^a-z0-9]/g, 'x');
+// The join code is what lets a new person make an account on a board (it replaces the shared ACCESS_CODE for every board but the original
+// one). Easy to read out: 8 letters and digits with no 0/O/1/I, shown as K7M3-92QF.
+const JOIN_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newJoinCode = () => { let s = ''; for (let i = 0; i < 8; i++) s += JOIN_ALPHABET[crypto.randomInt(JOIN_ALPHABET.length)]; return s.slice(0, 4) + '-' + s.slice(4); };
+const normJoin = s => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const SLUG_RE = /^[a-z0-9]{6,32}$/;
 
 // Reads platform.json. First start of a one-ward install: splits the old DATA_DIR/db.json into tenant 1 (see "Migration" in the
 // plan). Nothing is deleted: the old db.json is renamed db.json.pre-multitenant, and the pictures folder is copied, not moved.
@@ -231,7 +237,7 @@ function openPlatform() {
   if (fs.existsSync(PLATFORM_FILE)) return JSON.parse(fs.readFileSync(PLATFORM_FILE, 'utf8'));
   const id = newTenantId(), dir = path.join(TENANTS_DIR, id);
   const platform = { version: 1, created: new Date().toISOString(), defaultTenant: id,
-    tenants: { [id]: { id, slug: newSlug(), created: new Date().toISOString(), status: 'active', nextReminderAt: null, lastActive: null } }, erasureLog: [] };
+    tenants: { [id]: { id, slug: newSlug(), joinCode: newJoinCode(), created: new Date().toISOString(), status: 'active', nextReminderAt: null, lastActive: null } }, erasureLog: [] };
   fs.mkdirSync(dir, { recursive: true });
   if (fs.existsSync(LEGACY_DB_FILE)) {
     const old = JSON.parse(fs.readFileSync(LEGACY_DB_FILE, 'utf8'));
@@ -259,6 +265,25 @@ function openPlatform() {
 }
 let PLATFORM = null;
 const savePlatform = () => writeJsonAtomic(PLATFORM_FILE, PLATFORM);
+// A platform.json written by phase 1 has no join codes yet.
+function upgradePlatform() {
+  let changed = false;
+  for (const rec of Object.values(PLATFORM.tenants)) if (!rec.joinCode) { rec.joinCode = newJoinCode(); changed = true; }
+  if (changed) savePlatform();
+}
+const isDefaultTenant = () => cur().id === PLATFORM.defaultTenant;
+// The address prefix of the current tenant ('' for the original ward, which is still served at the site's root as well).
+const tenantBase = () => { const T = tenantStore.getStore(); return T && T.id !== PLATFORM.defaultTenant ? '/b/' + T.slug : ''; };
+// A board label is its address (slug) or its join code. The same answer for "no such board", a board that is not open and a wrong code.
+function tenantByLabel(label) {
+  const raw = String(label ?? '').trim().toLowerCase(), code = normJoin(raw);
+  for (const rec of Object.values(PLATFORM.tenants)) {
+    if (rec.status !== 'active') continue;
+    if (rec.slug === raw) return { rec, byCode: false };
+    if (code.length === 8 && normJoin(rec.joinCode) === code) return { rec, byCode: true };
+  }
+  return null;
+}
 
 function getTenant(id) {
   let T = TENANTS.get(id);
@@ -273,7 +298,8 @@ function getTenant(id) {
   TENANTS.set(id, T);
   return T;
 }
-// Which tenant a request is about. One tenant for now (the original ward, served at the site's root); addresses with a board label come later.
+// The tenant a request without a board address belongs to: the original ward, served at the site's root. Addresses that start /b/<slug> are
+// resolved in handle() near the end of this file.
 function tenantFor(req) { return getTenant(PLATFORM.defaultTenant); }
 
 function saveTenant(T) {
@@ -1152,7 +1178,7 @@ function stats() {
 
 
 // ---------- ICS feeds ----------
-const icsToken = () => crypto.createHash('sha256').update('ics:' + (ADMIN_PASSWORD || secretKey())).digest('base64url').slice(0, 24);
+const icsToken = () => crypto.createHash('sha256').update('ics:' + ((isDefaultTenant() && ADMIN_PASSWORD) || secretKey())).digest('base64url').slice(0, 24); // ADMIN_PASSWORD is the original ward's only
 const icsEsc = s => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, m => '\\' + m);
 const icsDate = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 const visitTitle = () => db.config.personName ? `Visiting ${db.config.personName}` : db.config.title;
@@ -1185,7 +1211,7 @@ const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(Str
 const accessToken = () => crypto.createHash('sha256').update('access:' + ACCESS_CODE.toLowerCase()).digest('base64url');
 const hasAccess = req => (req.headers.cookie || '').split(/;\s*/).includes('vc=' + accessToken());
 // Is this request from the admin? With admin accounts (see MASTER_ACCOUNT), the signed-in person must be one; otherwise, the admin password header.
-const isAdmin = req => ADMIN_ROLES ? isAdminUser(req._me) : (!!ADMIN_PASSWORD && safeEq(req.headers['x-admin'] || '', ADMIN_PASSWORD));
+const isAdmin = req => accountAdmins() ? isAdminUser(req._me) : (!!ADMIN_PASSWORD && safeEq(req.headers['x-admin'] || '', ADMIN_PASSWORD));
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
 // Images are stored as data: URLs (already resized/compressed client-side) -- no file storage needed.
 // Returns '' to clear, the data URL if valid, or null if it's not an image / too big.
@@ -1235,6 +1261,9 @@ const MAIL_FROM = cleanFrom(MAIL_FROM_RAW) || 'Visit booker <onboarding@resend.d
 const MAIL_FROM_OK = /^(?:[^<>@]*<[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)$/.test(MAIL_FROM);
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
 const ACCOUNTS = !!RESEND_API_KEY;
+// Anyone can make a board at /api/platform/boards/create only when this is switched on (it is off unless the operator sets it).
+const ALLOW_NEW_BOARDS = ACCOUNTS && /^(1|true|yes|on)$/i.test(process.env.ALLOW_NEW_BOARDS || '');
+const MAX_NEW_BOARDS_PER_DAY = Math.max(0, parseInt(process.env.MAX_NEW_BOARDS_PER_DAY || '20', 10) || 0);
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
 const CODE_TTL = 30 * 60_000, CODE_COOLDOWN = 60_000, CODE_TRIES = 5, SESSION_DAYS = 30;
 const scrypt = require('util').promisify(crypto.scrypt);
@@ -1247,10 +1276,17 @@ const findUser = email => db.users.find(u => u.email === email);
 // Without MASTER_ACCOUNT (or without email) the admin section works as before, with ADMIN_PASSWORD.
 const MASTER_ACCOUNT = normEmail(process.env.MASTER_ACCOUNT);
 const ADMIN_ROLES = ACCOUNTS && EMAIL_RE.test(MASTER_ACCOUNT);
-const isMasterUser = u => ADMIN_ROLES && !!u && u.email === MASTER_ACCOUNT;
-const isAdminUser = u => ADMIN_ROLES && !!u && !!u.verified && !u.blocked && (u.email === MASTER_ACCOUNT || u.admin === true);
+// Roles on a board: owner (everything), helper (the admin section, but not who the owners are or the join code), visitor (an ordinary account).
+// An older account with admin: true is an owner. On every board but the original ward, the admin section is for owners and helpers only:
+// MASTER_ACCOUNT and ADMIN_PASSWORD belong to the original ward and mean nothing on another board. Check what someone may do with can(), not with a role.
+const accountAdmins = () => ADMIN_ROLES || !isDefaultTenant();
+const isMasterUser = u => ADMIN_ROLES && !!u && isDefaultTenant() && u.email === MASTER_ACCOUNT;
+const roleOf = u => !u ? null : isMasterUser(u) ? 'owner' : (u.role || (u.admin === true ? 'owner' : 'visitor'));
+const CAN = { manage: ['owner', 'helper'], roles: ['owner'], invite: ['owner'] };
+const can = (u, action) => accountAdmins() && !!u && !!u.verified && !u.blocked && (CAN[action] || []).includes(roleOf(u));
+const isAdminUser = u => can(u, 'manage');
 const userForKey = key => (ACCOUNTS && key) ? db.users.find(u => u.key === key) : null;
-const publicUser = u => ({ id: u.id, email: u.email, name: u.name, key: u.key, admin: isAdminUser(u), master: isMasterUser(u) });
+const publicUser = u => ({ id: u.id, email: u.email, name: u.name, key: u.key, admin: isAdminUser(u), master: isMasterUser(u), role: roleOf(u) });
 
 async function hashPw(pw) {
   const salt = crypto.randomBytes(16);
@@ -1275,19 +1311,25 @@ const sign = s => crypto.createHmac('sha256', secretKey()).update(s).digest('bas
 function sessionCookie(req, u) {
   const exp = Date.now() + SESSION_DAYS * 86_400_000, v = `${u.id}.${u.tv || 0}.${exp}`;
   const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
-  return `vs=${v}.${sign(v)}; Path=/; Max-Age=${SESSION_DAYS * 86400}; HttpOnly; SameSite=Lax${secure}`;
+  return `vs=${v}.${sign(v)}; Path=${cookiePath()}; Max-Age=${SESSION_DAYS * 86400}; HttpOnly; SameSite=Lax${secure}`;
 }
-const clearCookie = 'vs=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax';
+// A board's cookie is only sent to that board's addresses, and is signed with that board's own key, so it is refused anywhere else even if it
+// were sent. The original ward keeps Path=/ (it is still served at the root).
+const cookiePath = () => isDefaultTenant() ? '/' : '/b/' + cur().slug;
+const clearCookie = () => `vs=; Path=${cookiePath()}; Max-Age=0; HttpOnly; SameSite=Lax`;
+// A browser may send several vs cookies (one for the root, one for a board); the one signed with this board's key is the one that counts.
 function sessionUser(req) {
-  const m = (req.headers.cookie || '').split(/;\s*/).find(c => c.startsWith('vs='));
-  if (!m) return null;
-  const parts = m.slice(3).split('.');
-  if (parts.length !== 4) return null;
-  const v = parts.slice(0, 3).join('.');
-  if (!safeEq(parts[3], sign(v))) return null;
-  const [uid, tv, exp] = parts;
-  const u = db.users.find(x => x.id === uid);
-  return u && u.verified && !u.blocked && String(u.tv || 0) === tv && Number(exp) > Date.now() ? u : null;
+  for (const c of (req.headers.cookie || '').split(/;\s*/)) {
+    if (!c.startsWith('vs=')) continue;
+    const parts = c.slice(3).split('.');
+    if (parts.length !== 4) continue;
+    const v = parts.slice(0, 3).join('.');
+    if (!safeEq(parts[3], sign(v))) continue;
+    const [uid, tv, exp] = parts;
+    const u = db.users.find(x => x.id === uid);
+    if (u && u.verified && !u.blocked && String(u.tv || 0) === tv && Number(exp) > Date.now()) return u;
+  }
+  return null;
 }
 // Move bookings made before accounts existed (under this browser's old device key) onto the account, once per device key.
 function claimDeviceKey(u, deviceKey) {
@@ -1397,7 +1439,7 @@ const longDay = b => new Date(b.date + 'T12:00:00Z').toLocaleDateString('en-GB',
 const longWhen = b => `${new Date(b.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}, ${b.start}–${endOf(b.start)}`;
 // Link back to the site for emails. Mail triggered by a signed-in person may use the address they're browsing from; mail that
 // anonymous requests can trigger (sign-up, password reset) only links when PUBLIC_URL is set, so a forged Host header can't plant a link.
-const siteUrl = (req, trusted = true) => PUBLIC_URL || (trusted && req.headers.host ? `${req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http'}://${req.headers.host}` : '');
+const siteUrl = (req, trusted = true) => { const o = PUBLIC_URL || (trusted && req.headers.host ? `${req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http'}://${req.headers.host}` : ''); return o ? o + tenantBase() : ''; };
 function mailBooking(u, bookings, req) {
   const who = db.config.personName || db.config.title, base = siteUrl(req);
   const lines = bookings.map(b => `- ${longWhen(b)}${b.partySize > 1 ? ` (${b.partySize} people)` : ''}`).join('\n');
@@ -1429,7 +1471,7 @@ function mailCancel(u, bookings, req) {
 // and email on. The person who made the change is not told about their own action (they know). Each admin gets their own email, sent in the
 // background, so a booking never waits for it or fails because of it. Contact details are in it: admins can see those in the app anyway.
 function mailAdmins(kind, bookings, { by, owner, req }) {
-  if (!ADMIN_ROLES || !bookings.length) return 0;
+  if (!accountAdmins() || !bookings.length) return 0;
   const to = db.users.filter(u => isAdminUser(u) && (!by || u.id !== by.id));
   if (!to.length) return 0;
   const cancel = kind === 'cancel', first = bookings[0], visitor = first.name, base = siteUrl(req), title = db.config.title;
@@ -1456,7 +1498,7 @@ function mailAdmins(kind, bookings, { by, owner, req }) {
 // Same look as the booking confirmation, sent the morning of the visit. No req is available (this runs off a timer, not a
 // request), so the link back to the site only appears when PUBLIC_URL is set -- same as the other unattended mails.
 function mailReminder(u, bookings) {
-  const who = db.config.personName || db.config.title, base = PUBLIC_URL;
+  const who = db.config.personName || db.config.title, base = PUBLIC_URL ? PUBLIC_URL + tenantBase() : '';
   const card = mailCard(bookings.map(b => mailRow(bookings.length > 1 ? 'Visit' : 'Today', `<b>${esc(longDay(b))}</b><br>${b.start}–${endOf(b.start)}${b.partySize > 1 ? ` &nbsp;·&nbsp; ${b.partySize} people` : ''}`))
     .concat(db.config.location ? [mailRow('Where', esc(db.config.location))] : []));
   return mailLater({ to: u.email, subject: bookings.length === 1 ? `Reminder: visiting today at ${bookings[0].start}` : `Reminder: ${bookings.length} visits today`,
@@ -1528,12 +1570,18 @@ function scheduleDailyReminders() {
   setTimeout(run, msUntilNext4amUtc());
 }
 
+// What a new person must give to make an account: ACCESS_CODE on the original ward (if set), the board's join code on every other board.
+const accessCode = () => isDefaultTenant() ? ACCESS_CODE : (PLATFORM.tenants[cur().id].joinCode || '');
+const accessCodeOk = given => isDefaultTenant()
+  ? safeEq(String(given ?? '').trim().toLowerCase(), ACCESS_CODE.toLowerCase())
+  : safeEq(normJoin(given), normJoin(accessCode()));
+
 // Public endpoints for sign-up / sign-in. Errors use 400/403/429 (never 401, which the page treats as "session lost").
 async function authRoute(req, res, p) {
   if (!ACCOUNTS) return p === '/api/auth/me' ? send(res, 200, { enabled: false }) : send(res, 404, { error: 'not found' });
   if (req.method === 'GET' && p === '/api/auth/me') {
     const u = sessionUser(req);
-    return send(res, 200, { enabled: true, adminRoles: ADMIN_ROLES, user: u ? publicUser(u) : null, title: db.config.title, personName: db.config.personName, personPhotoUrl: db.config.personPhotoUrl, needsAccessCode: !!ACCESS_CODE });
+    return send(res, 200, { enabled: true, adminRoles: accountAdmins(), user: u ? publicUser(u) : null, title: db.config.title, personName: db.config.personName, personPhotoUrl: db.config.personPhotoUrl, needsAccessCode: !!accessCode() });
   }
   if (req.method !== 'POST') return send(res, 404, { error: 'not found' });
   const b = await body(req);
@@ -1561,9 +1609,9 @@ async function authRoute(req, res, p) {
   if (p === '/api/auth/signup') {
     if (limited(req, 'signup', 10, 3_600_000)) return tooMany();
     // The access code is the invitation: without the right one no account is created and no email is sent.
-    if (ACCESS_CODE) {
+    if (accessCode()) {
       if (blocked(req)) return tooMany();
-      if (!safeEq(String(b.accessCode ?? '').trim().toLowerCase(), ACCESS_CODE.toLowerCase())) {
+      if (!accessCodeOk(b.accessCode)) {
         noteFail(req);
         return send(res, 403, { error: "Account creation is blocked: that access code isn't correct.", accessDenied: true });
       }
@@ -1607,6 +1655,8 @@ async function authRoute(req, res, p) {
     if (!u) return;
     if (u.blocked) return send(res, 403, { error: 'This account has been blocked.' });
     u.verified = true;
+    const rec = PLATFORM.tenants[cur().id];
+    if (rec.status === 'pending' && roleOf(u) === 'owner') { rec.status = 'active'; savePlatform(); } // the new board opens once its owner has confirmed the email
     return login(u);
   }
   if (p === '/api/auth/reset') {
@@ -1636,7 +1686,7 @@ async function authRoute(req, res, p) {
     return login(u);
   }
   if (p === '/api/auth/logout') {
-    res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': clearCookie });
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': clearCookie() });
     return res.end('{"ok":true}');
   }
   // ---- signed-in account self-service: change name/password instantly, change email via a confirmation code ----
@@ -2152,6 +2202,102 @@ async function serveVendor(req, res, reqPath) {
   fs.createReadStream(file).pipe(res);
 }
 
+// ---------- boards: finding one, making one, and the address /b/<slug>/ ----------
+const HOLDING_PAGE = '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Visits</title>'
+  + '<body style="font:18px system-ui;max-width:30em;margin:12vh auto;padding:0 20px;color:#1d2433"><h1 style="font-size:1.4em">This board\'s pages are not ready yet</h1>'
+  + '<p>The board exists, but its screens do not open from this address yet. Please check back soon.</p>';
+const PENDING_OK = new Set(['/api/auth/verify', '/api/auth/resend']);   // a board that is waiting for its owner to confirm the email can only do this
+
+// A board nobody confirmed within a week is removed with everything in it (it only ever held one unconfirmed sign-up).
+function sweepPendingBoards() {
+  const cutoff = Date.now() - 7 * 86_400_000;
+  for (const [tid, rec] of Object.entries(PLATFORM.tenants)) {
+    if (rec.status !== 'pending' || Date.parse(rec.created) > cutoff) continue;
+    const T = TENANTS.get(tid);
+    if (T && T.saveTimer) clearTimeout(T.saveTimer);
+    TENANTS.delete(tid); delete PLATFORM.tenants[tid]; savePlatform();
+    fs.rmSync(path.join(TENANTS_DIR, tid), { recursive: true, force: true });
+  }
+}
+
+// Requests that belong to no board. Nothing here reads or writes a board's data except the one it is making.
+async function platformRoute(req, res, p) {
+  if (req.method === 'GET' && p === '/api/platform/config') return send(res, 200, { boardsOpen: ALLOW_NEW_BOARDS });
+  if (req.method !== 'POST') return send(res, 404, { error: 'not found' });
+  const tooMany = () => send(res, 429, { error: 'Too many attempts. Please wait a few minutes and try again.' });
+  // Which board is this label? Its address or its join code. An unknown board, a closed one and a wrong code all get the same answer.
+  if (p === '/api/platform/find') {
+    if (limited(req, 'find', 30, 600_000)) return tooMany();
+    const b = await body(req), hit = tenantByLabel(b.label);
+    return hit ? send(res, 200, { slug: hit.rec.slug, joinCode: hit.byCode ? hit.rec.joinCode : undefined }) : send(res, 404, { error: 'not found' });
+  }
+  if (p === '/api/platform/boards/create') {
+    if (!ALLOW_NEW_BOARDS) return send(res, 404, { error: 'not found' });
+    if (limited(req, 'newboard', 5, 3_600_000)) return tooMany();
+    const b = await body(req);
+    const email = normEmail(b.email), name = clean(b.name, 60), boardName = clean(b.boardName, 60), pw = typeof b.password === 'string' ? b.password : '';
+    if (!EMAIL_RE.test(email) || email.length > 254) return send(res, 400, { error: 'Please enter a valid email address.' });
+    if (!name) return send(res, 400, { error: 'Please enter your name.' });
+    if (!boardName) return send(res, 400, { error: 'Please say who the board is for.' });
+    if (pw.length < 8 || pw.length > 200) return send(res, 400, { error: 'Your password needs at least 8 characters.' });
+    sweepPendingBoards();
+    // One new board per email a day and a daily cap for the whole site. The email is kept only as a keyed hash, and only for the day.
+    const day = new Date().toISOString().slice(0, 10);
+    const nb = PLATFORM.newBoards = PLATFORM.newBoards && PLATFORM.newBoards.day === day ? PLATFORM.newBoards : { day, n: 0, emails: [] };
+    const eh = crypto.createHmac('sha256', MASTER_SECRET).update('newboard|' + email).digest('hex');
+    if (nb.n >= MAX_NEW_BOARDS_PER_DAY || nb.emails.includes(eh)) return send(res, 429, { error: 'No new board can be made just now. Please try again tomorrow.' });
+    const tid = newTenantId();
+    let slug; do { slug = newSlug(); } while (Object.values(PLATFORM.tenants).some(r => r.slug === slug));
+    const hash = await hashPw(pw);
+    PLATFORM.tenants[tid] = { id: tid, slug, joinCode: newJoinCode(), created: new Date().toISOString(), status: 'pending', nextReminderAt: null, lastActive: null };
+    nb.n++; nb.emails.push(eh); savePlatform();
+    return runIn(getTenant(tid), async () => {
+      db.config.personName = boardName;
+      const u = { id: id(), key: crypto.randomBytes(18).toString('base64url'), email, name, hash, createdAt: Date.now(), verified: false, blocked: false, tv: 0, role: 'owner' };
+      db.users.push(u);
+      const code = newCode(u, 'verify');   // saves the board
+      try { await sendMail(mailCodeMsg(u, 'verify', code, siteUrl(req, false))); }
+      catch (e) {
+        console.warn('email failed:', e.message);
+        TENANTS.delete(tid); delete PLATFORM.tenants[tid]; nb.n--; nb.emails.pop(); savePlatform();
+        fs.rmSync(path.join(TENANTS_DIR, tid), { recursive: true, force: true });
+        return send(res, 502, { error: "We couldn't send the email just now. Please try again in a minute." });
+      }
+      return send(res, 200, { ok: true, email, slug });
+    });
+  }
+  return send(res, 404, { error: 'not found' });
+}
+
+// Every request starts here: find its board from the address, then run it inside that board.
+//   /b/<slug>/...      that board (the prefix is removed, so the board's routes see the same paths as ever)
+//   /?b=<slug or code> a link or QR code: sent on to /b/<slug>/ (a join code also carries ?j= so the sign-up form can fill it in)
+//   /api/platform/...  belongs to no board
+//   anything else      the original ward, served at the root
+async function handle(req, res) {
+  res.setHeader('Referrer-Policy', 'no-referrer');   // a board's address is not a secret, but it should not be passed on to other sites
+  const q = req.url.indexOf('?'), pathPart = q < 0 ? req.url : req.url.slice(0, q), qs = q < 0 ? '' : req.url.slice(q);
+  if (pathPart.startsWith('/api/platform/')) return platformRoute(req, res, pathPart);
+  const m = pathPart.match(/^\/b\/([^/]*)(\/.*)?$/);
+  if (!m) {
+    const label = req.method === 'GET' && pathPart === '/' ? new URLSearchParams(qs).get('b') : null;
+    if (label !== null) {
+      if (limited(req, 'find', 30, 600_000)) return send(res, 429, { error: 'Too many attempts. Please wait a few minutes and try again.' });
+      const hit = tenantByLabel(label);
+      if (!hit) return send(res, 404, { error: 'not found' });
+      res.writeHead(302, { Location: '/b/' + hit.rec.slug + '/' + (hit.byCode ? '?j=' + encodeURIComponent(hit.rec.joinCode) : ''), 'Cache-Control': 'no-store' });
+      return res.end();
+    }
+    return runIn(tenantFor(req), () => route(req, res));
+  }
+  const rec = SLUG_RE.test(m[1]) ? Object.values(PLATFORM.tenants).find(r => r.slug === m[1]) : null;
+  const rest = m[2] || '';
+  if (!rec || !(rec.status === 'active' || (rec.status === 'pending' && PENDING_OK.has(rest)))) return send(res, 404, { error: 'not found' });
+  if (!m[2]) { res.writeHead(302, { Location: '/b/' + rec.slug + '/' + qs, 'Cache-Control': 'no-store' }); return res.end(); }
+  req.url = rest + qs; req._viaSlug = true;
+  return runIn(getTenant(rec.id), () => route(req, res));
+}
+
 async function route(req, res) {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
@@ -2163,7 +2309,7 @@ async function route(req, res) {
   if (m) {
     let feed;
     const who = db.config.personName || db.config.title;
-    if ((ADMIN_PASSWORD || ADMIN_ROLES) && m[1] === 'all-' + icsToken()) feed = icsFeed(db.bookings, `All visits – ${who}`);
+    if ((ADMIN_PASSWORD || accountAdmins()) && m[1] === 'all-' + icsToken()) feed = icsFeed(db.bookings, `All visits – ${who}`);
     else if (KEY_RE.test(m[1])) feed = icsFeed(db.bookings.filter(b => b.key === m[1]), `My visits – ${who}`);
     else return send(res, 404, { error: 'not found' });
     res.writeHead(200, { 'Content-Type': 'text/calendar; charset=utf-8' });
@@ -2189,6 +2335,8 @@ async function route(req, res) {
   }
 
   // The app's own addresses (see routeTo in public/index.html), so a bookmark or a reload of any screen opens it. Anything else is still a 404.
+  // The screens do not know about board addresses yet, so under /b/<slug>/ there is a holding page and not an app that would talk to the wrong board.
+  if (req.method === 'GET' && req._viaSlug && APP_PATH.test(p)) return html(res, HOLDING_PAGE);
   if (req.method === 'GET' && APP_PATH.test(p)) return html(res, INDEX_HTML);
 
   // With accounts on, everything below needs a signed-in, confirmed, unblocked user, and "who is this" comes from the session.
@@ -2588,7 +2736,7 @@ async function route(req, res) {
   if (p.startsWith('/api/admin/')) {
     if (blocked(req)) return send(res, 429, { error: 'Too many wrong attempts. Try again in a few minutes.' });
     if (!isAdmin(req)) {
-      if (ADMIN_ROLES) return send(res, 403, { error: 'Only admins can open the admin section. Ask an admin to make you one.', notAdmin: true });
+      if (accountAdmins()) return send(res, 403, { error: 'Only admins can open the admin section. Ask an admin to make you one.', notAdmin: true });
       if (ADMIN_PASSWORD && req.headers['x-admin']) noteFail(req);
       return send(res, 403, { error: ADMIN_PASSWORD ? 'Wrong password' : 'Admin is disabled (set ADMIN_PASSWORD)' });
     }
@@ -2599,9 +2747,15 @@ async function route(req, res) {
     if (req.method === 'GET' && p === '/api/admin/messaging') return send(res, 200, messagingStatus());
     if (req.method === 'GET' && p === '/api/admin/users') {
       const metrics = userMetrics();
-      return send(res, 200, { enabled: ACCOUNTS, roles: ADMIN_ROLES, me: me ? me.id : null, users: db.users.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.createdAt - b.createdAt)
+      return send(res, 200, { enabled: ACCOUNTS, roles: accountAdmins(), me: me ? me.id : null, users: db.users.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.createdAt - b.createdAt)
         .map(u => ({ id: u.id, key: u.key, email: u.email, name: u.name, verified: !!u.verified, blocked: !!u.blocked, createdAt: u.createdAt, lastLogin: u.lastLogin || 0,
-          admin: isMasterUser(u) || (ADMIN_ROLES && u.admin === true), master: isMasterUser(u), ...metrics.get(u.id) })) });
+          admin: isMasterUser(u) || (accountAdmins() && ['owner', 'helper'].includes(roleOf(u))), role: roleOf(u), master: isMasterUser(u), ...metrics.get(u.id) })) });
+    }
+    // This board's address and join code, for its owners (to share). The original ward's sign-up code is ACCESS_CODE on the server instead.
+    if (req.method === 'GET' && p === '/api/admin/board') {
+      if (!can(me, 'invite')) return send(res, 403, { error: 'Only an owner can see the invitation.' });
+      const rec = PLATFORM.tenants[cur().id];
+      return send(res, 200, { slug: rec.slug, joinCode: rec.joinCode, path: '/b/' + rec.slug + '/', invitePath: '/b/' + rec.slug + '/?j=' + rec.joinCode, codeSetOnServer: isDefaultTenant() });
     }
     const b = await body(req);
     // Send one message to one account: an email to its address, or a text to the UK mobile number from its latest booking.
@@ -2765,18 +2919,42 @@ async function route(req, res) {
     // Make an account an admin, or stop it being one. Only an admin can (this is inside the admin section), never for their own account, and
     // never for the master account (MASTER_ACCOUNT), which is always an admin.
     if (req.method === 'POST' && p === '/api/admin/users/admin') {
-      if (!ADMIN_ROLES) return send(res, 400, { error: 'Admins are not chosen on this site: the admin section uses the admin password. Set MASTER_ACCOUNT on the server to choose admins.' });
+      if (!accountAdmins()) return send(res, 400, { error: 'Admins are not chosen on this site: the admin section uses the admin password. Set MASTER_ACCOUNT on the server to choose admins.' });
+      if (!can(me, 'roles')) return send(res, 403, { error: 'Only an owner can choose admins.' });
       const u = db.users.find(x => x.id === b.id);
       if (!u) return send(res, 404, { error: 'Account not found' });
       if (u.id === me.id) return send(res, 400, { error: 'You cannot change whether you are an admin yourself. Ask another admin.' });
       if (isMasterUser(u)) return send(res, 400, { error: 'This is the master account. It is always an admin.' });
       if (b.admin === true && (!u.verified || u.blocked)) return send(res, 400, { error: 'Only a confirmed account that is not blocked can be made an admin.' });
-      if (b.admin === true) u.admin = true; else delete u.admin;
+      if (b.admin === true) { u.admin = true; delete u.role; } else { delete u.admin; delete u.role; }
       save();
       return send(res, 200, { ok: true, admin: !!u.admin });
     }
+    // Choose what an account can do on this board: owner, helper or visitor. Owners only, never for yourself or the master account.
+    if (req.method === 'POST' && p === '/api/admin/users/role') {
+      if (!accountAdmins()) return send(res, 400, { error: 'Roles are not used on this site: the admin section uses the admin password.' });
+      if (!can(me, 'roles')) return send(res, 403, { error: 'Only an owner can change what people can do.' });
+      const u = db.users.find(x => x.id === b.id);
+      if (!u) return send(res, 404, { error: 'Account not found' });
+      if (u.id === me.id) return send(res, 400, { error: 'You cannot change your own role. Ask another owner.' });
+      if (isMasterUser(u)) return send(res, 400, { error: 'This is the master account. It is always an owner.' });
+      if (!['owner', 'helper', 'visitor'].includes(b.role)) return send(res, 400, { error: 'The role must be owner, helper or visitor.' });
+      if (b.role !== 'visitor' && (!u.verified || u.blocked)) return send(res, 400, { error: 'Only a confirmed account that is not blocked can be made an owner or helper.' });
+      delete u.admin;
+      if (b.role === 'visitor') delete u.role; else u.role = b.role;
+      save();
+      return send(res, 200, { ok: true, role: roleOf(u) });
+    }
+    // Make a new join code. Everyone who already has an account carries on; anyone holding the old code or link can no longer make one.
+    if (req.method === 'POST' && p === '/api/admin/board/rotate') {
+      if (!can(me, 'invite')) return send(res, 403, { error: 'Only an owner can change the join code.' });
+      if (isDefaultTenant()) return send(res, 400, { error: 'This board\'s sign-up code is ACCESS_CODE on the server, so change it there.' });
+      const rec = PLATFORM.tenants[cur().id];
+      rec.joinCode = newJoinCode(); savePlatform();
+      return send(res, 200, { ok: true, slug: rec.slug, joinCode: rec.joinCode, invitePath: '/b/' + rec.slug + '/?j=' + rec.joinCode });
+    }
     // With admin accounts, nobody can block or delete their own account or the master account from here, so there is always an admin who can sign in.
-    const protectedAccount = u => ADMIN_ROLES && (u.id === me.id ? 'your own account' : isMasterUser(u) ? 'the master account' : '');
+    const protectedAccount = u => accountAdmins() && (u.id === me.id ? 'your own account' : isMasterUser(u) ? 'the master account' : '');
     // Block / unblock an account. A blocked user is signed out at once (their next request fails) and can't sign in again.
     if (req.method === 'POST' && p === '/api/admin/users/block') {
       const u = db.users.find(x => x.id === b.id);
@@ -2837,8 +3015,10 @@ async function route(req, res) {
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { flushSave(); process.exit(0); });
 
 PLATFORM = openPlatform();
+upgradePlatform();
+sweepPendingBoards();
 if (!SESSION_SECRET_FROM_ENV) console.warn('WARNING: SESSION_SECRET is not set, so a signing key is kept in DATA_DIR/session.key. Set SESSION_SECRET in the environment so no key sits beside the data.');
-http.createServer((req, res) => runIn(tenantFor(req), () => route(req, res)).catch(e => { console.error(e); send(res, 500, { error: 'Something went wrong' }); }))
+http.createServer((req, res) => handle(req, res).catch(e => { console.error(e); send(res, 500, { error: 'Something went wrong' }); }))
   .listen(PORT, () => {
     console.log(`Visit booker on http://localhost:${PORT}${ADMIN_PASSWORD || ADMIN_ROLES ? '' : '  (admin disabled: set ADMIN_PASSWORD)'}`);
     if (ADMIN_ROLES) runIn(tenantFor(), () => {
@@ -2850,6 +3030,7 @@ http.createServer((req, res) => runIn(tenantFor(req), () => route(req, res)).cat
     if (ACCOUNTS && !MAIL_FROM_OK) console.error(`ERROR: MAIL_FROM is not a valid sender: ${JSON.stringify(MAIL_FROM_RAW)}. Use  you@yourdomain.com  or  Visit booker <you@yourdomain.com>  (quote the whole value if your shell or process manager needs it). Emails will fail until this is fixed.`);
     if (ACCOUNTS && !PUBLIC_URL) console.warn('WARNING: PUBLIC_URL is not set, so sign-up and password-reset emails have no link back to the site (booking emails still do). Set PUBLIC_URL, e.g. https://visits.example.com');
     if (ACCOUNTS) console.log(ACCESS_CODE ? 'Creating an account requires the ACCESS_CODE' : 'ACCESS_CODE not set: anyone who can reach the site may create an account');
+    if (ACCOUNTS) console.log(ALLOW_NEW_BOARDS ? `Anyone can make a new board (at most ${MAX_NEW_BOARDS_PER_DAY} a day)` : 'New boards cannot be made (set ALLOW_NEW_BOARDS=1 to let people make their own)');
     console.log(ACCOUNTS ? `Accounts on: sign-up with email confirmation, mail from ${MAIL_FROM}` :'Accounts off (set RESEND_API_KEY to require sign-up with email confirmation)');
     if (ACCOUNTS && /onboarding@resend\.dev/.test(MAIL_FROM)) console.warn('WARNING: MAIL_FROM is Resend\'s test sender, which can only email your own Resend account address. Verify a domain in Resend and set MAIL_FROM.');
     if (!ACCESS_CODE && !ACCOUNTS) console.warn('WARNING: ACCESS_CODE is not set, so anyone with the link can use the site. Set ACCESS_CODE to require a password.');

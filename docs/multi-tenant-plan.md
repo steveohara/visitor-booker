@@ -483,3 +483,29 @@ Where it differs from the text above, and why (each is easy to change):
   `ACCESS_CODE` and `ADMIN_PASSWORD` still work as before, for the one tenant.
 - The Talk board's live connection list (`talkClients`) is still one process-wide set keyed by board id. That is safe while there is one tenant;
   phase 2 must key it by tenant as well (section 5, point 7).
+
+## 15. Phase 2 as built, server side (9 November 2026)
+
+Built and tested (`tests/tenancy-signin.test.js`): addresses `/b/<slug>/` and `/?b=` entry; `POST /api/platform/find`; making a board with the emailed
+code and the abuse limits (section 4.3); joining with a join code; roles and `can()`; owners reading and changing the join code; cookies scoped to
+`Path=/b/<slug>` and signed per tenant; `Referrer-Policy: no-referrer`; per-board calendar feeds; removal of boards nobody confirms.
+
+Not built (the browser side, which was left out on purpose): the slug in `parseRoute`, `routePath` and `api()`, the sign-in form with a board label, the
+create and join pages, the QR code, remembered boards, redirecting the old root addresses, the README and Help for those screens. Under `/b/` there is
+a holding page, because the app would otherwise talk to the original ward.
+
+Where it differs from the text above, and why (each is easy to change):
+
+- **The slug is an address, and the join code is the secret.** Rotating changes the code, not the slug, so people who already have an account keep their
+  cookie (a new slug would move the cookie path and sign everyone out). Section 4.3 said "rotate the link and join code".
+- **The password is chosen when the board is made,** with the email and name, as the existing sign-up does, and the code then confirms the email. Section
+  4.3 had the password after the code. A board whose owner never confirms is deleted after 7 days.
+- **`ALLOW_NEW_BOARDS` is off unless set,** so an existing install cannot start to make boards by upgrading. The optional approval step and the operator
+  console are not built (phase 5).
+- **`MASTER_ACCOUNT` and `ADMIN_PASSWORD` stay with the original ward** until the operator console exists. They do nothing on another board, and the
+  calendar feed token of a board never uses `ADMIN_PASSWORD`.
+- **Roles live on the account (`role`);** the older `admin: true` still reads as owner, and `/api/admin/users/admin` still works (owners only now).
+  `can(user, action)` is the one place that decides; the Talk board's own owner and helper stay as they are.
+- **Old root addresses are not redirected yet,** because the screens cannot run under `/b/`. The original ward is still the app at `/`.
+- Still true from phase 1: `talkClients` is shared by the process, so the Talk board live connections must be keyed by tenant before boards are opened
+  to the public (phase 4 tests for it).

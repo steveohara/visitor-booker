@@ -293,6 +293,8 @@ ADMIN_PASSWORD='something-long' ACCESS_CODE='sunflower' node server.js   # Node 
 | `DATA_DIR` | where all data goes: `platform.json` and one folder per tenant (default `./data`). See **Where the data lives** |
 | `SESSION_SECRET` | **recommended**: the key that signs sign-in cookies, long and random (for example `openssl rand -hex 32`). Each tenant signs with its own key derived from it, so no key sits in any data file or backup. Without it a key is made once and kept in `DATA_DIR/session.key` (with a warning in the log). Changing it signs everybody out |
 | `PICTURES_DIR` | **only used once**, on the first start after upgrading a single-ward install: the old gallery folder (default `./pictures`) whose pictures are copied into the tenant. It is never written to, and is ignored after that |
+| `ALLOW_NEW_BOARDS` | set to `1` to let anyone make their own board (a new tenant) at `POST /api/platform/boards/create`. Needs email on. **Off by default**, so an existing site does not open up. See **Boards** below |
+| `MAX_NEW_BOARDS_PER_DAY` | the most new boards the whole site will make in a day (default 20) |
 | `PORT` | default 3000 |
 | `VERSION_FILE` | where the build version is read from (default `VERSION`, next to `server.js`). `deploy.sh` writes that file fresh on every deploy; see **Checking a deploy landed** under **Hosting options**. Mainly for tests to override. |
 | `VONAGE_API_KEY`, `VONAGE_API_SECRET` | turns on SMS visit reminders via Vonage (tried first; see **SMS reminders**). |
@@ -300,9 +302,21 @@ ADMIN_PASSWORD='something-long' ACCESS_CODE='sunflower' node server.js   # Node 
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` | SMS reminders via Twilio, used only if the Vonage variables above aren't set. |
 | `RESEND_API_URL`, `VONAGE_SMS_URL`, `TWILIO_API_URL` | **for tests only**: send to a stand-in server instead of Resend, Vonage or Twilio, so a test never sends a real email or text. Leave unset in real use. |
 
+### Boards (many tenants in one app)
+
+The original ward is still the app at the site's root. Every board, including that one, also has an address and a join code:
+
+- **Address:** `/b/<slug>/` (a random slug). `/b/<slug>` gets the last slash added, and `/?b=<slug or join code>` is sent on to `/b/<slug>/`, for links and QR codes (a join code also carries `?j=<code>`). An unknown, closed or mistyped board always gets the same "not found". Every answer carries `Referrer-Policy: no-referrer`. **The screens do not open under `/b/` yet** (a holding page is shown): the browser app does not know about board addresses, so for now boards are used through the API.
+- **Join code:** like `K7M3-92QF` (no 0, O, 1 or I). It is what lets a new person make an account on a board (it replaces `ACCESS_CODE` on every board except the original ward, which still uses `ACCESS_CODE`). It is typed in any case with or without the dash. An owner reads it with `GET /api/admin/board` and changes it with `POST /api/admin/board/rotate`; people who already have an account carry on, and the old code stops working.
+- **Making a board** (when `ALLOW_NEW_BOARDS` is on): `POST /api/platform/boards/create` with `email`, `name`, `boardName` and `password` emails a 6-digit code and makes a board that nobody can see yet. `POST /b/<slug>/api/auth/verify` with the code opens it and makes that person its **owner**. A board nobody confirms within a week is removed. Limits: 5 attempts an hour from one address, one new board per email a day, and `MAX_NEW_BOARDS_PER_DAY` for the whole site; the email is kept only as a keyed hash, for that day, in `platform.json`.
+- **Finding a board:** `POST /api/platform/find` with `label` (the slug or the join code) answers with the slug.
+- **Roles:** `owner` (everything), `helper` (the admin section, but not roles or the join code) and `visitor`. An older account with `admin: true` is an owner. Owners change roles with `POST /api/admin/users/role` (`{ id, role }`). On a board other than the original ward, `MASTER_ACCOUNT` and `ADMIN_PASSWORD` mean nothing: the admin section is for owners and helpers only.
+- **Sessions:** a board's cookie is `Path=/b/<slug>` and is signed with that board's own key, so another board refuses it even if it were sent. The original ward keeps `Path=/`, so nobody is signed out.
+- **Calendar feeds:** each board has its own "all visits" address (from `GET /api/admin/check`).
+
 ### Where the data lives
 
-One tenant is one person being visited (the plan is in `docs/multi-tenant-plan.md`; so far one tenant is in use, the original ward, served at the site's root). Everything a tenant owns is in its own folder, so a tenant can be copied, exported or deleted as a folder:
+One tenant is one person being visited (the plan is in `docs/multi-tenant-plan.md`; so far the original ward is the one tenant in everyday use, served at the site's root; see **Boards** above). Everything a tenant owns is in its own folder, so a tenant can be copied, exported or deleted as a folder:
 
 ```
 DATA_DIR/

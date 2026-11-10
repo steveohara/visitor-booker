@@ -53,7 +53,7 @@ sometimes by someone who is paralysed and using only their eyes. Build for that 
   admin except the one acting is emailed when a visit is booked or cancelled.
 - **Visit pictures:** stored as files in the tenant's `booking-photos` folder (`DATA_DIR/tenants/<id>/booking-photos`); the booking record points to them.
 - **Tenants** (developer's decision, 1 November 2026, see `docs/multi-tenant-plan.md`): one tenant is one person being visited and owns all its data in its own
-  folder. Accounts will belong to a tenant, with no platform-wide users table. Phase 1 (storage, migration, signing key) is built; the rest is not.
+  folder. Accounts will belong to a tenant, with no platform-wide users table. Phase 1 (storage, migration, signing key) and the server side of phase 2 (board addresses, join codes, roles, making a board) are built; the browser screens for them are not.
 
 ## Scope
 

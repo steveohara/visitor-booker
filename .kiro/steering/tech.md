@@ -21,7 +21,8 @@
 - **Tenant data and files.** Use `picturesDir()`, `thumbDir()`, `bookingPhotoDir()`, `backupDir()` and `dbFile()`, never a path built from
   `DATA_DIR` or a shared folder. A listener added with `req.on(...)` or a timer that runs later must be wrapped with `inTenant(...)` or
   started inside `runIn(T, ...)` if it touches `db`. The signing key comes from `SESSION_SECRET` (`secretKey()` is the tenant's); no key goes in
-  a data file.
+  a data file. A request reaches its tenant through `handle()` (`/b/<slug>/...`, or the original ward at the root); decide what an account may do with
+  `can(user, action)` and `accountAdmins()`, never with a role or `ADMIN_PASSWORD` directly (those belong to the original ward only).
 - **`server.js` is about 200k characters: never read it whole.** Search it (Grep) and read only the lines you need.
 - **The server is the judge.** Validate everything on the server (game answers, permissions, bookings). The client's checks are
   only for quick feedback. Never send other people's hidden data to the client (other players' answers, other people's contact details).

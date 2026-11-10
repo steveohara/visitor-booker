@@ -107,6 +107,13 @@ async function startApp({ env = {}, accounts = false, seed = null } = {}) {
     fn(d); fs.writeFileSync(f, JSON.stringify(d));
     await spawnIt();
   };
+  // Same, for platform.json (the tenant registry): stop, let a function edit it, start again.
+  S.patchPlatform = async fn => {
+    await new Promise(r => { S.srv.once('exit', r); S.srv.kill('SIGTERM'); });
+    const f = path.join(DATA, 'platform.json'), d = JSON.parse(fs.readFileSync(f, 'utf8'));
+    fn(d); fs.writeFileSync(f, JSON.stringify(d));
+    await spawnIt();
+  };
   S.close = async () => {
     try { S.srv.kill(); } catch {}
     if (mail) mail.close();
