@@ -161,7 +161,7 @@ const DEFAULT_CONFIG = {
 };
 
 // ---------- storage ----------
-// A tenant is one person being visited (see docs/multi-tenant-plan.md). Layout of DATA_DIR:
+// A tenant is one person being visited (see docs/multi-tenant.md). Layout of DATA_DIR:
 //   platform.json                  the tenant registry and counters. No personal data.
 //   tenants/<id>/db.json           that tenant's settings, accounts, bookings, blocks, games, leagues and Talk boards
 //   tenants/<id>/pictures          gallery pictures          tenants/<id>/booking-photos   visit pictures
@@ -203,7 +203,7 @@ function writeJsonAtomic(file, data) {
 }
 // Keys. The signing key comes from the environment (SESSION_SECRET) and no key sits in any data file or backup. Each tenant
 // signs with its own key, derived from it. Without SESSION_SECRET a key is made once and kept beside the data (session.key,
-// outside every tenant folder and every backup), with a warning, so an existing install keeps working.
+// outside every tenant folder and every backup), with a warning.
 const MASTER_SECRET = (() => {
   const fromEnv = (process.env.SESSION_SECRET || '').trim();
   if (fromEnv) return fromEnv;
@@ -239,8 +239,8 @@ const newJoinCode = () => { let s = ''; for (let i = 0; i < 8; i++) s += JOIN_AL
 const normJoin = s => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const SLUG_RE = /^[a-z0-9]{6,32}$/;
 
-// Reads platform.json. First start of a one-ward install: splits the old DATA_DIR/db.json into tenant 1 (see "Migration" in the
-// plan). Nothing is deleted: the old db.json is renamed db.json.pre-multitenant, and the pictures folder is copied, not moved.
+// Reads platform.json. On the first start of a single-ward install it splits DATA_DIR/db.json into the first tenant (see docs/multi-tenant.md).
+// Nothing is deleted: db.json is renamed db.json.pre-multitenant, and the pictures folder is copied, not moved.
 function openPlatform() {
   fs.mkdirSync(TENANTS_DIR, { recursive: true });
   if (fs.existsSync(PLATFORM_FILE)) return JSON.parse(fs.readFileSync(PLATFORM_FILE, 'utf8'));
@@ -274,7 +274,7 @@ function openPlatform() {
 }
 let PLATFORM = null;
 const savePlatform = () => writeJsonAtomic(PLATFORM_FILE, PLATFORM);
-// A platform.json written by phase 1 has no join codes yet.
+// Adds the fields a platform.json may lack (join codes, erasure log and jobs).
 function upgradePlatform() {
   let changed = false;
   for (const rec of Object.values(PLATFORM.tenants)) if (!rec.joinCode) { rec.joinCode = newJoinCode(); changed = true; }
@@ -1288,7 +1288,7 @@ const findUser = email => db.users.find(u => u.email === email);
 const MASTER_ACCOUNT = normEmail(process.env.MASTER_ACCOUNT);
 const ADMIN_ROLES = ACCOUNTS && EMAIL_RE.test(MASTER_ACCOUNT);
 // Roles on a board: owner (everything), helper (the admin section, but not who the owners are or the join code), visitor (an ordinary account).
-// An older account with admin: true is an owner. On every board but the original ward, the admin section is for owners and helpers only:
+// An account with admin: true counts as an owner. On every board but the original ward, the admin section is for owners and helpers only:
 // MASTER_ACCOUNT and ADMIN_PASSWORD belong to the original ward and mean nothing on another board. Check what someone may do with can(), not with a role.
 const accountAdmins = () => ADMIN_ROLES || !isDefaultTenant();
 const isMasterUser = u => ADMIN_ROLES && !!u && isDefaultTenant() && u.email === MASTER_ACCOUNT;
@@ -2406,8 +2406,6 @@ async function serveVendor(req, res, reqPath) {
 }
 
 // ---------- boards: finding one, making one, and the address /b/<slug>/ ----------
-  + '<body style="font:18px system-ui;max-width:30em;margin:12vh auto;padding:0 20px;color:#1d2433"><h1 style="font-size:1.4em">This board\'s pages are not ready yet</h1>'
-  + '<p>The board exists, but its screens do not open from this address yet. Please check back soon.</p>';
 const PENDING_OK = new Set(['/api/auth/verify', '/api/auth/resend']);   // a board that is waiting for its owner to confirm the email can only do this
 
 // A board nobody confirmed within a week is removed with everything in it (it only ever held one unconfirmed sign-up).
@@ -2534,7 +2532,7 @@ async function platformRoute(req, res, p) {
   return send(res, 404, { error: 'not found' });
 }
 
-// ---------- cost controls and the operator (docs/multi-tenant-plan.md, sections 8 and 4.1) ----------
+// ---------- cost controls and the operator (see docs/multi-tenant.md) ----------
 // Texts: off for a new board until its owner turns them on, a monthly allowance for each board, one budget for the whole site with a kill switch
 // and alerts at 50, 80 and 100 per cent. Pictures: a cap on each board's total. Visit pictures: removed some time after the visit. The operator
 // (set in the environment) sees numbers and statuses, never what a board holds.

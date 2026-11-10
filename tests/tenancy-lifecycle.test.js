@@ -1,5 +1,5 @@
 'use strict';
-// Phase 3 of docs/multi-tenant-plan.md, server side: leaving a board, handing it over, downloading it, deleting it, and one person erasing
+// Leaving a board, handing it over, downloading it, deleting it, and one person erasing
 // or exporting their accounts on every board at once. Several boards in one app, on a throwaway data folder.
 const fs = require('fs');
 const path = require('path');

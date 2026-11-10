@@ -1,5 +1,5 @@
 'use strict';
-// Admin accounts: with email on and MASTER_ACCOUNT set, only admin accounts can open the admin section (the shared password no longer does),
+// Admin accounts: with email on and MASTER_ACCOUNT set, only admin accounts can open the admin section (the shared password does not),
 // the master account is always an admin, admins make and remove other admins (never themselves, never the master), and every admin is emailed
 // when a visit is booked or cancelled. Without MASTER_ACCOUNT the admin password works as before (the other tests cover that).
 const { suite, startApp, call, makeUsers, asUser, launch, openAs, wait, until } = require('./helpers');

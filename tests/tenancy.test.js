@@ -1,5 +1,5 @@
 'use strict';
-// Phase 4 of docs/multi-tenant-plan.md (section 5, "The test that proves it"): boards cannot see each other.
+// Boards cannot see each other.
 // Two boards, A and B, each with data in every area. Signed in on A (as its owner and as a visitor), as an account on B that has the SAME email and
 // password as an account on A, and signed out, every route in server.js is called with B's ids, and nothing of B's may come back or change.
 // The route list is read from server.js, so a route added later is swept too. Also: files, live streams, cookies and headers.

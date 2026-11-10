@@ -1,5 +1,5 @@
 'use strict';
-// The app page's content security policy (docs/multi-tenant-plan.md, section 5, point 8) in real browsers: the page still runs under it, in Chrome and
+// The app page's content security policy in real browsers: the page still runs under it, in Chrome and
 // in WebKit (iPad Safari), and a script that someone managed to inject is refused.
 const { suite, startApp, launch } = require('./helpers');
 

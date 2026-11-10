@@ -48,13 +48,8 @@ If you cannot do one of these, say which one and why. Do not claim done.
 - When the developer gives a standing instruction ("keep the Help up to date", "use Playwright"), add it to these steering files so it
   survives into the next session. Put it in `.kiro/steering/`, never in `AGENTS.md`, `CLAUDE.md` or the other agents' files: they only point here.
 
-## Backlog notes
+## Test gaps
 
-- `tests/` now holds the Boggle checks (`boggle-api`, `boggle-ui`), the Letters and Numbers API checks (`countdown-games`), booking and
-  adding pictures to a visit including past weeks (`booking-api`, `booking-ui`), the admin test email and text checks (`messaging-api`, `messaging-ui`), the Numbers game screen (`numbers-ui`), the camera being taken by iPad Head Tracking (`camera-busy`), how hard face tracking works the device and the still backdrop (`camera-load`), addresses and Back/Forward (`history`), app-wide face gestures (`gestures`), the head pointer in Chrome and WebKit (`head-pointer`, with `FACE_STUB` in `helpers.js` standing in for the face model), the word game board checks (`game-board`, `game-board-2`,
-  `game-newgame`, `game-keycolours`) and four screenshot scripts (`tests/screenshots/boggle.js`, `games.js`, `messaging.js`, `numbers.js`, `gestures.js` and others). Camera-gesture checks
-  need recorded face videos that are not in the repository (`FACE_VIDEOS` folder); without them they are skipped.
-- Checks written during early sessions that are **still not in the repository** (they lived in a temporary folder):
-  accounts and admin, Talk board, Letters and Numbers **UI** (the API checks are now in `countdown-games.test.js`), leagues, account deletion (API and UI), invites, and the
-  older Help screenshot scripts. When you work on one of these areas, bring the matching checks into `tests/` as part of the change.
+- Camera-gesture checks need recorded face videos that are not in the repository (a `FACE_VIDEOS` folder); without them they are skipped.
+- Not covered by tests in the repository yet: accounts and admin, the Talk board, the Letters and Numbers screens, leagues, account deletion (API and UI), invites, and some of the older Help screenshot scripts. When you work on one of these areas, add the matching checks to `tests/` as part of the change.
 - The `.run/` folder has a **Run tests** configuration for `npm test`.

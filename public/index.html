@@ -796,12 +796,10 @@ textarea{min-height:70px;resize:vertical}
 .tk-range{display:flex;align-items:center;gap:10px;min-width:220px}
 .tk-range input{flex:1;min-width:120px}
 .tk-range output{min-width:92px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px}
-/* A slider's own value text can grow a lot longer at some settings than others (for example "1 of 20, very slow" against "8 of 20"). Without
-   a fixed box for it, that growth used to change how much room the slider track got, or flip whether the row fit beside its label, so the
-   slider visibly moved as its value changed (worst felt on an iPad, dragging). Reserving a constant width and height for the value here, with
-   the text left-aligned and free to wrap onto a second line inside that fixed box, keeps every slider's row the same size whatever it reads.
-   Scoped to .tk-set so the short, steady "Needs NN%" text next to each gesture's own threshold slider (inside the narrower .tk-gest grid) is
-   left exactly as it was. */
+/* A slider's own value text can be much longer at some settings than others (for example "1 of 20, very slow" against "8 of 20"). A constant width and
+   height is reserved for it, with the text left-aligned and free to wrap onto a second line inside that box, so the track never gets more or less room and the
+   row never flips between fitting beside its label and not (the slider would visibly move as its value changed, worst on an iPad, dragging).
+   Scoped to .tk-set so the short, steady "Needs NN%" text next to each gesture's own threshold slider (inside the narrower .tk-gest grid) is unaffected. */
 .tk-set .tk-range output{display:flex;align-items:center;flex:0 0 170px;min-width:0;min-height:2.6em;line-height:1.3;white-space:normal;text-align:left}
 .tk-set .tk-range input{min-width:90px}
 .tk-note{margin:2px 0 8px;font-size:13.5px}
@@ -3483,8 +3481,8 @@ function makeGestureEngine(fire) {
         s.v = v;
         if (cfg.map[g] === 'none' || g !== lead) {
           s.since = 0; s.p = 0;
-          // Ready again once it has dropped a little below its level for a moment. This used to need 60% of the level, which many faces never
-          // reach at rest (raised brows often rest at 0.3 to 0.4 against a level of 0.5), so a gesture fired once and then never again.
+          // Ready again once it has dropped a little below its level for a moment. It must not need a low fraction of the level: many faces never
+          // reach that at rest (raised brows often rest at 0.3 to 0.4 against a level of 0.5), and the gesture would fire once and never again.
           if (v < thr * GX_REARM) { s.below ||= now; if (now - s.below >= 150) s.armed = true; } else s.below = 0;
           continue;
         }
@@ -4492,7 +4490,7 @@ if (window.speechSynthesis) speechSynthesis.addEventListener?.('voiceschanged', 
 // needs: the letters A to Z, Delete, Clear and Guess. No suggestions, no numbers, no punctuation.
 // It lives outside #app, so the game screen refreshing underneath can never reset a scan or a dwell. Its settings are kept on
 // this device (the camera and how someone selects keys belong to the device), separately from any Talk board's.
-const gkDefaults = () => ({ mode: 'grid', layout: 'abc', scanMs: 1200 });   // face gestures used to be kept here too; they are now the app's (gxLoad reads the old ones once)
+const gkDefaults = () => ({ mode: 'grid', layout: 'abc', scanMs: 1200 });   // face gestures belong to the app, not a board (gxLoad carries over any saved here once)
 function gkLoad() {
   const d = gkDefaults();
   let n = {}; try { n = JSON.parse(ls.get('vgamekeys') || '{}') || {}; } catch {}

@@ -32,7 +32,7 @@ async function run(t, S, users, browser, label) {
   t.ok(firstFacts.chips.join() === 'New' && firstFacts.words === 'New to the games', `${label}: someone who has never played shows as New: ${firstFacts.chips.join(' ')}`);
   t.ok((await sam.$$eval('.sheet .jn-list label.check', e => e.map(x => Math.round(x.getBoundingClientRect().height)))).every(h => h >= 36 && h <= 46), `${label}: the rows are compact (about 40px each) but still easy to hit`);
   // ---------- the list scrolls, the buttons stay put (a short window forces the point: 6 names and the rest of the
-  // form do not fit under 560px tall, so without this the list used to spill over the Cancel/Start buttons, or push
+  // form do not fit under 560px tall, so the list has to scroll inside the sheet instead of spilling over the Cancel/Start buttons or pushing
   // them below the screen)
   await sam.setViewportSize({ width: 430, height: 560 });
   await wait(300);

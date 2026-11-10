@@ -31,14 +31,14 @@ sometimes by someone who is paralysed and using only their eyes. Build for that 
   Tongue-out and nose-wrinkle were dropped because the model cannot detect them; the iPad's own Head Tracking can do those.
   Only one thing can use the iPad's front camera, so iPadOS Head Tracking or Eye Tracking stops the app's camera: it says
   "Camera in use elsewhere", keeps the choice and retries by itself.
-  The history always starts closed when a board is opened, on every screen (developer's decision, October 2026); History opens it, and
+  The history always starts closed when a board is opened, on every screen; History opens it, and
   it is not remembered between visits. Watch-only people always see it, because they have no keys.
-- **Face gestures and the head pointer** (developer's decision, October 2026): they belong to the **whole app on a device**, not to a
+- **Face gestures and the head pointer**: they belong to the **whole app on a device**, not to a
   board or a game. They are set up in **Settings** and kept in `localStorage`. The actions are general purpose only: Tap, the Enter,
   Space, Delete and Escape keys, Back, Forward, scroll up and down, and park the head pointer. Each screen gives the keys their meaning
   through its ordinary keyboard handling; do not add board-specific gesture actions. The head pointer (a ring moved by the head, used in
   place of iPadOS Head Tracking) defaults to "Look to steer" (look away and it travels, look ahead and it stops); "Follows your head" is
-  the other. Sensitivity and the movement method must stay adjustable by the user. **Tracking speed** (Settings → Gestures, developer's decision, October 2026) is Automatic, Lighter or Smoother: 15 looks a second by default, 30 when the ring follows the head, a few while nobody is in view. Do not remove a gesture or the head pointer to save CPU; lower the look rate instead. Tap never presses a red button, and key gestures are
+  the other. Sensitivity and the movement method must stay adjustable by the user. **Tracking speed** (Settings → Gestures) is Automatic, Lighter or Smoother: 15 looks a second by default, 30 when the ring follows the head, a few while nobody is in view. Do not remove a gesture or the head pointer to save CPU; lower the look rate instead. Tap never presses a red button, and key gestures are
   never sent to a focused button.
 - **Word game:** the alphabet board is the default way to play, with an explicit opt-out. Key colours follow the best result
   per letter and never go backwards. When a round ends, one big New game key replaces Delete/Guess/Clear.
@@ -48,12 +48,12 @@ sometimes by someone who is paralysed and using only their eyes. Build for that 
   of the data first.
 - **Accounts:** deleting an account removes everything it owns and takes it off everything shared. Its messages on other
   people's boards stay as "Former member". The saved daily backups are scrubbed too unless the admin opts out.
-- **Admins** (developer's decision, October 2026): with `MASTER_ACCOUNT` set, only admin accounts open the admin section. The master account
+- **Admins**: with `MASTER_ACCOUNT` set, only admin accounts open the admin section. The master account
   is always an admin and cannot be un-made, blocked or deleted from the app. Admins choose admins in Admin → Users, never for themselves. Every
   admin except the one acting is emailed when a visit is booked or cancelled.
 - **Visit pictures:** stored as files in the tenant's `booking-photos` folder (`DATA_DIR/tenants/<id>/booking-photos`); the booking record points to them.
-- **Tenants** (developer's decision, 1 November 2026, see `docs/multi-tenant-plan.md`): one tenant is one person being visited and owns all its data in its own
-  folder. Accounts will belong to a tenant, with no platform-wide users table. Phase 1 (storage, migration, signing key), the server side of phase 2 (board addresses, join codes, roles, making a board), of phase 3 (leaving, deleting and downloading a board, erasing or exporting a person across every board) and of phase 5 (text allowances and budget, picture cap, visit picture expiry, the operator) are built, with their browser screens (sign-in links, Admin, Board, leaving a board, erasing or exporting everywhere) and Help pages.
+- **Tenants** (see `docs/multi-tenant.md`): one tenant (a board) is one person being visited and owns all its data in its own folder. Accounts belong to a tenant; there is no
+  platform-wide users table. The browser app, the owner's Board section, leaving or deleting a board, "Erase me from every board", the operator and the cost limits are all built.
 
 ## Scope
 

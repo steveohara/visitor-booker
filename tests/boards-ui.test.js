@@ -1,5 +1,5 @@
 'use strict';
-// Phase 6 of docs/multi-tenant-plan.md: the board screens in a real browser (Chrome, and WebKit for iPad). Making a board, finding one by its
+// The board screens in a real browser (Chrome, and WebKit for iPad). Making a board, finding one by its
 // join code, joining it, the app working under /b/<address>/ (addresses, Back, reload), the owner's Board tab (invite, space and texts, download,
 // delete), leaving a board, and "Send me my information" and "Erase me from every board" from the sign-in screen.
 const fs = require('fs');

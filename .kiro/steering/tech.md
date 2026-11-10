@@ -5,14 +5,14 @@
 | Path | What it is |
 |---|---|
 | `server.js` | The whole backend: one Node process, no framework, **no runtime dependencies** (Node 18+, built-ins only). `sharp` is an optional extra for thumbnails. |
-| `docs/multi-tenant-plan.md` | The plan for many tenants (one person being visited each), with a "Phase 1 as built" section. Phase 1 is built; read it before touching storage, sessions or file paths. |
+| `docs/multi-tenant.md` | How boards (tenants) work: data layout, addresses, accounts, lifecycle, erasure, security, limits. Read it before touching storage, sessions or file paths. |
 | `public/index.html` | The whole client: one file of vanilla JavaScript, CSS and HTML. No framework and no build step. |
 | `public/vendor/` | Third-party browser files fetched by `npm run vendor` (MediaPipe face model). Git-ignored, never committed. |
 | `help/` | The Help site (Astro + Starlight). Built to `help/dist`, which `server.js` serves at `/help/`. `help/dist` is not committed. |
 | `data/` | Live data: `platform.json` and `tenants/<id>/` (each with `db.json`, `pictures/`, `booking-photos/`, `thumbs/`, `backups/`). Git-ignored. Never read, edit or delete it. |
 | `Dockerfile`, `deploy.sh`, `ecosystem.config.js` | Deployment. Keep them in step with anything new the app needs at run time. |
 | `ops/`, `scripts/backup.js`, `restore.js`, `restore-drill.js` | The server setup script, Caddyfile, systemd units, and the encrypted backup, restore and drill (standard library only). A new thing the app writes to `DATA_DIR` outside `tenants/` and `platform.json` must be added to the backup. |
-| `.kiro/steering/` | These rules: the **source of truth** for every coding agent. `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `opencode.json` and `.github/copilot-instructions.md` only point here (developer's decision). Never put rules in those files; when a steering file is added, renamed or removed, update both lists in `AGENTS.md` (`tests/agent-instructions.test.js` checks). |
+| `.kiro/steering/` | These rules: the **source of truth** for every coding agent. `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `opencode.json` and `.github/copilot-instructions.md` only point here. Never put rules in those files; when a steering file is added, renamed or removed, update both lists in `AGENTS.md` (`tests/agent-instructions.test.js` checks). |
 
 ## Backend conventions
 

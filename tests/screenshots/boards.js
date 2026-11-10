@@ -1,5 +1,5 @@
 'use strict';
-// Takes the Help screenshots for boards (see docs/multi-tenant-plan.md):
+// Takes the Help screenshots for boards (see docs/multi-tenant.md):
 //   boards-signin, boards-find, boards-make, boards-owner-invite, boards-owner-space, boards-delete-board, boards-leave, boards-erase-ask, boards-erase-confirm
 //   node tests/screenshots/boards.js                       writes into help/src/assets/screenshots/
 //   OUT=/tmp/shots node tests/screenshots/boards.js        writes somewhere else, to look at them first

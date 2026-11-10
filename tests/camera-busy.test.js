@@ -56,7 +56,7 @@ const { suite, startApp, call, makeUsers, asUser, launch, openAs, wait, until, R
     await setBusy(true); await steal();
     t.ok(await until(inUse, 3000), 'when something takes the camera, the board says so: "' + await chip() + '"');
     t.ok(/Head Tracking/.test(await menu()) && /Eye Tracking/.test(await menu()) && /start again by themselves/.test(await menu()), 'and the menu says why in plain words, and that gestures will start again by themselves');
-    t.ok(await saved() === 'on' && !(await hasVideo()), 'the choice to have the camera on is kept (it used to be switched off), and the picture is gone');
+    t.ok(await saved() === 'on' && !(await hasVideo()), 'the choice to have the camera on is kept, and the picture is gone');
     const before = await tries();
     t.ok(await until(async () => (await tries()) >= before + 2, 9000), 'while it is taken the page keeps asking for it every few seconds (' + ((await tries()) - before) + ' tries)');
     t.ok(await inUse() && (await tracks()) === 1, 'and keeps saying so, without starting anything');

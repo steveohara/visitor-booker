@@ -284,10 +284,8 @@ already flag this and it matters for anyone relying on it.
   processor core at 30 looks/second, 18% at 15, under 10% at 4.
 - The frown-while-smiling false positive (0.84 on a smiling photo) is measured and the mitigation (ignore frown
   above a smile score of 0.3) is in the gesture formula.
-- Tongue-out gives no score at all from this model, and nose-wrinkle always reads 0 even on a clear photo of one.
-  Both were offered in an earlier version and could never fire; they were removed rather than left as dead options.
-- Pursed lips reliably reads 0.83 to 1.0 against near-zero at rest, which is why it replaced tongue-out as a usable
-  gesture.
+- Tongue-out gives no score at all from this model, and nose-wrinkle always reads 0 even on a clear photo of one, so neither is offered.
+- Pursed lips reliably reads 0.83 to 1.0 against near-zero at rest, so it is the usable mouth gesture.
 
 **What has not been confirmed:**
 
@@ -308,7 +306,7 @@ already flag this and it matters for anyone relying on it.
   "distinguishable from rest, with margin, for one person's face", established per person by watching the live
   meter in Settings, not inferred from the model's own output.
 - Lighting, glasses, facial hair, and skin tone all affect face-landmark model accuracy in ways this feature does
-  not compensate for; see the general research literature below.
+  not compensate for.
 - A browser tab can only use a frame when it has actually been delivered and the model has returned in time: a
   background tab, a backgrounded app, or a device under heavy load will all degrade the look rate before anything
   else does.
@@ -344,40 +342,6 @@ This expands on the tuning guidance already in the Help page, from the gesture-e
 10. **If gestures or the pointer stop working mid-visit, check for "Camera in use elsewhere" first** before assuming
     a tuning problem. iPadOS Head Tracking or Eye Tracking being switched on elsewhere on the device is the single
     most common cause, and no amount of threshold tuning fixes it.
-
-## Areas for further research
-
-These are directions worth investigating, not commitments; any of them would be a larger change than the current
-feature and should go through the normal steering/requirements process (`workflow.md`) before being built.
-
-- **On-device calibration against the actual board layout.** The head pointer currently calibrates to "look
-  straight ahead"; a short, built-in calibration routine that asks the person to look at a few real on-screen
-  targets (as `WebGazer.js`'s self-calibration approach does for webcam gaze estimation, training a mapping between
-  eye features and screen position from real interactions rather than a single straight-ahead sample) could improve
-  accuracy for people whose natural resting head position is not centred on the camera.
-- **A genuine eye-gaze mode, not just head pose.** Head pose is a workable, low-cost proxy for pointing, but true
-  gaze estimation (where the eyes are looking, not just where the head points) would help someone with very limited
-  head movement but working eye control. Research-grade open approaches exist (WebGazer.js; newer webcam gaze
-  libraries such as EyeGestures and GazeFollower), but published accuracy for webcam-based gaze sits in the single
-  degrees at best, with fixation-cluster spread and timing jitter that differ from lab eye trackers in ways a 2024
-  arXiv capture-clock study specifically called out as often mismeasured. Any such mode would need its own
-  accuracy testing against this app's actual key sizes before being offered as more than experimental, and would
-  add a second, heavier model (face mesh plus eye-region regression) rather than reusing the existing one.
-- **Per-device auto-tuning of thresholds.** Rather than asking a carer to manually move each slider, the engine
-  could watch a short settling period after the camera starts and suggest starting thresholds and hold times from
-  the observed at-rest noise floor for that face, that lighting, that day.
-- **Better handling of facial hair, glasses glare, and skin tone variation.** This is a known, published limitation
-  of webcam-based face and gaze models generally (for example, documented face-detector accuracy gaps by skin tone
-  and the presence of a beard or glasses in work built on top of WebGazer). The app currently does nothing to detect
-  or compensate for this; at minimum, the Settings page could warn when the model's own face-detection confidence is
-  persistently low, rather than only showing "Face not seen".
-- **A worker thread for the model pass**, if a real iPad Air shows visible stutter during a look. `tech.md` already
-  notes this does not reduce the cost, only moves it off the main thread, so it is worth doing only once stutter is
-  actually observed on target hardware, not pre-emptively.
-- **Session-level reliability metrics.** Logging (locally, never to the server, consistent with "everything stays
-  on the device") how often each gesture fires versus how often its score crosses threshold without reaching hold
-  time, so a carer could see which gesture is close-but-unreliable for a given person over a real session, rather
-  than only watching the live meter during setup.
 
 ## Third-party devices, if the device's own camera is not working out
 

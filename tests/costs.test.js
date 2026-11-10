@@ -1,5 +1,5 @@
 'use strict';
-// Phase 5 of docs/multi-tenant-plan.md (section 8), server side: texts (off by default, a monthly allowance per board, one budget and a kill
+// Texts (off by default, a monthly allowance per board, one budget and a kill
 // switch for the site), the cap on pictures, visit pictures that expire, the warning for a board nobody uses, small bodies for anyone not
 // signed in, and the operator (sign-in, numbers only, suspend, delete, message an owner, erase someone on request).
 const fs = require('fs');

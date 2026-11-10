@@ -1,5 +1,5 @@
 'use strict';
-// Phase 7 of docs/multi-tenant-plan.md (section 10): encrypted backups of the data folder to a folder or an S3-style store, restoring them (all, as at a
+// Encrypted backups of the data folder to a folder or an S3-style store, restoring them (all, as at a
 // time, one check without writing), the restore drill, a deleted board's copies going, and people who asked to be erased staying erased after a restore.
 const fs = require('fs');
 const os = require('os');

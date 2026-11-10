@@ -1,5 +1,5 @@
 'use strict';
-// Phase 1 of the multi-tenant plan: where the data lives (platform.json plus tenants/<id>/), the one-off migration of an existing
+// Where the data lives (platform.json plus tenants/<id>/), the one-off migration of an existing
 // single-ward install, that nothing is lost by a hard kill and restart, where the signing key comes from, and that backups are pruned.
 const fs = require('fs');
 const os = require('os');

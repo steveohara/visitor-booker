@@ -1,0 +1,128 @@
+# Boards (tenants): how it works
+
+One server holds many **boards**. A board (a tenant) is one person being visited. It owns all its data in its own folder, and nothing on one board
+can be seen from another. This page describes the design as it is. The README has the settings, endpoints and how to run it.
+
+## Data
+
+```
+DATA_DIR/
+  platform.json              board registry, counters, erasure log and jobs (no personal data)
+  erased.json                keyed hashes of addresses erased by "Erase me everywhere", with dates (never addresses)
+  backup-state.json          fingerprints kept by scripts/backup.js
+  deleted-boards/            a board's db.json, kept 30 days only when its owner asked for a copy
+  tenants/
+    <id>/
+      db.json                settings, accounts, visits, blocks, games, Talk boards, leagues
+      pictures/              the board's gallery
+      booking-photos/        pictures attached to visits
+      thumbs/                thumbnails of both
+      backups/               daily copies of db.json, kept 30 days
+```
+
+- `platform.json` holds board ids, addresses (slugs), join codes, status, counters (texts used, last active), the erasure log and any erasure job in
+  progress. It holds no names, emails, phone numbers or passwords. An erasure job holds the address while it runs and nothing after.
+- Each board's `db.json` holds its own accounts. An email only has to be unique within the board. A person on two boards has two accounts and nothing
+  links them.
+- The signing key comes from `SESSION_SECRET`; each board's key is derived from it. No key is in any data file or backup. Without `SESSION_SECRET` a key is
+  made once in `DATA_DIR/session.key` and a warning is logged.
+- The original ward is just the first board, served at the site's root. `MASTER_ACCOUNT`, `ADMIN_PASSWORD` and `ACCESS_CODE` apply to it only.
+
+## Inside the process
+
+- `db` is a stand-in for the current board's data, carried by `AsyncLocalStorage`. Used outside a board it throws. `runIn(T, fn)` and `inTenant(fn)` set the
+  board for work that runs later (timers, listeners).
+- `save()` writes only that board (atomic rename), plus one dated copy a day.
+- Boards are loaded when first used and kept in memory. Live Talk boards and games stay in memory; each live stream carries its board id (`tid`).
+- Scanning (erasure, export by address, the operator's list) reads one board at a time without keeping it.
+
+## Addresses and requests
+
+- A board is at `/b/<slug>/...` (a random slug). `/b/<slug>` gets its slash, and `/?b=<slug or join code>` goes on to `/b/<slug>/` (a join code also carries
+  `?j=<code>`). The original ward is the app at the root.
+- An unknown, closed or mistyped board always gets the same "not found". Slugs and join codes are random; there is no directory or search.
+- Every answer carries `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff` and `X-Frame-Options: DENY`. The app page has a content security
+  policy (see the README, Security).
+- The page works out its board from its address and every call, picture, stream and screen address it makes starts with it (`BASE` and `U()` in
+  `public/index.html`). `/api/platform/...` and `/help/` belong to no board.
+
+## Accounts, roles and sessions
+
+- Roles: `owner`, `helper`, `visitor`. `can(user, action)` is the one place that decides what a role may do. A board always has an owner.
+- The cookie holds the account id and a token version (bumped when the password changes) and is signed with the board's own key. It is `HttpOnly`,
+  `SameSite=Lax` (and `Secure` behind HTTPS) and its path is `/b/<slug>`, so another board never receives it and would not accept it.
+- Email confirmation is by 6-digit code, single use, expiring. Wrong codes and passwords share one lockout per address (8 in 15 minutes).
+
+## Making and joining a board
+
+- **Making** (when `ALLOW_NEW_BOARDS` is on): name, email, password; a code is emailed; the board opens when the owner confirms it. Limits per address and
+  per day. A board nobody confirms is deleted after 7 days.
+- **Joining:** open the invitation link or use the join code, then make an account on that board. The owner can block or remove anyone, change roles, and make
+  a new join code (the slug does not change, so nobody is signed out).
+
+## Board lifecycle
+
+| Action | What happens |
+|---|---|
+| Suspend / reopen | Operator only. Data kept, nobody can enter, live streams close, reminders stop. |
+| Leave | An account deletes itself with its password and `DELETE`. The only owner cannot; they make someone else an owner first, or delete the board. |
+| Delete a board | An owner, with password and `DELETE`, after a sheet with real counts. The whole folder goes. A copy of `db.json` (not pictures) is kept 30 days only if asked. |
+| Download | An owner gets a zip of the board's data and pictures, without password hashes, codes or device keys. |
+| Unused | After 12 months with no signed-in use the owners are emailed once. Nothing is deleted automatically. |
+
+Removing an account always goes through `eraseAccount()`, and removing a board through `deleteTenant()`, so there is one routine to keep correct.
+
+## Erasing a person from every board
+
+There is no list of who is on which board, so the tools search every board for an address.
+
+- **"Erase me from every board"** (no sign-in): enter the address, enter the emailed code, see numbers only (no names) including boards that would be deleted
+  because the person is their only owner, type `ERASE`. A background job works through the boards one at a time, using `eraseAccount()`, and emails the person
+  at the end. Its progress is in `platform.json`, so a restart carries on.
+- **"Send me my information"**: the same code and scan, giving one JSON file from every board.
+- **The operator** can start the same job on request, with a reference and a statement that identity was checked another way.
+- **The log** records an id, dates, counts and outcome, never an address. The one account that runs the original ward is skipped and counted.
+- **`erased.json`** keeps a keyed hash of the address and the date, so a restore from an older backup cannot bring the person back: at start-up the app removes
+  accounts older than the date whose address matches. `KEEP_ERASED_HASHES=0` keeps nothing (then a restore can bring people back).
+- Saved daily copies are scrubbed unless the person chose a safety copy. Encrypted off-site backups can hold a person for up to `BACKUP_DAYS` (30) days, and the
+  privacy notice must say so.
+
+## Security
+
+1. A handler can only reach the current board's data (`db` throws outside a board).
+2. No file holds everyone. A leaked board file or backup exposes one board.
+3. Cookies are per board (path and key). Files are served only through a route that has already resolved the board; no static serving of `tenants/`.
+4. Live streams are keyed by board and re-checked per account.
+5. Secrets (signing key, operator hash, API keys, backup key) are in the environment, never in a board's data or a backup.
+6. Rate limits per address for sign-up, code requests, sign-in, joins, erasure and texts. Anyone not signed in may send at most 20 KB.
+7. `tests/tenancy.test.js` calls every route in `server.js` with another board's ids, as an owner, a visitor, a same-email account and signed out, and checks
+   nothing comes back or changes. `tests/erasure.test.js` checks nothing of an erased person remains in the data folder.
+
+## Costs and limits
+
+- **Texts:** off for a new board until its owner turns them on; a monthly allowance per board; one monthly budget for the site with a kill switch and alerts to
+  the operator at 50%, 80% and 100%. Every text goes through `smsSend()`.
+- **Space:** one cap on a board's pictures and visit pictures together. Visit pictures are removed 90 days after the visit. The original ward has no cap and
+  keeps its pictures.
+- **The operator** (`OPERATOR_EMAIL`, `OPERATOR_PASSWORD_HASH`, emailed code) sees board ids and numbers only. It can suspend, delete, set allowances, set the
+  budget and kill switch, message an owner (the server finds the address) and start an erasure on request.
+
+## Operations
+
+One server, Caddy for HTTPS, the app under systemd, hourly encrypted backups to a folder or an S3-style store, a restore drill, and `/healthz` reporting backup
+age. The files are in `ops/` and `scripts/`; the README (Operations) has the steps. The setup script and Caddyfile have not been run on a real server in the
+repository's tests, so check them the first time.
+
+## Upgrading an older single-ward install
+
+Take a copy of `data/` first. On first start the old `db.json` is split into `platform.json` and `tenants/<id>/db.json`, with the pictures copied (never
+moved) and the old file kept as `db.json.pre-multitenant`. Everyone is signed out once, because the cookie path and key change.
+
+## Known limits
+
+- Every board that has been opened stays in memory. A thousand busy boards at 1 to 5 MB each is fine; far more would need idle boards unloaded.
+- The guessing guards count by the address the server sees, so `TRUST_PROXY=1` is needed behind a proxy.
+- `localStorage` (sound, theme, gestures) is shared by every board in one browser.
+- A calendar feed address from one board used on another gives an empty calendar, not "not found".
+- The text budget counts texts, not money.
+- No second server and no pictures on object storage.

@@ -1,5 +1,5 @@
 'use strict';
-// Phase 2 of docs/multi-tenant-plan.md, server side: finding a board by address or join code, making one (with the emailed code), joining it,
+// Finding a board by address or join code, making one (with the emailed code), joining it,
 // roles, and that one board's sign-in, cookies, admins and files do not work on another. Several boards in one app, on a throwaway data folder.
 const fs = require('fs');
 const path = require('path');

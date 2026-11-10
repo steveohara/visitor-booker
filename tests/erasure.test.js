@@ -1,5 +1,5 @@
 'use strict';
-// Phase 4 of docs/multi-tenant-plan.md: one person can be erased from every board, and nothing of them is left on disk.
+// One person can be erased from every board, and nothing of them is left on disk.
 // A person with accounts on four boards (visits and their pictures, a Talk board they own, sentences on someone else's, a game, saved daily
 // copies) asks to be erased with an emailed code. The app is killed hard while the job runs; it carries on after the restart. Then every file
 // in the data folder is searched for any trace of them, and everyone else is checked to be exactly as before.
