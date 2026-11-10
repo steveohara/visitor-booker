@@ -83,8 +83,8 @@ site), but the compiled site under `help/dist/` is not (see `help/README.md`).
 
 | File | Shows |
 |---|---|
-| `boards-signin.png` | The sign-in screen with the links to find or make a board, and to get or erase your information |
-| `boards-find.png` | The Find a board sheet |
+| `boards-signin.png` | The sign-in screen on a phone, with the Board box and the + button |
+| `boards-signin-desktop.png` | The sign-in screen on a computer, with the information and erase links beside Need help? |
 | `boards-make.png` | The Make a new board sheet |
 | `boards-owner-invite.png` | Admin, Board: the Invite people card |
 | `boards-owner-space.png` | Admin, Board: the Space and texts card |

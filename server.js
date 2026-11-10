@@ -1594,7 +1594,7 @@ async function authRoute(req, res, p) {
   if (!ACCOUNTS) return p === '/api/auth/me' ? send(res, 200, { enabled: false }) : send(res, 404, { error: 'not found' });
   if (req.method === 'GET' && p === '/api/auth/me') {
     const u = sessionUser(req);
-    return send(res, 200, { enabled: true, adminRoles: accountAdmins(), user: u ? publicUser(u) : null, title: db.config.title, personName: db.config.personName, personPhotoUrl: db.config.personPhotoUrl, needsAccessCode: !!accessCode() });
+    return send(res, 200, { enabled: true, adminRoles: accountAdmins(), user: u ? publicUser(u) : null, title: db.config.title, personName: db.config.personName, personPhotoUrl: db.config.personPhotoUrl, needsAccessCode: !!accessCode(), slug: PLATFORM.tenants[cur().id].slug });
   }
   if (req.method !== 'POST') return send(res, 404, { error: 'not found' });
   const b = await body(req);

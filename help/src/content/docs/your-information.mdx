@@ -5,6 +5,7 @@ description: Delete your account on one board, erase yourself from every board, 
 
 import Screenshot from '../../components/Screenshot.astro';
 import leave from '../../assets/screenshots/boards-leave.png';
+import signinDesktop from '../../assets/screenshots/boards-signin-desktop.png';
 import eraseAsk from '../../assets/screenshots/boards-erase-ask.png';
 import eraseConfirm from '../../assets/screenshots/boards-erase-confirm.png';
 import {Aside} from '@astrojs/starlight/components';
@@ -37,7 +38,9 @@ sense. The board's saved daily copies are cleaned too.
 
 ## Send me my information
 
-You do not need to sign in.
+You do not need to sign in. Open the sign-in screen on a computer: the two links for this, **Send me my information** and **Erase me from every board**, are at the bottom of the card beside **Need help?**, and are not shown on a phone or tablet. If you only have a phone, open the same address on a computer, or ask the person who runs the site.
+
+<Screenshot src={signinDesktop} alt="The sign-in screen on a computer, with Send me my information and Erase me from every board under Need help?" width={400} caption="On a computer, the two links are at the bottom of the card." />
 
 1. On the sign-in screen, choose **Send me my information**.
 2. Enter your email address and choose **Email me a code**.

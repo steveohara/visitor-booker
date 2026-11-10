@@ -529,6 +529,12 @@ textarea{min-height:70px;resize:vertical}
 .auth-note{margin:14px 0 0;font-size:14.5px;color:var(--muted)}
 .auth-help-link{display:block;text-align:center;font-size:13.5px;color:var(--muted);text-decoration:none;padding:12px 22px 18px;border-top:1px solid var(--line);margin-top:4px}
 .auth-help-link:hover{color:var(--accent);text-decoration:underline}
+.auth-foot{display:flex;justify-content:center;flex-wrap:wrap;align-items:baseline;gap:6px 18px;border-top:1px solid var(--line);margin-top:4px;padding:12px 22px 18px}
+.auth-foot .auth-help-link{border:0;margin:0;padding:0}
+.auth-priv{display:none;gap:18px}
+.auth-priv button{background:none;border:0;padding:0;font:inherit;font-size:13.5px;color:var(--muted);cursor:pointer}
+.auth-priv button:hover{color:var(--accent);text-decoration:underline}
+@media (hover:hover) and (pointer:fine) and (min-width:700px){.auth-priv{display:inline-flex}}
 .auth-links{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin-top:16px;font-size:14.5px}
 .linkbtn{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
 .linkbtn:disabled{color:var(--muted);cursor:default;text-decoration:none}
@@ -977,6 +983,8 @@ function h(tag, attrs = {}, ...kids) {
 }
 // Feather-style line icons (static strings only).
 const ICONS = {
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
   cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   ticket: '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>',
@@ -5699,13 +5707,6 @@ function formSheet({ title, intro, fields, submit, danger, fn, extra }) {
   [...document.querySelectorAll('.scrim')].pop().classList.add('top');   // above the sign-in screen as well
   return close;
 }
-function findBoardSheet(boardsOpen) {
-  const f = textField('Board address or join code', { name: 'label', required: true, autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', placeholder: 'e.g. ABCD-2345' });
-  formSheet({ title: 'Find a board', intro: 'Each person being visited has their own board. Ask the board\'s owner for its address or its join code.', fields: [f.label], submit: 'Find the board',
-    fn: async () => { const j = await platApi('find', { label: f.input.value.trim() }); location.assign(boardPath(j.slug, j.joinCode)); },
-    extra: close => boardsOpen ? [h('p', { style: 'margin:10px 0' }, 'Is there no board for the person you are visiting yet? ',
-      h('button', { class: 'linkbtn', type: 'button', onclick: () => { close(); makeBoardSheet(); } }, 'Make a new board'))] : [] });
-}
 function makeBoardSheet() {
   const who = textField('Who is the board for?', { name: 'boardName', required: true, maxlength: 60, autocomplete: 'off', placeholder: 'e.g. Grandad, or Ward 9' });
   const name = textField('Your name', { name: 'name', required: true, maxlength: 60, autocomplete: 'name' });
@@ -5942,9 +5943,8 @@ function deleteBoardSheet(sum) {
     fn: async () => { await api('/api/admin/board/delete', { currentPassword: pw.input.value, confirm: typed.input.value.trim(), eraseBackups: !keep.checked }); location.assign('/'); } });
 }
 
-async function boardsLink() { let open = false; try { open = !!(await platApi('config')).boardsOpen; } catch {} findBoardSheet(open); }
 // ---------- accounts: sign in / sign up / confirm email ----------
-let authInfo = { title: 'Book a visit', personName: '', personPhotoUrl: '', needsAccessCode: false };
+let authInfo = { title: 'Book a visit', personName: '', personPhotoUrl: '', needsAccessCode: false, multi: false, boardsOpen: false, rootSlug: '' };
 async function authApi(name, body) {
   const r = await fetch(U('/api/auth/' + name), { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
@@ -6040,24 +6040,42 @@ function showAuth(mode = 'signin', st = {}) {
       h('label', {}, 'Code', c), h('label', {}, 'New password', pw), submit('Set new password')), h('div', { class: 'auth-links' }, again, link('Back to sign in', 'signin'))];
   } else {
     head = [who, authInfo.personName ? `${authInfo.title}: sign in to book a visit.` : 'Sign in to book a visit.'];
+    // Which board: the box holds this page's own board, or on the original site the board last signed in to on this device, or that site's own address.
+    // Naming another board (its address or a join code) signs in to that one.
+    const pageSlug = BASE ? BASE.slice(3) : authInfo.rootSlug;
+    const board = h('input', { type: 'text', name: 'board', required: authInfo.multi, autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', 'aria-label': 'Board address', placeholder: 'Board address',
+      value: st.board ?? (BASE ? pageSlug : (ls.get('vboard') || pageSlug || '')) });
+    const boardRow = authInfo.multi ? h('div', { style: 'display:flex;gap:8px;align-items:flex-end;margin:14px 0 2px' }, h('label', { style: 'flex:1 1 auto;min-width:0;margin:0' }, 'Board', board),
+      authInfo.boardsOpen ? h('button', { class: 'btn', type: 'button', title: 'Make a new board', 'aria-label': 'Make a new board', style: 'flex:0 0 auto;width:48px;min-height:46px;padding:0;display:grid;place-items:center',
+        onclick: makeBoardSheet }, ic('plus')) : null) : null;
+    const resolveBoard = async () => { const named = board.value.trim(); if (!named || named === pageSlug) return { slug: pageSlug }; return platApi('find', { label: named }); };
     body = [form(async () => {
-      st.email = email.value.trim();
-      signedIn(await authApi('login', { email: email.value, password: $('input[name=password]', el).value, deviceKey: DEVICE_KEY }));
-    }, h('label', {}, 'Email', email), ...password('Password', 'current-password'), submit('Sign in')),
-      h('div', { class: 'auth-links' }, link('Create an account', 'signup'), link('Forgot password?', 'forgot')),
-      h('div', { class: 'auth-links' }, h('button', { class: 'linkbtn', type: 'button', onclick: boardsLink }, 'Find or make another board'),
-        h('button', { class: 'linkbtn', type: 'button', onclick: () => yourInfoSheet('export') }, 'Send me my information'), h('button', { class: 'linkbtn', type: 'button', onclick: () => yourInfoSheet('erase') }, 'Erase me from every board'))];
+      st.email = email.value.trim(); st.board = board.value;
+      const slug = authInfo.multi ? (await resolveBoard()).slug : pageSlug;
+      if (slug === pageSlug) { const r = await authApi('login', { email: email.value, password: $('input[name=password]', el).value, deviceKey: DEVICE_KEY }); if (authInfo.multi) ls.set('vboard', slug); signedIn(r); return; }
+      const r = await fetch('/b/' + slug + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email.value, password: $('input[name=password]', el).value, deviceKey: DEVICE_KEY }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong'), { data: j });
+      ls.set('vboard', slug); location.assign('/b/' + slug + '/');
+    }, ...(boardRow ? [boardRow] : []), h('label', {}, 'Email', email), ...password('Password', 'current-password'), submit('Sign in')),
+      h('div', { class: 'auth-links' }, h('button', { class: 'linkbtn', type: 'button', onclick: async () => {   // sign up on the board named in the box (a join code takes you to that board's sign-up form with the code filled in)
+        try { const j = authInfo.multi ? await resolveBoard() : { slug: pageSlug }; if (j.slug === pageSlug) go('signup'); else location.assign(boardPath(j.slug, j.joinCode)); } catch (ex) { err.textContent = ex.message; } } }, 'Create an account'), link('Forgot password?', 'forgot')),
+];
   }
   el.replaceChildren(h('div', { class: 'auth-card' }, h('div', { class: 'auth-head' }, authInfo.personPhotoUrl ? h('img', { class: 'auth-photo', src: authInfo.personPhotoUrl, alt: authInfo.personName || '' }) : null, h('h1', {}, head[0]), h('p', {}, head[1])), h('div', { class: 'auth-body' }, note, ...body),
-    h('a', { class: 'auth-help-link', href: '/help/', target: '_blank', rel: 'noopener' }, 'Need help?')));
+    h('div', { class: 'auth-foot' }, h('a', { class: 'auth-help-link', href: '/help/', target: '_blank', rel: 'noopener' }, 'Need help?'),
+      mode === 'signin' && authInfo.multi ? h('span', { class: 'auth-priv' }, h('button', { type: 'button', onclick: () => yourInfoSheet('export') }, 'Send me my information'), h('button', { type: 'button', onclick: () => yourInfoSheet('erase') }, 'Erase me from every board')) : null)));
   setTimeout(() => el.querySelector('input:not([type=hidden])')?.focus(), 60);
 }
 async function boot() {
   const me = await authApi('me');
   S.accounts = !!me.enabled; S.adminRoles = !!me.adminRoles;
   if (me.enabled) {
-    authInfo = { title: me.title || 'Book a visit', personName: me.personName || '', personPhotoUrl: me.personPhotoUrl || '', needsAccessCode: !!me.needsAccessCode };
+    authInfo = { title: me.title || 'Book a visit', personName: me.personName || '', personPhotoUrl: me.personPhotoUrl || '', needsAccessCode: !!me.needsAccessCode, multi: false, boardsOpen: false, rootSlug: me.slug || '' };
     if (!me.user) {
+      // With boards switched on (or on a board's own address) the sign-in form asks which board.
+      try { authInfo.boardsOpen = !!(await platApi('config')).boardsOpen; } catch {}
+      authInfo.multi = authInfo.boardsOpen || !!BASE;
       $('#app').replaceChildren();
       let pend = null; try { pend = JSON.parse(ls.get('vpending' + BASE) || 'null'); } catch {}
       if (pend?.email && Date.now() - pend.sentAt < 35 * 60_000) showAuth(pend.mode, { email: pend.email, sentAt: pend.sentAt, notice: 'Enter the code we emailed you. It can take a minute or two to arrive.' });

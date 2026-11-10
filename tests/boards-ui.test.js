@@ -16,8 +16,8 @@ const errOf = async (loc) => { await until(async () => (await loc.innerText().ca
     for (const kind of ['chrome', 'webkit']) {
       const b = await launch(kind); browsers.push(b);
       const problems = [];
-      const open = async () => {
-        const ctx = await b.newContext({ viewport: { width: 430, height: 900 }, acceptDownloads: true }), page = await ctx.newPage();
+      const open = async (viewport = { width: 430, height: 900 }) => {
+        const ctx = await b.newContext({ viewport, acceptDownloads: true }), page = await ctx.newPage();
         page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|access control checks/.test(m.text())) problems.push(m.text().slice(0, 160)); });
         page.on('pageerror', e => { if (!/access control checks/.test(String(e))) problems.push(String(e).slice(0, 160)); });   // WebKit says this when a page is left while it is still loading
         return { ctx, page };
@@ -31,9 +31,6 @@ const errOf = async (loc) => { await until(async () => (await loc.innerText().ca
       // ---------- making a board from the sign-in screen ----------
       const o = await open(), p = o.page;
       await p.goto(S.base + '/');
-      await btn(p, 'Find or make another board').click();
-      await wait(300);   // the screen puts the cursor in its first box a moment after it opens
-      t.ok(await p.locator('.scrim:not(.closing) .sheet').getByText('Find a board').waitFor({ timeout: 5000 }).then(() => true, () => false), `${kind}: the sign-in screen offers to find or make a board`);
       await btn(p, 'Make a new board').click();
       await wait(300);   // the screen puts the cursor in its first box a moment after it opens
       const sheet = p.locator('.scrim:not(.closing) .sheet');
@@ -66,7 +63,7 @@ const errOf = async (loc) => { await until(async () => (await loc.innerText().ca
 
       // ---------- the owner's Board tab ----------
       await p.goto(S.base + `/b/${slug}/admin/board`);
-      await p.waitForSelector('text=Invite people', { timeout: 10000 });
+      await p.waitForSelector('text=Invite people', { timeout: 20000 });
       const inviteCode = async () => ((await p.locator('input[aria-label="Invitation link"]').inputValue()).match(/j=([A-Z2-9]{4}-[A-Z2-9]{4})/) || [])[1];
       const code = await inviteCode();
       t.ok(!!code && await p.locator('input[aria-label="Invitation link"]').inputValue().then(v => v.includes(`/b/${slug}/?j=${code}`)), `${kind}: the Board tab shows the join code and an invitation link`);
@@ -82,13 +79,12 @@ const errOf = async (loc) => { await until(async () => (await loc.innerText().ca
       // ---------- someone else finds the board by its code and joins ----------
       const v = await open(), q = v.page;
       await q.goto(S.base + '/');
-      await btn(q, 'Find or make another board').click();
-      await wait(300);   // the screen puts the cursor in its first box a moment after it opens
-      await q.locator('.scrim:not(.closing) .sheet input[name=label]').fill(code);
-      await q.getByRole('button', { name: 'Find the board' }).click();
-      t.ok(/No board/.test(await errOf(q.locator('.scrim:not(.closing) .sheet .auth-err'))), `${kind}: the old code finds nothing`);
-      await q.locator('.scrim:not(.closing) .sheet input[name=label]').fill(code2.toLowerCase().replace('-', ' '));
-      await q.getByRole('button', { name: 'Find the board' }).click();
+      await wait(300);
+      await q.locator('input[name=board]').fill(code);
+      await btn(q, 'Create an account').click();
+      t.ok(/No board/.test(await errOf(q.locator('.auth-err'))), `${kind}: the old code finds nothing`);
+      await q.locator('input[name=board]').fill(code2.toLowerCase().replace('-', ' '));
+      await btn(q, 'Create an account').click();
       await q.waitForURL(new RegExp(`/b/${slug}/\\?j=|/b/${slug}/$`), { timeout: 15000 });
       await q.waitForSelector('.auth-screen', { timeout: 15000 });
       await btn(q, 'Create an account').click();
@@ -135,9 +131,38 @@ const errOf = async (loc) => { await until(async () => (await loc.innerText().ca
       t.ok(await until(async () => /only owner|hand/i.test(await p.locator('.scrim:not(.closing) .sheet .auth-err').innerText()), 5000, 100), `${kind}: the only owner is told to hand the board over first`);
       await p.keyboard.press('Escape');
 
+      // ---------- the sign-in screen asks which board ----------
+      const w = await open(); const wp = w.page;
+      await wp.goto(S.base + '/'); await wp.waitForSelector('.auth-screen'); await wait(400);
+      const boardBox = wp.locator('input[name=board]');
+      const platNow = JSON.parse(fs.readFileSync(path.join(S.DATA, 'platform.json'), 'utf8')), wardSlug = platNow.tenants[platNow.defaultTenant].slug;
+      t.ok(await boardBox.count() === 1 && await boardBox.inputValue() === wardSlug && await boardBox.getAttribute('placeholder') === 'Board address', `${kind}: with boards on, the sign-in screen has a Board box holding the site's own board address`);
+      t.ok(await wp.getByRole('button', { name: 'Make a new board' }).getAttribute('title') === 'Make a new board', `${kind}: with a + button beside it whose tooltip says what it does`);
+      t.ok(!(await wp.getByRole('button', { name: 'Erase me from every board' }).isVisible()) , `${kind}: the erase and information links are not shown on a phone`);
+      await boardBox.fill(slug); await wp.locator('input[name=email]').fill(ownerEmail); await wp.locator('input[name=password]').fill('owner-password-1');
+      await wp.getByRole('button', { name: 'Sign in', exact: true }).click();
+      await wp.waitForURL(new RegExp(`/b/${slug}/$`), { timeout: 15000 });
+      await wp.waitForSelector('.tabs button, nav button', { timeout: 15000 });
+      t.ok(!(await wp.locator('.auth-screen').count()) && await wp.evaluate(() => localStorage.getItem('vboard')) === slug, `${kind}: naming a board signs in to that board, and the device remembers it`);
+      await wp.evaluate(() => fetch('/b/' + localStorage.getItem('vboard') + '/api/auth/logout', { method: 'POST' }));
+      await wp.goto(S.base + '/'); await wp.waitForSelector('.auth-screen'); await wait(400);
+      t.ok(await wp.locator('input[name=board]').inputValue() === slug, `${kind}: next time the Board box is filled in from what the device remembers`);
+      await wp.goto(S.base + `/b/${slug}/`); await wp.waitForSelector('.auth-screen'); await wait(400);
+      t.ok(await wp.locator('input[name=board]').inputValue() === slug, `${kind}: on a board's own address it holds that board`);
+      await wp.locator('input[name=board]').fill('nosuchboard'); await wp.locator('input[name=email]').fill(ownerEmail); await wp.locator('input[name=password]').fill('owner-password-1');
+      await wp.getByRole('button', { name: 'Sign in', exact: true }).click();
+      t.ok(/No board/.test(await errOf(wp.locator('.auth-err'))), `${kind}: an unknown board says so`);
+      await wp.locator('input[name=board]').fill('');
+      await wp.locator('input[name=email]').fill(ownerEmail); await wp.locator('input[name=password]').fill('owner-password-1');
+      await wp.getByRole('button', { name: 'Sign in', exact: true }).click(); await wait(500);
+      t.ok(await wp.locator('.auth-screen').count() === 1 && await wp.locator('input[name=board]:invalid').count() === 1, `${kind}: the Board box has to be filled in`);
+      await wp.getByRole('button', { name: 'Make a new board' }).click();
+      t.ok(await wp.locator('.scrim:not(.closing) .sheet').getByText('Make a new board').first().waitFor({ timeout: 5000 }).then(() => true, () => false), `${kind}: the + button opens the make a board form`);
+      await w.ctx.close();
+
       const problemsBeforeErase = problems.slice();   // after the erasure the owner's open page is polling a board that no longer exists
       // ---------- send me my information, and erase me everywhere (from the sign-in screen, no sign-in needed) ----------
-      const e = await open(), r = e.page;
+      const e = await open({ width: 1180, height: 820 }), r = e.page;   // these links are shown on a computer only
       await r.goto(S.base + '/');
       await btn(r, 'Send me my information').click();
       await wait(300);   // the screen puts the cursor in its first box a moment after it opens

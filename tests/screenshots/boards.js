@@ -1,6 +1,6 @@
 'use strict';
 // Takes the Help screenshots for boards (see docs/multi-tenant.md):
-//   boards-signin, boards-find, boards-make, boards-owner-invite, boards-owner-space, boards-delete-board, boards-leave, boards-erase-ask, boards-erase-confirm
+//   boards-signin, boards-signin-desktop, boards-make, boards-owner-invite, boards-owner-space, boards-delete-board, boards-leave, boards-erase-ask, boards-erase-confirm
 //   node tests/screenshots/boards.js                       writes into help/src/assets/screenshots/
 //   OUT=/tmp/shots node tests/screenshots/boards.js        writes somewhere else, to look at them first
 // Everything is made up, in a throwaway copy of the app.
@@ -32,9 +32,6 @@ async function req(S, url, body, headers = {}) {
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
     await page.locator('.auth-card').screenshot({ path: path.join(OUT, 'boards-signin.png') }); console.log('shot boards-signin');
 
-    await page.getByRole('button', { name: 'Find or make another board' }).click(); await wait(500);
-    await page.locator('.scrim .sheet input[name=label]').fill('ABCD-2345');
-    await sheetShot(page, 'boards-find');
     await page.getByRole('button', { name: 'Make a new board' }).click(); await wait(600);
     const sh = page.locator('.scrim:not(.closing) .sheet');
     await sh.locator('input[name=boardName]').fill('Grandad Joe');
@@ -68,9 +65,11 @@ async function req(S, url, body, headers = {}) {
     await sheetShot(p2, 'boards-leave');
     await ctx2.close();
 
-    const ctx3 = await browser.newContext({ viewport: { width: 430, height: 900 }, deviceScaleFactor: 2 });
+    const ctx3 = await browser.newContext({ viewport: { width: 1180, height: 820 }, deviceScaleFactor: 1.5 });   // the information and erase links are shown on a computer only
     const p3 = await ctx3.newPage();
-    await p3.goto(S.base + '/'); await p3.waitForSelector('.auth-screen'); await wait(400);
+    await p3.goto(S.base + '/'); await p3.waitForSelector('.auth-screen'); await wait(600);
+    await p3.evaluate(() => document.activeElement && document.activeElement.blur());
+    await p3.locator('.auth-card').screenshot({ path: path.join(OUT, 'boards-signin-desktop.png') }); console.log('shot boards-signin-desktop');
     await p3.getByRole('button', { name: 'Erase me from every board' }).click(); await wait(500);
     await p3.locator('.scrim .sheet input[name=email]').fill('olive@example.com');
     await sheetShot(p3, 'boards-erase-ask');
