@@ -577,6 +577,10 @@ textarea{min-height:70px;resize:vertical}
 .wg-standings{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin-bottom:10px}
 .wg-standing-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
 .wg-standing-row:first-child{border-top:0}
+.wg-history{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:0 0 10px;font-size:13.5px}
+.wg-history b{display:block;margin-bottom:2px;font-size:14.5px}
+.wg-history ol{color:var(--muted)}
+.wg-history li{padding:2px 0}
 .wg-row{display:flex;gap:6px;margin-bottom:6px}
 .wg-tile{width:42px;height:42px;display:grid;place-items:center;font-weight:800;font-size:19px;border-radius:8px;background:var(--taken);color:var(--ink);border:2px solid var(--line-strong);text-transform:uppercase}
 .wg-tile.hit{background:linear-gradient(135deg,#128a5d,var(--aqua));border-color:transparent;color:#fff}
@@ -1571,8 +1575,8 @@ async function gamePlayAgain() {
   const others = Object.keys(g.players).filter(uid => uid !== S.user.id);   // the people who were in the game, not everyone who was invited
   const timed = isTimedGame(g), fixedLength = g.type === 'letters' || g.type === 'numbers';
   const minutes = fixedLength ? undefined : Math.min(180, Math.max(1, Math.round((g.deadline - g.createdAt) / 60000)));
-  const r = await api('/api/game/create', { invited: others, minutes, type: g.type, theme: g.type === 'anagram' ? g.theme : undefined, maxMistakes: g.type === 'connections' ? g.maxMistakes : undefined, raceToFinish: (g.type === 'word' || g.type === 'anagram') ? g.raceToFinish : undefined, competitive: g.type === 'connections' ? g.competitive : undefined });
-  sfx('done'); toast(timed ? 'New game ready: start the round when everyone has joined' : 'New game started 🎮');
+  const r = await api('/api/game/create', { invited: others, minutes, type: g.type, theme: g.type === 'anagram' ? g.theme : undefined, maxMistakes: g.type === 'connections' ? g.maxMistakes : undefined, raceToFinish: (g.type === 'word' || g.type === 'anagram') ? g.raceToFinish : undefined, competitive: g.type === 'connections' ? g.competitive : undefined, fromId: g.id });
+  sfx('done'); toast(timed ? `Round ${r.roundNo} ready: start it when everyone has joined` : `Round ${r.roundNo} started 🎮`);
   await openGame(r.id);
 }
 async function loadGames() {
@@ -2142,7 +2146,7 @@ function inviteSheet() {
     try {
       const r = await api('/api/game/create', { invited: [...picked], minutes: minutes.value, type, theme: type === 'anagram' ? theme : undefined, maxMistakes: type === 'connections' ? maxMistakes.value : undefined, raceToFinish: (type === 'word' || type === 'anagram') ? race.checked : undefined, competitive: type === 'connections' ? competitive.checked : undefined });
       if (type === 'anagram') ls.set('vanatheme', theme);
-      close(); sfx('done'); toast(hasLobby(type) ? 'Game created: start the round when everyone has joined' : 'Game started 🎮');
+      close(); sfx('done'); toast(hasLobby(type) ? `Round ${r.roundNo} ready: start it when everyone has joined` : `Round ${r.roundNo} started 🎮`);
       openGame(r.id);
     } catch (ex) { err.textContent = ex.message; go.disabled = false; go.textContent = goLabel(type); }
   } },
@@ -2168,7 +2172,7 @@ const GAME_KINDS = { word: 'Word game', letters: 'Letters', numbers: 'Numbers', 
 const isTimedGame = g => !!g && (g.type === 'letters' || g.type === 'numbers' || g.type === 'connections');
 function gameCard(g) {
   const kind = g.type || 'word', timed = isTimedGame(g), n = Object.keys(g.players).length;
-  const title = (g.hostId === S.user.id ? 'Your' : `${g.hostName}'s`) + (kind !== 'word' ? ` ${GAME_KINDS[kind]} game` : ' game') + (kind === 'connections' && g.competitive ? ' (versus)' : '');
+  const title = (g.hostId === S.user.id ? 'Your' : `${g.hostName}'s`) + (kind !== 'word' ? ` ${GAME_KINDS[kind]} game` : ' game') + (kind === 'connections' && g.competitive ? ' (versus)' : '') + ` · Round ${g.roundNo || 1}`;
   const sub = g.status === 'ended' ? `${n} played · Ended`
     : g.status === 'lobby' ? `${n} in the lobby · waiting to start`
     : timed ? `${n} playing · ${timeLeftLabel(g.deadline - (g.now - Date.now()))}` : null;
@@ -2244,7 +2248,7 @@ function tgContent() {
   if (!g) return [h('p', { class: 'muted loading-pulse' }, 'Loading…')];
   const me = g.players[S.user.id], mine = g.hostId === S.user.id, kind = GAME_KINDS[g.type];
   const out = [h('div', { class: 'nav' }, h('button', { class: 'btn small', onclick: closeGame }, '‹ All games'),
-    h('div', { class: 'wg-head' }, h('b', {}, `${kind} · ${mine ? 'your game' : `${g.hostName}'s game`}`)))];
+    h('div', { class: 'wg-head' }, h('b', {}, `${kind} · Round ${g.roundNo || 1} · ${mine ? 'your game' : `${g.hostName}'s game`}`)))];
   if (g.type === 'connections') return [...out, ...cgContent(g, me, mine)];
   out.push(jnRequests(g), tgPlayers(g));
   if (g.status === 'lobby') out.push(...tgLobby(g, me, mine));
@@ -2403,7 +2407,7 @@ function tgResults(g, me) {
   const rows = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p }))
     .sort((a, b) => (b.won ? 1 : 0) - (a.won ? 1 : 0) || (b.points || 0) - (a.points || 0) || String(a.name).localeCompare(b.name));
   const out = [];
-  if (!g.startedAt) return [h('p', { class: 'muted' }, 'This game was never started.'), tgAgain()];
+  if (!g.startedAt) return [h('p', { class: 'muted' }, 'This game was never started.'), ...tgAgain(g)];
   if (g.type === 'letters') {
     out.push(h('div', { class: 'tg-tiles' }, g.letters.map(c => h('span', { class: 'tg-tile static' + (VOWELS.includes(c) ? ' v' : '') }, c))));
     out.push(...rows.map(p => h('div', { class: 'tg-result' + (p.won ? ' win' : '') },
@@ -2420,10 +2424,10 @@ function tgResults(g, me) {
       p.submission ? [h('span', { class: 'tg-w' }, p.submission.value), h('span', { class: 'muted' }, p.submission.distance === 0 ? '  exactly right' : `  ${p.submission.distance} away`, ` · ${p.submission.used} number${p.submission.used === 1 ? '' : 's'}`),
         p.submission.lines?.length ? h('ul', {}, p.submission.lines.map(l => h('li', {}, l))) : null] : h('span', { class: 'muted' }, 'No answer'))));
   }
-  out.push(tgAgain());
+  out.push(...tgAgain(g));
   return out;
 }
-const tgAgain = () => h('button', { class: 'btn primary', style: 'margin:10px 0', onclick: async e => { const b = e.currentTarget; b.disabled = true; try { await gamePlayAgain(); } catch (ex) { toast(ex.message); b.disabled = false; } } }, '▶ Play again with the same people');
+const tgAgain = g => [seriesHistoryList(g), h('button', { class: 'btn primary', style: 'margin:10px 0', onclick: async e => { const b = e.currentTarget; b.disabled = true; try { await gamePlayAgain(); } catch (ex) { toast(ex.message); b.disabled = false; } } }, '▶ Next round, same players')];
 
 // ----- Connections -----
 // A 4 x 4 grid of 16 words shared by the whole team: pick four tiles you think belong together and press Connect (or Enter) to try
@@ -2612,7 +2616,7 @@ function cgResults(g) {
     out.push(h('div', { class: 'cg-grid cg-grid-static' }, byRow.map(i => h('span', { class: 'cg-tile solved ' + CG_GROUP_CLASS[g.answer[i]] }, g.grid[i]))));
     out.push(h('ul', { class: 'cg-found cg-found-all' }, g.labels.map((l, gi) => h('li', { class: CG_GROUP_CLASS[gi] }, l))));
   }
-  out.push(tgAgain());
+  out.push(...tgAgain(g));
   return out;
 }
 
@@ -2864,8 +2868,24 @@ function micButton(onWord) {
   };
   return btn;
 }
-function newGameButton() {
-  return h('button', { class: 'btn primary', style: 'margin:10px 0', onclick: async e => { const b = e.currentTarget; b.disabled = true; try { await gamePlayAgain(); } catch (ex) { toast(ex.message); b.disabled = false; } } }, '▶ New game with the same players');
+function newGameButton(g) {
+  return [seriesHistoryList(g), h('button', { class: 'btn primary', style: 'margin:10px 0', onclick: async e => { const b = e.currentTarget; b.disabled = true; try { await gamePlayAgain(); } catch (ex) { toast(ex.message); b.disabled = false; } } }, '▶ Next round, same players')];
+}
+// A game is really a series of rounds played by the same people, one after another (see nextRound/seriesRounds in
+// server.js): once there has been more than one, a quick look back at who won each round so far, right above the
+// button that starts the next one. The round you're looking at now is picked out in bold.
+function seriesHistoryList(g) {
+  if (!g.series || g.series.length < 2) return null;
+  const line = r => {
+    if (r.status !== 'ended') return 'still playing';
+    if (!r.result || r.result.kind === 'none') return 'no winner';
+    if (r.result.kind === 'team') return r.result.won ? `your team won · ${plural(r.result.points, 'point', 'points')}` : "your team didn't find all four";
+    const who = r.result.winners.map(w => w.name).join(' and '), pts = r.result.winners[0].points;
+    return `${who} won · ${plural(pts, 'point', 'points')}${r.result.winners.length > 1 ? ' each' : ''}`;
+  };
+  return h('div', { class: 'wg-history' },
+    h('b', {}, 'This game so far'),
+    h('ol', { style: 'margin:6px 0 0;padding-left:22px' }, g.series.map(r => h('li', { style: r.mine ? 'font-weight:700' : '' }, `Round ${r.roundNo}: ${line(r)}`))));
 }
 function liveGameView() {
   const g = S.game;
@@ -2878,7 +2898,7 @@ function liveGameView() {
   const me = g.players[S.user.id];
   const finished = !!me?.finishedAt;
   const head = h('div', { class: 'wg-head' },
-    h('b', {}, g.hostId === S.user.id ? 'Your game' : `${g.hostName}'s game`),
+    h('b', {}, `Round ${g.roundNo || 1} · ${g.hostId === S.user.id ? 'your game' : `${g.hostName}'s game`}`),
     ended ? h('span', { class: 'muted' }, ' · finished') : countdownSpan(g.deadline, ' · '));
   const out = [h('div', { class: 'nav' }, back, head)];
 
@@ -2905,7 +2925,7 @@ function liveGameView() {
       (p.guesses || []).map(gu => guessRow(gu.word, gu.result)),
       !p.guesses?.length ? h('p', { class: 'muted', style: 'margin:4px 0' }, "Didn't guess") : null)));
     out.push(h('p', { class: 'wg-word' }, 'The word was ', h('b', {}, g.word.toUpperCase())));
-    out.push(newGameButton());
+    out.push(...newGameButton(g));
     out.push(h('button', { class: 'btn small', onclick: () => speak(`The word was ${[...g.word].join(' ')}, ${g.word.toUpperCase()}. ` +
       standing.map(p => `${p.name}: ${p.won ? `solved it in ${p.guessCount}` : 'did not solve it'}`).join('. ')) }, '🔊 Read results aloud'));
   } else if (!me) {
@@ -2915,7 +2935,7 @@ function liveGameView() {
   } else if (finished) {
     out.push(h('p', { class: 'muted' }, me.won ? "You solved it! Waiting for the round to end to see everyone's words." : "Out of guesses. Waiting for the round to end."));
     out.push(me.guesses.map(gu => guessRow(gu.word, gu.result)));
-    out.push(newGameButton());
+    out.push(...newGameButton(g));
   } else {
     // active guessing: your own grid so far, then an input to add the next guess
     out.push((me?.guesses || []).map(gu => guessRow(gu.word, gu.result)));
@@ -4680,11 +4700,11 @@ function renderGameKeys() {
   if (S.game && S.game.type === 'boggle') {   // sixteen tiles, then Delete and Clear (or, once the round is over, one big New game key)
     const grid = S.game.grid;
     for (let r = 0; r < 4; r++) ui.keys.append(row('letters bog', 1 + r, 4, [0, 1, 2, 3].map(c => { const i = r * 4 + c; return key('ch letter bogtile', h('span', { class: 'bl' }, grid[i]), `Tile ${grid[i]}`, () => bogglePress(i), { 'data-tile': String(i) }); }), `Tiles, row ${r + 1}`));
-    if (G.over) ui.keys.append(row('main over', 5, 1, [act('say', '▶', 'New game', 'Start a new game with the same players and the same time', gameNewGame, 'newgame')], 'Next game'));
+    if (G.over) ui.keys.append(row('main over', 5, 1, [act('say', '▶', 'Next round', 'Start the next round with the same players and the same time', gameNewGame, 'newgame')], 'Next round'));
     else ui.keys.append(row('main', 5, 2, [act('del', '⌫', 'Delete', 'Take back the last tile', gameDelete, 'delete'), act('', '✕', 'Clear', 'Clear the word and start again', gameClear, 'clear')], 'Main controls'));
     return;
   }
-  if (G.over) ui.keys.append(row('main over', 2, 1, [act('say', '▶', 'New game', 'Start a new game with the same players and the same time', gameNewGame, 'newgame')], 'Next game'));
+  if (G.over) ui.keys.append(row('main over', 2, 1, [act('say', '▶', 'Next round', 'Start the next round with the same players and the same time', gameNewGame, 'newgame')], 'Next round'));
   else ui.keys.append(row('main', 2, 3, [
     act('del', '⌫', 'Delete', 'Delete the last letter', gameDelete, 'delete'),
     act('say', '↵', 'Guess', 'Send this word as your guess', gameEnter, 'enter'),
@@ -4868,7 +4888,7 @@ document.addEventListener('keydown', agKey);
 function agContent() {
   const g = S.game, me = g.players[S.user.id], ended = g.status === 'ended';
   const out = [h('div', { class: 'nav' }, h('button', { class: 'btn small', onclick: closeGame }, '‹ All games'),
-    h('div', { class: 'wg-head' }, h('b', {}, g.hostId === S.user.id ? 'Your Annagram game' : `${g.hostName}'s Annagram game`), ended ? h('span', { class: 'muted' }, ' · finished') : countdownSpan(g.deadline, ' · ')))];
+    h('div', { class: 'wg-head' }, h('b', {}, `Round ${g.roundNo || 1} · ${g.hostId === S.user.id ? 'your Annagram game' : `${g.hostName}'s Annagram game`}`), ended ? h('span', { class: 'muted' }, ' · finished') : countdownSpan(g.deadline, ' · ')))];
   out.push(jnRequests(g));
   const rows = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p })).sort((a, b) => (b.solved ? 1 : 0) - (a.solved ? 1 : 0) || (b.points || 0) - (a.points || 0) || String(a.name).localeCompare(b.name));
   out.push(h('div', { class: 'wg-standings' }, rows.map(p => h('div', { class: 'wg-standing-row' }, h('span', {}, p.name, p.uid === S.user.id ? ' (you)' : ''),
@@ -4884,14 +4904,14 @@ function agContent() {
     }
     out.push(h('div', { class: 'ag-word', style: `--per:${g.word.length <= 10 ? g.word.length : Math.ceil(g.word.length / 2)}` }, [...g.word.toUpperCase()].map(c => h('span', { class: 'ag-slot filled' }, c))));
     out.push(h('p', { class: 'ag-msg' }, 'The word was ', h('b', {}, g.word.toUpperCase()), ` (${g.themeName}).`));
-    out.push(newGameButton());
+    out.push(...newGameButton(g));
   } else if (!me) {
     out.push(h('p', { class: 'muted' }, `${g.hostName} invited you to play. The clock is already running: ${timeLeftLabel(g.deadline)}.`));
     out.push(h('button', { class: 'btn primary', onclick: async () => { try { S.game = await api('/api/game/join', { id: g.id }); } catch (ex) { return toast(ex.message); } render(); } }, 'Join and start solving'));
   } else if (me.solved) {
     out.push(h('div', { class: 'ag-word', style: `--per:${g.word.length <= 10 ? g.word.length : Math.ceil(g.word.length / 2)}` }, [...g.word.toUpperCase()].map(c => h('span', { class: 'ag-slot filled' }, c))));
     out.push(h('p', { class: 'ag-msg good', role: 'status' }, AG.msg || `You solved it in ${me.seconds} seconds: ${plural(me.points, 'point', 'points')}.`));
-    out.push(h('p', { class: 'muted' }, 'Waiting for the others, or for the time to run out.'), newGameButton());
+    out.push(h('p', { class: 'muted' }, 'Waiting for the others, or for the time to run out.'), ...newGameButton(g));
   } else {
     const used = new Set(AG.picked), n = g.letters.length, spelled = agSpelled(g);
     out.push(h('div', { class: 'ag-chips' }, h('span', { class: 'ag-chip' }, g.themeName), h('span', { class: 'ag-chip' }, `${n} letters`)));
@@ -4911,7 +4931,7 @@ function agContent() {
 function boggleScreen() {
   const g = S.game, me = g.players[S.user.id], ended = g.status === 'ended';
   const back = h('button', { class: 'btn small', onclick: closeGame }, '‹ All games');
-  const out = [h('div', { class: 'nav' }, back, h('div', { class: 'wg-head' }, h('b', {}, g.hostId === S.user.id ? 'Your Boggle game' : `${g.hostName}'s Boggle game`),
+  const out = [h('div', { class: 'nav' }, back, h('div', { class: 'wg-head' }, h('b', {}, `Round ${g.roundNo || 1} · ${g.hostId === S.user.id ? 'your Boggle game' : `${g.hostName}'s Boggle game`}`),
     ended ? h('span', { class: 'muted' }, ' · finished') : countdownSpan(g.deadline, ' · ')))];
   const rows = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p })).sort((a, b) => (b.points || 0) - (a.points || 0) || String(a.name).localeCompare(b.name));
   out.push(jnRequests(g));
@@ -4929,7 +4949,7 @@ function boggleScreen() {
     out.push(...rows.map(p => h('div', { class: 'wg-reveal' + (p.won ? ' bog-win' : '') },
       h('b', {}, p.name, p.uid === S.user.id ? ' (you)' : ''), p.won ? h('span', { class: 'badge' }, 'Winner') : null, h('span', { class: 'muted' }, ` ${plural(p.points || 0, 'point', 'points')}`),
       p.words && p.words.length ? h('div', { class: 'bog-chips' }, p.words.slice().sort((a, b) => b.word.length - a.word.length || a.word.localeCompare(b.word)).map(w => h('span', { class: 'bog-chip' }, w.word, h('small', {}, '+' + w.points)))) : h('p', { class: 'muted', style: 'margin:4px 0' }, 'No words'))));
-    out.push(newGameButton());
+    out.push(...newGameButton(g));
   } else if (!me) {
     out.push(h('p', { class: 'muted' }, `${g.hostName} invited you to play. The clock is already running: ${timeLeftLabel(g.deadline)}.`));
     out.push(h('button', { class: 'btn primary', onclick: async () => { try { S.game = await api('/api/game/join', { id: g.id }); } catch (ex) { return toast(ex.message); } render(); openGameBoard(); } }, 'Join and start finding words'));

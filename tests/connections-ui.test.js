@@ -107,7 +107,7 @@ async function run(t, S, users, browser, label) {
   await until(async () => (await solvedLabels(sam)).length === 3, 4000);
   await tapTiles(sam, tilesOf(3));
   t.ok(await until(async () => /Solved it/.test(await sam.innerText('.wg-game')), 6000), `${label}: solving all four groups shows the win message`);
-  t.ok(/Play again/.test(await sam.innerText('.wg-game')), `${label}: a Play again button is offered`);
+  t.ok(/Next round, same players/.test(await sam.innerText('.wg-game')), `${label}: a Next round button is offered`);
   t.ok(sam.errs.length === 0 && priya.errs.length === 0, `${label}: no page errors (${sam.errs.concat(priya.errs).join(' | ')})`);
   await sam.ctx.close(); await priya.ctx.close();
 }

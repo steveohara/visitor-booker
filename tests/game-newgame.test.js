@@ -120,13 +120,13 @@ const board = p => p.waitForSelector('.gk .tk-key', { timeout: 6000 }).then(() =
       { id: 'gw', word: 'crane', players: { pat: { joinedAt: N, guesses: [{ word: 'crane', result: ['hit', 'hit', 'hit', 'hit', 'hit'], at: N }], finishedAt: N, won: true, points: 100 } } },
       { id: 'gx', word: 'crane', deadline: N - 1000, createdAt: N - 301000 }]);
     let p = await visit(b, S, 'pat', { pref: { vgameboard: 'off' }, gameId: 'gw' });
-    ok(await p.$('.wg-input') === null && await p.$('text=New game with the same players') !== null, 'on the normal screen, once your round is finished there is a “New game with the same players” button');
-    await p.click('text=New game with the same players'); await p.waitForSelector('.wg-input', { timeout: 6000 });
+    ok(await p.$('.wg-input') === null && await p.$('text=Next round, same players') !== null, 'on the normal screen, once your round is finished there is a “Next round, same players” button');
+    await p.click('text=Next round, same players'); await p.waitForSelector('.wg-input', { timeout: 6000 });
     ok((await myGames(p)).length === 3, 'and it starts a game and opens it (with the device keyboard, as chosen)');
     await p.screenshot({ path: `${SHOTS}/54-newgame-normal-screen.png` });
     await p.ctx.close();
     p = await visit(b, S, 'pat', { pref: { vgameboard: 'off' }, gameId: 'gx' });
-    ok(await p.$('text=New game with the same players') !== null, 'and on a game that has ended');
+    ok(await p.$('text=Next round, same players') !== null, 'and on a game that has ended');
     ok(await p.$('.wg-game >> text=Join and start guessing') === null, '(no leftover Join button)'); await p.ctx.close(); S.kill(); }
 
   // ================= 6. scan mode: one switch starts the next game =================

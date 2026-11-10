@@ -625,6 +625,49 @@ const MAX_REQUESTS = 20;
 const IN_A_GAME = 'You are already in a game. Leave it first (open it, then choose All games), then you can start or join another.';
 const nameOf = id => (db.users.find(u => u.id === id) || {}).name || 'Former member';
 const newPlayerRecord = g => isTimed(g) || (g.type === 'connections' && !g.competitive) ? { joinedAt: Date.now() } : g.type === 'connections' ? { joinedAt: Date.now(), guesses: 0, solved: [], mistakes: 0 } : g.type === 'boggle' ? { joinedAt: Date.now(), words: [] } : g.type === 'anagram' ? { joinedAt: Date.now() } : { joinedAt: Date.now(), guesses: [] };
+// A game is really a series of rounds played by the same people, one after another: starting fresh begins a new series at
+// round 1 (its own id becomes the seriesId, since there is nothing earlier to point back to); "Play again" (or the
+// alphabet board's New game key) sends `fromId`, the round just finished, and the next one carries that round's seriesId
+// and counts its roundNo up by one. `matchType` guards against linking two different kinds of game (or a team game to a
+// competitive one) if a stale or tampered `fromId` is ever sent; in that case it just starts a new series instead.
+function nextRound(b, newId, matchType) {
+  const prev = b.fromId ? db.games.find(x => x.id === b.fromId) : null;
+  const linked = prev && matchType(prev);
+  return { seriesId: linked ? prev.seriesId : newId, roundNo: linked ? (prev.roundNo || 1) + 1 : 1 };
+}
+// All the rounds played one after another in the same series as this one: the round number, and, once a round has ended,
+// who won it and their points, so a player can see where they are in a game and look back over how it has gone so far.
+// Always finalizes an older round first, so one nobody reopened still shows its real result instead of "still playing".
+function seriesRounds(g) {
+  if (!g.seriesId) return [];
+  const names = id => (db.users.find(u => u.id === id) || {}).name || 'Former member';
+  const finalizeFor = r => {
+    if (isTimed(r)) finalizeTimed(r);
+    else if (r.type === 'connections') finalizeConnections(r);
+    else if (r.type === 'boggle') finalizeBoggle(r);
+    else if (r.type === 'anagram') finalizeAnagram(r);
+    else finalizeGame(r);
+  };
+  return db.games.filter(r => r.seriesId === g.seriesId && r.type === g.type && !!r.competitive === !!g.competitive)
+    .sort((a, b) => (a.roundNo || 1) - (b.roundNo || 1))
+    .map(r => {
+      finalizeFor(r);
+      const status = gameStatus(r);
+      let result = null;
+      if (status === 'ended') {
+        if (r.type === 'connections' && !r.competitive) {
+          const won = r.solved.length === CONNECTIONS_GROUPS;
+          result = { kind: 'team', won, points: won ? (r.points || 0) : 0 };
+        } else if (r.type === 'connections') {
+          result = r.winnerId ? { kind: 'players', winners: [{ name: names(r.winnerId), points: (r.players[r.winnerId] || {}).points || 0 }] } : { kind: 'none' };
+        } else {
+          const winners = Object.entries(r.players).filter(([, p]) => p.won).map(([uid, p]) => ({ name: names(uid), points: p.points || 0 }));
+          result = winners.length ? { kind: 'players', winners } : { kind: 'none' };
+        }
+      }
+      return { roundNo: r.roundNo || 1, id: r.id, status, mine: r.id === g.id, result };
+    });
+}
 const isPlayingNow = (g, uid) => !!g.players[uid] && !g.players[uid].finishedAt && gameStatus(g) !== 'ended';
 const currentGameOf = uid => db.games.find(g => isPlayingNow(g, uid));
 // Who is asking to join: shown only to the people already in the game.
@@ -671,7 +714,7 @@ function publicGameCore(g, viewerId) {
   }]));
   return {
     id: g.id, hostId: g.hostId, hostName: names(g.hostId), createdAt: g.createdAt, deadline: g.deadline,
-    maxGuesses: MAX_GUESSES, status, raceToFinish: !!g.raceToFinish,
+    maxGuesses: MAX_GUESSES, status, raceToFinish: !!g.raceToFinish, seriesId: g.seriesId, roundNo: g.roundNo || 1, series: seriesRounds(g),
     invited: g.invited.map(uid => ({ id: uid, name: names(uid), joined: !!g.players[uid] })),
     players, word: ended ? g.word : undefined,
   };
@@ -853,7 +896,7 @@ function publicTimedGame(g, viewerId) {
   }]));
   return {
     id: g.id, type: g.type, hostId: g.hostId, hostName: names(g.hostId), createdAt: g.createdAt, startedAt: g.startedAt || null, deadline: g.deadline || null,
-    now: Date.now(), roundSeconds: TIMED_MS / 1000, status,
+    now: Date.now(), roundSeconds: TIMED_MS / 1000, status, seriesId: g.seriesId, roundNo: g.roundNo || 1, series: seriesRounds(g),
     invited: g.invited.map(uid => ({ id: uid, name: names(uid), joined: !!g.players[uid] })),
     players,
     ...(g.startedAt ? (g.type === 'letters' ? { letters: g.letters } : { numbers: g.numbers, target: g.target }) : {}),
@@ -972,7 +1015,7 @@ function publicBoggleGame(g, viewerId) {
     score: (ended || uid === viewerId) ? boggleScore(p) : undefined,
   }]));
   return {
-    id: g.id, type: 'boggle', hostId: g.hostId, hostName: names(g.hostId), createdAt: g.createdAt, deadline: g.deadline, status,
+    id: g.id, type: 'boggle', hostId: g.hostId, hostName: names(g.hostId), createdAt: g.createdAt, deadline: g.deadline, status, seriesId: g.seriesId, roundNo: g.roundNo || 1, series: seriesRounds(g),
     grid: g.grid, invited: g.invited.map(uid => ({ id: uid, name: names(uid), joined: !!g.players[uid] })), players,
   };
 }
@@ -1037,7 +1080,7 @@ function publicAnagramGame(g, viewerId) {
   }]));
   return {
     id: g.id, type: 'anagram', hostId: g.hostId, hostName: names(g.hostId), createdAt: g.createdAt, deadline: g.deadline, now: Date.now(), status,
-    theme: g.theme, themeName: ANAGRAM_THEMES[g.theme], length: g.word.length, raceToFinish: !!g.raceToFinish,
+    theme: g.theme, themeName: ANAGRAM_THEMES[g.theme], length: g.word.length, raceToFinish: !!g.raceToFinish, seriesId: g.seriesId, roundNo: g.roundNo || 1, series: seriesRounds(g),
     // Only someone who has joined sees the letters and the hint (so no one gets a head start before their own clock runs), and the word
     // itself only once they have solved it or the round is over.
     letters: me ? g.letters : undefined, hint: me ? g.hint : undefined, word: ended || (me && me.solved) ? g.word : undefined,
@@ -1127,6 +1170,7 @@ function finalizeConnections(g) {
       const span = Math.max(1, g.deadline - g.startedAt), taken = Math.max(0, (g.endedAt || g.deadline) - g.startedAt);
       const speedBonus = won ? Math.round(CONNECTIONS_SPEED_MAX * Math.max(0, 1 - taken / span)) : 0;
       const points = Math.max(0, g.solved.length * CONNECTIONS_GROUP_POINTS - g.mistakes * 5) + (won ? CONNECTIONS_SOLVE_BONUS + speedBonus : 0);
+      g.points = points;
       for (const uid of Object.keys(g.players)) {
         g.players[uid].finishedAt ||= g.endedAt || g.deadline;
         applyTimedResult(uid, 'connections', won, points, g.solved.length);
@@ -1150,7 +1194,7 @@ function publicConnectionsGame(g, viewerId) {
     }]));
     return {
       id: g.id, type: 'connections', competitive: true, hostId: g.hostId, hostName: names(g.hostId), createdAt: g.createdAt,
-      startedAt: g.startedAt || null, deadline: g.deadline || null, now: Date.now(), status, maxMistakes: g.maxMistakes,
+      startedAt: g.startedAt || null, deadline: g.deadline || null, now: Date.now(), status, maxMistakes: g.maxMistakes, seriesId: g.seriesId, roundNo: g.roundNo || 1, series: seriesRounds(g),
       grid: g.startedAt ? g.grid : undefined,
       labels: ended ? g.labels : undefined, answer: ended ? g.answer : undefined,
       winnerId: g.winnerId || null, winnerName: g.winnerId ? names(g.winnerId) : null,
@@ -1160,7 +1204,7 @@ function publicConnectionsGame(g, viewerId) {
   const players = Object.fromEntries(Object.entries(g.players).map(([uid, p]) => [uid, { name: names(uid), joinedAt: p.joinedAt, finishedAt: p.finishedAt || null, guesses: p.guesses || 0 }]));
   return {
     id: g.id, type: 'connections', competitive: false, hostId: g.hostId, hostName: names(g.hostId), createdAt: g.createdAt, startedAt: g.startedAt || null, deadline: g.deadline || null, now: Date.now(), status,
-    maxMistakes: g.maxMistakes,
+    maxMistakes: g.maxMistakes, seriesId: g.seriesId, roundNo: g.roundNo || 1, series: seriesRounds(g),
     // The grid and the group labels only once the round has started (so a lobby gives nothing away); the group each word belongs to stays
     // hidden until that whole group has been found correctly, or the round is over, when every group and label is revealed.
     grid: g.startedAt ? g.grid : undefined,
@@ -3074,7 +3118,8 @@ async function route(req, res) {
       if (b.type === 'letters' || b.type === 'numbers') {
         if (b.type === 'letters' && !UK_WORDS.size) return send(res, 503, { error: 'The Letters game is not available right now.' });
         // A lobby: nothing is drawn and no clock runs until the host starts the round.
-        const g = { id: id(), type: b.type, hostId: me.id, createdAt: now, startedAt: null, deadline: null, invited, players: { [me.id]: { joinedAt: now } } };
+        const newId = id(), { seriesId, roundNo } = nextRound(b, newId, p => p.type === b.type);
+        const g = { id: newId, type: b.type, hostId: me.id, createdAt: now, startedAt: null, deadline: null, seriesId, roundNo, invited, players: { [me.id]: { joinedAt: now } } };
         db.games.push(g);
         save();
         return send(res, 200, publicGame(g, me.id));
@@ -3086,7 +3131,8 @@ async function route(req, res) {
         const competitive = !!b.competitive;
         // A lobby, same as Letters and Numbers: nothing is drawn until the host starts the round, so the whole team sees the grid at once.
         // Competitive: each player gets their own solved/mistakes instead of the team's shared ones (see newPlayerRecord).
-        const g = { id: id(), type: 'connections', hostId: me.id, createdAt: now, startedAt: null, deadline: null, minutes, maxMistakes, competitive,
+        const newId = id(), { seriesId, roundNo } = nextRound(b, newId, p => p.type === 'connections' && !!p.competitive === competitive);
+        const g = { id: newId, type: 'connections', hostId: me.id, createdAt: now, startedAt: null, deadline: null, minutes, maxMistakes, competitive, seriesId, roundNo,
           solved: [], mistakes: 0, invited, players: { [me.id]: competitive ? { joinedAt: now, guesses: 0, solved: [], mistakes: 0 } : { joinedAt: now } } };
         db.games.push(g);
         save();
@@ -3098,7 +3144,8 @@ async function route(req, res) {
         if (!ANAGRAM_THEMES[theme]) return send(res, 400, { error: 'Choose a theme for the word.' });
         if (!(ANAGRAMS[theme] || []).length) return send(res, 503, { error: 'There are no words for that theme right now.' });
         const pick = drawAnagram(theme);
-        const g = { id: id(), type: 'anagram', hostId: me.id, theme, word: pick.word, hint: pick.hint, letters: pick.letters, createdAt: now, deadline: now + minutes * 60_000, raceToFinish: !!b.raceToFinish,
+        const newId = id(), { seriesId, roundNo } = nextRound(b, newId, p => p.type === 'anagram');
+        const g = { id: newId, type: 'anagram', hostId: me.id, theme, word: pick.word, hint: pick.hint, letters: pick.letters, createdAt: now, deadline: now + minutes * 60_000, raceToFinish: !!b.raceToFinish, seriesId, roundNo,
           invited, players: { [me.id]: { joinedAt: now } } };
         db.games.push(g);
         save();
@@ -3106,17 +3153,21 @@ async function route(req, res) {
       }
       if (b.type === 'boggle') {
         if (!UK_WORDS.size) return send(res, 503, { error: 'Boggle is not available right now.' });
-        const g = { id: id(), type: 'boggle', hostId: me.id, grid: drawBoggle(), createdAt: now, deadline: now + minutes * 60_000,
+        const newId = id(), { seriesId, roundNo } = nextRound(b, newId, p => p.type === 'boggle');
+        const g = { id: newId, type: 'boggle', hostId: me.id, grid: drawBoggle(), createdAt: now, deadline: now + minutes * 60_000, seriesId, roundNo,
           invited, players: { [me.id]: { joinedAt: now, words: [] } } };
         db.games.push(g);
         save();
         return send(res, 200, publicGame(g, me.id));
       }
-      const g = { id: id(), hostId: me.id, word: randomWord(), createdAt: now, deadline: now + minutes * 60_000, raceToFinish: !!b.raceToFinish,
-        invited, players: { [me.id]: { joinedAt: now, guesses: [] } } };
-      db.games.push(g);
-      save();
-      return send(res, 200, publicGame(g, me.id));
+      {
+        const newId = id(), { seriesId, roundNo } = nextRound(b, newId, p => !p.type);
+        const g = { id: newId, hostId: me.id, word: randomWord(), createdAt: now, deadline: now + minutes * 60_000, raceToFinish: !!b.raceToFinish, seriesId, roundNo,
+          invited, players: { [me.id]: { joinedAt: now, guesses: [] } } };
+        db.games.push(g);
+        save();
+        return send(res, 200, publicGame(g, me.id));
+      }
     }
     if (req.method === 'POST' && p === '/api/game/join') {
       const g = db.games.find(x => x.id === b.id);

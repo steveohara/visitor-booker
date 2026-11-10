@@ -106,11 +106,11 @@ async function run(t, S, users, browser, label) {
   // the New game button on a finished game does the same
   await card(again, 'Your Boggle'); await again.waitForSelector('.gk, .wg-game'); await wait(800);
   if (await again.$('.gk')) { await closeBoard(again); }
-  await again.waitForSelector('button:has-text("New game with the same players")');
-  await again.click('button:has-text("New game with the same players")');
+  await again.waitForSelector('button:has-text("Next round, same players")');
+  await again.click('button:has-text("Next round, same players")');
   await again.waitForSelector('.gk .tk-key.bogtile', { timeout: 8000 });
   const next = (await mine('sam')).sort((a, b) => b.createdAt - a.createdAt)[0];
-  t.ok(next.id !== first.id && next.invited.map(x => x.name).sort().join() === 'Adam Brown,Charlie Day', `${label}: New game with the same players invites the people who were in the game: ${next.invited.map(x => x.name).join(', ')}`);
+  t.ok(next.id !== first.id && next.invited.map(x => x.name).sort().join() === 'Adam Brown,Charlie Day', `${label}: Next round, same players invites the people who were in the game: ${next.invited.map(x => x.name).join(', ')}`);
   await again.ctx.close();
 
   // ---------- finding a game and asking to join

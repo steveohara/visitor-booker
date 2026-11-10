@@ -67,7 +67,7 @@ async function run(t, S, users, browser, label) {
   await tapTiles(sam, tilesOf(3));
   t.ok(await until(async () => /Sam Okafor.*solved it first/.test(await sam.innerText('.wg-game')), 6000), `${label}: Sam's own screen says he solved it first`);
   t.ok(await until(async () => /Sam Okafor.*solved it first/.test(await priya.innerText('.wg-game')), 8000), `${label}: and the round ends under Priya too, with the same message, even though she found nothing`);
-  t.ok(/Play again/.test(await sam.innerText('.wg-game')), `${label}: a Play again button is offered`);
+  t.ok(/Next round, same players/.test(await sam.innerText('.wg-game')), `${label}: a Next round button is offered`);
   t.ok(sam.errs.length === 0 && priya.errs.length === 0, `${label}: no page errors (${sam.errs.concat(priya.errs).join(' | ')})`);
   await sam.ctx.close(); await priya.ctx.close();
 }

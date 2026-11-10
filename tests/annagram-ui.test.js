@@ -80,7 +80,7 @@ async function run(t, S, users, browser, label) {
   t.ok(new RegExp(`^${word}$`).test(await slots(sam)) && /Solved in/.test(await sam.innerText('.wg-standings')), `${label}: the word is shown and the standings say it was solved`);
   const pts = (await call(S, '/api/game/state?id=' + g.id, undefined, as('sam'))).j.players[id('sam')].points;
   t.ok(pts >= 190 && pts <= 200 && new RegExp(`${pts} points`).test(await msg(sam)), `${label}: solving it within seconds scores a lot: ${pts} points`);
-  t.ok(await sam.$('.ag-tile') === null && await sam.$('button:has-text("New game with the same players")') !== null, `${label}: the tiles go and a New game button appears`);
+  t.ok(await sam.$('.ag-tile') === null && await sam.$('button:has-text("Next round, same players")') !== null, `${label}: the tiles go and a Next round button appears`);
 
   // ---------- the other player
   const priya = await openAs(browser, S, users.priya, { viewport: { width: 430, height: 900 }, scale: 1 });
@@ -97,7 +97,7 @@ async function run(t, S, users, browser, label) {
   t.ok(new RegExp(`The word was ${word}`).test(body) && /Winner/.test(body) && /Science & Technology/.test(body), `${label}: with the winner marked and the theme`);
 
   // ---------- the next game: same people, same theme
-  await priya.click('button:has-text("New game with the same players")');
+  await priya.click('button:has-text("Next round, same players")');
   await priya.waitForSelector('.ag-tile');
   const next = (await call(S, '/api/game/mine', undefined, as('priya'))).j.games.filter(x => x.type === 'anagram' && x.status !== 'ended')[0];
   t.ok(next && next.theme === 'science' && next.invited.some(x => x.id === id('sam')), `${label}: New game starts another Annagram with the same theme and the same people`);
