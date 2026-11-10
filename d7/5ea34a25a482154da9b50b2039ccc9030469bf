@@ -1,0 +1,70 @@
+help/src/content/docs/annagram.mdx
+  h_32373f709924d7 26-29,65-70,74-75
+help/src/content/docs/connections.mdx
+  h_32373f709924d7 3,16-19,28-30,40,47,49,51,53,55-64,66,68-69,71-78,80,84-85,90,94-95,97-99,102-103
+  h_32373f709924d7 52,96
+help/src/content/docs/booking-a-visit.mdx
+  h_32373f709924d7 10-11,14-23
+  h_32373f709924d7 24
+help/src/content/docs/index.mdx
+  h_32373f709924d7 10-11,13,15-22,54-55
+  h_32373f709924d7 24-25
+help/src/content/docs/boggle.mdx
+  h_32373f709924d7 107
+help/src/content/docs/word-game.mdx
+  h_32373f709924d7 28-30,34-36,40-44,121
+  h_32373f709924d7 45
+README.md
+  h_32373f709924d7 71,78,80,134,138-140,144,147-152
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 26
+help/src/content/docs/face-gestures.mdx
+  h_32373f709924d7 91
+public/index.html
+  h_32373f709924d7 342-351,410-417,420-421,450,633-640,1033,1574,2057,2102-2112,2118,2143,2154-2155,2160,2171,2184,2223,2439-2441,2446-2449,2453,2468-2479,2481-2483,2499,2577-2578,2586-2587,2598-2609,2898-2901,4648-4649,4881-4884,5023,5026,5050,5937-5940,5949-5950
+server.js
+  h_32373f709924d7 596-597,614,627,639,674,1023,1040,1085-1087,1091-1099,1107-1108,1113-1133,1142-1159,1162,3086,3088-3090,3101,3115,3216-3218,3261-3277
+tests/annagram-race.test.js
+  h_32373f709924d7 1-45
+tests/annagram-ui.test.js
+  h_32373f709924d7 34-35
+tests/boggle-ui.test.js
+  h_32373f709924d7 128
+tests/camera-busy.test.js
+  h_32373f709924d7 104
+tests/connections-competitive-api.test.js
+  h_32373f709924d7 1-83
+tests/connections-competitive-ui.test.js
+  h_32373f709924d7 1-88
+tests/connections-ui.test.js
+  h_32373f709924d7 21
+tests/game-board.test.js
+  h_32373f709924d7 100
+tests/game-race.test.js
+  h_32373f709924d7 1-69
+tests/join-ui.test.js
+  h_32373f709924d7 22
+tests/operator-ui.test.js
+  h_32373f709924d7 50,104,116
+tests/screenshots/boggle.js
+  h_32373f709924d7 96
+tests/screenshots/connections.js
+  h_32373f709924d7 8,48
+tests/screenshots/games.js
+  h_32373f709924d7 22
+tests/screenshots/operator.js
+  h_32373f709924d7 34
+tests/screenshots/playing-together.js
+  h_32373f709924d7 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d75ea34a25a482154da9b50b2039ccc9030469bf",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
