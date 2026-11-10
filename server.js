@@ -269,6 +269,8 @@ const savePlatform = () => writeJsonAtomic(PLATFORM_FILE, PLATFORM);
 function upgradePlatform() {
   let changed = false;
   for (const rec of Object.values(PLATFORM.tenants)) if (!rec.joinCode) { rec.joinCode = newJoinCode(); changed = true; }
+  if (!PLATFORM.erasureLog) { PLATFORM.erasureLog = []; changed = true; }
+  if (!PLATFORM.erasureJobs) { PLATFORM.erasureJobs = {}; changed = true; }
   if (changed) savePlatform();
 }
 const isDefaultTenant = () => cur().id === PLATFORM.defaultTenant;
@@ -1740,6 +1742,21 @@ async function authRoute(req, res, p) {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Set-Cookie': sessionCookie(req, u) });
     return res.end(JSON.stringify({ user: publicUser(u) }));
   }
+  // Leave this board for good: everything the account owns goes (see purgeUser). The password and the word DELETE are both needed, and the only
+  // owner of a board has to hand it over (or delete the board) first, so a board is never left without an owner.
+  if (p === '/api/auth/account/delete') {
+    const u = sessionUser(req);
+    if (!u) return send(res, 401, { error: 'login' });
+    if (limited(req, 'account', 20, 3_600_000)) return tooMany();
+    if (b.confirm !== 'DELETE') return send(res, 400, { error: 'Confirmation missing' });
+    if (isMasterUser(u)) return send(res, 400, { error: 'This account is set on the server (MASTER_ACCOUNT), so it cannot be deleted here.' });
+    const ok = await checkPw(typeof b.currentPassword === 'string' ? b.currentPassword : '', u.hash).catch(() => false);
+    if (!ok) { noteFail(req); return send(res, 403, { error: 'Your current password is wrong.' }); }
+    if (soleOwner(u) && !isDefaultTenant()) return send(res, 400, { soleOwner: true, error: 'You are the only owner of this board. Make someone else an owner first, or delete the board.' });
+    const out = await eraseAccount(u, b.eraseBackups !== false);
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Set-Cookie': clearCookie() });
+    return res.end(JSON.stringify({ ok: true, ...out }));
+  }
   return send(res, 404, { error: 'not found' });
 
   async function finishCode(u, purpose, extra = {}, status = 200) {
@@ -1957,12 +1974,15 @@ function talkApply(b, a, p, uid) {
   return { changed: true, speak, sentence };
 }
 
-const talkClients = new Set();   // open event streams: { res, uid, boardId }
+const talkClients = new Set();   // open event streams: { res, uid, boardId, tid } (tid = the tenant, so one board's events never reach another's)
+const inThisTenant = c => c.tid === cur().id;
 let talkSeq = 0;                 // numbers each spoken event, so a device that hears it twice (stream and reply) only says it once
 const TALK_EPOCH = Date.now();   // ...and tells events apart across a server restart, when the numbering starts again
 const sse = (res, event, data) => { try { res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); } catch {} };
-function talkSend(b, event, data) { for (const c of talkClients) if (c.boardId === b.id) sse(c.res, event, data); }
-const watching = b => [...new Set([...talkClients].filter(c => c.boardId === b.id).map(c => userName(c.uid)))];
+// Lets go of event streams that match (telling each why), e.g. when a board, an account or a whole tenant is deleted.
+function dropTalkClients(match, tell = true) { for (const c of [...talkClients]) if (match(c)) { if (tell) sse(c.res, 'gone', {}); try { c.res.end(); } catch {} talkClients.delete(c); } }
+function talkSend(b, event, data) { for (const c of talkClients) if (c.boardId === b.id && inThisTenant(c)) sse(c.res, event, data); }
+const watching = b => [...new Set([...talkClients].filter(c => c.boardId === b.id && inThisTenant(c)).map(c => userName(c.uid)))];
 const draftPayload = b => ({ rev: b.rev, draft: b.draft, predictions: talkPredict(b), canUndo: b.undo.length > 0, canRedo: b.redo.length > 0, by: b.lastBy ? userName(b.lastBy) : null });
 const historyItem = h => ({ id: h.id, text: h.text, by: userName(h.by), byId: h.by, at: h.at });
 function boardState(b, uid) {
@@ -1978,18 +1998,18 @@ function talkSummary(b, uid) {
 // Everyone attached gets a fresh view (after a settings or membership change); anyone no longer allowed in is let go.
 function talkRefresh(b) {
   for (const c of [...talkClients]) {
-    if (c.boardId !== b.id) continue;
+    if (c.boardId !== b.id || !inThisTenant(c)) continue;
     const u = db.users.find(x => x.id === c.uid);
     if (!u || u.blocked || !talkRole(b, c.uid)) { sse(c.res, 'gone', {}); try { c.res.end(); } catch {} talkClients.delete(c); }
     else sse(c.res, 'snapshot', boardState(b, c.uid));
   }
 }
 function talkStream(req, res, b, me) {
-  for (const old of [...talkClients].filter(c => c.uid === me.id).slice(0, -5)) { try { old.res.end(); } catch {} talkClients.delete(old); }   // at most 6 per person
+  for (const old of [...talkClients].filter(c => c.uid === me.id && inThisTenant(c)).slice(0, -5)) { try { old.res.end(); } catch {} talkClients.delete(old); }   // at most 6 per person
   res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
   req.socket.setNoDelay(true); req.socket.setTimeout(0);
   res.write('retry: 2000\n\n');
-  const c = { res, uid: me.id, boardId: b.id };
+  const c = { res, uid: me.id, boardId: b.id, tid: cur().id };
   talkClients.add(c);
   sse(res, 'snapshot', boardState(b, me.id));
   talkSend(b, 'presence', { watching: watching(b) });
@@ -2085,7 +2105,7 @@ async function talkRoute(req, res, p, url, me) {
   if (p === '/api/talk/delete') {
     if (role !== 'owner') return send(res, 403, { error: 'Only the board owner can delete it.' });
     db.talk = db.talk.filter(x => x !== b); save();
-    for (const c of [...talkClients]) if (c.boardId === b.id) { sse(c.res, 'gone', {}); try { c.res.end(); } catch {} talkClients.delete(c); }
+    dropTalkClients(c => c.boardId === b.id && inThisTenant(c));
     return send(res, 200, { ok: true });
   }
   return send(res, 404, { error: 'not found' });
@@ -2174,6 +2194,148 @@ async function scrubBackups(uid, key) {
   return cleaned;
 }
 
+// Deletes one account of the current board for good (see purgeUser), closes its live streams and, unless told not to, clears it from the saved
+// daily copies. With eraseBackups false a copy of the data as it was is kept, so the deletion can be undone by restoring it.
+async function eraseAccount(u, eraseBackups) {
+  const key = u.key, tid = cur().id;
+  save();
+  if (!eraseBackups) fs.copyFileSync(dbFile(), path.join(backupDir(), `db-before-delete-user-${new Date().toISOString().replace(/[:.]/g, '-')}.json`));
+  const r = purgeUser(db, u.id);
+  deleteBookingPhotos(r.removedBookings);
+  save();
+  dropTalkClients(c => c.tid === tid && r.droppedBoards.some(t => t.id === c.boardId));
+  for (const t of r.touchedBoards) talkRefresh(t);
+  dropTalkClients(c => c.tid === tid && c.uid === u.id, false);
+  const backupsCleaned = eraseBackups ? await scrubBackups(u.id, key) : 0;
+  const { removedBookings, droppedBoards, touchedBoards, found, ...counts } = r;
+  return { ...counts, backupsCleaned, backupKept: !eraseBackups };
+}
+// The only owner of a board cannot leave it without handing it over: a board always has an owner.
+const soleOwner = u => roleOf(u) === 'owner' && !db.users.some(x => x.id !== u.id && x.verified && !x.blocked && roleOf(x) === 'owner');
+
+// ---------- deleting a whole board, and downloading one ----------
+const DELETED_DIR = path.join(DATA_DIR, 'deleted-boards');   // a deleted board's data, kept only when the owner asked for a safety copy; removed after 30 days
+function sweepDeletedCopies() {
+  try { for (const f of fs.readdirSync(DELETED_DIR)) { const p = path.join(DELETED_DIR, f); if (Date.now() - fs.statSync(p).mtimeMs > BACKUP_DAYS * 86_400_000) fs.rmSync(p, { force: true }); } } catch {}
+}
+// Removes a tenant and its whole folder (data, pictures, visit pictures, thumbnails, backups). Its live streams are closed.
+function deleteTenant(tid, keepCopy) {
+  const rec = PLATFORM.tenants[tid]; if (!rec) return;
+  const T = TENANTS.get(tid), dir = path.join(TENANTS_DIR, tid);
+  if (keepCopy) {
+    try {
+      if (T) saveTenant(T);
+      fs.mkdirSync(DELETED_DIR, { recursive: true });
+      fs.copyFileSync(path.join(dir, 'db.json'), path.join(DELETED_DIR, `${tid}-${new Date().toISOString().replace(/[:.]/g, '-')}.json`));
+    } catch (e) { console.warn('could not keep a copy of the board:', e.message); }
+  }
+  if (T && T.saveTimer) clearTimeout(T.saveTimer);
+  dropTalkClients(c => c.tid === tid);
+  TENANTS.delete(tid); delete PLATFORM.tenants[tid]; savePlatform();
+  fs.rmSync(dir, { recursive: true, force: true });
+}
+const dirFiles = d => { try { return fs.readdirSync(d, { withFileTypes: true }).filter(e => e.isFile()).map(e => path.join(d, e.name)); } catch { return []; } };
+// What deleting the current board removes, in numbers (no names).
+function boardCounts() {
+  return { accounts: db.users.length, visits: db.bookings.length, visitPictures: db.bookings.reduce((n, b) => n + (b.photos || []).length, 0), pictures: dirFiles(picturesDir()).filter(f => isPictureFile(path.basename(f))).length,
+    talkBoards: db.talk.length, games: db.games.length };
+}
+// A zip file made with the standard library (stored names, deflated contents).
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = buf => { let c = 0xFFFFFFFF; for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipOf(files) {
+  const parts = [], central = []; let offset = 0;
+  for (const f of files) {
+    const name = Buffer.from(f.name), raw = f.data, def = zlib.deflateRawSync(raw), crc = crc32(raw);
+    const l = Buffer.alloc(30);
+    l.writeUInt32LE(0x04034b50, 0); l.writeUInt16LE(20, 4); l.writeUInt16LE(0x0800, 6); l.writeUInt16LE(8, 8); l.writeUInt16LE(0x21, 12);
+    l.writeUInt32LE(crc, 14); l.writeUInt32LE(def.length, 18); l.writeUInt32LE(raw.length, 22); l.writeUInt16LE(name.length, 26);
+    parts.push(l, name, def);
+    const c = Buffer.alloc(46);
+    c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); c.writeUInt16LE(20, 6); c.writeUInt16LE(0x0800, 8); c.writeUInt16LE(8, 10); c.writeUInt16LE(0x21, 14);
+    c.writeUInt32LE(crc, 16); c.writeUInt32LE(def.length, 20); c.writeUInt32LE(raw.length, 24); c.writeUInt16LE(name.length, 28); c.writeUInt32LE(offset, 42);
+    central.push(c, name);
+    offset += 30 + name.length + def.length;
+  }
+  const cd = Buffer.concat(central), end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...parts, cd, end]);
+}
+// "Download my board" for its owner: the data without anything that signs people in (password hashes, codes, device keys), and the pictures.
+function exportBoard() {
+  const d = JSON.parse(JSON.stringify(db)), idByKey = new Map(db.users.map(u => [u.key, u.id]));
+  for (const u of d.users) { delete u.hash; delete u.code; delete u.key; delete u.tv; delete u.fails; delete u.lockUntil; }
+  for (const b of d.bookings) { b.userId = idByKey.get(b.key) || null; delete b.key; }
+  delete d.claimedKeys;
+  const files = [{ name: 'board.json', data: Buffer.from(JSON.stringify(d, null, 1)) }];
+  for (const f of dirFiles(picturesDir())) if (isPictureFile(path.basename(f))) files.push({ name: 'pictures/' + path.basename(f), data: fs.readFileSync(f) });
+  for (const f of dirFiles(bookingPhotoDir())) files.push({ name: 'visit-pictures/' + path.basename(f), data: fs.readFileSync(f) });
+  return zipOf(files);
+}
+
+// ---------- one person, every board: erasing and exporting by email ----------
+// There is no list of people anywhere, so these look through every board for the address. A code emailed to it is the only proof it is theirs.
+// Codes and tickets live in memory only (a restart means asking again); a running erasure is kept in platform.json until it ends, and ends with
+// a log entry that holds no email address.
+const emailKey = email => crypto.createHmac('sha256', MASTER_SECRET).update('me|' + email).digest('hex');
+const MY_CODES = new Map();     // purpose|emailKey -> { hash, exp, tries, sentAt }
+const MY_TICKETS = new Map();   // ticket -> { email, exp }   (given after the code is right; lets the person see what will go, then confirm)
+const ERASING = new Set();
+const tenantForScan = id => TENANTS.get(id) || { id, slug: PLATFORM.tenants[id].slug, dir: path.join(TENANTS_DIR, id), db: normalizeDb((() => { try { return JSON.parse(fs.readFileSync(path.join(TENANTS_DIR, id, 'db.json'), 'utf8')); } catch { return {}; } })()), saveTimer: null };
+// Calls fn(user) inside every board that has an account with this email, one at a time so memory stays small.
+async function eachAccount(email, fn) {
+  for (const tid of Object.keys(PLATFORM.tenants)) {
+    if (!PLATFORM.tenants[tid]) continue;
+    await runIn(tenantForScan(tid), async () => { const u = findUser(email); if (u) await fn(u, tid); });
+  }
+}
+const plainMail = (to, subject, text) => mailLater({ to, subject, text });
+function startErasure(email, eraseBackups) {
+  const jobId = crypto.randomBytes(9).toString('base64url');
+  (PLATFORM.erasureJobs ||= {})[jobId] = { id: jobId, email, eraseBackups, started: new Date().toISOString(), done: [], removedFrom: 0, deleted: 0, skipped: 0 };
+  savePlatform();
+  runErasure(jobId);
+  return jobId;
+}
+async function runErasure(jobId) {
+  const job = (PLATFORM.erasureJobs || {})[jobId];
+  if (!job || ERASING.has(jobId)) return;
+  ERASING.add(jobId);
+  try {
+    for (const tid of Object.keys(PLATFORM.tenants)) {
+      if (job.done.includes(tid) || !PLATFORM.tenants[tid]) continue;
+      await runIn(tenantForScan(tid), async () => {
+        const u = findUser(job.email);
+        if (!u) return;
+        if (tid === PLATFORM.defaultTenant && isMasterUser(u)) { job.skipped++; return; }   // the master account is set on the server; the operator has to change that
+        if (tid !== PLATFORM.defaultTenant && soleOwner(u)) { deleteTenant(tid, !job.eraseBackups); job.deleted++; }
+        else await eraseAccount(u, job.eraseBackups);
+        job.removedFrom++;
+      });
+      job.done.push(tid); savePlatform();
+      await new Promise(r => setImmediate(r));
+    }
+    const finished = new Date().toISOString();
+    PLATFORM.erasureLog.push({ id: job.id, requested: job.started, finished, boardsRemovedFrom: job.removedFrom, boardsDeleted: job.deleted, skipped: job.skipped, outcome: job.skipped ? 'done, with accounts left that the operator must handle' : 'done' });
+    delete PLATFORM.erasureJobs[jobId]; savePlatform();
+    plainMail(job.email, 'Your data has been erased', `Your account has been removed from ${job.removedFrom} board${job.removedFrom === 1 ? '' : 's'}${job.deleted ? `, and ${job.deleted} board${job.deleted === 1 ? ' was' : 's were'} deleted because you were the only owner` : ''}.\nFinished: ${finished}\nReference: ${job.id}${job.skipped ? '\n\nOne account is set up on the server itself and the site operator has been left to remove it.' : ''}\n\nMessages you wrote on other people's boards stay there as "Former member".`);
+  } catch (e) { console.warn('erasure stopped, it will carry on at the next start:', e.message); }
+  finally { ERASING.delete(jobId); }
+}
+// Checks an emailed code for this address and purpose (and uses it up). False, with the response already sent, when it is wrong.
+function takeCode(req, res, email, purpose, given) {
+  const k = purpose + '|' + emailKey(email), c = MY_CODES.get(k), bad = msg => { noteFail(req); send(res, 400, { error: msg || "That code isn't right." }); return false; };
+  const code = String(given ?? '').replace(/\s/g, '');
+  if (!c) return bad("That code isn't right. Ask for a new one.");
+  if (Date.now() > c.exp) { MY_CODES.delete(k); return bad('That code has expired. Ask for a new one.'); }
+  if (!/^\d{6}$/.test(code) || !safeEq(crypto.createHash('sha256').update(k + '|' + code).digest('hex'), c.hash)) {
+    if (++c.tries >= CODE_TRIES) { MY_CODES.delete(k); return bad('Too many wrong codes. Ask for a new one.'); }
+    return bad();
+  }
+  MY_CODES.delete(k);
+  return true;
+}
+
 // ---------- vendored browser libraries (public/vendor, fetched by `npm run vendor`) ----------
 // Holds the face-tracking runtime (WebAssembly) and model the Talk board uses for camera gestures. Served from this
 // server rather than a CDN so it works on a hospital network and no page load depends on a third party.
@@ -2223,8 +2385,71 @@ function sweepPendingBoards() {
 // Requests that belong to no board. Nothing here reads or writes a board's data except the one it is making.
 async function platformRoute(req, res, p) {
   if (req.method === 'GET' && p === '/api/platform/config') return send(res, 200, { boardsOpen: ALLOW_NEW_BOARDS });
+  // How an erasure is going (nobody's name or email in it; the reference is a random number only the requester was given).
+  if (req.method === 'GET' && p === '/api/platform/erase/status') {
+    const ref = new URL(req.url, 'http://x').searchParams.get('id') || '';
+    const job = (PLATFORM.erasureJobs || {})[ref], done = PLATFORM.erasureLog.find(e => e.id === ref);
+    return job ? send(res, 200, { state: 'running' }) : done ? send(res, 200, { state: 'finished', boardsRemovedFrom: done.boardsRemovedFrom, boardsDeleted: done.boardsDeleted, finished: done.finished }) : send(res, 404, { error: 'not found' });
+  }
   if (req.method !== 'POST') return send(res, 404, { error: 'not found' });
   const tooMany = () => send(res, 429, { error: 'Too many attempts. Please wait a few minutes and try again.' });
+  // "Erase me everywhere" and "Send me everything": 1. ask for a code (same answer whether or not the address has an account),
+  // 2. enter it, 3. for an erasure see what will go and 4. confirm with ERASE; an export is handed over at step 2.
+  if (p === '/api/platform/me/code') {
+    if (limited(req, 'mecode', 10, 3_600_000)) return tooMany();
+    const b = await body(req), email = normEmail(b.email), purpose = b.purpose === 'export' ? 'export' : b.purpose === 'erase' ? 'erase' : '';
+    if (!EMAIL_RE.test(email) || email.length > 254 || !purpose) return send(res, 400, { error: 'Please enter a valid email address.' });
+    const k = purpose + '|' + emailKey(email), old = MY_CODES.get(k);
+    if (!old || Date.now() - old.sentAt >= CODE_COOLDOWN) {
+      let has = false;
+      await eachAccount(email, async () => { has = true; });
+      if (has) {
+        const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+        MY_CODES.set(k, { hash: crypto.createHash('sha256').update(k + '|' + code).digest('hex'), exp: Date.now() + CODE_TTL, tries: 0, sentAt: Date.now() });
+        plainMail(email, `${code} is your code`, `Your code to ${purpose === 'erase' ? 'erase your accounts' : 'download your information'} is ${code}\nIt works for 30 minutes. If you didn't ask for it, you can ignore this email.`);
+      }
+    }
+    return send(res, 200, { ok: true });
+  }
+  if (p === '/api/platform/erase/summary') {
+    if (blocked(req)) return tooMany();
+    const b = await body(req), email = normEmail(b.email);
+    if (!takeCode(req, res, email, 'erase', b.code)) return;
+    const boards = [];
+    await eachAccount(email, async (u, tid) => {
+      const sole = tid !== PLATFORM.defaultTenant && soleOwner(u), mine = userMetrics().get(u.id);
+      boards.push(sole ? { deletesBoard: true, ...boardCounts() } : { deletesBoard: false, visits: mine.visits, visitPictures: mine.pictures, gamesHosted: mine.gamesHosted, talkBoardsOwned: mine.boardsOwned, messagesKept: mine.messagesElsewhere, master: tid === PLATFORM.defaultTenant && isMasterUser(u) });
+    });
+    if (!boards.length) return send(res, 200, { boards: [] });
+    const ticket = crypto.randomBytes(18).toString('base64url');
+    MY_TICKETS.set(ticket, { email, exp: Date.now() + 15 * 60_000 });
+    return send(res, 200, { ticket, boards, boardsDeleted: boards.filter(x => x.deletesBoard).length });
+  }
+  if (p === '/api/platform/erase/confirm') {
+    if (blocked(req)) return tooMany();
+    const b = await body(req), t = MY_TICKETS.get(String(b.ticket || ''));
+    if (!t || t.exp < Date.now()) return send(res, 400, { error: 'This has timed out. Please start again.' });
+    if (b.confirm !== 'ERASE') return send(res, 400, { error: 'Confirmation missing' });
+    MY_TICKETS.delete(b.ticket);
+    return send(res, 200, { ok: true, requestId: startErasure(t.email, b.eraseBackups !== false) });
+  }
+  if (p === '/api/platform/export/data') {
+    if (blocked(req)) return tooMany();
+    const b = await body(req), email = normEmail(b.email);
+    if (!takeCode(req, res, email, 'export', b.code)) return;
+    const boards = [];
+    await eachAccount(email, async u => {
+      const mine = userMetrics().get(u.id), key = u.key;
+      boards.push({ board: db.config.personName || db.config.title, role: roleOf(u),
+        account: { name: u.name, email: u.email, createdAt: u.createdAt, lastLogin: u.lastLogin || null, verified: !!u.verified },
+        visits: db.bookings.filter(x => x.key === key).map(({ key: _k, photos, ...v }) => ({ ...v, pictures: (photos || []).length })),
+        league: { gameStats: u.gameStats || null, leagueStats: u.leagueStats || null },
+        messages: db.talk.flatMap(t => t.history.filter(h => h.by === u.id).map(h => ({ board: userName(t.ownerId), text: h.text, at: h.at }))),
+        counts: { gamesHosted: mine.gamesHosted, gamesPlayed: mine.gamesPlayed, talkBoardsOwned: mine.boardsOwned } });
+    });
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename="my-information.json"', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify({ generated: new Date().toISOString(), email, boards }, null, 1));
+  }
   // Which board is this label? Its address or its join code. An unknown board, a closed one and a wrong code all get the same answer.
   if (p === '/api/platform/find') {
     if (limited(req, 'find', 30, 600_000)) return tooMany();
@@ -2953,6 +3178,33 @@ async function route(req, res) {
       rec.joinCode = newJoinCode(); savePlatform();
       return send(res, 200, { ok: true, slug: rec.slug, joinCode: rec.joinCode, invitePath: '/b/' + rec.slug + '/?j=' + rec.joinCode });
     }
+    // What deleting this board would remove, for the sheet that asks the owner to confirm.
+    if (req.method === 'GET' && p === '/api/admin/board/summary') {
+      if (!can(me, 'invite')) return send(res, 403, { error: 'Only an owner can do this.' });
+      return send(res, 200, { ...boardCounts(), canDelete: !isDefaultTenant() });
+    }
+    // "Download my board": a zip of the board's data and pictures.
+    if (req.method === 'GET' && p === '/api/admin/board/export') {
+      if (!can(me, 'invite')) return send(res, 403, { error: 'Only an owner can download the board.' });
+      if (limited(req, 'export', 5, 3_600_000)) return send(res, 429, { error: 'Too many downloads. Please wait a while and try again.' });
+      const zip = exportBoard();
+      res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="board-${PLATFORM.tenants[cur().id].slug}.zip"`, 'Content-Length': zip.length, 'Cache-Control': 'no-store' });
+      return res.end(zip);
+    }
+    // Delete the whole board: every account, visit, picture, game and Talk board on it. The owner types DELETE and gives their password.
+    // eraseBackups (on unless false) removes everything; with false the data (not the pictures) is kept as one file for 30 days so it can be restored by hand.
+    if (req.method === 'POST' && p === '/api/admin/board/delete') {
+      if (!can(me, 'invite')) return send(res, 403, { error: 'Only an owner can delete the board.' });
+      if (isDefaultTenant()) return send(res, 400, { error: 'This is the original board. It cannot be deleted from the app.' });
+      if (b.confirm !== 'DELETE') return send(res, 400, { error: 'Confirmation missing' });
+      if (limited(req, 'account', 20, 3_600_000)) return send(res, 429, { error: 'Too many attempts. Please wait a few minutes and try again.' });
+      const ok = await checkPw(typeof b.currentPassword === 'string' ? b.currentPassword : '', me.hash).catch(() => false);
+      if (!ok) { noteFail(req); return send(res, 403, { error: 'Your current password is wrong.' }); }
+      const counts = boardCounts(), keepCopy = b.eraseBackups === false;
+      deleteTenant(cur().id, keepCopy);
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Set-Cookie': clearCookie() });
+      return res.end(JSON.stringify({ ok: true, ...counts, copyKept: keepCopy }));
+    }
     // With admin accounts, nobody can block or delete their own account or the master account from here, so there is always an admin who can sign in.
     const protectedAccount = u => accountAdmins() && (u.id === me.id ? 'your own account' : isMasterUser(u) ? 'the master account' : '');
     // Block / unblock an account. A blocked user is signed out at once (their next request fails) and can't sign in again.
@@ -2983,18 +3235,9 @@ async function route(req, res) {
       if (!u) return send(res, 404, { error: 'Account not found' });
       if (protectedAccount(u)) return send(res, 400, { error: `You cannot delete ${protectedAccount(u)}.` });
       if (b.confirm !== 'DELETE') return send(res, 400, { error: 'Confirmation missing' });
-      const eraseBackups = b.eraseBackups !== false, key = u.key;
-      save();
-      if (!eraseBackups) fs.copyFileSync(dbFile(), path.join(backupDir(), `db-before-delete-user-${new Date().toISOString().replace(/[:.]/g, '-')}.json`));
-      const r = purgeUser(db, u.id);
-      deleteBookingPhotos(r.removedBookings);
-      save();
-      for (const t of r.droppedBoards) for (const c of [...talkClients]) if (c.boardId === t.id) { sse(c.res, 'gone', {}); try { c.res.end(); } catch {} talkClients.delete(c); }
-      for (const t of r.touchedBoards) talkRefresh(t);
-      for (const c of [...talkClients]) if (c.uid === u.id) { try { c.res.end(); } catch {} talkClients.delete(c); }
-      const backupsCleaned = eraseBackups ? await scrubBackups(u.id, key) : 0;
-      const { removedBookings, droppedBoards, touchedBoards, found, ...counts } = r;
-      return send(res, 200, { ok: true, name: u.name, ...counts, backupsCleaned, backupKept: !eraseBackups });
+      if (accountAdmins() && soleOwner(u)) return send(res, 400, { error: 'This is the only owner of the board. Make someone else an owner first.' });
+      const name = u.name, out = await eraseAccount(u, b.eraseBackups !== false);
+      return send(res, 200, { ok: true, name, ...out });
     }
     // Email a password-reset code, same as "Forgot password" but admin-triggered. The admin never sets or sees the
     // password itself -- only the account owner, via the emailed code, can actually choose a new one.
@@ -3017,7 +3260,9 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { flushSave(); pr
 PLATFORM = openPlatform();
 upgradePlatform();
 sweepPendingBoards();
+sweepDeletedCopies();
 if (!SESSION_SECRET_FROM_ENV) console.warn('WARNING: SESSION_SECRET is not set, so a signing key is kept in DATA_DIR/session.key. Set SESSION_SECRET in the environment so no key sits beside the data.');
+for (const jobId of Object.keys(PLATFORM.erasureJobs)) runErasure(jobId);   // an erasure that was running when the server stopped carries on
 http.createServer((req, res) => handle(req, res).catch(e => { console.error(e); send(res, 500, { error: 'Something went wrong' }); }))
   .listen(PORT, () => {
     console.log(`Visit booker on http://localhost:${PORT}${ADMIN_PASSWORD || ADMIN_ROLES ? '' : '  (admin disabled: set ADMIN_PASSWORD)'}`);

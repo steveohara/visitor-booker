@@ -22,7 +22,7 @@
   `DATA_DIR` or a shared folder. A listener added with `req.on(...)` or a timer that runs later must be wrapped with `inTenant(...)` or
   started inside `runIn(T, ...)` if it touches `db`. The signing key comes from `SESSION_SECRET` (`secretKey()` is the tenant's); no key goes in
   a data file. A request reaches its tenant through `handle()` (`/b/<slug>/...`, or the original ward at the root); decide what an account may do with
-  `can(user, action)` and `accountAdmins()`, never with a role or `ADMIN_PASSWORD` directly (those belong to the original ward only).
+  `can(user, action)` and `accountAdmins()`, never with a role or `ADMIN_PASSWORD` directly (those belong to the original ward only). Remove an account only with `eraseAccount()` and a whole board only with `deleteTenant()`; a live stream or timer that belongs to a tenant carries its tenant id (`talkClients` entries have `tid`).
 - **`server.js` is about 200k characters: never read it whole.** Search it (Grep) and read only the lines you need.
 - **The server is the judge.** Validate everything on the server (game answers, permissions, bookings). The client's checks are
   only for quick feedback. Never send other people's hidden data to the client (other players' answers, other people's contact details).

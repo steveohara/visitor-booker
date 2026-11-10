@@ -509,3 +509,28 @@ Where it differs from the text above, and why (each is easy to change):
 - **Old root addresses are not redirected yet,** because the screens cannot run under `/b/`. The original ward is still the app at `/`.
 - Still true from phase 1: `talkClients` is shared by the process, so the Talk board live connections must be keyed by tenant before boards are opened
   to the public (phase 4 tests for it).
+
+## 16. Phase 3 as built, server side (10 November 2026)
+
+Built and tested (`tests/tenancy-lifecycle.test.js`): leaving one board (`POST /api/auth/account/delete`); the handover rule (a board always has an owner);
+the owner's board summary, zip download and deletion; "Erase me everywhere" and "Send me everything" by emailed code across all boards; the resumable
+erasure job with its log. Live Talk streams are now keyed by tenant as well as by board (section 5, point 7).
+
+Not built: the browser screens for any of it, the operator route (there is no operator identity until the console of phase 5), the inactive-board warning
+(needs `lastActive` to be kept, phase 5), and Help pages (phase 6).
+
+Where it differs from the text above, and why (each is easy to change):
+
+- **One routine does the removing.** `eraseAccount()` is used by the admin's Delete, by a person leaving, and by the erasure job, on top of `purgeUser`.
+  Administrators can no longer delete the only owner of a board.
+- **Board deletion keeps a copy only if asked.** The default removes everything, as for account deletion (`eraseBackups`). With `eraseBackups: false`
+  the database file (not pictures) stays in `DATA_DIR/deleted-boards/` for 30 days. A safety copy that sat inside the board folder would not survive the deletion.
+- **The erasure job asks for ERASE, then runs without a second code.** The code proves the address; the ticket it earns lasts 15 minutes and works once.
+  The summary shows boards as numbers only. A hand-over sheet ("give the board to someone first") is a screen for the browser phase; the server
+  already refuses to let the only owner leave and tells them why.
+- **The job record holds the email while it runs** (a keyed hash would not let it find accounts again after a restart), and is removed when it ends. The log
+  never holds one.
+- **The master account of the original ward is skipped by an erasure** and reported in the log, because `MASTER_ACCOUNT` is set on the server.
+- **Boards are read one at a time without being kept in memory** when scanning for an address, so erasing does not load every board for good.
+- **Export is built in memory** and the zip uses the standard library (no new dependency). Limit: five downloads an hour per address.
+- **Code requests are 10 an hour per address**; one address is shut out after 8 wrong codes or passwords, as everywhere else.
