@@ -1,0 +1,31 @@
+# systemd unit for the app. Installed by ops/setup-server.sh as /etc/systemd/system/visit-booker.service.
+[Unit]
+Description=Visit booker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=visitbooker
+Group=visitbooker
+WorkingDirectory=/srv/visit-booker/app
+# Settings and secrets live outside the app folder, readable only by root and this service.
+EnvironmentFile=/etc/visit-booker/visit-booker.env
+ExecStart=/usr/bin/node server.js
+# SIGTERM makes the app save before it exits; give it time to.
+KillSignal=SIGTERM
+TimeoutStopSec=30
+Restart=on-failure
+RestartSec=3
+# It may write only to its data folder.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/visit-booker/data
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LimitNOFILE=8192
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,59 @@
+---
+title: "Boards: finding, joining and making one"
+description: Each person being visited has their own board. How to find one, join it, make your own, and what to do if you are on more than one.
+---
+
+import Screenshot from '../../components/Screenshot.astro';
+import signIn from '../../assets/screenshots/boards-signin.png';
+import find from '../../assets/screenshots/boards-find.png';
+import make from '../../assets/screenshots/boards-make.png';
+import {Aside} from '@astrojs/starlight/components';
+
+One site can hold many **boards**. A board is for one person being visited (for example Grandad Joe, or a ward).
+It has its own visits, pictures, games and Talk board, and its own accounts. Nobody on one board can see
+anything on another.
+
+<Aside type="note">
+  If you are on two boards, you have two accounts, one on each. Your email address and password on one board
+  do nothing on the other, even if they are the same.
+</Aside>
+
+## Joining a board
+
+The easiest way is a link. The board's owner sends you an **invitation link**. Open it, choose **Create an
+account**, and the join code is already filled in.
+
+If you were given a **join code** (it looks like `ABCD-2345`) or a **board address** instead:
+
+<Screenshot src={signIn} alt="The sign-in screen, with links underneath to find or make another board, send me my information, and erase me from every board" caption="The sign-in screen has a link to find or make another board." />
+
+1. On the sign-in screen, choose **Find or make another board**.
+2. Type the join code or the board address and choose **Find the board**.
+3. On the board's own sign-in screen, choose **Create an account**. The join code is already filled in.
+4. Enter your name, email and a password (at least 8 characters), then the 6-digit code we email you.
+
+<Screenshot src={find} alt="The Find a board sheet with one box for the board address or join code" caption="Finding a board by its join code." />
+
+If it says **No board has that address or code**, check it with the owner. A join code stops working when the
+owner makes a new one.
+
+## Making your own board
+
+You can make a board for someone you visit, if this site lets people do that. You will be its owner.
+
+1. On the sign-in screen, choose **Find or make another board**, then **Make a new board**.
+2. Say who the board is for, then enter your name, your email and a password.
+3. Choose **Make the board**, then enter the 6-digit code we email you.
+
+<Screenshot src={make} alt="The Make a new board sheet with boxes for who the board is for, your name, your email and a password" caption="Making a new board." />
+
+Your board opens as soon as you confirm the code. Next, [invite people](/help/running-your-board/).
+
+<Aside type="tip">
+  If the **Make a new board** link is missing, this site is not open for new boards. Ask whoever runs it.
+</Aside>
+
+## Going back to a board later
+
+Keep the board's address (or the invitation link) in your bookmarks. Each board has its own address, which
+starts `/b/` followed by letters and numbers. Signing in on one board does not sign you in on another.

@@ -1,0 +1,71 @@
+---
+title: Running your board
+description: "For board owners: inviting people, space for pictures, text reminders, downloading everything, and deleting a board."
+---
+
+import Screenshot from '../../components/Screenshot.astro';
+import invite from '../../assets/screenshots/boards-owner-invite.png';
+import space from '../../assets/screenshots/boards-owner-space.png';
+import deleteBoard from '../../assets/screenshots/boards-delete-board.png';
+import {Aside} from '@astrojs/starlight/components';
+
+If you made a board, you are its **owner**. Owners see an extra **Board** section in Admin. Helpers (people an
+owner has made helpers) can run the schedule, but only owners can do what is on this page.
+
+## Inviting people
+
+Open **Admin**, then **Board**.
+
+<Screenshot src={invite} alt="The Invite people card with the join code, the board address, the invitation link, and buttons to copy the link or make a new code" caption="The Invite people card." />
+
+1. Choose **Copy the invitation link** and send it to the people you want on the board.
+2. Or tell them the **join code** and they can use **Find or make another board** on the sign-in screen.
+
+Anyone with the join code can make an account. If it has gone further than you meant, choose
+**Make a new code**. The old code and link stop working at once. People who already have an account are not
+affected.
+
+To make someone else an owner or a helper, open **Admin**, then **Users**.
+
+## Space and texts
+
+<Screenshot src={space} alt="The Space and texts card showing pictures used out of the space allowed, how long visit pictures are kept, and a button to turn text reminders on" caption="How much space is used, and text reminders." />
+
+- **Pictures.** Each board has a fixed amount of room for pictures and for pictures added to visits. The bar
+  shows how much is used. When it is full, adding a picture says so until something is removed.
+- **Visit pictures** are removed 90 days after the visit, so a board does not fill up. The card tells you if
+  some will go in the next two weeks. Save any you want to keep first.
+- **Text reminders** are off until you turn them on. Each board gets a number of texts each month. When they
+  run out, texts pause until next month and we email you once. People who gave an email address still get
+  their reminder by email.
+
+<Aside type="note">
+  Texts can also be paused for everyone on the site by whoever runs it. The card says so when that happens.
+</Aside>
+
+## Downloading everything
+
+Choose **Download the zip** in the Board section. You get one file with the board's accounts, visits and
+pictures. It has no passwords in it. Do this before deleting a board if you might want it.
+
+## Deleting a board
+
+<Screenshot src={deleteBoard} alt="The Delete this board for everyone sheet, listing what will be deleted, with boxes for your password and the word DELETE" caption="Deleting a board lists exactly what will go." />
+
+1. In **Admin**, **Board**, choose **Delete this board…**.
+2. Read what will be deleted. The numbers are real.
+3. Enter your password and type **DELETE**.
+4. Leave **Keep a copy of the data** ticked only if you might change your mind. The copy is kept for 30 days
+   and does not include pictures. Otherwise everything is removed for good.
+
+Everybody on the board loses their account on it. Their accounts on other boards are not touched.
+
+## If you want to leave but keep the board going
+
+The only owner of a board cannot delete their account. Make someone else an owner first (**Admin**, **Users**),
+then see [Your information and leaving](/help/your-information/).
+
+## Boards nobody uses
+
+If nobody signs in to a board for a year we email its owners to ask whether it is still wanted. Signing in is
+enough to keep it. Nothing is deleted without an owner doing it.

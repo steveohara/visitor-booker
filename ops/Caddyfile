@@ -1,0 +1,34 @@
+# Caddy in front of Visit booker: automatic HTTPS, compression, and the app on 127.0.0.1:3000.
+# Put the site's name in SITE_ADDRESS in /etc/caddy/caddy.env (for example visits.example.org) and point its DNS at this server.
+# (This file has not been run through `caddy validate` in the repository's tests: run it on the server before you rely on it.)
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# Pictures are the biggest thing sent in; the app limits them too (about 2.5 MB each).
+	request_body {
+		max_size 8MB
+	}
+
+	reverse_proxy 127.0.0.1:3000 {
+		# Talk board streams must not be held back and joined up.
+		flush_interval -1
+		# Caddy sets X-Forwarded-For and X-Forwarded-Proto itself, replacing anything the visitor sent, so TRUST_PROXY=1 in the app's
+		# environment is safe here and the app's limits and lockouts count real visitors.
+	}
+
+	# A log for finding faults, with no addresses of pages (they hold a board's address) and no headers (they hold cookies).
+	log {
+		output file /var/log/caddy/visit-booker.log {
+			roll_size 10mb
+			roll_keep 5
+		}
+		format filter {
+			wrap json
+			fields {
+				request>uri delete
+				request>headers delete
+				resp_headers delete
+			}
+		}
+	}
+}

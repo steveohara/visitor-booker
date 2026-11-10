@@ -1,0 +1,11 @@
+# Backs up every hour: only what changed is sent, and the erased list (who asked to be erased) reaches the store within the hour.
+[Unit]
+Description=Hourly Visit booker backup
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=300
+Persistent=true
+
+[Install]
+WantedBy=timers.target

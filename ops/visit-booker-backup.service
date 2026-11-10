@@ -1,0 +1,17 @@
+# Runs scripts/backup.js once. Started by visit-booker-backup.timer; check it with: systemctl status visit-booker-backup  and  journalctl -u visit-booker-backup
+[Unit]
+Description=Visit booker encrypted backup
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=visitbooker
+Group=visitbooker
+WorkingDirectory=/srv/visit-booker/app
+EnvironmentFile=/etc/visit-booker/visit-booker.env
+ExecStart=/usr/bin/node scripts/backup.js
+# It only reads the data folder, except for its small state file.
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/visit-booker/data
