@@ -115,3 +115,13 @@ node words/build-common.js en_50k.txt
 ```
 
 The words someone actually uses are learned per board as they talk and are offered ahead of this list.
+
+## `disposable-email-domains.txt`
+Domains of free, no-registration throwaway inboxes (Mailinator, Guerrilla Mail, 10 Minute Mail and similar), one per
+line, lowercase, `#` comments allowed. `isDisposableEmail()` in `server.js` checks a sign-up or make-a-board email
+against it; see **Abuse hardening** in the main README.
+
+**Source:** written for this app from well-known public disposable-mail providers, so there is no outside licence.
+It is a defence in depth, not the main one: it only catches a handful of well-known providers and is never kept
+exhaustive (new throwaway services appear constantly). To add a domain, add it to the list; no rebuild step is
+needed, it is read as plain text. Set `BLOCK_DISPOSABLE_EMAIL=0` to switch the check off entirely.

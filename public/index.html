@@ -398,7 +398,11 @@ textarea{min-height:70px;resize:vertical}
 .jn-note{margin-top:8px;font-weight:700;font-size:14px;color:var(--accent)}
 .jn-search{width:100%;margin:0 0 6px;flex:none}
 .jn-count{margin:0 0 6px;font-size:13.5px;flex:none}
-.jn-list{max-height:min(42vh,340px);overflow:auto;padding:2px 2px 2px 0}
+/* contain:layout stops a long invite list (which can run to dozens of rows) from leaking its full, unshrunk height into
+   the New game sheet's own scroll range: without it, Chrome lets the sheet scroll far past its visible content into
+   a blank dead zone, hiding the title and the Cancel/Create buttons with nothing on screen to scroll back to. The
+   list still scrolls fine on its own; this only stops that scrolling from escaping to the sheet around it. */
+.jn-list{max-height:min(42vh,340px);overflow:auto;padding:2px 2px 2px 0;contain:layout}
 .jn-list{border:1px solid var(--line);border-radius:12px;padding:0 10px}
 .jn-list label.check{margin:0;padding:2px 0;min-height:38px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .jn-list label.check:last-of-type{border-bottom:0}
@@ -413,8 +417,8 @@ textarea{min-height:70px;resize:vertical}
    grandchild, so leaving them at the default or at 0 either overflows onto the buttons or hides the always-visible
    Invite heading, search box and invited-count line): the numbers are just enough for those three, with the list
    given nothing. jn-invite-inner's overflow:hidden is the last-resort safety net for a font size or a long name this
-   estimate did not allow for -- a clipped edge, never something sitting on top of the Cancel/Create buttons. If
-   there still isn't room even for that, the sheet's own scrollbar takes over (it scrolls as a whole, title and all). */
+   estimate did not allow for, a clipped edge, never something sitting on top of the Cancel/Create buttons. The list's
+   own contain:layout (above) keeps the sheet itself from ever needing to scroll as a whole; see that rule's comment. */
 .sheet:has(.jn-form){display:flex;flex-direction:column}
 .jn-form{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
 .jn-invite-wrap{display:flex;flex-direction:column;flex:1 1 auto;min-height:100px}
@@ -440,8 +444,13 @@ textarea{min-height:70px;resize:vertical}
 .ag-msg{margin:6px 0;text-align:center;font-weight:600}.ag-msg.err{color:var(--danger)}.ag-msg.good{color:var(--aqua-ink)}
 .ag-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ag-themes{margin:8px 0 0}
-.ag-theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
-.ag-theme{min-height:48px;border-radius:12px;border:2px solid var(--line-strong);background:var(--card);color:var(--ink);font:inherit;font-weight:650;cursor:pointer;padding:6px 8px}
+/* One row that scrolls sideways, not a grid: six themes (one, "Science & Technology", is a long label) stacked into
+   three rows, pushing the invite list below out of sight on anything but a tall screen. The same technique as the
+   game-kind picker above keeps every theme button full size and easy to tap while giving the invite list its room
+   back; the chosen theme is scrolled into view by itself (see inviteSheet in index.html) the same way. */
+.ag-theme-row{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;margin-top:6px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.ag-theme-row::-webkit-scrollbar{display:none}
+.ag-theme{min-height:48px;flex:none;white-space:nowrap;scroll-snap-align:start;border-radius:12px;border:2px solid var(--line-strong);background:var(--card);color:var(--ink);font:inherit;font-weight:650;cursor:pointer;padding:6px 18px}
 .ag-theme[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--card));outline:2px solid var(--accent);outline-offset:0}
 .um-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:28px}
 .badge.um-admin{background:var(--grad);color:#fff;border-color:transparent}
@@ -542,6 +551,10 @@ textarea{min-height:70px;resize:vertical}
 .auth-body{padding:4px 22px 22px}
 .auth-body .btn.primary{display:flex;justify-content:center;width:100%;margin-top:18px}
 .auth-err{color:var(--danger);font-weight:600;margin:12px 0 0;font-size:14.5px}
+/* A honeypot: a field no sighted person, screen reader or keyboard user can ever reach (off-screen, aria-hidden,
+   out of the tab order), so only something that fills in every field it finds -- a script, not a person -- ever
+   puts anything in it. Used on the sign-up and "make a board" forms; see honeypotTripped() in server.js. */
+.hp{position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden}
 .auth-err:empty{display:none}
 .auth-note{margin:14px 0 0;font-size:14.5px;color:var(--muted)}
 .auth-help-link{display:block;text-align:center;font-size:13.5px;color:var(--muted);text-decoration:none;padding:12px 22px 18px;border-top:1px solid var(--line);margin-top:4px}
@@ -2100,7 +2113,8 @@ function inviteSheet() {
   const themeBtns = Object.entries(ANAGRAM_THEMES).map(([k, label]) => h('button', { type: 'button', class: 'ag-theme', 'aria-pressed': k === theme, onclick: () => {
     theme = k; themeBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === k)));
   }, 'data-theme': k }, label));
-  const themeBox = h('div', { class: 'ag-themes', role: 'group', 'aria-label': 'Theme for the word', style: type === 'anagram' ? '' : 'display:none' }, h('b', {}, 'Theme'), h('div', { class: 'ag-theme-grid' }, themeBtns));
+  const themeBtnsByKey = Object.fromEntries(Object.keys(ANAGRAM_THEMES).map((k, i) => [k, themeBtns[i]]));
+  const themeBox = h('div', { class: 'ag-themes', role: 'group', 'aria-label': 'Theme for the word', style: type === 'anagram' ? '' : 'display:none' }, h('b', {}, 'Theme'), h('div', { class: 'ag-theme-row' }, themeBtns));
   // Connections only: the host chooses how many wrong guesses the whole team is allowed before the round ends.
   const maxMistakes = h('input', { type: 'number', min: 1, max: 20, value: 4, inputmode: 'numeric' });
   const maxMistakesText = h('span', {}, 'Mistakes allowed, each');
@@ -2121,6 +2135,7 @@ function inviteSheet() {
     h('button', { type: 'button', 'aria-pressed': k === type, onclick: () => {
       type = k; if (!edited && GAME_MINUTES[k]) minutes.value = GAME_MINUTES[k]; blurb.textContent = GAME_BLURBS[k]; minutesLabel.style.display = timesLength(k) ? '' : 'none'; themeBox.style.display = k === 'anagram' ? '' : 'none'; maxMistakesLabel.style.display = k === 'connections' ? '' : 'none'; competitiveLabel.style.display = k === 'connections' ? '' : 'none'; raceLabel.style.display = k === 'word' || k === 'anagram' ? '' : 'none'; go.textContent = goLabel(k);
       kinds.querySelectorAll('button').forEach(btn => btn.setAttribute('aria-pressed', String(btn === kinds._btns[k])));
+      if (k === 'anagram') requestAnimationFrame(() => themeBtnsByKey[theme]?.scrollIntoView({ inline: 'center', block: 'nearest' }));
     } }, label)));
   kinds._btns = Object.fromEntries(Object.keys(GAME_KINDS).map((k, i) => [k, kinds.children[i]]));
   // The people to invite: in alphabetical order (capitals ignored), with a search box that only filters this list on the device. Anyone who was in
@@ -2162,6 +2177,7 @@ function inviteSheet() {
     h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), go));
   const close = sheet(form);
   requestAnimationFrame(() => kinds._btns[type]?.scrollIntoView({ inline: 'center', block: 'nearest' }));   // the kind picker scrolls sideways now (six games); start on whichever one is already chosen, not wherever the row happens to start
+  if (type === 'anagram') requestAnimationFrame(() => themeBtnsByKey[theme]?.scrollIntoView({ inline: 'center', block: 'nearest' }));   // same for the theme row, if Annagram is already the chosen game when the sheet opens
 }
 // A row of 5 letter tiles for one guess, coloured by the per-letter result (or blank/grey while the game is still live
 // and it's not your own guess being shown).
@@ -5784,6 +5800,9 @@ const boardPath = (slug, code) => `/b/${slug}/${code ? '?j=' + encodeURIComponen
 const fmtBytes = n => n >= 1048576 ? (n / 1048576).toFixed(n >= 10485760 ? 0 : 1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 const ownerNow = () => !!(S.accounts && S.user && S.user.role === 'owner');
 const textField = (label, attrs) => { const input = h('input', attrs); return { label: h('label', {}, label, input), input }; };
+// See the .hp CSS rule and honeypotTripped() in server.js. Real people never see this field or reach it by tabbing;
+// anything that fills in every field it finds gives itself away.
+const honeypotField = () => { const input = h('input', { type: 'text', tabindex: '-1', autocomplete: 'off' }); return { field: h('div', { class: 'hp', 'aria-hidden': 'true' }, h('label', {}, 'Website', input)), input }; };
 // A sheet holding one form: `fn(close)` runs on submit and shows any error inline. `extra(close)` gives more nodes above the buttons.
 function formSheet({ title, intro, fields, submit, danger, fn, extra }) {
   const err = h('p', { class: 'auth-err', role: 'alert' });
@@ -5805,9 +5824,10 @@ function makeBoardSheet() {
   const name = textField('Your name', { name: 'name', required: true, maxlength: 60, autocomplete: 'name' });
   const email = textField('Your email', { name: 'email', type: 'email', required: true, autocomplete: 'email', autocapitalize: 'none', spellcheck: 'false' });
   const pw = textField('Choose a password (at least 8 characters)', { name: 'password', type: 'password', required: true, minlength: 8, autocomplete: 'new-password' });
-  formSheet({ title: 'Make a new board', intro: 'You will be its owner. We email you a code to confirm it is you, then you can invite people.', fields: [who.label, name.label, email.label, pw.label], submit: 'Make the board',
+  const hp = honeypotField();
+  formSheet({ title: 'Make a new board', intro: 'You will be its owner. We email you a code to confirm it is you, then you can invite people.', fields: [who.label, name.label, email.label, pw.label, hp.field], submit: 'Make the board',
     fn: async close => {
-      const j = await platApi('boards/create', { boardName: who.input.value, name: name.input.value, email: email.input.value.trim(), password: pw.input.value });
+      const j = await platApi('boards/create', { boardName: who.input.value, name: name.input.value, email: email.input.value.trim(), password: pw.input.value, website: hp.input.value });
       close(); confirmBoardSheet(j.slug, email.input.value.trim().toLowerCase());
     } });
 }
@@ -6094,13 +6114,14 @@ function showAuth(mode = 'signin', st = {}) {
     head = ['Create your account', `So you can book visits${authInfo.personName ? ' with ' + authInfo.personName : ''}. We'll email you a code to confirm it's you.`];
     const name = h('input', { name: 'name', autocomplete: 'name', required: true, placeholder: 'e.g. Auntie Jo', value: st.name || '' });
     const access = authInfo.needsAccessCode ? h('input', { name: 'accessCode', required: true, autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', value: ss.get('acode') || '' }) : null;
+    const hp = honeypotField();
     body = [form(async () => {
       st.name = name.value; st.email = email.value.trim();
       ls.set('vpending' + BASE, JSON.stringify({ mode: 'verify', email: st.email.toLowerCase(), sentAt: Date.now() })); // so a reload while the email is slow still lands on the code screen
-      await authApi('signup', { name: name.value, email: email.value, password: $('input[name=password]', el).value, accessCode: access?.value });
+      await authApi('signup', { name: name.value, email: email.value, password: $('input[name=password]', el).value, accessCode: access?.value, website: hp.input.value });
       go('verify', { email: email.value.trim().toLowerCase(), notice: `We've emailed a 6-digit code to ${email.value.trim()}.`, sentAt: Date.now() });
     }, h('label', {}, 'Your name', name), h('label', {}, 'Email', email), ...password('Choose a password', 'new-password'), h('p', { class: 'muted', style: 'margin:6px 0 0;font-size:13.5px' }, 'At least 8 characters.'),
-      access ? h('label', {}, 'Access code ', h('span', { class: 'muted' }, '(from your invitation)'), access) : null, submit('Create account')),
+      access ? h('label', {}, 'Access code ', h('span', { class: 'muted' }, '(from your invitation)'), access) : null, hp.field, submit('Create account')),
       h('div', { class: 'auth-links' }, link('I already have an account', 'signin'))];
   } else if (mode === 'verify') {
     head = ['Check your email', `Enter the 6-digit code we sent to ${st.email}.`];

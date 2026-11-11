@@ -3,10 +3,6 @@ title: Accounts and email
 description: Signing up, confirming your email, and what reminder emails look like.
 ---
 
-
-
-
-
 import Screenshot from '../../components/Screenshot.astro';
 import signIn from '../../assets/screenshots/sign-in.png';
 import createAccount from '../../assets/screenshots/create-account.png';
@@ -43,6 +39,12 @@ the link book straight away. Either way, if accounts are switched on, signing up
 <Screenshot src={confirmCode} alt="The Check your email screen, asking for the 6-digit code" caption="Enter the 6-digit code from the email." />
 
 Once confirmed, you're signed in and ready to book.
+
+<Aside type="note">
+  To stop scripted sign-ups, the form checks for a few throwaway email providers and the site may limit how many
+  accounts can be made in a day. If you see **Please use a permanent email address** or **Too many accounts have been
+  made today**, use your usual email address and, for the second one, try again tomorrow.
+</Aside>
 
 ## Forgotten password
 

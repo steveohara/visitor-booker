@@ -1373,6 +1373,28 @@ const scrypt = require('util').promisify(crypto.scrypt);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const normEmail = s => String(s ?? '').trim().toLowerCase();
 const findUser = email => db.users.find(u => u.email === email);
+// A short, bundled list of throwaway email domains (see words/README.md): not exhaustive, just enough to turn away
+// the handful of free, no-registration inboxes most sign-up bots and spam tools reach for first. Set
+// BLOCK_DISPOSABLE_EMAIL=0 to switch this off (a board that wants to let people sign up with any address can).
+const DISPOSABLE_FILE = path.join(__dirname, 'words', 'disposable-email-domains.txt');
+const BLOCK_DISPOSABLE_EMAIL = !/^(0|false|no|off)$/i.test(process.env.BLOCK_DISPOSABLE_EMAIL || '');
+let DISPOSABLE_DOMAINS = new Set();
+try { DISPOSABLE_DOMAINS = new Set(fs.readFileSync(DISPOSABLE_FILE, 'utf8').split('\n').map(l => l.trim().toLowerCase()).filter(l => l && !l.startsWith('#'))); }
+catch (e) { console.warn('disposable email list missing or unreadable (' + DISPOSABLE_FILE + '): that check is skipped', e.message); }
+const isDisposableEmail = email => BLOCK_DISPOSABLE_EMAIL && DISPOSABLE_DOMAINS.has(String(email).split('@')[1] || '');
+// A honeypot: a form field real people never see or fill in (kept off-screen and out of the tab order, see the
+// signup and "make a board" forms in index.html), so anything that blindly fills in every field it finds gives
+// itself away. Checked wherever a form has one; a tripped honeypot is treated exactly like a wrong access code.
+const honeypotTripped = b => !!String(b.website || '').trim();
+// A per-board backstop against a flood of sign-ups spread across many addresses or IPs (the per-IP `limited()` bucket
+// above only slows down one address at a time): at most this many accounts started on one board in a day, counting
+// attempts that got as far as passing the checks above, not only the ones that went on to confirm their email.
+const MAX_SIGNUPS_PER_DAY = Math.max(0, parseInt(process.env.MAX_SIGNUPS_PER_DAY || '50', 10) || 0);
+function signupLimiter() {
+  const day = new Date().toISOString().slice(0, 10), s = db.signupLimiter ||= { day, n: 0 };
+  if (s.day !== day) { s.day = day; s.n = 0; }
+  return s;
+}
 // Admins. With email on (accounts) and MASTER_ACCOUNT set to an email address, the admin section is for admin accounts only, and the shared
 // ADMIN_PASSWORD is not used for it. The account with that address is the master admin: always an admin, and nobody can take that away or block
 // or delete it from the app. Admins make other people admins (and stop them being admins) from Admin → Users, but cannot change themselves.
@@ -1713,9 +1735,12 @@ async function authRoute(req, res, p) {
 
   if (p === '/api/auth/signup') {
     if (limited(req, 'signup', 10, 3_600_000)) return tooMany();
+    if (blocked(req)) return tooMany();
+    // A field real people never see or fill in (see the signup form in index.html): treated the same as a wrong
+    // access code, so a few honeypot trips from one address count towards the same lockout.
+    if (honeypotTripped(b)) { noteFail(req); return send(res, 400, { error: 'Please check the form and try again.' }); }
     // The access code is the invitation: without the right one no account is created and no email is sent.
     if (accessCode()) {
-      if (blocked(req)) return tooMany();
       if (!accessCodeOk(b.accessCode)) {
         noteFail(req);
         return send(res, 403, { error: "Account creation is blocked: that access code isn't correct.", accessDenied: true });
@@ -1723,8 +1748,10 @@ async function authRoute(req, res, p) {
     }
     const name = clean(b.name, 60);
     if (!EMAIL_RE.test(email) || email.length > 254) return send(res, 400, { error: 'Please enter a valid email address.' });
+    if (isDisposableEmail(email)) { noteFail(req); return send(res, 400, { error: 'Please use a permanent email address, not a temporary or disposable one.' }); }
     if (!name) return send(res, 400, { error: 'Please enter your name.' });
     if (pw.length < 8 || pw.length > 200) return send(res, 400, { error: 'Your password needs at least 8 characters.' });
+    if (MAX_SIGNUPS_PER_DAY && signupLimiter().n >= MAX_SIGNUPS_PER_DAY) return send(res, 429, { error: 'Too many accounts have been made today. Please try again tomorrow.' });
     db.users = db.users.filter(u => u.verified || Date.now() - u.createdAt < 7 * 86_400_000); // drop stale unconfirmed sign-ups
     let u = findUser(email);
     if (u && u.verified) {
@@ -1733,6 +1760,7 @@ async function authRoute(req, res, p) {
         html: mailShell('You already have an account', mailP(`Hi ${esc(u.name)}, someone (hopefully you) tried to create an account with this email, but you already have one.`) + mailP('Just sign in, and use <b>Forgot password</b> if you need to.'), siteUrl(req, false)) });
       return send(res, 200, { ok: true, email });
     }
+    signupLimiter().n++;
     if (!u) { u = { id: id(), key: crypto.randomBytes(18).toString('base64url'), email, createdAt: Date.now(), verified: false, blocked: false, tv: 0 }; db.users.push(u); }
     u.name = name; u.hash = await hashPw(pw); // an unconfirmed account may be re-registered: only the inbox owner can confirm it
     save();
@@ -2589,9 +2617,12 @@ async function platformRoute(req, res, p) {
   if (p === '/api/platform/boards/create') {
     if (!ALLOW_NEW_BOARDS) return send(res, 404, { error: 'not found' });
     if (limited(req, 'newboard', 5, 3_600_000)) return tooMany();
+    if (blocked(req)) return tooMany();
     const b = await body(req);
+    if (honeypotTripped(b)) { noteFail(req); return send(res, 400, { error: 'Please check the form and try again.' }); }
     const email = normEmail(b.email), name = clean(b.name, 60), boardName = clean(b.boardName, 60), pw = typeof b.password === 'string' ? b.password : '';
     if (!EMAIL_RE.test(email) || email.length > 254) return send(res, 400, { error: 'Please enter a valid email address.' });
+    if (isDisposableEmail(email)) { noteFail(req); return send(res, 400, { error: 'Please use a permanent email address, not a temporary or disposable one.' }); }
     if (!name) return send(res, 400, { error: 'Please enter your name.' });
     if (!boardName) return send(res, 400, { error: 'Please say who the board is for.' });
     if (pw.length < 8 || pw.length > 200) return send(res, 400, { error: 'Your password needs at least 8 characters.' });
@@ -3029,6 +3060,7 @@ async function route(req, res) {
 
   if (req.method === 'POST' && p === '/api/book') {
     if (!key) return send(res, 400, { error: 'Missing visitor key' });
+    if (limited(req, 'book', 20, 3_600_000)) return send(res, 429, { error: 'Too many attempts. Please wait a few minutes and try again.' });
     const r = makeBooking(key, await body(req));
     if (r.error) return send(res, 400, { error: r.error });
     if (me && r.created.length) {
