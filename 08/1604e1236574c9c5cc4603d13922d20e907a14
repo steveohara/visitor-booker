@@ -1,0 +1,22 @@
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 50
+help/src/content/docs/word-game.mdx
+  h_32373f709924d7 34-41,53,86,88-92,118-120,128,138
+public/index.html
+  h_32373f709924d7 809-812,2960-2978,3000,3007,4750-4751,4767-4769,4771,4774,4778,5074,5082-5091,5104
+tests/game-standings.test.js
+  h_32373f709924d7 1-79
+tests/screenshots/word-game.js
+  h_32373f709924d7 1-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "081604e1236574c9c5cc4603d13922d20e907a14",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
