@@ -367,6 +367,11 @@ textarea{min-height:70px;resize:vertical}
 .jn-drawer-head b{font-size:16px}
 .jn-drawer-close{border:0;background:none;color:var(--muted);font:inherit;font-size:22px;line-height:1;cursor:pointer;padding:4px 6px}
 .jn-drawer-list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.jn-invite{display:flex;align-items:stretch;gap:6px;margin-bottom:8px}
+.jn-invite:last-child{margin-bottom:0}
+.jn-invite>.jn-invite-card{flex:1 1 0;min-width:0;width:auto;margin-bottom:0}
+.jn-dismiss{flex:0 0 64px;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:14px;font:inherit;font-size:14px;font-weight:650;cursor:pointer}
+.jn-dismiss:hover{background:var(--glass)}
 .jn-invite-card{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:11px 14px;margin-bottom:8px;font:inherit;cursor:pointer;transition:background-color .2s var(--ease),transform .15s var(--ease)}
 .jn-invite-card:last-child{margin-bottom:0}
 .jn-invite-card:hover{background:var(--glass)}
@@ -684,6 +689,7 @@ textarea{min-height:70px;resize:vertical}
 .tk-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .tk-title{font-size:20px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tk-chips{display:flex;flex-wrap:nowrap;overflow:hidden;gap:6px}
+.tk-chip.tk-ask{font:inherit;font-size:15px;font-weight:700;cursor:pointer;min-height:40px;padding:6px 16px;border:2px solid var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card))}
 .tk-chip{font-size:14px;line-height:1.2;padding:3px 11px;border-radius:999px;background:var(--glass-strong);border:1px solid var(--line);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;flex:0 1 auto}
 .tk-chip.live{color:var(--aqua-ink);border-color:var(--aqua)}
 .tk-chip.live::before{content:'●';margin-right:6px;color:var(--aqua)}
@@ -870,8 +876,16 @@ textarea{min-height:70px;resize:vertical}
    height is reserved for it, with the text left-aligned and free to wrap onto a second line inside that box, so the track never gets more or less room and the
    row never flips between fitting beside its label and not (the slider would visibly move as its value changed, worst on an iPad, dragging).
    Scoped to .tk-set so the short, steady "Needs NN%" text next to each gesture's own threshold slider (inside the narrower .tk-gest grid) is unaffected. */
-.tk-set .tk-range output{display:flex;align-items:center;flex:0 0 170px;min-width:0;min-height:2.6em;line-height:1.3;white-space:normal;text-align:left}
-.tk-set .tk-range input{min-width:90px}
+.tk-set .tk-range output{display:flex;align-items:center;flex:0 0 140px;width:140px;min-width:0;height:100%;overflow:hidden;line-height:1.3;white-space:normal;text-align:left}
+/* Every part of a slider row has a fixed size, whatever the label or the value text says: the label is 150px, the slider and its text sit in one
+   340px box (or the width of the row, if that is narrower), the text takes 140px of it and the slider the rest, and the box is three lines tall (the
+   longest value text wraps to at most three) with the slider centred in it. Because nothing depends on the text, the row never wraps differently,
+   shrinks, grows or jumps while a finger is dragging the slider. On a narrow phone the label sits above the slider, and stays there. */
+.tk-set:has(>.tk-range)>label{flex:0 0 150px;width:150px}
+.tk-set>.tk-range{flex:0 0 min(100%,340px);width:min(100%,340px);min-width:0;height:3.9em;box-sizing:border-box}
+.tk-set .tk-range input{flex:1 1 0;width:0;min-width:0}
+/* The threshold slider under each gesture: the "Needs NN%" text has a fixed box too, so the slider beside it keeps one length. */
+.tk-gest .tk-range output{flex:0 0 92px;width:92px;white-space:nowrap}
 .tk-note{margin:2px 0 8px;font-size:13.5px}
 .tk-fault{color:#b3261e;font-weight:650}
 @media (prefers-color-scheme:dark){.tk-fault{color:#ff9d96}}
@@ -1564,7 +1578,7 @@ function leaveGameSheet(g) {
     err, h('div', { class: 'actions' }, stay, go)));
 }
 // Someone asked to join a game you are in. Anyone in the game can let them in, or say not now.
-function jnRequests(g) {
+function jnRequests(g, after) {
   const asks = g.requests || [];
   if (!asks.length || g.status === 'ended') return null;
   const answer = async (r, how, btns) => {
@@ -1572,6 +1586,7 @@ function jnRequests(g) {
     try { S.game = await api('/api/game/' + how, { id: g.id, userId: r.id }); sfx(how === 'admit' ? 'done' : 'book'); }
     catch (ex) { toast(ex.message); try { S.game = await api('/api/game/state?id=' + encodeURIComponent(g.id)); } catch {} }
     if (isTimedGame(S.game)) tgRefresh(); else render();
+    if (after) after();
   };
   return h('div', { class: 'jn-requests', role: 'region', 'aria-label': 'People asking to join' }, asks.map(r => {
     const yes = h('button', { class: 'btn primary', type: 'button', onclick: () => answer(r, 'admit', [yes, no]) }, 'Let them in');
@@ -2201,7 +2216,7 @@ function gameCard(g) {
 }
 // A game somebody else started that you were not invited to: who started it, who is in it, and a button to ask to join.
 function openGameCard(o, inGame) {
-  const title = `${o.hostName}'s ${GAME_KINDS[o.type] || 'Word game'} game` + (o.type === 'connections' && o.competitive ? ' (versus)' : '');
+  const title = `${o.hostName}'s ${o.type && GAME_KINDS[o.type] ? GAME_KINDS[o.type] : 'Word'} game` + (o.type === 'connections' && o.competitive ? ' (versus)' : '');
   const when = o.status === 'lobby' ? 'In the lobby, waiting to start' : o.deadline ? timeLeftLabel(o.deadline - (o.now - Date.now())) : 'Live now';
   const refresh = async () => { await loadGames(); render(); };
   const ask = async e => { e.currentTarget.disabled = true; try { await api('/api/game/request', { id: o.id }); sfx('book'); await refresh(); } catch (ex) { toast(ex.message); e.currentTarget.disabled = false; } };
@@ -2663,7 +2678,7 @@ function listPoll() {
 // The tab is docked to the screen edge, not placed relative to any tab's own content, so it never needs to be
 // repositioned when the page is rebuilt (every tab switch, every background refresh) and costs no vertical space:
 // it is the only thing there until someone opens it, then the list itself slides out from the side as a drawer.
-const JN = { list: [], seen: new Set(), open: false, tab: null, drawer: null, scrim: null, hideTimer: null, poll: null, closing: false, inGame: false };
+const JN = { list: [], seen: new Set(), open: false, tab: null, drawer: null, scrim: null, hideTimer: null, poll: null, closing: false, inGame: false, gone: new Set() };
 const jnInviteGames = games => (games || []).filter(g => g.status !== 'ended' && (g.invited || []).some(x => x.id === S.user.id && !x.joined));
 function jnEnsureTab() {
   if (JN.tab && JN.tab.isConnected) return JN.tab;
@@ -2676,7 +2691,11 @@ function jnEnsureTab() {
 // whole screen (both are full-screen already, at a higher z-index, so the tab would be hidden behind them anyway),
 // and not on the sign-in screen (there is no "me" to be invited yet).
 const jnMayShow = () => !!S.user && !OVERLAYS.size && !T.id && !G.open && !document.querySelector('.auth-screen');
-function jnToggle() { JN.open ? jnClose() : jnOpenPanel(true); }
+function jnToggle() {
+  if (JN.open) return jnClose();
+  jnOpenPanel(true);
+  jnCheck();   // the list may be out of date (a phone or iPad pauses the timer while the page is in the background): bring it up to date as it opens
+}
 function jnOpenPanel(userOpened) {
   clearTimeout(JN.hideTimer);
   JN.open = true; JN.closing = false;
@@ -2696,14 +2715,32 @@ function jnClose() {
   JN.drawer.addEventListener('animationend', () => { JN.closing = false; jnRender(); }, { once: true });
 }
 function jnJoinCard(g) {
-  const kind = g.type || 'word', label = kind === 'word' ? 'Word game' : (GAME_KINDS[kind] || 'Word game');
+  const kind = g.type || 'word', label = kind === 'word' ? 'Word' : (GAME_KINDS[kind] || 'Word');
   const sub = g.status === 'lobby' ? 'In the lobby, waiting to start' : 'Live now';
-  return h('button', { class: 'jn-invite-card', type: 'button', disabled: JN.inGame, onclick: () => jnJoin(g.id) },
-    h('b', {}, `${g.hostName}'s ${label} game`), h('span', { class: 'muted' }, JN.inGame ? 'You are in a game, so you cannot join another one until you leave it.' : sub));
+  // The card joins; the button beside it puts the invitation away (on this device, for this game). Two buttons side by side, not one inside the other.
+  return h('div', { class: 'jn-invite' },
+    h('button', { class: 'jn-invite-card', type: 'button', disabled: JN.inGame, onclick: () => jnJoin(g.id) },
+      h('b', {}, `${g.hostName}'s ${label} game`), h('span', { class: 'muted' }, JN.inGame ? 'You are in a game, so you cannot join another one until you leave it.' : sub)),
+    h('button', { class: 'jn-dismiss', type: 'button', 'aria-label': `Hide the invitation to ${g.hostName}'s ${label} game`, title: 'Hide this invitation', onclick: () => jnDismiss(g.id) }, 'Hide'));
+}
+// Puts one invitation away. Remembered while this page is open; it comes back only if the person is invited to a different game.
+function jnDismiss(id) {
+  JN.gone.add(id);
+  JN.list = JN.list.filter(g => g.id !== id);
+  if (!JN.list.length) { clearTimeout(JN.hideTimer); JN.open = false; JN.closing = false; }
+  jnRender();
 }
 async function jnJoin(id) {
   jnClose();
-  try { await api('/api/game/join', { id }); } catch (ex) { toast(ex.message); return; }
+  // A refused join (most often "already ended") means the card was out of date. Take it out of the list at once, from the server's own answer,
+  // rather than leaving it to the next poll, so there is never a card that can be pressed again and again with the same message.
+  try { await api('/api/game/join', { id }); } catch (ex) {
+    toast(ex.message);
+    // If the server will not let this game be joined for good (it ended, is gone, or the person is not on its list), the invitation is put away
+    // whatever the list says, so it can never be left stuck. Anything else (a lost connection) leaves it to try again.
+    if (/already ended|not found|weren't invited/i.test(ex.message)) { jnDismiss(id); }
+    jnCheck(); return;
+  }
   await routeTo(parseRoute('/play/game/' + id));
 }
 // Redraws just the tab and drawer (never the whole app: they sit outside #app on purpose, so an invitation popping
@@ -2720,13 +2757,21 @@ function jnRender() {
   tab.replaceChildren(ic('award'), n ? h('span', { class: 'badge' }, String(n)) : '');
   if (JN.open && n) {
     if (!JN.scrim) { JN.scrim = h('div', { class: 'jn-scrim', onclick: jnClose }); document.body.append(JN.scrim); }
-    JN.drawer = h('div', { class: 'jn-drawer', role: 'region', 'aria-label': 'Game invitations' },
-      h('div', { class: 'jn-drawer-head' }, h('b', {}, plural(n, 'game invitation', 'game invitations')),
-        h('button', { class: 'jn-drawer-close', type: 'button', 'aria-label': 'Hide invitations', onclick: jnClose }, '×')),
-      h('div', { class: 'jn-drawer-list' }, JN.list.map(jnJoinCard)));
-    document.body.append(JN.drawer);
+    const head = h('b', {}, plural(n, 'game invitation', 'game invitations'));
+    // One drawer only. It is built once and then updated where it stands: building a fresh one on every redraw (this runs on every poll, sheet and
+    // tab change) left the earlier ones on screen with no way to close them, and replayed the slide-in each time.
+    if (!JN.drawer || !JN.drawer.isConnected || JN.drawer.classList.contains('jn-closing')) {
+      document.querySelectorAll('.jn-drawer').forEach(d => d.remove());
+      JN.drawer = h('div', { class: 'jn-drawer', role: 'region', 'aria-label': 'Game invitations' },
+        h('div', { class: 'jn-drawer-head' }, head,
+          h('button', { class: 'jn-drawer-close', type: 'button', 'aria-label': 'Hide invitations', onclick: jnClose }, '×')),
+        h('div', { class: 'jn-drawer-list' }));
+      document.body.append(JN.drawer);
+    } else JN.drawer.querySelector('.jn-drawer-head b').replaceWith(head);
+    JN.drawer.querySelector('.jn-drawer-list').replaceChildren(...JN.list.map(jnJoinCard));
   } else {
-    JN.drawer?.remove(); JN.drawer = null; JN.scrim?.remove(); JN.scrim = null;
+    document.querySelectorAll('.jn-drawer').forEach(d => d.remove());
+    JN.drawer = null; JN.scrim?.remove(); JN.scrim = null;
   }
 }
 // Checked on every poll (and right after boot, and after a game is created, joined or left): the list of invitations
@@ -2736,7 +2781,9 @@ async function jnCheck() {
   if (!S.user) return;
   let games;
   try { games = (await api('/api/game/mine')).games; } catch { return; }
-  const list = jnInviteGames(games).sort((a, b) => b.createdAt - a.createdAt);
+  const waiting = jnInviteGames(games);
+  for (const id of [...JN.gone]) if (!waiting.some(g => g.id === id)) JN.gone.delete(id);   // no longer an invitation at all: forget it, so a later one to a new game shows
+  const list = waiting.filter(g => !JN.gone.has(g.id)).sort((a, b) => b.createdAt - a.createdAt);
   const freshIds = new Set(list.map(g => g.id));
   const isNew = list.some(g => !JN.seen.has(g.id));
   JN.list = list;
@@ -2751,10 +2798,13 @@ function jnStart() {
   jnCheck();
   JN.poll = setInterval(() => { if (document.visibilityState === 'visible') jnCheck(); }, 8000);
 }
+// Coming back to the page (the timer above is paused while it is hidden, and a phone may pause it for longer): check straight away, so a game
+// that ended while the page was away does not sit in the list.
+document.addEventListener('visibilitychange', () => { if (JN.poll && document.visibilityState === 'visible') jnCheck(); });
 function jnStop() {
   clearInterval(JN.poll); JN.poll = null;
   clearTimeout(JN.hideTimer);
-  JN.list = []; JN.seen.clear(); JN.open = false; JN.closing = false;
+  JN.list = []; JN.seen.clear(); JN.gone.clear(); JN.open = false; JN.closing = false;
   JN.tab?.remove(); JN.tab = null;
   JN.drawer?.remove(); JN.drawer = null;
   JN.scrim?.remove(); JN.scrim = null;
@@ -4680,7 +4730,7 @@ function buildGameBoard() {
   ui.title = h('b', { class: 'tk-title' }, bog ? 'Boggle' : 'Word game');
   ui.time = h('span', { class: 'tk-chip', role: 'timer' });
   ui.cam = h('span', { class: 'tk-chip', hidden: true, role: 'status' });
-  ui.ask = h('span', { class: 'tk-chip', hidden: true, role: 'status' });
+  ui.ask = h('button', { class: 'tk-chip tk-ask', type: 'button', hidden: true, onclick: () => gameAskSheet() });
   ui.closeLabel = h('span', { class: 'tk-close-label' }, 'Close game');
   ui.closeBtn = h('button', { class: 'tk-btn tk-close', type: 'button', 'aria-label': 'Close the game and go back to the app', onclick: () => gameCloseArm() }, '✕ ', ui.closeLabel);
   const top = h('div', { class: 'tk-top' },
@@ -4813,7 +4863,22 @@ async function boggleCheck() {
 function gameAskChip() {
   const { ui } = G, n = S.game && S.game.requests ? S.game.requests.length : 0;
   if (!ui || !ui.ask) return;
-  ui.ask.hidden = !n; ui.ask.textContent = n ? `${n} asking to join` : ''; ui.ask.title = n ? 'Close the board to let them in' : '';
+  ui.ask.hidden = !n; ui.ask.textContent = n ? `${n} asking to join` : ''; ui.ask.title = n ? 'Let them in, or say not now' : '';
+  if (n) ui.ask.setAttribute('aria-label', `${plural(n, 'person is', 'people are')} asking to join. Press to answer.`); else ui.ask.removeAttribute('aria-label');
+}
+// The same "Let them in" / "Not now" answer the game screen gives, for someone who is on the board (which covers that screen). Opens above the board.
+function gameAskSheet() {
+  if (!S.game || !(S.game.requests || []).length) return;
+  const body = h('div', {});
+  let close;
+  const draw = () => {
+    gameAskChip();
+    if (!(S.game && S.game.requests || []).length) { close(); return; }   // all answered (or the person withdrew)
+    body.replaceChildren(jnRequests(S.game, draw));
+  };
+  close = sheet(h('h3', {}, 'Asking to join'), body, h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close')));
+  [...document.querySelectorAll('.scrim')].pop().classList.add('top');   // above the board
+  draw();
 }
 function renderBoggleBoard() {
   const { ui } = G, g = S.game;
