@@ -1,0 +1,26 @@
+.openidea/run.toml
+  h_32373f709924d7 1-52
+README.md
+  h_32373f709924d7 406-408
+help/src/content/docs/playing-together.mdx
+  h_32373f709924d7 85-86,88-90,105-107
+public/index.html
+  h_32373f709924d7 370-374,692,879-888,1581,1589,2219,2681,2694-2698,2718,2720-2731,2735-2743,2760-2771,2773-2774,2784-2786,2801-2803,2807,4733,4866-4881
+tests/board-requests.test.js
+  h_32373f709924d7 1-64
+tests/game-invites-stale.test.js
+  h_32373f709924d7 1-128
+tests/gesture-sliders.test.js
+  h_32373f709924d7 1-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "38a0818b004cd63ab88b03dbf5f4f48e42438252",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
