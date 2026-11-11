@@ -31,9 +31,14 @@ tab lets you start or join a quick word-guessing game with other signed-in visit
 2. Everyone races the same secret 5-letter word against the same deadline. Joining partway through
    just means less time, since the clock starts when the game is created, not when each player joins.
 3. You get up to 6 guesses. Each one has to be a real 5-letter word from our word list, which has around five thousand everyday words. People's names are not accepted, and neither are made-up words, and the game tells you if a word is turned away so you can try another.
-4. Your guesses are private until the round ends. The round ends when the first person solves it (the default), everyone
-   still playing has finished, or time runs out. Then everyone's guesses and the answer are revealed,
-   with who solved it first picked out.
+4. While the round is live, everyone else's progress shows above your own guesses as a count only, such as "Priya
+   Nair 2/6". It never shows their actual letters, so nobody can read an opponent's guesses mid-round.
+5. The round ends when the first person solves it (the default), everyone still playing has finished, or time
+   runs out. Then everyone's guesses and the answer are revealed, and a clear line says who won: the first
+   solver with "End the round as soon as someone solves it" on, or everyone who solved it (there can be more
+   than one) with it off, each with their points. "Nobody solved the word this round" is shown plainly when no
+   one did. This appears the moment the round ends, even on the alphabet board, without needing to close
+   anything first.
 
 </Steps>
 
@@ -45,7 +50,7 @@ tab lets you start or join a quick word-guessing game with other signed-in visit
 
 <Screenshot src={newGameSheet} alt="The New game sheet with the round length and the people to invite" caption="New game: choose the round length and who to invite." />
 
-<Screenshot src={gameScreen} alt="A game in progress with two guesses coloured green, yellow and grey, and a box to type the next guess" caption="The game screen. Green: right letter, right place. Yellow: right letter, wrong place. Grey: not in the word." />
+<Screenshot src={gameScreen} alt="A game in progress on a phone: Sam and Priya's live guess counts above one guess coloured green, yellow and grey, and a box to type the next guess" caption="The game screen. Green: right letter, right place. Yellow: right letter, wrong place. Grey: not in the word." />
 
 ## Scoring
 
@@ -78,8 +83,13 @@ When you open a game, it opens on a big-key alphabet board, the same kind as the
 keyboard. It fills the screen with your guesses on one side and the keys on the other. If you close it, **Open the alphabet
 board** on the game screen brings it back.
 
-<Screenshot src={board} alt="The alphabet board on a tablet: the guess grid on the left, and Delete, Guess, Clear and the letters on the right, with the keys coloured by what the guesses have shown" caption="The alphabet board in a game with two guesses made and PL typed. The keys are coloured by what the guesses have shown." width={640} />
+<Screenshot src={board} alt="The alphabet board on a tablet: the title says Word game, Round 1, with Sam Okafor and Priya Nair's live guess counts above the guess grid on the left, and Delete, Guess, Clear and the letters on the right, with the keys coloured by what the guesses have shown" caption="The alphabet board in a game with two guesses made and PL typed. The keys are coloured by what the guesses have shown." width={640} />
 
+- **Which round this is, at the top.** The title says **Word game · Round N**, the same round number the Games list and
+  the normal game screen use, so it's always clear this is one round of a longer game, not a one-off.
+- **Everyone's progress, right there on the board.** A line above your guesses shows every player's progress live, as a
+  count only (for example "Priya Nair 1/6"), the same as the normal game screen and the same way Connections shows how
+  many groups each opponent has found. Nobody's actual letters show up on anyone else's board.
 - **How to play, at the top.** On a wide screen (about 960 pixels or more, such as an iPad on its side) a short reminder sits
   beside the title: find the secret 5-letter word in 6 guesses, what green, yellow and grey mean, and that fewer guesses and a
   faster finish score more. It is only shown when all of it fits next to the title and the status chips, so with the camera
@@ -105,6 +115,9 @@ board** on the game screen brings it back.
 - **Remembered on this device.** The board and its settings are kept on the device you set them up on, and
   are separate from any Talk board’s. **Menu → Use the device keyboard instead** turns the board off, and games then open on
   the normal screen with the device keyboard. **Open the alphabet board** turns it back on.
+- **When the round ends, the board says so straight away.** A line above the keys names who won and their points (or says
+  nobody solved it), and every key stays coloured so the round can be reviewed. There is no need to close the board first
+  to find out who won.
 - **New game.** When your round is over (solved, out of guesses, or out of time), the **Delete**, **Guess** and **Clear** keys
   are replaced by one big **New game** key. It starts another game with the same players and the same time limit, and the board
   stays open, so the camera and scanning carry on. The key ignores presses for about a second and a half after it appears, so a
@@ -112,7 +125,7 @@ board** on the game screen brings it back.
   not sent a message. A face gesture set to **Tap** can press the **New game** key like any
   other key. No other gesture starts a game, so a natural smile at the end of a round can’t start one.
 
-<Screenshot src={boardNewGame} alt="The alphabet board after the word has been solved, with a large green New game key where Delete, Guess and Clear were" caption="After the word is solved: one big New game key." width={640} />
+<Screenshot src={boardNewGame} alt="The alphabet board once the round has ended: a line above the keys says Sam Okafor solved it first, so the round ended there and then, with a large green New game key where Delete, Guess and Clear were" caption="The round has just ended: who won is named above the keys, with no need to close the board first." width={640} />
 - **Settings.** **Menu** opens the settings, with how keys are chosen, the camera switch and how to turn the board off.
 
 <Screenshot src={boardMenu} alt="The alphabet board's menu, with how keys are chosen, the camera switch, Tracking speed and the head pointer controls" caption="Menu on the alphabet board." width={640} />
@@ -122,7 +135,7 @@ board** on the game screen brings it back.
   the time left is shown at the top. When time runs out it says so and reveals the word.
 
 <Aside type="note">
-  The alphabet board only replaces the typing. Joining a game, starting the first round and the standings are still on the normal
+  The alphabet board only replaces the typing. Joining a game and starting the first round are still on the normal
   game screen, so someone may need to help with those the first time. When a round has ended, the normal game screen also has
   **Next round, same players**.
 </Aside>

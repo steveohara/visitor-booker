@@ -47,6 +47,7 @@ write somewhere else first and look at the pictures before keeping them.
 
 ```bash
 node tests/screenshots/boggle.js   # the Boggle pictures
+node tests/screenshots/word-game.js # game-screen, game-board, game-board-newgame, game-finished
 node tests/screenshots/games.js    # new-game-sheet, countdown-new-game, league, countdown-league, admin-clear-league
 node tests/screenshots/messaging.js # admin-settings, admin-check-messages, admin-check-messages-problem, admin-users, admin-message-user, admin-make-admin
 node tests/screenshots/schedule.js  # admin-schedule, admin-slot-detail, admin-slot-message

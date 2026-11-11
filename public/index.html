@@ -806,6 +806,10 @@ textarea{min-height:70px;resize:vertical}
 @media (max-width:640px){.tk-inv-roles{grid-template-columns:1fr;grid-auto-rows:minmax(110px,1fr)}.tk-invite .tk-key.back{min-width:120px}}
 /* word game board */
 .gk-main{gap:14px}
+.gk-standings{flex:none;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:clamp(13px,1.8vmin,15px);color:var(--muted)}
+.gk-standings:empty{display:none}
+.gk-standing b{color:var(--ink);font-weight:650}
+.gk-result{flex:none;margin:0;font-weight:700;color:var(--ink);font-size:clamp(15px,2.2vmin,19px)}
 .gk-about{display:none;flex:1;min-width:0;margin:0 0 0 8px;font-size:clamp(14px,1.9vmin,17px);line-height:1.35;color:var(--muted);overflow:hidden;max-height:4.2em}
 .gk-about b{color:var(--ink)}
 .gk-leg{display:inline-block;padding:0 7px;border-radius:6px;font-weight:700;color:#fff;line-height:1.3}
@@ -2953,6 +2957,25 @@ function seriesHistoryList(g) {
     h('b', {}, 'This game so far'),
     h('ol', { style: 'margin:6px 0 0;padding-left:22px' }, g.series.map(r => h('li', { style: r.mine ? 'font-weight:700' : '' }, `Round ${r.roundNo}: ${line(r)}`))));
 }
+// How a player's progress in the word game reads, live or once the round has ended -- shared between the full game
+// screen and the alphabet board (the default way to play it), so the two always agree.
+function wgStandingLabel(g, p, ended) {
+  if (p.finishedAt) return ended ? `${p.won ? 'Solved' : 'Missed it'} · ${p.guessCount}/${g.maxGuesses} · ${p.points} pts` : 'Finished';
+  return `${p.guessCount || 0}/${g.maxGuesses}`;
+}
+// Who actually solved the word this round, once it has ended, in the clear "who won" line both screens show. With "race
+// to finish" there is only ever one winner (the round ends the instant they solve it); otherwise anyone who solved it
+// before time ran out is a winner, each scored on their own guesses and speed.
+function wgWinnerLine(g) {
+  const winners = Object.entries(g.players).filter(([, p]) => p.won).sort((a, b) => (b[1].points || 0) - (a[1].points || 0));
+  if (g.raceToFinish) {
+    const first = winners[0];
+    return first ? `${first[1].name} solved it first, so the round ended there and then.` : 'The round ended before anyone solved it.';
+  }
+  if (!winners.length) return 'Nobody solved the word this round.';
+  const names = winners.map(([uid, p]) => p.name + (uid === S.user.id ? ' (you)' : '')).join(' and ');
+  return `${names} won the round, with ${plural(winners[0][1].points, 'point', 'points')}${winners.length > 1 ? ' each' : ''}.`;
+}
 function liveGameView() {
   const g = S.game;
   if (!g) return h('p', { class: 'muted loading-pulse' }, 'Loading…');
@@ -2974,17 +2997,14 @@ function liveGameView() {
   out.push(jnRequests(g));
   out.push(h('div', { class: 'wg-standings' }, standing.map(p => h('div', { class: 'wg-standing-row' },
     h('span', {}, p.name, p.uid === S.user.id ? ' (you)' : ''),
-    h('span', { class: 'muted' }, p.finishedAt ? (ended ? `${p.won ? 'Solved' : 'Missed it'} · ${p.guessCount}/${g.maxGuesses} · ${p.points} pts` : 'Finished') : `${p.guessCount || 0}/${g.maxGuesses}`)))));
+    h('span', { class: 'muted' }, wgStandingLabel(g, p, ended))))));
   if (!ended) {
     const waiting = g.invited.filter(p => !p.joined).map(p => p.name);
     if (waiting.length) out.push(h('p', { class: 'muted', style: 'font-size:13px' }, `Waiting to join: ${waiting.join(', ')}`));
   }
 
   if (ended) {
-    if (g.raceToFinish) {
-      const winner = Object.values(g.players).find(p => p.won);
-      out.push(h('p', { class: 'wg-word' }, winner ? `${winner.name} solved it first, so the round ended there and then.` : 'The round ended before anyone solved it.'));
-    }
+    out.push(h('p', { class: 'wg-word' }, wgWinnerLine(g)));
     out.push(h('div', { class: 'h-section' }, "Everyone's guesses"));
     out.push(...Object.entries(g.players).map(([uid, p]) => h('div', { class: 'wg-reveal' },
       h('b', {}, p.name, uid === S.user.id ? ' (you)' : ''),
@@ -4727,7 +4747,8 @@ function gameAboutFit() {
 function buildGameBoard() {
   const ui = G.ui;
   const bog = S.game && S.game.type === 'boggle';
-  ui.title = h('b', { class: 'tk-title' }, bog ? 'Boggle' : 'Word game');
+  ui.round = h('span', {});
+  ui.title = h('b', { class: 'tk-title' }, bog ? 'Boggle' : 'Word game', ' · ', ui.round);
   ui.time = h('span', { class: 'tk-chip', role: 'timer' });
   ui.cam = h('span', { class: 'tk-chip', hidden: true, role: 'status' });
   ui.ask = h('button', { class: 'tk-chip tk-ask', type: 'button', hidden: true, onclick: () => gameAskSheet() });
@@ -4743,14 +4764,18 @@ function buildGameBoard() {
       h('span', { class: 'gk-leg miss' }, 'Grey'), ' not in the word. Everyone playing has the same word, and fewer guesses and a faster finish score more.']),
     ui.closeBtn);
   ui.top = top;
+  // Everyone playing's progress, live, as a count only (never which letters), exactly as the full game screen shows it --
+  // only built up for the word game itself: Boggle scores by the words found, not a guess count, so it is left empty.
+  ui.standings = h('div', { class: 'gk-standings', role: 'group', 'aria-label': "Everyone's progress" });
   ui.grid = h('div', { class: 'gk-grid' + (bog ? ' bog' : ''), role: 'group', 'aria-label': bog ? 'Your word and the words you have found' : 'Your guesses' });
+  ui.result = h('p', { class: 'gk-result', hidden: true });
   ui.msg = h('div', { class: 'gk-msg', role: 'status' });
   ui.keys = h('div', { class: 'tk-keys' });
-  ui.board = h('div', { class: 'tk-board' }, ui.msg, ui.keys);
+  ui.board = h('div', { class: 'tk-board' }, ui.result, ui.msg, ui.keys);
   ui.select = h('button', { class: 'tk-select', type: 'button', 'aria-label': 'Select the highlighted item', onclick: () => scanSelect() });
   ui.hidden = h('div', { class: 'tk-hidden' });
   ui.main = h('div', { class: 'tk-main gk-main' }, ui.grid, h('div', { class: 'tk-boardwrap' }, ui.board, ui.select));
-  G.el = h('div', { class: 'tk gk', role: 'region', 'aria-label': bog ? 'Boggle board' : 'Word game alphabet board' }, top, ui.main, ui.hidden);
+  G.el = h('div', { class: 'tk gk', role: 'region', 'aria-label': bog ? 'Boggle board' : 'Word game alphabet board' }, top, ui.standings, ui.main, ui.hidden);
   // The how-to-play text is only shown when all of it fits beside the title and chips; a sentence cut off mid-way is worse than none.
   if (window.ResizeObserver) { G.fit = new ResizeObserver(gameAboutFit); G.fit.observe(G.el); G.fit.observe(ui.title.parentNode); }
   document.body.append(G.el);
@@ -5046,6 +5071,7 @@ function boggleScreen() {
 function renderGameBoard() {
   const { ui } = G, g = S.game;
   if (!G.open || !ui || !g) return;
+  if (ui.round) ui.round.textContent = `Round ${g.roundNo || 1}`;
   if (g.type === 'boggle') return renderBoggleBoard();
   gameAskChip();
   const me = gMe(), done = g.players ? (me ? me.guesses : []) : [], active = gActive(), cur = done.length;
@@ -5053,6 +5079,16 @@ function renderGameBoard() {
   // gaze still resting on Guess must not start a game by accident: it ignores presses for a moment.
   const over = me ? !active : (g.status === 'ended' || Date.now() >= g.deadline);
   if (over !== G.over) { G.over = over; G.readyAt = over ? Date.now() + 1500 : 0; renderGameKeys(); scanRefresh(); }
+  const ended = g.status === 'ended' || Date.now() >= g.deadline;
+  // Everyone's progress, live, same as the full game screen: a guess count only until the round ends, then what each
+  // person actually finished with. The winner line above the keys is the one thing that was missing before -- without
+  // it, the only way to find out who won was to close the board and look at the screen underneath.
+  const standing = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p }))
+    .sort((a, b) => (b.finishedAt ? 1 : 0) - (a.finishedAt ? 1 : 0) || (b.points || 0) - (a.points || 0));
+  ui.standings.replaceChildren(...standing.map(p => h('span', { class: 'gk-standing' },
+    h('b', {}, p.name, p.uid === S.user.id ? ' (you)' : ''), ' ', wgStandingLabel(g, p, ended))));
+  ui.result.hidden = !ended;
+  if (ended) ui.result.textContent = wgWinnerLine(g);
   const spell = w => [...w.toUpperCase()].join(' ');
   ui.grid.replaceChildren(...Array.from({ length: g.maxGuesses }, (_, r) => {
     const gu = done[r], typing = r === cur && active, letters = gu ? [...gu.word] : typing ? [...G.word] : [];
@@ -5065,7 +5101,7 @@ function renderGameBoard() {
     msg = me.won ? 'You solved it! 🎉' : me.guesses.length >= g.maxGuesses ? 'Out of guesses.' : 'Time is up.';   // the server also marks a player finished when the clock runs out
     err = false; if (!me.won && g.word) msg += ` The word was ${g.word.toUpperCase()}.`;
   }
-  else if (g.status === 'ended' || Date.now() >= g.deadline) { msg = 'Time is up.' + (g.word ? ` The word was ${g.word.toUpperCase()}.` : ''); err = false; }
+  else if (ended) { msg = 'Time is up.' + (g.word ? ` The word was ${g.word.toUpperCase()}.` : ''); err = false; }
   ui.msg.textContent = msg; ui.msg.classList.toggle('err', !!err && !!msg);
   const set = (n, off) => { const b = ui.keys.querySelector(`[data-act=${n}]`); if (b) b.disabled = off; };
   set('delete', !active || !G.word || G.busy); set('clear', !active || !G.word || G.busy); set('enter', !active || G.word.length !== 5 || G.busy);
