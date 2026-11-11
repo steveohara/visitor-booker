@@ -1,0 +1,33 @@
+help/src/content/docs/accounts-and-email.mdx
+  h_32373f709924d7 43-47
+  h_32373f709924d7 48
+README.md
+  h_32373f709924d7 271-278,305-306
+help/src/content/docs/annagram.mdx
+  h_32373f709924d7 33
+help/src/content/docs/boards.mdx
+  h_32373f709924d7 52-55
+public/index.html
+  h_32373f709924d7 401-405,420-421,447-453,554-557,2116-2117,2138,2180,5803-5805,5827-5828,5830,6117,6121,6124
+server.js
+  h_32373f709924d7 1376-1397,1738-1741,1751,1754,1763,2620,2622,2625,3063
+tests/abuse-hardening.test.js
+  h_32373f709924d7 1-83
+tests/new-game-sheet.test.js
+  h_32373f709924d7 1-58
+words/README.md
+  h_32373f709924d7 118-127
+words/disposable-email-domains.txt
+  h_32373f709924d7 1-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1a1c33f75eb2c3ca8d7dd015fdb19e7b2bc492b4",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
