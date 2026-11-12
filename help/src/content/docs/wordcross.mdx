@@ -1,0 +1,104 @@
+---
+title: Wordcross
+description: Build words on a shared board with tiles from your rack, in turn, 2 to 4 players, no clock on your turn.
+---
+
+import {Aside, Steps} from '@astrojs/starlight/components';
+import Screenshot from '../../components/Screenshot.astro';
+import lobby from '../../assets/screenshots/wordcross-lobby.png';
+import board from '../../assets/screenshots/wordcross-board.png';
+import newGame from '../../assets/screenshots/wordcross-new-game.png';
+
+Wordcross sits beside the other games in the **Play** tab. It is a tile-and-board word game for 2 to 4 people: a shared
+15 by 15 board, a bag of letter tiles with the usual points, and squares that double or triple a letter's or a word's
+score. Everyone takes a turn in order, building a word onto the board from the tiles in their own hand. There is no
+clock on your turn, so there is no need to rush while choosing and placing tiles.
+
+Like the other games, you need to be signed in (see [Accounts and email](/help/accounts-and-email/)).
+
+## Starting a game
+
+<Steps>
+
+1. Open **Play → Games → New game** and choose **Wordcross**.
+2. Tick 1 to 3 people to invite (2 to 4 players altogether, counting you) and choose **Create game**.
+3. Wait for everyone to join, then choose **Start the round**. You need at least 2 players to start.
+
+</Steps>
+
+Wordcross opens in a lobby, like Letters, Numbers and Connections: nothing is dealt and no clock runs until the round is
+started. Anyone invited finds the game in their **Play → Games** list and joins it. Once you start the round, everyone who
+had joined is dealt 7 tiles and the board opens for you straight away.
+
+<Screenshot src={lobby} alt="The Wordcross lobby, with Sam Okafor waiting for Priya Nair to join and a Start the round button" caption="The lobby. The round only starts when the host chooses Start the round." width={430} />
+
+## The board
+
+<Screenshot src={board} alt="The Wordcross board: a 15 by 15 grid with a word already placed, a tile pending below it, Priya's rack of tiles, the arrows and Pick up button, and Play word, Clear, Pass and Exchange underneath" caption="The board. VISIT is already on the board; the green N is a tile placed this turn but not yet sent." width={430} />
+
+- **Your rack** is the row of tiles along the bottom. It shows only your own letters; nobody else can see them. A
+  **blank tile** shows as a plain tile with no points: it can stand in for any letter.
+- **Picking a tile up:** tap a tile in your rack. It is now held, shown highlighted.
+- **Placing it:** either tap the square on the board you want, or move the highlighted square with the **arrow keys**
+  and then press the one button under them (it says **Place**). Either way works for everyone; the arrows and the one
+  button are there so a tile can be placed without needing to point precisely at one of the 225 squares, for
+  someone using Eye Tracking, Dwell Control, Switch Control or the app's head pointer.
+- **Taking a tile back:** a tile you placed this turn (shown in a different colour from one placed in an earlier turn)
+  can be tapped again, or picked up with the same button once the highlighted square is on it, which says **Pick up**
+  while it can.
+- **A blank tile** asks you to choose which letter it stands for from a sheet of 26 letters, the moment you place it.
+- **Play word** sends everything you have placed this turn to be checked and scored. If any part of it is not allowed
+  (see below), nothing is sent and the message says why; your tiles stay exactly where you left them so you can fix it.
+- **Clear** puts every tile you placed this turn back in your rack, without ending your turn.
+- **Pass** gives up your turn without playing (only once nothing is pending).
+- **Exchange** swaps some of your tiles for new ones from the bag instead of playing. Mark the tiles to swap, then
+  confirm. This also gives up your turn, and needs at least 7 tiles left in the bag.
+
+## The rules
+
+- **The first word** must cross the centre square.
+- **Every later word** must join onto a tile already on the board, in a straight line (a single row or column).
+- **Every word your move makes** is checked against our dictionary, including a word of 2 letters, and a word that
+  appears across your move as well as the main word you are building (for example, placing a tile that finishes a new
+  word going down as well as the word going along). All of them have to be real words, or the whole move is refused.
+- **Letter and word squares** (shown shaded on the board) double or triple the score of a tile placed on them, but
+  only the first time something is placed there; a tile already on the board from an earlier turn keeps only its plain
+  value after that.
+- **Using every tile in your rack in one move** scores an extra 50 points.
+- **The round ends** when the bag and a player's rack are both empty (whoever just emptied their rack gains the value
+  of everyone else's unplayed tiles, and everyone else loses the value of their own), or when every player in a row
+  passes or exchanges without anyone scoring (everyone simply loses the value of what is still in their rack).
+
+## Eye tracking, switches and face gestures
+
+- **Looking, touching or Dwell Control:** look at or touch a rack tile, then the square you want. The rack tiles, the
+  arrows and the main buttons are all large and spaced apart.
+- **Scanning with one switch:** the rack and the buttons are scanned, row by row, the same way as the rest of the app's
+  games; the 225 squares on the board itself are not part of the scan (scanning all of them would be far too slow), so a
+  tile is always placed by picking it up, then using the arrows and the **Place** button.
+- **Face gestures and the head pointer:** set up in **Settings → Gestures**, and work here the same as everywhere else
+  (see [Face gestures and head pointer](/help/face-gestures/)). **Tap** presses whichever button the pointer or the scan
+  has reached, including a rack tile, an arrow, Place, Play word, Clear, Pass or Exchange.
+
+Closing the board takes two presses (it says **Tap again to close**), so a stray glance cannot shut it. The board keeps
+the screen awake.
+
+## The game screen
+
+<Screenshot src={newGame} alt="The New game sheet with Wordcross chosen, its blurb, and Priya Nair ticked to invite" caption="The New game sheet, with Wordcross chosen. There is no round length to set: there is no clock." width={430} />
+
+The normal game screen (behind the board) shows everyone's score so far, or, while the round is live, whose turn it is
+and how many tiles each person still holds (never which letters). **Open the board** brings the board back if you closed
+it.
+
+## When the round ends
+
+The highest score wins; a tie is a shared win. Wordcross has its own league on the **Play → League** page: choose
+**Wordcross** above the table to see it. Points from different games are never added together. An admin can clear the
+leagues; see the [Admin guide](/help/admin-guide/#clearing-the-league-tables).
+
+<Aside type="note">
+  The dictionary is the same free British English word list (SCOWL) the other games use, with a short extra list of
+  two-letter words written for this app (the main list only keeps words of three letters or more). Very rare words,
+  abbreviations, names and strong swear words are not in it.
+</Aside>

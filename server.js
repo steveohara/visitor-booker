@@ -591,6 +591,7 @@ const isTimed = g => g.type === 'letters' || g.type === 'numbers';
 function gameStatus(g) {
   if (isTimed(g)) return timedStatus(g);
   if (g.type === 'connections') return connectionsStatus(g);
+  if (g.type === 'wordcross') return wordcrossStatus(g);
   if (g.type === 'boggle') return Date.now() >= g.deadline ? 'ended' : 'live';   // a Boggle round simply runs until the clock is up
   if (Date.now() >= g.deadline) return 'ended';
   // With "race to finish", the first person to actually solve it (not just run out of guesses) ends the round there and then, for everyone.
@@ -606,6 +607,7 @@ function gameStatus(g) {
 function finalizeGame(g) {
   if (isTimed(g)) return finalizeTimed(g);
   if (g.type === 'connections') return finalizeConnections(g);
+  if (g.type === 'wordcross') return finalizeWordcross(g);
   if (g.type === 'boggle') return finalizeBoggle(g);
   if (g.type === 'anagram') return finalizeAnagram(g);
   if (g.finalized || gameStatus(g) !== 'ended') return;
@@ -624,7 +626,7 @@ function finalizeGame(g) {
 const MAX_REQUESTS = 20;
 const IN_A_GAME = 'You are already in a game. Leave it first (open it, then choose All games), then you can start or join another.';
 const nameOf = id => (db.users.find(u => u.id === id) || {}).name || 'Former member';
-const newPlayerRecord = g => isTimed(g) || (g.type === 'connections' && !g.competitive) ? { joinedAt: Date.now() } : g.type === 'connections' ? { joinedAt: Date.now(), guesses: 0, solved: [], mistakes: 0 } : g.type === 'boggle' ? { joinedAt: Date.now(), words: [] } : g.type === 'anagram' ? { joinedAt: Date.now() } : { joinedAt: Date.now(), guesses: [] };
+const newPlayerRecord = g => isTimed(g) || (g.type === 'connections' && !g.competitive) ? { joinedAt: Date.now() } : g.type === 'connections' ? { joinedAt: Date.now(), guesses: 0, solved: [], mistakes: 0 } : g.type === 'boggle' ? { joinedAt: Date.now(), words: [] } : g.type === 'anagram' ? { joinedAt: Date.now() } : g.type === 'wordcross' ? { joinedAt: Date.now(), rack: [], points: 0 } : { joinedAt: Date.now(), guesses: [] };
 // A game is really a series of rounds played by the same people, one after another: starting fresh begins a new series at
 // round 1 (its own id becomes the seriesId, since there is nothing earlier to point back to); "Play again" (or the
 // alphabet board's New game key) sends `fromId`, the round just finished, and the next one carries that round's seriesId
@@ -644,6 +646,7 @@ function seriesRounds(g) {
   const finalizeFor = r => {
     if (isTimed(r)) finalizeTimed(r);
     else if (r.type === 'connections') finalizeConnections(r);
+    else if (r.type === 'wordcross') finalizeWordcross(r);
     else if (r.type === 'boggle') finalizeBoggle(r);
     else if (r.type === 'anagram') finalizeAnagram(r);
     else finalizeGame(r);
@@ -686,6 +689,17 @@ function openGamesFor(uid) {
 // Takes a person out of a game. If it was the host, the person who has been in the game longest takes over (a Letters or Numbers lobby
 // needs a host to start it); if nobody who has joined is left, the game is removed.
 function removeFromGame(g, uid) {
+  // Wordcross: a player who leaves mid-game puts their rack back in the bag and is skipped from then on; with fewer than
+  // two players left there is no one to play against, so the round ends there and then.
+  if (g.type === 'wordcross' && g.startedAt && !g.endedAt) {
+    const p = g.players[uid];
+    if (p && p.rack && p.rack.length) g.bag.push(...p.rack);
+    const order = g.turnOrder || [], idx = order.indexOf(uid), wasTurn = idx === g.turn;
+    const nextUid = wasTurn ? order[(idx + 1) % order.length] : order[g.turn];
+    g.turnOrder = order.filter(x => x !== uid);
+    if (g.turnOrder.length < WC_MIN_PLAYERS) wcEndGame(g, 'left');
+    else g.turn = Math.max(0, g.turnOrder.indexOf(nextUid));
+  }
   delete g.players[uid];
   g.invited = g.invited.filter(x => x !== uid);
   if (g.requests) g.requests = g.requests.filter(r => r.uid !== uid);
@@ -701,6 +715,7 @@ function publicGame(g, viewerId) {
 function publicGameCore(g, viewerId) {
   if (isTimed(g)) return publicTimedGame(g, viewerId);
   if (g.type === 'connections') return publicConnectionsGame(g, viewerId);
+  if (g.type === 'wordcross') return publicWordcrossGame(g, viewerId);
   if (g.type === 'boggle') return publicBoggleGame(g, viewerId);
   if (g.type === 'anagram') return publicAnagramGame(g, viewerId);
   finalizeGame(g);
@@ -760,7 +775,7 @@ function leagueTable(type = 'word') {
     return { name: u.name, played: s.played, wins: s.wins, points: s.points, avg: s.n ? round1(s.sum / s.n) : null };
   }).sort(rank);
 }
-const LEAGUE_TYPES = ['word', 'letters', 'numbers', 'boggle', 'anagram', 'connections'];
+const LEAGUE_TYPES = ['word', 'letters', 'numbers', 'boggle', 'anagram', 'connections', 'wordcross'];
 const leagues = () => Object.fromEntries(LEAGUE_TYPES.map(t => [t, { rows: leagueTable(t), scoring: scoringRules(t) }]));
 
 // ---------- the Countdown games: Letters and Numbers ----------
@@ -771,7 +786,12 @@ const UK_FILE = path.join(__dirname, 'words', 'uk-dictionary.txt');
 let UK_WORDS = new Set();
 try { UK_WORDS = new Set(fs.readFileSync(UK_FILE, 'utf8').split('\n').map(w => w.trim()).filter(w => /^[a-z]{3,17}$/.test(w))); }
 catch (e) { console.warn('dictionary missing or unreadable (' + UK_FILE + '): the Letters and Boggle games are disabled', e.message); }
-const LETTERS_MIN = 3, LETTERS_LEN = 9, LETTERS_NINE_POINTS = 18;
+// Wordcross also accepts two-letter words, which the main dictionary leaves out (it only keeps words of three letters
+// or more, for Letters and Boggle); words/wordcross-extra.txt makes up the difference, written for this app.
+const WC_EXTRA_FILE = path.join(__dirname, 'words', 'wordcross-extra.txt');
+const WC_WORDS = new Set(UK_WORDS);
+try { for (const line of fs.readFileSync(WC_EXTRA_FILE, 'utf8').split('\n')) { const w = line.trim().toLowerCase(); if (/^[a-z]{2}$/.test(w)) WC_WORDS.add(w); } }
+catch (e) { console.warn('Wordcross extra words missing or unreadable (' + WC_EXTRA_FILE + '): two-letter words will not be accepted', e.message); }const LETTERS_MIN = 3, LETTERS_LEN = 9, LETTERS_NINE_POINTS = 18;
 const NUMBERS_COUNT = 6, NUMBERS_POINTS = { exact: 10, near: 7, nearBy: 5, far: 5, farBy: 10, other: 3 };
 // The tiles of the TV show: a vowel pile and a consonant pile. At least 3 vowels and 4 consonants in every set of 9.
 const VOWEL_PILE = 'A'.repeat(15) + 'E'.repeat(21) + 'I'.repeat(13) + 'O'.repeat(13) + 'U'.repeat(5);
@@ -1216,12 +1236,193 @@ function publicConnectionsGame(g, viewerId) {
     lastGuess: g.lastGuess ? { ...g.lastGuess, byName: names(g.lastGuess.by) } : null,
   };
 }
+// ---------- Wordcross ----------
+// A tile-and-board word game played by 2 to 4 people in turn, on a shared 15 x 15 board: the standard letter values, tile
+// counts and double/triple letter and word squares, so the scoring feels the same as the familiar tile game it is based
+// on, under a different name. There is no per-turn clock: it is someone's turn until they place a word, pass, or swap
+// tiles, which suits a player who can only act by looking or dwelling and may need time to choose and place each tile.
+// Placing a tile never needs a drag: a player picks a tile from their rack, then either taps the square they want (for
+// anyone pointing or touching) or nudges a cursor there with four big arrow keys and presses Place (for anyone who
+// cannot point precisely), the same "pick up, then put down" pattern Boggle and Annagram already use.
+const WC_SIZE = 15, WC_CENTER = 7, WC_RACK = 7, WC_MIN_PLAYERS = 2, WC_MAX_PLAYERS = 4, WC_BONUS = 50;
+const WC_LETTER_VALUES = { A: 1, B: 3, C: 3, D: 2, E: 1, F: 4, G: 2, H: 4, I: 1, J: 8, K: 5, L: 1, M: 3, N: 1, O: 1, P: 3, Q: 10, R: 1, S: 1, T: 1, U: 1, V: 4, W: 4, X: 8, Y: 4, Z: 10, '?': 0 };
+const WC_LETTER_COUNTS = { A: 9, B: 2, C: 2, D: 4, E: 12, F: 2, G: 3, H: 2, I: 9, J: 1, K: 1, L: 4, M: 2, N: 6, O: 8, P: 2, Q: 1, R: 6, S: 4, T: 6, U: 4, V: 2, W: 2, X: 1, Y: 2, Z: 1, '?': 2 };
+// The standard board, as rows of fifteen characters: . plain, D double letter, T triple letter, 2 double word, 3 triple
+// word, * the centre (a double word square). Built once into a flat 225-long array of '', 'dl', 'tl', 'dw' or 'tw'.
+const WC_BOARD_ROWS = [
+  '3..D...3...D..3', '.2...T...T...2.', '..2...D.D...2..', 'D..2...D...2..D', '....2.....2....',
+  '.T...T...T...T.', '..D...D.D...D..', '3..D...*...D..3', '..D...D.D...D..', '.T...T...T...T.',
+  '....2.....2....', 'D..2...D...2..D', '..2...D.D...2..', '.2...T...T...2.', '3..D...3...D..3',
+];
+const WC_BONUS_CHAR = { '.': '', D: 'dl', T: 'tl', '2': 'dw', '3': 'tw', '*': 'dw' };
+const WC_BONUS_GRID = WC_BOARD_ROWS.flatMap(row => [...row].map(ch => WC_BONUS_CHAR[ch] || ''));
+function wcFreshBag() {
+  const bag = [];
+  for (const [l, n] of Object.entries(WC_LETTER_COUNTS)) for (let i = 0; i < n; i++) bag.push(l);
+  return bag;
+}
+// Draws up to `n` tiles out of the game's own bag, for good (the bag itself loses them), fewer if that is all that is left.
+function wcDraw(g, n) {
+  const take = Math.min(n, g.bag.length), out = [];
+  for (let i = 0; i < take; i++) out.push(g.bag.splice(crypto.randomInt(0, g.bag.length), 1)[0]);
+  return out;
+}
+const wcInBounds = (r, c) => r >= 0 && r < WC_SIZE && c >= 0 && c < WC_SIZE;
+const wcRackValue = rack => (rack || []).reduce((n, l) => n + (l === '?' ? 0 : WC_LETTER_VALUES[l] || 0), 0);
+// Checks and scores one move: `rawTiles` is the squares the player wants to fill this turn, each { row, col, letter,
+// blank }. Returns { error } if the move breaks a rule, or { tiles, words, score, bonus, rackLeft } if it is good --
+// nothing is written to the board or the player's rack here, so a move that fails leaves everything exactly as it was.
+function wcPlaceWord(g, uid, rawTiles) {
+  const player = g.players[uid];
+  if (!Array.isArray(rawTiles) || !rawTiles.length) return { error: 'Choose at least one tile to place.' };
+  if (rawTiles.length > WC_RACK) return { error: 'That is more tiles than a rack holds.' };
+  const seen = new Set(), tiles = [];
+  for (const raw of rawTiles) {
+    const row = parseInt(raw.row), col = parseInt(raw.col), letter = String(raw.letter || '').toUpperCase().slice(0, 1), blank = !!raw.blank;
+    if (!Number.isInteger(row) || !Number.isInteger(col) || !wcInBounds(row, col)) return { error: 'A tile is off the board.' };
+    if (!/^[A-Z]$/.test(letter)) return { error: 'Choose a letter for every tile.' };
+    const key = row * WC_SIZE + col;
+    if (seen.has(key)) return { error: 'Two tiles cannot go on the same square.' };
+    if (g.board[key]) return { error: 'That square is already taken.' };
+    seen.add(key);
+    tiles.push({ row, col, letter, blank, key });
+  }
+  const rackLeft = (player.rack || []).slice();
+  for (const t of tiles) {
+    const want = t.blank ? '?' : t.letter;
+    const i = rackLeft.indexOf(want);
+    if (i === -1) return { error: t.blank ? 'You do not have a spare blank tile.' : `You do not have a tile for ${t.letter}.` };
+    rackLeft.splice(i, 1);
+  }
+  const rows = new Set(tiles.map(t => t.row)), cols = new Set(tiles.map(t => t.col));
+  let axis = null;
+  if (tiles.length > 1) {
+    if (rows.size === 1) axis = 'h'; else if (cols.size === 1) axis = 'v';
+    else return { error: 'Tiles must all go in a single row or column.' };
+  }
+  const occupied = (r, c) => !!g.board[r * WC_SIZE + c] || seen.has(r * WC_SIZE + c);
+  const letterOf = (r, c) => { const n = tiles.find(t => t.row === r && t.col === c); if (n) return n.letter; const b = g.board[r * WC_SIZE + c]; return b ? b.letter : null; };
+  if (axis === 'h') {
+    const row = tiles[0].row, lo = Math.min(...tiles.map(t => t.col)), hi = Math.max(...tiles.map(t => t.col));
+    for (let c = lo; c <= hi; c++) if (!occupied(row, c)) return { error: 'There is a gap in the word.' };
+  } else if (axis === 'v') {
+    const col = tiles[0].col, lo = Math.min(...tiles.map(t => t.row)), hi = Math.max(...tiles.map(t => t.row));
+    for (let r = lo; r <= hi; r++) if (!occupied(r, col)) return { error: 'There is a gap in the word.' };
+  }
+  // Every word this move makes: the full run of filled squares through a new tile, in one direction, kept only if it
+  // is two letters or more. The main line (when more than one tile is placed) plus, for every new tile, its line across
+  // the other direction too, since laying a tile next to an existing one can spell a new word there as a side effect.
+  function runWord(startR, startC, dr, dc) {
+    let r = startR, c = startC;
+    while (wcInBounds(r - dr, c - dc) && occupied(r - dr, c - dc)) { r -= dr; c -= dc; }
+    const cells = [];
+    while (wcInBounds(r, c) && occupied(r, c)) { cells.push({ row: r, col: c, isNew: seen.has(r * WC_SIZE + c) }); r += dr; c += dc; }
+    return cells;
+  }
+  const words = [], wordKeys = new Set();
+  const addLine = (r, c, dr, dc) => {
+    const cells = runWord(r, c, dr, dc);
+    if (cells.length < 2) return;
+    const wkey = cells.map(x => x.row + ',' + x.col).join(';');
+    if (wordKeys.has(wkey)) return;
+    wordKeys.add(wkey); words.push(cells);
+  };
+  if (axis === 'h') addLine(tiles[0].row, tiles[0].col, 0, 1);
+  if (axis === 'v') addLine(tiles[0].row, tiles[0].col, 1, 0);
+  for (const t of tiles) { addLine(t.row, t.col, 0, 1); addLine(t.row, t.col, 1, 0); }
+  if (!words.length) return { error: 'That does not make a word of at least two letters.' };
+  const boardEmpty = !g.board.some(Boolean);
+  if (boardEmpty) {
+    if (!tiles.some(t => t.row === WC_CENTER && t.col === WC_CENTER)) return { error: 'The first word must cross the centre square.' };
+  } else if (!words.some(cells => cells.some(c => !c.isNew))) {
+    return { error: 'A word must connect to a tile already on the board.' };
+  }
+  let total = 0; const found = [];
+  for (const cells of words) {
+    const word = cells.map(c => letterOf(c.row, c.col)).join('').toLowerCase();
+    if (!WC_WORDS.has(word)) return { error: `"${word.toUpperCase()}" is not in our word list.` };
+    let score = 0, wordMult = 1;
+    for (const c of cells) {
+      const isBlank = tiles.find(t => t.row === c.row && t.col === c.col && t.blank);
+      let value = isBlank ? 0 : (WC_LETTER_VALUES[letterOf(c.row, c.col)] || 0);
+      if (c.isNew) {
+        const bonus = WC_BONUS_GRID[c.row * WC_SIZE + c.col];
+        if (bonus === 'dl') value *= 2; else if (bonus === 'tl') value *= 3;
+        else if (bonus === 'dw') wordMult *= 2; else if (bonus === 'tw') wordMult *= 3;
+      }
+      score += value;
+    }
+    score *= wordMult; total += score;
+    found.push({ word: word.toUpperCase(), points: score });
+  }
+  const bonus = tiles.length === WC_RACK ? WC_BONUS : 0;
+  return { tiles, words: found, score: total + bonus, bonus, rackLeft };
+}
+function wcAdvanceTurn(g) { g.turn = (g.turn + 1) % g.turnOrder.length; }
+// Ends the round: whoever emptied their rack (with the bag also empty) gains everyone else's remaining rack value, and
+// everyone else loses their own; if instead a full round passed with nobody playing, every rack still in hand is simply
+// lost from that player's score, as the real game does.
+function wcEndGame(g, reason, finisherId) {
+  if (g.endedAt) return;
+  g.endedAt = Date.now(); g.endReason = reason;
+  if (reason === 'emptied' && g.players[finisherId]) {
+    let othersTotal = 0;
+    for (const [uid, p] of Object.entries(g.players)) {
+      if (uid === finisherId) continue;
+      const v = wcRackValue(p.rack); p.points = (p.points || 0) - v; othersTotal += v;
+    }
+    g.players[finisherId].points = (g.players[finisherId].points || 0) + othersTotal;
+  } else {
+    for (const p of Object.values(g.players)) p.points = (p.points || 0) - wcRackValue(p.rack);
+  }
+}
+function wordcrossStatus(g) {
+  if (!g.startedAt) return Date.now() - g.createdAt > LOBBY_MS ? 'ended' : 'lobby';
+  return g.endedAt ? 'ended' : 'live';
+}
+// Once the round is over, the highest score wins (a tie is a shared win), and everyone who joined is rolled into the
+// Wordcross league with their final score.
+function finalizeWordcross(g) {
+  if (g.finalized || wordcrossStatus(g) !== 'ended') return;
+  g.finalized = true;
+  if (g.startedAt) {
+    const top = Math.max(0, ...Object.values(g.players).map(p => p.points || 0));
+    for (const [uid, p] of Object.entries(g.players)) {
+      p.finishedAt ||= g.endedAt;
+      p.won = (p.points || 0) === top;
+      applyTimedResult(uid, 'wordcross', p.won, p.points || 0, p.points || 0);
+    }
+  }
+  save();
+}
+function publicWordcrossGame(g, viewerId) {
+  finalizeWordcross(g);
+  const status = wordcrossStatus(g), ended = status === 'ended', me = g.players[viewerId];
+  const names = id => (db.users.find(u => u.id === id) || {}).name || 'Former member';
+  const players = Object.fromEntries(Object.entries(g.players).map(([uid, p]) => [uid, {
+    name: names(uid), joinedAt: p.joinedAt, points: p.points || 0, tiles: (p.rack || []).length,
+    rack: (uid === viewerId || ended) ? p.rack : undefined, won: ended ? !!p.won : undefined,
+  }]));
+  return {
+    id: g.id, type: 'wordcross', hostId: g.hostId, hostName: names(g.hostId), createdAt: g.createdAt, startedAt: g.startedAt || null, now: Date.now(), status,
+    seriesId: g.seriesId, roundNo: g.roundNo || 1, series: seriesRounds(g),
+    board: g.startedAt ? g.board : undefined, bonusGrid: g.startedAt ? WC_BONUS_GRID : undefined, size: WC_SIZE,
+    bagCount: g.startedAt ? g.bag.length : undefined,
+    turnOrder: g.startedAt ? g.turnOrder.map(uid => ({ id: uid, name: names(uid) })) : undefined,
+    turnId: g.startedAt && !ended ? g.turnOrder[g.turn] : undefined,
+    myTurn: !!(me && g.startedAt && !ended && g.turnOrder[g.turn] === viewerId),
+    lastMove: g.lastMove ? { ...g.lastMove, byName: names(g.lastMove.by) } : null,
+    endReason: ended ? g.endReason : undefined,
+    invited: g.invited.map(uid => ({ id: uid, name: names(uid), joined: !!g.players[uid] })), players,
+  };
+}
 const scoringRules = (type = 'word') => {
   if (type === 'anagram') return { type, minLength: ANAGRAM_MIN, base: ANAGRAM_BASE, speedMax: ANAGRAM_SPEED };
   if (type === 'boggle') return { type, minLength: BOGGLE_MIN, points: BOGGLE_POINTS.map(([from, pts]) => ({ from, pts })) };
   if (type === 'letters') return { type, minLength: LETTERS_MIN, nine: LETTERS_NINE_POINTS, seconds: TIMED_MS / 1000 };
   if (type === 'numbers') return { type, ...NUMBERS_POINTS, seconds: TIMED_MS / 1000 };
   if (type === 'connections') return { type, groups: CONNECTIONS_GROUPS, groupPoints: CONNECTIONS_GROUP_POINTS, solveBonus: CONNECTIONS_SOLVE_BONUS, speedMax: CONNECTIONS_SPEED_MAX };
+  if (type === 'wordcross') return { type, size: WC_SIZE, rackSize: WC_RACK, players: { min: WC_MIN_PLAYERS, max: WC_MAX_PLAYERS }, bingoBonus: WC_BONUS, values: WC_LETTER_VALUES };
   return { base: Array.from({ length: MAX_GUESSES }, (_, i) => baseScore(i + 1)), speedMax: SCORE_SPEED_MAX };
 };
 
@@ -3192,6 +3393,16 @@ async function route(req, res) {
         save();
         return send(res, 200, publicGame(g, me.id));
       }
+      if (b.type === 'wordcross') {
+        if (!WC_WORDS.size) return send(res, 503, { error: 'Wordcross is not available right now.' });
+        if (invited.length + 1 > WC_MAX_PLAYERS) return send(res, 400, { error: `Wordcross is for up to ${WC_MAX_PLAYERS} players.` });
+        const newId = id(), { seriesId, roundNo } = nextRound(b, newId, p => p.type === 'wordcross');
+        const g = { id: newId, type: 'wordcross', hostId: me.id, createdAt: now, startedAt: null, seriesId, roundNo,
+          invited, players: { [me.id]: { joinedAt: now, rack: [], points: 0 } } };
+        db.games.push(g);
+        save();
+        return send(res, 200, publicGame(g, me.id));
+      }
       {
         const newId = id(), { seriesId, roundNo } = nextRound(b, newId, p => !p.type);
         const g = { id: newId, hostId: me.id, word: randomWord(), createdAt: now, deadline: now + minutes * 60_000, raceToFinish: !!b.raceToFinish, seriesId, roundNo,
@@ -3208,6 +3419,7 @@ async function route(req, res) {
       if (gameStatus(g) === 'ended') return send(res, 400, { error: 'This game has already ended.' });
       if (!g.players[me.id]) {
         if (currentGameOf(me.id)) return send(res, 409, { error: IN_A_GAME });
+        if (g.type === 'wordcross' && Object.keys(g.players).length >= WC_MAX_PLAYERS) return send(res, 400, { error: `Wordcross already has its full ${WC_MAX_PLAYERS} players.` });
         g.players[me.id] = newPlayerRecord(g);
         save();
       }
@@ -3246,6 +3458,7 @@ async function route(req, res) {
       if (!u || gameStatus(g) === 'ended') { save(); return send(res, 400, { error: u ? 'This game has already ended.' : 'That person can no longer join.' }); }
       const elsewhere = currentGameOf(uid);
       if (elsewhere && elsewhere !== g) { save(); return send(res, 409, { error: `${u.name} has joined another game, so they cannot join this one.` }); }
+      if (g.type === 'wordcross' && Object.keys(g.players).length >= WC_MAX_PLAYERS) { save(); return send(res, 400, { error: `Wordcross already has its full ${WC_MAX_PLAYERS} players.` }); }
       if (g.hostId !== uid && !g.invited.includes(uid)) g.invited.push(uid);
       g.players[uid] ||= newPlayerRecord(g);
       save();
@@ -3366,6 +3579,88 @@ async function route(req, res) {
       if (connectionsStatus(g) === 'ended') g.endedAt = Date.now();
       save();
       return send(res, 200, { ...publicGame(g, me.id), result: { kind: correct ? 'group' : 'wrong', label: correct ? g.labels[groupOf] : undefined } });
+    }
+    // ---- Wordcross ----
+    // A lobby, same as Letters and Numbers and Connections: nothing is dealt or drawn until the host starts the round.
+    if (req.method === 'POST' && p === '/api/game/wordcross/start') {
+      const g = db.games.find(x => x.id === b.id);
+      if (!g || g.type !== 'wordcross' || (g.hostId !== me.id && !g.invited.includes(me.id))) return send(res, 404, { error: 'Game not found' });
+      if (g.hostId !== me.id) return send(res, 403, { error: 'Only the person who made the game can start it.' });
+      if (wordcrossStatus(g) !== 'lobby') return send(res, 400, { error: wordcrossStatus(g) === 'live' ? 'The round has already started.' : 'This game has ended.' });
+      const order = Object.keys(g.players);
+      if (order.length < WC_MIN_PLAYERS) return send(res, 400, { error: `Wordcross needs at least ${WC_MIN_PLAYERS} players to start.` });
+      g.bag = wcFreshBag();
+      g.board = Array(WC_SIZE * WC_SIZE).fill(null);
+      for (const uid of order) g.players[uid].rack = wcDraw(g, WC_RACK);
+      g.turnOrder = order; g.turn = 0; g.passes = 0;
+      g.startedAt = Date.now();
+      save();
+      return send(res, 200, publicGame(g, me.id));
+    }
+    // Places a word: the squares the player wants to fill this turn. A move that breaks a rule is refused outright and
+    // nothing changes; a good one is scored, the tiles used are replaced from the bag, and play passes to the next person.
+    if (req.method === 'POST' && p === '/api/game/wordcross/place') {
+      const g = db.games.find(x => x.id === b.id);
+      if (!g || g.type !== 'wordcross' || (g.hostId !== me.id && !g.invited.includes(me.id))) return send(res, 404, { error: 'Game not found' });
+      const player = g.players[me.id];
+      if (!player) return send(res, 403, { error: 'Join the game first.' });
+      const status = wordcrossStatus(g);
+      if (status === 'lobby') return send(res, 400, { error: 'The round has not started yet.' });
+      if (status === 'ended') return send(res, 400, { error: 'This game has ended.' });
+      if (g.turnOrder[g.turn] !== me.id) return send(res, 400, { error: 'It is not your turn.' });
+      const result = wcPlaceWord(g, me.id, b.tiles);
+      if (result.error) return send(res, 400, { error: result.error });
+      for (const t of result.tiles) g.board[t.row * WC_SIZE + t.col] = { letter: t.letter, blank: t.blank, by: me.id };
+      player.rack = result.rackLeft;
+      player.rack.push(...wcDraw(g, WC_RACK - player.rack.length));
+      player.points = (player.points || 0) + result.score;
+      g.passes = 0;
+      g.lastMove = { by: me.id, kind: 'place', words: result.words, score: result.score, bonus: result.bonus, at: Date.now() };
+      if (!player.rack.length && !g.bag.length) wcEndGame(g, 'emptied', me.id);
+      else wcAdvanceTurn(g);
+      save();
+      return send(res, 200, { ...publicGame(g, me.id), result: { words: result.words, score: result.score, bonus: result.bonus } });
+    }
+    // Passing: no tiles move, play just goes to the next person. If everyone in a row passes with nobody scoring, the round
+    // is stuck and ends there: each player's score simply loses the value of whatever is still on their rack.
+    if (req.method === 'POST' && p === '/api/game/wordcross/pass') {
+      const g = db.games.find(x => x.id === b.id);
+      if (!g || g.type !== 'wordcross' || (g.hostId !== me.id && !g.invited.includes(me.id))) return send(res, 404, { error: 'Game not found' });
+      if (!g.players[me.id]) return send(res, 403, { error: 'Join the game first.' });
+      const status = wordcrossStatus(g);
+      if (status === 'lobby') return send(res, 400, { error: 'The round has not started yet.' });
+      if (status === 'ended') return send(res, 400, { error: 'This game has ended.' });
+      if (g.turnOrder[g.turn] !== me.id) return send(res, 400, { error: 'It is not your turn.' });
+      g.passes = (g.passes || 0) + 1;
+      g.lastMove = { by: me.id, kind: 'pass', at: Date.now() };
+      if (g.passes >= g.turnOrder.length) wcEndGame(g, 'passed'); else wcAdvanceTurn(g);
+      save();
+      return send(res, 200, publicGame(g, me.id));
+    }
+    // Exchanging: hand back some of your tiles for new ones from the bag instead of playing, which still counts as your
+    // turn. Only possible with at least a rackful of tiles left in the bag, so the bag never runs dry mid-exchange.
+    if (req.method === 'POST' && p === '/api/game/wordcross/exchange') {
+      const g = db.games.find(x => x.id === b.id);
+      if (!g || g.type !== 'wordcross' || (g.hostId !== me.id && !g.invited.includes(me.id))) return send(res, 404, { error: 'Game not found' });
+      const player = g.players[me.id];
+      if (!player) return send(res, 403, { error: 'Join the game first.' });
+      const status = wordcrossStatus(g);
+      if (status === 'lobby') return send(res, 400, { error: 'The round has not started yet.' });
+      if (status === 'ended') return send(res, 400, { error: 'This game has ended.' });
+      if (g.turnOrder[g.turn] !== me.id) return send(res, 400, { error: 'It is not your turn.' });
+      if (g.bag.length < WC_RACK) return send(res, 400, { error: 'There are not enough tiles left in the bag to exchange.' });
+      const letters = Array.isArray(b.letters) ? b.letters.map(l => String(l || '').toUpperCase().slice(0, 1)) : [];
+      if (!letters.length) return send(res, 400, { error: 'Choose at least one tile to exchange.' });
+      const rackLeft = player.rack.slice();
+      for (const l of letters) { const i = rackLeft.indexOf(l); if (i === -1) return send(res, 400, { error: 'You do not have one of those tiles.' }); rackLeft.splice(i, 1); }
+      const drawn = wcDraw(g, letters.length);
+      g.bag.push(...letters);
+      player.rack = [...rackLeft, ...drawn];
+      g.passes = (g.passes || 0) + 1;
+      g.lastMove = { by: me.id, kind: 'exchange', count: letters.length, at: Date.now() };
+      if (g.passes >= g.turnOrder.length) wcEndGame(g, 'passed'); else wcAdvanceTurn(g);
+      save();
+      return send(res, 200, publicGame(g, me.id));
     }
     // ---- Letters and Numbers ----
     if (req.method === 'POST' && ['/api/game/start', '/api/game/submit', '/api/game/finish'].includes(p)) {

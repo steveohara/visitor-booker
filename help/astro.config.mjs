@@ -54,6 +54,7 @@ export default defineConfig({
             { label: 'Boggle', slug: 'boggle' },
             { label: 'Annagram', slug: 'annagram' },
             { label: 'Connections', slug: 'connections' },
+            { label: 'Wordcross', slug: 'wordcross' },
           ],
         },
         {

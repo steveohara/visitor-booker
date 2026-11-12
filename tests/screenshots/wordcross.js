@@ -1,0 +1,68 @@
+'use strict';
+// Takes the Help screenshots for Wordcross.
+//   node tests/screenshots/wordcross.js                     writes into help/src/assets/screenshots/
+//   OUT=/tmp/shots node tests/screenshots/wordcross.js      writes somewhere else, to look at them first
+// Everything is made up, in a throwaway copy of the app: a ward called Rowan Ward, and Sam and Priya.
+const fs = require('fs');
+const path = require('path');
+const { ROOT, startApp, call, makeUsers, asUser, launch, openAs, wait } = require('../helpers');
+
+const OUT = process.env.OUT || path.join(ROOT, 'help', 'src', 'assets', 'screenshots');
+fs.mkdirSync(OUT, { recursive: true });
+const shot = async (page, name, opts = {}) => { await page.screenshot({ path: path.join(OUT, name + '.png'), ...opts }); console.log('shot', name); };
+const goGames = async page => {
+  await page.click('.tabs button[aria-label="Play"]'); await wait(900);
+  await page.evaluate(() => [...document.querySelectorAll('.seg button')].find(x => x.textContent.includes('Games')).click()); await wait(400);
+};
+const openCard = (page, re) => page.evaluate(src => [...document.querySelectorAll('.wg-card')].find(c => new RegExp(src).test(c.innerText)).click(), re);
+
+(async () => {
+  const S = await startApp({ accounts: true });
+  const browser = await launch('chrome');
+  try {
+    const users = await makeUsers(S, { sam: 'Sam Okafor', priya: 'Priya Nair' });
+    const as = k => asUser(users[k]);
+    await call(S, '/api/admin/config', { config: { title: 'Visit Margaret', personName: 'Margaret', location: "Rowan Ward, St Helen's Hospital" } }, { ...S.adminHeaders, ...as('sam') });
+
+    // ---- the lobby, waiting for Priya to join
+    const g = (await call(S, '/api/game/create', { type: 'wordcross', invited: [users.priya.id] }, as('sam'))).j;
+    const lobby = await openAs(browser, S, users.sam, { viewport: { width: 430, height: 900 }, scale: 2 });
+    await goGames(lobby);
+    await openCard(lobby, 'Your Wordcross'); await wait(600);
+    await shot(lobby, 'wordcross-lobby', { clip: { x: 0, y: 0, width: 430, height: 560 } });
+    await lobby.ctx.close();
+
+    // a board a few moves in, with a word part-built in Sam's hand, so the pictures show pending tiles as well as placed ones
+    await call(S, '/api/game/join', { id: g.id }, as('priya'));
+    await call(S, '/api/game/wordcross/start', { id: g.id }, as('sam'));
+    await S.patchDb(d => {
+      const game = d.games.find(x => x.id === g.id);
+      game.players[users.sam.id].rack = ['V', 'I', 'S', 'I', 'T', 'O', 'R'];
+      game.players[users.priya.id].rack = ['N', 'U', 'R', 'S', 'E', 'D', 'A'];
+      game.bag = Array(40).fill('E');
+    });
+    await call(S, '/api/game/wordcross/place', { id: g.id, tiles: [{ row: 7, col: 5, letter: 'V' }, { row: 7, col: 6, letter: 'I' }, { row: 7, col: 7, letter: 'S' }, { row: 7, col: 8, letter: 'I' }, { row: 7, col: 9, letter: 'T' }] }, as('sam'));
+    await S.patchDb(d => { const game = d.games.find(x => x.id === g.id); game.players[users.priya.id].rack = ['N', 'U', 'R', 'S', 'E', 'D', 'A']; });
+
+    const board = await openAs(browser, S, users.priya, { viewport: { width: 430, height: 900 }, scale: 2 });
+    await goGames(board);
+    await openCard(board, 'Sam.*Wordcross|Wordcross'); await wait(800);
+    await board.waitForSelector('.gk .wc-cell');
+    // hold the N and place it below the I at (7,6), making NI... then leave it pending so the picture shows a tile not yet played
+    await board.locator('.wc-tile').filter({ hasText: /^N/i }).first().click(); await wait(300);
+    await board.locator('.wc-cell[data-wc-row="8"][data-wc-col="6"]').click(); await wait(300);
+    await board.mouse.move(215, 50); await wait(300);
+    await shot(board, 'wordcross-board');
+    await board.ctx.close();
+
+    // ---- the New game sheet with Wordcross chosen
+    const sheet = await openAs(browser, S, users.sam, { viewport: { width: 430, height: 900 }, scale: 2 });
+    await sheet.click('.tabs button[aria-label="Play"]'); await wait(900);
+    await sheet.evaluate(() => [...document.querySelectorAll('button')].find(x => /New game/.test(x.textContent)).click()); await wait(700);
+    await sheet.evaluate(() => [...document.querySelectorAll('.sheet .kind-seg button')].find(x => x.textContent === 'Wordcross').click()); await wait(300);
+    await sheet.evaluate(() => { const b = [...document.querySelectorAll('.sheet label.check')].find(x => /Priya/.test(x.textContent)); if (b && !b.querySelector('input').checked) b.querySelector('input').click(); });
+    await sheet.locator('.sheet').screenshot({ path: path.join(OUT, 'wordcross-new-game.png') }); console.log('shot wordcross-new-game');
+    await sheet.ctx.close();
+  } catch (e) { console.error(e); process.exitCode = 1; }
+  finally { await browser.close(); await S.close(); }
+})();

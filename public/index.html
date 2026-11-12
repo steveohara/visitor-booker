@@ -774,7 +774,7 @@ textarea{min-height:70px;resize:vertical}
 @media (max-width:820px){.tk-main{flex-direction:column}.tk--hist .tk-hist{flex:1 1 0}.tk-btn{padding:0 14px;min-height:50px}
   .tk--hist:not(.tk--view) .tk-boardwrap{display:none}}   /* on a narrow screen History takes the place of the keys; press it again to get them back */
 /* a phone on its side: not enough height for every row at full size, so the rows are compacted and the board scrolls if it must */
-@media (max-height:520px){.tk-board{overflow-y:auto;-webkit-overflow-scrolling:touch}.tk-sentence{min-height:50px;max-height:none;font-size:26px;padding:6px 12px}.tk-sugg{min-height:44px}.tk-keys{flex:none;overflow:visible;gap:6px}.tk-row{gap:6px}.tk-row.letters{flex:0 0 44px}.tk-row.main,.tk-row.extra{flex:0 0 46px}.tk-btn{min-height:44px}.tk-last{font-size:14px;padding:2px 10px}}
+@media (max-height:520px){.tk-board{overflow-y:auto;-webkit-overflow-scrolling:touch}.tk-sentence{min-height:50px;max-height:none;font-size:26px;padding:6px 12px}.tk-sugg{min-height:44px}.tk-keys{flex:none;overflow:visible;gap:6px}.tk-row{gap:6px}.tk-row.letters{flex:0 0 44px}.tk-row.main,.tk-row.extra{flex:0 0 46px}.tk-btn{min-height:44px}.tk-last{font-size:14px;padding:2px 10px}.wc-rack,.wc-pad{flex:0 0 46px}.gk-grid.wc{flex:1 1 auto}}
 @media (max-width:600px){.tk-top{flex-wrap:wrap;row-gap:6px}.tk-top>.tk-btn:first-child{margin-right:auto}.tk-who{order:5;flex:1 0 100%}.tk-keys,.tk-row{gap:6px}.tk-row.main,.tk-row.extra{flex-basis:clamp(48px,8vh,64px)}}
 .tk-hidden{position:fixed;left:-9999px;top:0;width:2px;height:2px;overflow:hidden}
 /* menu */
@@ -849,6 +849,28 @@ textarea{min-height:70px;resize:vertical}
 .gk .tk-key.bogtile{font-size:clamp(30px,9vmin,92px);font-weight:850}
 .gk .tk-key.bogtile.sel{background:var(--free);border-color:var(--accent);color:var(--free-ink)}
 .gk .tk-key.bogtile.last{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+/* Wordcross */
+.tk-main.wc{flex-direction:column;gap:10px}
+.gk-grid.wc{flex:1 1 auto;min-height:0;display:block;overflow:auto;border:1px solid var(--line);border-radius:14px;padding:6px;background:var(--card);-webkit-overflow-scrolling:touch}
+.wc-row{display:flex;gap:2px;width:max-content;margin:0 0 2px}
+.wc-row:last-child{margin-bottom:0}
+.wc-cell{width:clamp(20px,6.2vmin,34px);height:clamp(20px,6.2vmin,34px);flex:none;padding:0;margin:0;border-radius:4px;border:1px solid var(--line-strong);background:var(--bg);font:inherit;font-size:clamp(10px,2.6vmin,16px);font-weight:800;text-transform:uppercase;display:grid;place-items:center;color:var(--ink);line-height:1;cursor:pointer;touch-action:manipulation}
+.wc-cell:disabled{cursor:default}
+.wc-cell.dl{background:var(--cg-3);color:var(--cg-3-ink)}
+.wc-cell.tl{background:var(--cg-2);color:var(--cg-2-ink)}
+.wc-cell.dw,.wc-cell.centre{background:var(--cg-1);color:var(--cg-1-ink)}
+.wc-cell.tw{background:var(--cg-4);color:var(--cg-4-ink)}
+.wc-cell.filled{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.wc-cell.pending{background:var(--aqua);border-color:var(--aqua);color:#fff}
+.wc-cell.cursor{outline:3px solid var(--ink);outline-offset:-1px;z-index:1}
+.wc-rack{flex:0 0 clamp(60px,10vh,96px)}
+.wc-tile .bl{font-size:1.1em}
+.wc-tile small{font-weight:700;opacity:.85}
+.wc-tile.sel{background:var(--free);border-color:var(--accent);color:var(--free-ink)}
+.wc-slot{border:2px dashed var(--line);border-radius:20px}
+.wc-pad{flex:0 0 clamp(56px,8.5vh,88px)}
+.wc-blank-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:12px 0}
+.wc-blank-grid button{font-size:20px;font-weight:700;padding:10px 0;border-radius:10px}
 .gk .tk-key.bogtile.sel:disabled{opacity:1}
 @media (max-width:820px){.gk-grid.bog{flex:0 0 auto}.bog-now{font-size:clamp(26px,8vw,40px)}.bog-found{flex-direction:row;flex-wrap:wrap;max-height:62px;gap:4px}.bog-found li{padding:2px 8px;font-size:14px}}
 @media (max-height:520px){.gk-grid.bog{flex:0 0 min(34%,300px)}.bog-found{flex-direction:column;max-height:none}}
@@ -1558,7 +1580,7 @@ async function openGame(id) {
   }, 2500);
 }
 // The alphabet board is the default; the only way off it is the explicit "Use the device keyboard instead" in its menu.
-const gameBoardWanted = () => (S.game && S.game.type === 'anagram' ? false : S.game && S.game.type === 'boggle' ? true : ls.get('vgameboard') !== 'off') && gActive();   // Boggle is only played on the board
+const gameBoardWanted = () => (S.game && S.game.type === 'anagram' ? false : S.game && S.game.type === 'boggle' ? true : S.game && S.game.type === 'wordcross' ? S.game.status === 'live' : ls.get('vgameboard') !== 'off') && gActive();   // Boggle and (once it is live) Wordcross are only played on the board
 // Closing a game you are playing is leaving it, so it asks first. A finished game, or one you have only been invited to, just closes.
 function closeGame() {
   const g = S.game, me = g && S.user && g.players && g.players[S.user.id];
@@ -1608,7 +1630,7 @@ async function gamePlayAgain() {
   const timed = isTimedGame(g), fixedLength = g.type === 'letters' || g.type === 'numbers';
   const minutes = fixedLength ? undefined : Math.min(180, Math.max(1, Math.round((g.deadline - g.createdAt) / 60000)));
   const r = await api('/api/game/create', { invited: others, minutes, type: g.type, theme: g.type === 'anagram' ? g.theme : undefined, maxMistakes: g.type === 'connections' ? g.maxMistakes : undefined, raceToFinish: (g.type === 'word' || g.type === 'anagram') ? g.raceToFinish : undefined, competitive: g.type === 'connections' ? g.competitive : undefined, fromId: g.id });
-  sfx('done'); toast(timed ? `Round ${r.roundNo} ready: start it when everyone has joined` : `Round ${r.roundNo} started 🎮`);
+  sfx('done'); toast((timed || g.type === 'wordcross') ? `Round ${r.roundNo} ready: start it when everyone has joined` : `Round ${r.roundNo} started 🎮`);
   await openGame(r.id);
 }
 async function loadGames() {
@@ -2091,6 +2113,7 @@ const GAME_BLURBS = {
   boggle: 'A grid of 16 letters. Join touching tiles to spell as many words as you can before time runs out. Every word is recognised as you spell it.',
   anagram: 'A jumbled word of 8 letters or more from a theme you choose, with a hint. Put the letters back in order before time runs out. The quicker you solve it, the more points you get.',
   connections: 'A grid of 16 words that sort into 4 groups of 4. Race to find them all first, or untick below to play as one team instead.',
+  wordcross: 'A tile-and-board word game for 2 to 4 people, in turn: build words on a shared board from the letters you hold, with no clock on your turn. You start the round when everyone has joined.',
 };
 const GAME_MINUTES = { word: 5, boggle: 1, anagram: 5, connections: 10 };   // the length offered when starting a game that runs for a chosen time
 const timesLength = k => k === 'word' || k === 'boggle' || k === 'anagram' || k === 'connections';   // these run for a length of time chosen by whoever starts them
@@ -2121,7 +2144,7 @@ function inviteSheet() {
   const players = S.players || [];
   const picked = new Set();
   let type = GAME_KINDS[S.leagueGame] ? S.leagueGame : 'word';   // the game picked on the League page is the one offered here
-  const hasLobby = k => k === 'letters' || k === 'numbers' || k === 'connections';   // these open a lobby; the clock only starts when the host presses Start
+  const hasLobby = k => k === 'letters' || k === 'numbers' || k === 'connections' || k === 'wordcross';   // these open a lobby; the clock only starts when the host presses Start
   const goLabel = k => hasLobby(k) ? 'Create game' : timesLength(k) ? 'Start game' : 'Create game';
   let edited = false;   // once the host has typed a length, choosing another game does not change it
   const minutes = h('input', { type: 'number', min: 1, max: 180, value: GAME_MINUTES[type] || 5, inputmode: 'numeric', oninput: () => { edited = true; } });
@@ -2195,7 +2218,7 @@ function inviteSheet() {
     err,
     h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), go));
   const close = sheet(form);
-  requestAnimationFrame(() => kinds._btns[type]?.scrollIntoView({ inline: 'center', block: 'nearest' }));   // the kind picker scrolls sideways now (six games); start on whichever one is already chosen, not wherever the row happens to start
+  requestAnimationFrame(() => kinds._btns[type]?.scrollIntoView({ inline: 'center', block: 'nearest' }));   // the kind picker scrolls sideways now (seven games); start on whichever one is already chosen, not wherever the row happens to start
   if (type === 'anagram') requestAnimationFrame(() => themeBtnsByKey[theme]?.scrollIntoView({ inline: 'center', block: 'nearest' }));   // same for the theme row, if Annagram is already the chosen game when the sheet opens
 }
 // A row of 5 letter tiles for one guess, coloured by the per-letter result (or blank/grey while the game is still live
@@ -2203,13 +2226,14 @@ function inviteSheet() {
 function guessRow(word, result) {
   return h('div', { class: 'wg-row' }, [...word.toUpperCase()].map((ch, i) => h('span', { class: 'wg-tile ' + (result ? result[i] : '') }, ch)));
 }
-const GAME_KINDS = { word: 'Word game', letters: 'Letters', numbers: 'Numbers', boggle: 'Boggle', anagram: 'Annagram', connections: 'Connections' };
+const GAME_KINDS = { word: 'Word game', letters: 'Letters', numbers: 'Numbers', boggle: 'Boggle', anagram: 'Annagram', connections: 'Connections', wordcross: 'Wordcross' };
 const isTimedGame = g => !!g && (g.type === 'letters' || g.type === 'numbers' || g.type === 'connections');
 function gameCard(g) {
   const kind = g.type || 'word', timed = isTimedGame(g), n = Object.keys(g.players).length;
   const title = (g.hostId === S.user.id ? 'Your' : `${g.hostName}'s`) + (kind !== 'word' ? ` ${GAME_KINDS[kind]} game` : ' game') + (kind === 'connections' && g.competitive ? ' (versus)' : '') + ` · Round ${g.roundNo || 1}`;
   const sub = g.status === 'ended' ? `${n} played · Ended`
     : g.status === 'lobby' ? `${n} in the lobby · waiting to start`
+    : kind === 'wordcross' ? `${n} playing · ${g.myTurn ? 'Your turn' : `${(g.turnOrder || []).find(p => p.id === g.turnId)?.name || 'someone'}'s turn`}`
     : timed ? `${n} playing · ${timeLeftLabel(g.deadline - (g.now - Date.now()))}` : null;
   return h('button', { class: 'item wg-card', style: 'display:block;width:100%;text-align:left;border:0;cursor:pointer;font:inherit', onclick: () => openGame(g.id) },
     h('div', { class: 'row' },
@@ -2814,7 +2838,7 @@ function jnStop() {
   JN.scrim?.remove(); JN.scrim = null;
 }
 
-const LEAGUE_COLUMNS = { word: 'Avg guesses', letters: 'Avg letters', numbers: 'Avg distance', boggle: 'Avg words', anagram: 'Avg seconds', connections: 'Avg groups' };
+const LEAGUE_COLUMNS = { word: 'Avg guesses', letters: 'Avg letters', numbers: 'Avg distance', boggle: 'Avg words', anagram: 'Avg seconds', connections: 'Avg groups', wordcross: 'Avg points' };
 function leagueView() {
   const game = S.leagueGame || 'word', L = (S.leagues || {})[game] || { rows: [], scoring: null }, rows = L.rows;
   const pick = h('div', { class: 'seg kind-seg', role: 'group', 'aria-label': 'League for' }, Object.entries(GAME_KINDS).map(([k, label]) =>
@@ -2867,6 +2891,12 @@ function leagueScoring(game, sc, rowCount) {
       h('tr', {}, h('th', {}, 'Points'), h('td', {}, h('b', {}, sc.exact)), h('td', {}, h('b', {}, sc.near)), h('td', {}, h('b', {}, sc.far)), h('td', {}, h('b', {}, sc.other))))),
     h('p', {}, h('b', {}, 'Only the winner scores. '), 'Everyone who joined the round counts as having played.'),
     h('p', { class: 'muted' }, h('b', {}, 'Columns. '), 'Played is the rounds you were in. Wins is the rounds you won. Avg distance is how far from the target your best answer was, in the rounds where you gave one. Players are ranked by points, then by wins.'));
+  if (game === 'wordcross') return h('details', { class: 'wg-score', open },
+    h('summary', {}, 'How the Wordcross league is scored'),
+    h('p', {}, `A shared ${sc.size} by ${sc.size} board and a bag of tiles with the usual letter values, played by ${sc.players.min} to ${sc.players.max} people in turn. Build a word onto the board from the ${sc.rackSize} tiles in your rack; letter and word squares double or triple the score of a tile placed on them for the first time.`),
+    h('p', {}, h('b', {}, 'Whoever has the most points when the round ends wins it. '), `Playing every tile in your rack in one move adds a further ${sc.bingoBonus} points. If two or more people are level, they all win.`),
+    h('p', {}, h('b', {}, 'When the round ends, '), 'whoever just emptied their rack (with the bag also empty) gains the value of everyone else\'s unplayed tiles, and everyone else loses the value of their own; if a full round passes with nobody playing instead, everyone simply loses the value of what is still in their rack.'),
+    h('p', { class: 'muted' }, h('b', {}, 'Columns. '), 'Played is the rounds you were in. Wins is the rounds you won. Avg points is your score per round played. Points is the total. Players are ranked by points, then by wins.'));
   const best = sc.base[0] + sc.speedMax, example = Math.round(sc.speedMax * (1 - 2 / 10));
   return h('details', { class: 'wg-score', open },
     h('summary', {}, 'How the league is scored'),
@@ -2887,7 +2917,7 @@ async function clearLeagueSheet() {
   confirmSheet({
     title: 'Clear the league tables?',
     preview: h('div', { class: 'confirm-card' }, lines.length ? lines.map((l, i) => h('div', { class: i ? 'muted' : '' }, l)) : h('b', {}, 'The tables are already empty')),
-    body: ["Everyone's totals in the Word game, Letters, Numbers, Boggle, Annagram and Connections leagues go back to nothing, for everybody.", 'Past games stay as they are, and rounds still in progress count once they finish. A copy of the data as it is now is saved in the backups folder on the server.'],
+    body: ["Everyone's totals in the Word game, Letters, Numbers, Boggle, Annagram, Connections and Wordcross leagues go back to nothing, for everybody.", 'Past games stay as they are, and rounds still in progress count once they finish. A copy of the data as it is now is saved in the backups folder on the server.'],
     confirmLabel: 'Clear the leagues', keepLabel: 'Cancel',
     onConfirm: async () => {
       const r = await api('/api/admin/league/reset', {});
@@ -2981,6 +3011,7 @@ function liveGameView() {
   if (!g) return h('p', { class: 'muted loading-pulse' }, 'Loading…');
   if (isTimedGame(g)) return tgView();
   if (g.type === 'boggle') return boggleScreen();
+  if (g.type === 'wordcross') return wordcrossScreen();
   if (g.type === 'anagram') return agScreen();
   const back = h('button', { class: 'btn small', onclick: closeGame }, '‹ All games');
   const ended = g.status === 'ended';
@@ -3086,7 +3117,7 @@ function playView() {
 const T = { id: null, st: null, root: null, ui: null, page: 'abc', es: null, poll: null, online: false, q: Promise.resolve(),
   seen: new Set(), saying: null, voiceOk: false, silent: false, talking: false, voiceFault: '', sayId: 0, startedId: 0, watch: null, closeArmedAt: 0, closeTimer: null, unread: 0, freshUntil: 0, invite: null, quietUntil: 0, wake: null, menu: false, ptr: null, hist: false };
 // The word-game board (see "word game: the alphabet board as the keyboard"). Declared early because the shared scan and camera code checks G.open.
-const G = { over: null, readyAt: 0, open: false, id: null, el: null, ui: null, set: null, menu: false, word: '', msg: '', msgErr: false, busy: false, timer: null, wake: null, closeArmedAt: 0, closeTimer: null, ptr: null, refreshedAtEnd: false, path: [], seq: 0, fresh: '' };
+const G = { over: null, readyAt: 0, open: false, id: null, el: null, ui: null, set: null, menu: false, word: '', msg: '', msgErr: false, busy: false, timer: null, wake: null, closeArmedAt: 0, closeTimer: null, ptr: null, refreshedAtEnd: false, path: [], seq: 0, fresh: '', wcHeld: null, wcStaged: [], wcCursor: { row: 7, col: 7 }, wcExchange: null };
 const TALK_FREQ = 'etaoinshrdlcumwfgypbvkjxqz';
 const TALK_NAMES = { "'": 'apostrophe', '.': 'full stop', ',': 'comma', '?': 'question mark', '!': 'exclamation mark', ':': 'colon', '-': 'hyphen', '#': 'hash' };
 const GESTURE_LABELS = { blink: 'Blink (both eyes)', brow: 'Eyebrows up', smile: 'Smile', pucker: 'Lips pursed (kiss)', frown: 'Frown (brows down)', mouth: 'Mouth open' };
@@ -4715,12 +4746,13 @@ function gkRows(layout) {
   return rows;
 }
 const gMe = () => S.game && S.user ? S.game.players[S.user.id] : null;
-// Can this person still guess right now? (joined, not finished, round not over)
-const gActive = () => { const g = S.game, me = gMe(); return !!g && !!me && !me.finishedAt && g.status !== 'ended' && Date.now() < g.deadline; };
+// Can this person still guess right now? (joined, not finished, round not over). Wordcross has no deadline: it is
+// someone's turn until they act, so a game with no deadline at all is never ruled out on time alone.
+const gActive = () => { const g = S.game, me = gMe(); return !!g && !!me && !me.finishedAt && g.status !== 'ended' && (g.deadline == null || Date.now() < g.deadline); };
 
 function openGameBoard() {
   if (G.open || !S.game || !S.openGameId || T.id) return;
-  Object.assign(G, { open: true, id: S.openGameId, set: gkLoad(), word: '', msg: '', msgErr: false, menu: false, busy: false, ui: {}, closeArmedAt: 0, ptr: null, refreshedAtEnd: false, over: null, readyAt: 0, path: [], seq: 0, fresh: '' });
+  Object.assign(G, { open: true, id: S.openGameId, set: gkLoad(), word: '', msg: '', msgErr: false, menu: false, busy: false, ui: {}, closeArmedAt: 0, ptr: null, refreshedAtEnd: false, over: null, readyAt: 0, path: [], seq: 0, fresh: '', wcHeld: null, wcStaged: [], wcCursor: { row: 7, col: 7 }, wcExchange: null });
   buildGameBoard();
   renderGameKeys(); renderGameBoard();
   clearInterval(G.timer); G.timer = setInterval(gameClock, 1000); gameClock();
@@ -4747,8 +4779,9 @@ function gameAboutFit() {
 function buildGameBoard() {
   const ui = G.ui;
   const bog = S.game && S.game.type === 'boggle';
+  const wc = S.game && S.game.type === 'wordcross';
   ui.round = h('span', {});
-  ui.title = h('b', { class: 'tk-title' }, bog ? 'Boggle' : 'Word game', ' · ', ui.round);
+  ui.title = h('b', { class: 'tk-title' }, bog ? 'Boggle' : wc ? 'Wordcross' : 'Word game', ' · ', ui.round);
   ui.time = h('span', { class: 'tk-chip', role: 'timer' });
   ui.cam = h('span', { class: 'tk-chip', hidden: true, role: 'status' });
   ui.ask = h('button', { class: 'tk-chip tk-ask', type: 'button', hidden: true, onclick: () => gameAskSheet() });
@@ -4757,7 +4790,9 @@ function buildGameBoard() {
   const top = h('div', { class: 'tk-top' },
     h('button', { class: 'tk-btn', type: 'button', onclick: () => gameMenu() }, ic('gear'), ' Menu'),
     h('div', { class: 'tk-who' }, ui.title, h('div', { class: 'tk-chips' }, ui.time, ui.cam, ui.ask)),
-    ui.about = h('p', { class: 'gk-about' }, bog ? [h('b', {}, 'Join touching tiles to spell words. '), 'A new word is added to your list the moment you spell it, and the tiles clear for the next one. If you spell a word you already have, keep going to make it longer, tap the last tile to take it back, or Clear to start again. Longer words score more.'] : [
+    ui.about = h('p', { class: 'gk-about' }, bog ? [h('b', {}, 'Join touching tiles to spell words. '), 'A new word is added to your list the moment you spell it, and the tiles clear for the next one. If you spell a word you already have, keep going to make it longer, tap the last tile to take it back, or Clear to start again. Longer words score more.'] : wc ? [
+      h('b', {}, 'Build words on the shared board, in turn. '),
+      'Pick a tile from your rack, then tap the square you want, or move the highlighted square with the arrows and press Place. A word must join onto one already on the board (the very first word must cross the centre square). Letter and word squares double or triple the score of a tile placed on them for the first time. Play word sends your move; Pass or Exchange give up your turn without one.'] : [
       h('b', {}, 'Find the secret 5-letter word in 6 guesses. '),
       h('span', { class: 'gk-leg hit' }, 'Green'), ' right letter, right place. ',
       h('span', { class: 'gk-leg near' }, 'Yellow'), ' right letter, wrong place. ',
@@ -4765,17 +4800,17 @@ function buildGameBoard() {
     ui.closeBtn);
   ui.top = top;
   // Everyone playing's progress, live, as a count only (never which letters), exactly as the full game screen shows it --
-  // only built up for the word game itself: Boggle scores by the words found, not a guess count, so it is left empty.
+  // only built up for the word game itself: Boggle and Wordcross score differently and show their own standings instead.
   ui.standings = h('div', { class: 'gk-standings', role: 'group', 'aria-label': "Everyone's progress" });
-  ui.grid = h('div', { class: 'gk-grid' + (bog ? ' bog' : ''), role: 'group', 'aria-label': bog ? 'Your word and the words you have found' : 'Your guesses' });
+  ui.grid = h('div', { class: 'gk-grid' + (bog ? ' bog' : wc ? ' wc' : ''), role: 'group', 'aria-label': bog ? 'Your word and the words you have found' : wc ? 'The board' : 'Your guesses' });
   ui.result = h('p', { class: 'gk-result', hidden: true });
   ui.msg = h('div', { class: 'gk-msg', role: 'status' });
   ui.keys = h('div', { class: 'tk-keys' });
   ui.board = h('div', { class: 'tk-board' }, ui.result, ui.msg, ui.keys);
   ui.select = h('button', { class: 'tk-select', type: 'button', 'aria-label': 'Select the highlighted item', onclick: () => scanSelect() });
   ui.hidden = h('div', { class: 'tk-hidden' });
-  ui.main = h('div', { class: 'tk-main gk-main' }, ui.grid, h('div', { class: 'tk-boardwrap' }, ui.board, ui.select));
-  G.el = h('div', { class: 'tk gk', role: 'region', 'aria-label': bog ? 'Boggle board' : 'Word game alphabet board' }, top, ui.standings, ui.main, ui.hidden);
+  ui.main = h('div', { class: 'tk-main gk-main' + (wc ? ' wc' : '') }, ui.grid, h('div', { class: 'tk-boardwrap' }, ui.board, ui.select));
+  G.el = h('div', { class: 'tk gk', role: 'region', 'aria-label': bog ? 'Boggle board' : wc ? 'Wordcross board' : 'Word game alphabet board' }, top, ui.standings, ui.main, ui.hidden);
   // The how-to-play text is only shown when all of it fits beside the title and chips; a sentence cut off mid-way is worse than none.
   if (window.ResizeObserver) { G.fit = new ResizeObserver(gameAboutFit); G.fit.observe(G.el); G.fit.observe(ui.title.parentNode); }
   document.body.append(G.el);
@@ -4785,6 +4820,7 @@ function buildGameBoard() {
 function renderGameKeys() {
   const { ui } = G;
   if (!ui) return;
+  if (S.game && S.game.type === 'wordcross') { wcBuildBoard(); wcRenderKeys(); return; }
   ui.keys.replaceChildren();
   const act = (cls, glyph, label, aria, fn, name) => key('act ' + cls, [h('span', { class: 'g' }, glyph), h('small', {}, label)], aria, fn, { 'data-act': name });
   const row = (cls, order, cols, kids, label) => h('div', { class: 'tk-row ' + cls, 'data-row': '', 'data-order': String(order), style: `--cols:${cols}`, role: 'group', 'aria-label': label }, kids);
@@ -4813,7 +4849,7 @@ async function gameNewGame() {
 }
 // A new game was opened while the board is showing: carry on in the same overlay, so a running camera and the scan are not interrupted.
 function gameBoardSwitch() {
-  Object.assign(G, { id: S.openGameId, word: '', msg: '', msgErr: false, busy: false, refreshedAtEnd: false, over: null, readyAt: 0, path: [], seq: 0, fresh: '' });
+  Object.assign(G, { id: S.openGameId, word: '', msg: '', msgErr: false, busy: false, refreshedAtEnd: false, over: null, readyAt: 0, path: [], seq: 0, fresh: '', wcHeld: null, wcStaged: [], wcCursor: { row: 7, col: 7 }, wcExchange: null });
   renderGameBoard(); gameClock(); scanRefresh();
 }
 function gameLetter(ch) {
@@ -4940,6 +4976,292 @@ function renderBoggleBoard() {
   set('delete', !active || !G.path.length); set('clear', !active || !G.path.length);
   G.el.classList.toggle('tk--scan', G.set.mode === 'scan');
   if (scanOn()) scanPaint();
+}
+
+// ----- Wordcross on the board -----
+// A standard 15 x 15 board, played in turn. Placing a tile never needs a drag: tap a tile in your rack to hold it,
+// then either tap the square you want (anyone pointing or touching can), or move the highlighted square with the four
+// arrow keys and press the one button that places or picks a tile up (anyone who cannot point precisely can, the same
+// choice Boggle gives). A tile placed this turn stays "pending", shown differently, and still yours to take back,
+// until Play word sends the whole move to the server at once; Clear puts everything pending back in your rack. None
+// of this lives on the server until Play word: G.wcStaged, G.wcHeld and G.wcCursor are this device's own idea of what
+// is being built, same as Annagram's AG.picked.
+const WC_SIZE = 15, WC_CENTER = 7;
+const WC_LETTER_VALUES = { A: 1, B: 3, C: 3, D: 2, E: 1, F: 4, G: 2, H: 4, I: 1, J: 8, K: 5, L: 1, M: 3, N: 1, O: 1, P: 3, Q: 10, R: 1, S: 1, T: 1, U: 1, V: 4, W: 4, X: 8, Y: 4, Z: 10 };
+const WC_BONUS_NAME = { dl: 'double letter', tl: 'triple letter', dw: 'double word', tw: 'triple word' };
+const wcIndex = (r, c) => r * WC_SIZE + c;
+const wcStagedAt = (r, c) => G.wcStaged.find(t => t.row === r && t.col === c);
+const wcBonusAt = i => (S.game.bonusGrid && S.game.bonusGrid[i]) || '';
+function wcCellLabel(r, c) {
+  const bonus = WC_BONUS_NAME[wcBonusAt(wcIndex(r, c))];
+  return `Row ${r + 1}, column ${c + 1}` + (r === WC_CENTER && c === WC_CENTER ? ', the centre square' : bonus ? ', ' + bonus + ' square' : '');
+}
+// The rack tiles the player still holds: every tile on the server's rack not already pending on the board this turn,
+// each tagged with its own index into that rack, since two tiles can be the same letter and Play word needs to say
+// exactly which one goes where.
+function wcRackFree() {
+  const me = gMe();
+  if (!me || !me.rack) return [];
+  const used = new Set(G.wcStaged.map(t => t.rackIndex));
+  return me.rack.map((letter, i) => ({ letter, i })).filter(t => !used.has(t.i));
+}
+function wcCellButton(r, c) { return G.ui.grid.querySelector(`[data-wc-row="${r}"][data-wc-col="${c}"]`); }
+// The board's 225 squares are built once (their position and bonus square never change) and are not in the scanning
+// order at all (225 of them would make scanning painfully slow for a switch user), so only their letter and state
+// change after that, and a switch or head-pointer user moves the highlighted square with the arrow keys instead.
+function wcBuildBoard() {
+  const { ui } = G;
+  if (ui.grid.childElementCount === WC_SIZE) return;
+  ui.grid.replaceChildren();
+  for (let r = 0; r < WC_SIZE; r++) {
+    const cells = [];
+    for (let c = 0; c < WC_SIZE; c++) {
+      const bonus = wcBonusAt(wcIndex(r, c));
+      cells.push(h('button', { type: 'button', class: 'wc-cell' + (bonus ? ' ' + bonus : '') + (r === WC_CENTER && c === WC_CENTER ? ' centre' : ''),
+        'data-wc-row': String(r), 'data-wc-col': String(c), onclick: () => wcCellTap(r, c) }, h('span', { class: 'wc-letter' })));
+    }
+    ui.grid.append(h('div', { class: 'wc-row' }, cells));
+  }
+}
+// Updates every square's letter and state in place: a committed tile (locked, from an earlier turn), a tile pending
+// this turn, or empty, and which square is the cursor.
+function wcPaintBoard() {
+  const g = S.game;
+  for (let r = 0; r < WC_SIZE; r++) for (let c = 0; c < WC_SIZE; c++) {
+    const btn = wcCellButton(r, c);
+    if (!btn) continue;
+    const i = wcIndex(r, c), committed = g.board && g.board[i], staged = wcStagedAt(r, c), cursor = G.wcCursor.row === r && G.wcCursor.col === c;
+    btn.querySelector('.wc-letter').textContent = committed ? committed.letter : staged ? staged.letter : '';
+    btn.classList.toggle('filled', !!committed);
+    btn.classList.toggle('pending', !!staged);
+    btn.classList.toggle('cursor', cursor);
+    btn.disabled = !!committed;
+    let aria = wcCellLabel(r, c);
+    if (committed) aria += `, ${committed.letter}${committed.blank ? ' (a blank tile)' : ''}`;
+    else if (staged) aria += `, ${staged.letter} placed this turn, tap to take it back`;
+    else if (cursor) aria += ', the highlighted square';
+    btn.setAttribute('aria-label', aria);
+  }
+}
+// The rack, the arrows and the main controls, rebuilt every time something changes. There are only ever a handful of
+// them, unlike the board, so losing a switch user's place here now and then is a fair trade for always showing the
+// true state (which tiles are held, whose turn it is, what can be pressed right now).
+function wcRenderKeys() {
+  const { ui } = G, g = S.game, me = gMe();
+  wcPaintBoard();
+  if (!ui.keys) return;
+  ui.keys.replaceChildren();
+  const row = (cls, order, cols, kids, label) => h('div', { class: 'tk-row ' + cls, 'data-row': '', 'data-order': String(order), style: `--cols:${cols}`, role: 'group', 'aria-label': label }, kids);
+  const act = (cls, glyph, label, aria, fn, name, disabled) => key('act ' + cls, [h('span', { class: 'g' }, glyph), h('small', {}, label)], aria, fn, { 'data-act': name, disabled });
+  if (!me) { ui.keys.append(row('main', 1, 1, [h('p', { class: 'muted', style: 'margin:8px' }, 'Join the game from the game screen first.')], 'Join first')); return; }
+  if (g.status === 'ended') { ui.keys.append(row('main over', 1, 1, [act('say', '▶', 'Next round', 'Start the next round with the same players', gameNewGame, 'newgame')], 'Next round')); return; }
+  const myTurn = !!g.myTurn, exchanging = !!G.wcExchange;
+  const free = wcRackFree();
+  const rackRow = free.map(t => {
+    const held = G.wcHeld === t.i, picked = exchanging && G.wcExchange.includes(t.i);
+    return key('ch wc-tile' + (held || picked ? ' sel' : ''), [h('span', { class: 'bl' }, t.letter === '?' ? '?' : t.letter), h('small', {}, t.letter === '?' ? 'blank' : String(WC_LETTER_VALUES[t.letter] || 0))],
+      `Tile ${t.letter === '?' ? 'blank' : t.letter}${held ? ', held' : picked ? ', marked to exchange' : ''}`,
+      () => exchanging ? wcTogglePick(t.i) : wcToggleHeld(t.i), { 'data-rack': String(t.i), disabled: !myTurn });
+  });
+  while (rackRow.length < 7) rackRow.push(h('span', { class: 'wc-slot', 'aria-hidden': 'true' }));   // an empty slot while a tile is on the board, or the bag is nearly out
+  ui.keys.append(row('wc-rack', 1, 7, rackRow, 'Your tiles'));
+  if (exchanging) {
+    ui.keys.append(row('main', 2, 2, [
+      act('say', '✔', `Exchange (${G.wcExchange.length})`, 'Exchange the marked tiles for new ones from the bag', wcConfirmExchange, 'confirm', !G.wcExchange.length),
+      act('', '✕', 'Cancel', 'Cancel exchanging and go back to placing tiles', wcCancelExchange, 'cancelex'),
+    ], 'Exchanging tiles'));
+    return;
+  }
+  const { row: cr, col: cc } = G.wcCursor, cursorStaged = wcStagedAt(cr, cc), cursorCommitted = g.board && g.board[wcIndex(cr, cc)];
+  const canPlace = myTurn && G.wcHeld != null && !cursorStaged && !cursorCommitted, canPickUp = myTurn && !!cursorStaged;
+  ui.keys.append(row('wc-pad', 2, 5, [
+    act('', '◀', 'Left', 'Move the highlighted square left', () => wcMove(0, -1), 'left', !myTurn),
+    act('', '▲', 'Up', 'Move the highlighted square up', () => wcMove(-1, 0), 'up', !myTurn),
+    act('', '▼', 'Down', 'Move the highlighted square down', () => wcMove(1, 0), 'down', !myTurn),
+    act('', '▶', 'Right', 'Move the highlighted square right', () => wcMove(0, 1), 'right', !myTurn),
+    act('say', canPickUp ? '↩' : '●', canPickUp ? 'Pick up' : 'Place', canPickUp ? 'Pick the tile back up off the highlighted square' : 'Place the held tile on the highlighted square', wcPlaceOrPickup, 'place', !(canPlace || canPickUp)),
+  ], 'Move the highlighted square'));
+  ui.keys.append(row('main', 3, 4, [
+    act('say', '↵', 'Play word', 'Send this move', wcPlayWord, 'playword', !myTurn || !G.wcStaged.length || G.busy),
+    act('', '✕', 'Clear', 'Put every tile placed this turn back in your rack', wcClearStaged, 'clear', !G.wcStaged.length),
+    act('', '⟲', 'Pass', 'Give up your turn without playing', wcPass, 'pass', !myTurn || !!G.wcStaged.length || G.busy),
+    act('', '⇄', 'Exchange', 'Swap some of your tiles for new ones from the bag', wcStartExchange, 'exchange', !myTurn || !!G.wcStaged.length || (g.bagCount || 0) < 7),
+  ], 'Main controls'));
+}
+function wcMove(dr, dc) {
+  if (!G.open) return;
+  G.wcCursor = { row: Math.min(WC_SIZE - 1, Math.max(0, G.wcCursor.row + dr)), col: Math.min(WC_SIZE - 1, Math.max(0, G.wcCursor.col + dc)) };
+  wcRenderKeys();
+  wcCellButton(G.wcCursor.row, G.wcCursor.col)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function wcToggleHeld(i) { if (!G.open) return; G.msg = ''; G.wcHeld = G.wcHeld === i ? null : i; wcRenderKeys(); }
+function wcTogglePick(i) {
+  if (!G.open || !G.wcExchange) return;
+  G.wcExchange = G.wcExchange.includes(i) ? G.wcExchange.filter(x => x !== i) : [...G.wcExchange, i];
+  wcRenderKeys();
+}
+function wcStartExchange() { if (!G.open) return; G.msg = ''; G.wcExchange = []; wcRenderKeys(); }
+function wcCancelExchange() { if (!G.open) return; G.wcExchange = null; wcRenderKeys(); }
+async function wcConfirmExchange() {
+  if (!G.open || !G.wcExchange || !G.wcExchange.length || G.busy) return;
+  const me = gMe(), letters = G.wcExchange.map(i => me.rack[i]), gid = G.id;
+  G.busy = true; wcRenderKeys();
+  try { S.game = await api('/api/game/wordcross/exchange', { id: gid, letters }); if (G.id === gid) { G.wcExchange = null; G.msg = `Exchanged ${plural(letters.length, 'tile', 'tiles')}.`; G.msgErr = false; } }
+  catch (ex) { if (G.open) { G.msg = ex.message; G.msgErr = true; } }
+  G.busy = false;
+  if (G.open) { wcRenderKeys(); gameClock(); scanRefresh(); }
+}
+// Taking a tile back off the board, whichever square it is on, always returns it to the rack slot it came from.
+function wcPickUpAt(r, c) {
+  const t = wcStagedAt(r, c);
+  if (!t) return false;
+  G.wcStaged = G.wcStaged.filter(x => x !== t);
+  return true;
+}
+async function wcPlaceHeldAt(r, c) {
+  if (G.wcHeld == null) return;
+  const me = gMe(), letter = me.rack[G.wcHeld], heldIndex = G.wcHeld;
+  if (letter === '?') {
+    const chosen = await wcChooseBlankLetter();
+    if (!G.open || G.wcHeld !== heldIndex) return;   // the board moved on (or closed) while the sheet was open
+    if (!chosen) return;   // cancelled: the blank stays held
+    G.wcStaged.push({ row: r, col: c, rackIndex: heldIndex, letter: chosen, blank: true });
+  } else {
+    G.wcStaged.push({ row: r, col: c, rackIndex: heldIndex, letter, blank: false });
+  }
+  G.wcHeld = null;
+}
+async function wcCellTap(r, c) {
+  if (!G.open) return;
+  G.wcCursor = { row: r, col: c };
+  const me = gMe(), g = S.game;
+  if (!me || !g.myTurn) { wcRenderKeys(); return; }
+  if (g.board && g.board[wcIndex(r, c)]) { wcRenderKeys(); return; }   // locked from an earlier turn
+  G.msg = '';
+  if (wcPickUpAt(r, c)) { wcRenderKeys(); return; }
+  if (G.wcHeld != null) await wcPlaceHeldAt(r, c);
+  wcRenderKeys();
+}
+async function wcPlaceOrPickup() {
+  if (!G.open || !S.game.myTurn) return;
+  const { row, col } = G.wcCursor;
+  G.msg = '';
+  if (wcPickUpAt(row, col)) { wcRenderKeys(); return; }
+  if (S.game.board && S.game.board[wcIndex(row, col)]) return;
+  if (G.wcHeld != null) { await wcPlaceHeldAt(row, col); wcRenderKeys(); }
+}
+function wcClearStaged() { if (!G.open) return; G.wcStaged = []; G.wcHeld = null; G.msg = ''; wcRenderKeys(); }
+async function wcPass() {
+  if (!G.open || G.busy || !S.game.myTurn || G.wcStaged.length) return;
+  G.busy = true; wcRenderKeys();
+  const gid = G.id;
+  try { S.game = await api('/api/game/wordcross/pass', { id: gid }); G.msg = ''; }
+  catch (ex) { if (G.open) { G.msg = ex.message; G.msgErr = true; } }
+  G.busy = false;
+  if (G.open) { wcRenderKeys(); gameClock(); scanRefresh(); }
+}
+async function wcPlayWord() {
+  if (!G.open || G.busy || !S.game.myTurn || !G.wcStaged.length) return;
+  G.busy = true; wcRenderKeys();
+  const gid = G.id, tiles = G.wcStaged.map(t => ({ row: t.row, col: t.col, letter: t.letter, blank: t.blank }));
+  try {
+    const fresh = await api('/api/game/wordcross/place', { id: gid, tiles });
+    if (G.id !== gid) return;
+    S.game = fresh; G.wcStaged = []; G.wcHeld = null;
+    const words = (fresh.result && fresh.result.words) || [];
+    G.msg = words.length ? `${words.map(w => w.word).join(', ')} for ${plural(fresh.result.score, 'point', 'points')}.` : '';
+    G.msgErr = false;
+    if (words.length) {
+      speak(words.map(w => `${w.word}, ${plural(w.points, 'point', 'points')}`).join('. ') + (fresh.result.bonus ? `. Plus ${fresh.result.bonus} for using every tile.` : ''));
+      sfx('done');
+    }
+  } catch (ex) { if (G.open) { G.msg = ex.message; G.msgErr = true; } }
+  G.busy = false;
+  if (G.open) { wcRenderKeys(); gameClock(); scanRefresh(); }
+}
+// A blank tile stands for any letter: a small sheet of 26 big letters, so choosing one is still just a tap, never typing.
+function wcChooseBlankLetter() {
+  return new Promise(resolve => {
+    const pick = c => { close(); resolve(c); };
+    const close = sheet(h('h3', {}, 'Choose a letter for the blank tile'),
+      h('div', { class: 'wc-blank-grid' }, [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c => h('button', { class: 'btn', type: 'button', onclick: () => pick(c) }, c))),
+      h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => { close(); resolve(null); } }, 'Cancel')));
+  });
+}
+// The per-poll update: repaints the board and the controls, the standings (points, or whose turn it is), and the
+// message line (an error or a result stays until the next action; otherwise it says whose turn it is).
+function renderWordcrossBoard() {
+  const { ui } = G, g = S.game;
+  if (!G.open || !ui || !g) return;
+  gameAskChip();
+  const me = gMe();
+  if (!me) { G.wcStaged = []; G.wcHeld = null; G.wcExchange = null; }
+  wcRenderKeys();
+  const ended = g.status === 'ended';
+  if (G.over !== ended) { G.over = ended; G.readyAt = ended ? Date.now() + 1500 : 0; }
+  ui.result.hidden = !ended;
+  if (ended) {
+    const winners = Object.values(g.players).filter(p => p.won);
+    ui.result.textContent = winners.length ? `${winners.map(p => p.name).join(' and ')} ${winners.length > 1 ? 'tied and won' : 'won'}, with ${plural(winners[0].points, 'point', 'points')}.` : 'The round ended with no winner.';
+  }
+  const rows = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p })).sort((a, b) => (b.points || 0) - (a.points || 0));
+  ui.standings.replaceChildren(...rows.map(p => h('span', { class: 'gk-standing' }, h('b', {}, p.name, p.uid === S.user.id ? ' (you)' : ''), ' ',
+    ended ? `${plural(p.points || 0, 'point', 'points')}` : (g.turnId === p.uid ? 'Their turn' : `${p.tiles} ${p.tiles === 1 ? 'tile' : 'tiles'}`))));
+  let msg = G.msg, err = G.msgErr;
+  if (!msg) {
+    err = false;
+    msg = !me ? 'Join the game from the game screen first.' : ended ? '' : g.myTurn ? 'Your turn: place a word, pass, or exchange tiles.' : `Waiting for ${(g.turnOrder || []).find(p => p.id === g.turnId)?.name || 'the next player'}.`;
+  }
+  ui.msg.textContent = msg; ui.msg.classList.toggle('err', !!err);
+  G.el.classList.toggle('tk--scan', G.set.mode === 'scan');
+  if (scanOn()) scanPaint();
+}
+// ----- Wordcross on the ordinary game screen: the lobby, standings and starting the round. Playing itself happens on the board. -----
+function wcStandingLabel(g, p, ended) {
+  if (ended) return `${p.won ? 'Winner · ' : ''}${plural(p.points || 0, 'point', 'points')}`;
+  if (g.status === 'lobby') return 'In the lobby';
+  return g.turnId === p.uid ? 'Their turn' : `${p.tiles} ${p.tiles === 1 ? 'tile' : 'tiles'}`;
+}
+function wordcrossScreen() {
+  const g = S.game, me = g.players[S.user.id];
+  const back = h('button', { class: 'btn small', onclick: closeGame }, '‹ All games');
+  const ended = g.status === 'ended', lobby = g.status === 'lobby';
+  const out = [h('div', { class: 'nav' }, back, h('div', { class: 'wg-head' },
+    h('b', {}, `Round ${g.roundNo || 1} · ${g.hostId === S.user.id ? 'your Wordcross game' : `${g.hostName}'s Wordcross game`}`),
+    ended ? h('span', { class: 'muted' }, ' · finished') : lobby ? h('span', { class: 'muted' }, ' · in the lobby') : null))];
+  out.push(jnRequests(g));
+  const rows = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p })).sort((a, b) => (b.points || 0) - (a.points || 0));
+  out.push(h('div', { class: 'wg-standings' }, rows.map(p => h('div', { class: 'wg-standing-row' },
+    h('span', {}, p.name, p.uid === S.user.id ? ' (you)' : ''), h('span', { class: 'muted' }, wcStandingLabel(g, p, ended))))));
+  if (lobby) {
+    const waiting = g.invited.filter(p => !p.joined).map(p => p.name);
+    if (waiting.length) out.push(h('p', { class: 'muted', style: 'font-size:13px' }, `Waiting to join: ${waiting.join(', ')}`));
+    if (g.hostId === S.user.id) {
+      const joined = Object.keys(g.players).length;
+      const go = h('button', { class: 'btn primary', type: 'button', style: 'margin-top:8px', disabled: joined < 2, onclick: async () => {
+        go.disabled = true; go.textContent = 'Starting…';
+        try { S.game = await api('/api/game/wordcross/start', { id: g.id }); render(); if (gameBoardWanted()) openGameBoard(); }
+        catch (ex) { toast(ex.message); go.disabled = false; go.textContent = 'Start the round'; }
+      } }, 'Start the round');
+      out.push(go);
+      if (joined < 2) out.push(h('p', { class: 'muted', style: 'font-size:13px' }, 'Wordcross needs at least 2 players to start.'));
+    } else out.push(h('p', { class: 'muted' }, 'Waiting for the host to start the round.'));
+    return h('div', { class: 'list wg-game' }, out);
+  }
+  if (!me && !ended) {
+    out.push(h('p', { class: 'muted' }, `${g.hostName} invited you to play.`));
+    out.push(h('button', { class: 'btn primary', onclick: async () => { try { S.game = await api('/api/game/join', { id: g.id }); } catch (ex) { return toast(ex.message); } render(); if (gameBoardWanted()) openGameBoard(); } }, 'Join'));
+    return h('div', { class: 'list wg-game' }, out);
+  }
+  if (ended) {
+    const winners = rows.filter(p => p.won);
+    out.push(h('p', { class: 'wg-word' }, winners.length ? `${winners.map(p => p.name).join(' and ')} ${winners.length > 1 ? 'tied and won' : 'won'}, with ${plural(winners[0].points, 'point', 'points')}.` : 'The round ended with no winner.'));
+    out.push(...newGameButton(g));
+    return h('div', { class: 'list wg-game' }, out);
+  }
+  out.push(h('p', {}, `You have ${plural(me.tiles, 'tile', 'tiles')}.`));
+  out.push(h('button', { class: 'btn primary', style: 'margin:10px 0', onclick: () => openGameBoard() }, 'Open the board'));
+  return h('div', { class: 'list wg-game' }, out);
 }
 
 // ----- Annagram -----
@@ -5073,6 +5395,7 @@ function renderGameBoard() {
   if (!G.open || !ui || !g) return;
   if (ui.round) ui.round.textContent = `Round ${g.roundNo || 1}`;
   if (g.type === 'boggle') return renderBoggleBoard();
+  if (g.type === 'wordcross') return renderWordcrossBoard();
   gameAskChip();
   const me = gMe(), done = g.players ? (me ? me.guesses : []) : [], active = gActive(), cur = done.length;
   // The round is over for this player (won, out of guesses, or time up): the main row becomes one big New game key. It is where Guess was, so a
@@ -5122,6 +5445,13 @@ function renderGameBoard() {
 function gameClock() {
   const { ui } = G, g = S.game;
   if (!G.open || !ui || !g) return;
+  if (g.type === 'wordcross') {   // no clock: it is just someone's turn until they act
+    const ended = g.status === 'ended';
+    ui.time.textContent = ended ? 'Finished' : g.myTurn ? 'Your turn' : 'Waiting';
+    ui.time.className = 'tk-chip ' + (ended ? 'warn' : g.myTurn ? 'live' : '');
+    if (ended && !G.refreshedAtEnd) { G.refreshedAtEnd = true; api('/api/game/state?id=' + encodeURIComponent(G.id)).then(f => { if (G.open) { S.game = f; renderGameBoard(); } }).catch(() => {}); }
+    return;
+  }
   const over = g.status === 'ended' || Date.now() >= g.deadline;
   ui.time.textContent = over ? 'Time up' : timeLeftLabel(g.deadline);
   ui.time.className = 'tk-chip ' + (over ? 'warn' : 'live');
@@ -5143,6 +5473,12 @@ function gameKeydown(e) {
   if (bog && e.key === 'Escape') { e.preventDefault(); boggleClear(); return; }   // clears the whole word and starts again
   if (G.set.mode === 'scan') { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); scanSelect(); } return; }
   if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;   // let a focused key work normally
+  if (S.game && S.game.type === 'wordcross') {   // arrow keys move the cursor; placing, passing and so on are the on-screen buttons only
+    if (e.key === 'ArrowUp') { e.preventDefault(); wcMove(-1, 0); } else if (e.key === 'ArrowDown') { e.preventDefault(); wcMove(1, 0); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); wcMove(0, -1); } else if (e.key === 'ArrowRight') { e.preventDefault(); wcMove(0, 1); }
+    else if (e.key === 'Enter') { e.preventDefault(); wcPlaceOrPickup(); } else if (e.key === 'Escape') { e.preventDefault(); wcClearStaged(); }
+    return;
+  }
   if (bog) { if (e.key === 'Backspace') { e.preventDefault(); boggleDelete(); } return; }
   if (/^[a-z]$/i.test(e.key)) { e.preventDefault(); gameLetter(e.key.toLowerCase()); }
   else if (e.key === 'Backspace') { e.preventDefault(); gameDelete(); }

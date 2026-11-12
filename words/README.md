@@ -29,6 +29,12 @@ node words/build-guesses.js scowl-2020.12.07/final
 
 To stop a word being accepted, add it to `not-guesses.txt` and rebuild. To check the lists, run `npm test -- word-list`.
 
+## `wordcross-extra.txt`
+Two-letter words accepted by the Wordcross game, in addition to `uk-dictionary.txt` (which only keeps words of three
+letters or more, for Letters and Boggle). One word per line, lower case; lines starting with `#` are ignored. A
+reasonably complete set of the two-letter words accepted by standard tile-game word lists, written for this app
+rather than copied from any one source. To add a word, add the line and restart the server; there is no build step.
+
 ## `annagram-words.json`
 The words and hints for the Annagram game: six themes (`geography`, `history`, `sport`, `science`, `literature`, `music`), each a list of
 `[word, hint]` pairs. About 240 words in all, each 8 or more letters (a to z only), with a short hint that does not contain the word.
