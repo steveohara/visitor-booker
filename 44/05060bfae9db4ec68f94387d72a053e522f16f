@@ -1,0 +1,46 @@
+.kiro/steering/tech.md
+  h_32373f709924d7 7,83-92
+README.md
+  h_32373f709924d7 307-322,342,370,380
+help/README.md
+  h_32373f709924d7 12-14
+help/astro.config.mjs
+  h_32373f709924d7 32
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 31,63
+help/src/content/docs/index.mdx
+  h_32373f709924d7 42
+help/src/content/docs/push-notifications.mdx
+  h_32373f709924d7 1-64
+package-lock.json
+  h_32373f709924d7 10-12,539-588,598-668,682-724,793-810
+package.json
+  h_32373f709924d7 17-19
+public/index.html
+  h_32373f709924d7 1091,1434-1437,1950-2012,2056-2060,2066,6253,6258-6270,6282-6284
+public/sw.js
+  h_32373f709924d7 1-28
+server.js
+  h_32373f709924d7 2-3,9,72,95,365,489,743-751,1582-1591,1715-1728,1757-1766,1773,1790-1795,1842-1847,1856-1860,1889-1902,1913-1917,1936,2441,2443-2444,2446,2448-2451,2461-2467,2524,3260-3266,3373-3374,3396-3397,3423-3450,3492,3507,3521,3531,3542,3551,3858,3887,3937-3947,4000,4002
+tests/README.md
+  h_32373f709924d7 16
+tests/helpers.js
+  h_32373f709924d7 9,18-128,277-303,313,317,363
+tests/push-api.test.js
+  h_32373f709924d7 1-163
+tests/push-ui.test.js
+  h_32373f709924d7 1-51
+tests/screenshots/settings.js
+  h_32373f709924d7 2-3,9-10,16-18,30-36,38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4405060bfae9db4ec68f94387d72a053e522f16f",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
