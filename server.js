@@ -95,7 +95,7 @@ const isPictureFile = name => Object.prototype.hasOwnProperty.call(PICTURE_MIME,
 // node_modules, see help/README.md). It's not part of this app's own small set of server dependencies: we just
 // serve whatever's in help/dist at /help, same as any other static host would. help/dist isn't committed
 // to git, so a fresh checkout needs `cd help && npm install && npm run build` before /help has anything to serve.
-const HELP_DIR = path.join(__dirname, 'help', 'dist');
+const HELP_DIR = process.env.HELP_DIR || path.join(__dirname, 'help', 'dist');   // HELP_DIR is for tests only
 const STATIC_MIME = { ...PICTURE_MIME, '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.xml': 'application/xml; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
@@ -105,6 +105,31 @@ const HELP_MISSING_PAGE = `<!doctype html><meta name=viewport content="width=dev
 <h1>Help site isn't built yet</h1><p>The help site's source is committed to git, but the compiled version isn't. Build it with:</p>
 <pre style="background:#f1f3f9;padding:14px 16px;border-radius:10px;overflow:auto">cd help &amp;&amp; npm install &amp;&amp; npm run build</pre>
 <p>Then reload this page. See <code>help/README.md</code> for details.</p></body>`;
+// Text we send ourselves (the app page, the Help site) is compressed once, on first request, and kept, so the server does not depend on a
+// proxy in front of it to do this. Caddy (ops/Caddyfile) skips anything that is already compressed. Brotli when the browser accepts it, else gzip.
+const ZIPPED = new Map();   // "key|encoding" -> { stamp, promise }; stamp changes when the file does
+const COMPRESSIBLE = new Set(['.html', '.css', '.js', '.mjs', '.json', '.svg', '.xml', '.txt']);
+function pickEncoding(req) {
+  const ok = new Set(String(req.headers['accept-encoding'] || '').split(',').map(x => x.trim().toLowerCase()).filter(x => x && !/;\s*q=0(?:\.0*)?$/.test(x)).map(x => x.split(';')[0]));
+  return ok.has('br') ? 'br' : ok.has('gzip') ? 'gzip' : null;
+}
+function zipped(key, stamp, enc, load) {
+  const k = key + '|' + enc, hit = ZIPPED.get(k);
+  if (hit && hit.stamp === stamp) return hit.promise;
+  const promise = new Promise((ok, no) => {
+    let buf; try { buf = load(); } catch (e) { return no(e); }
+    const done = (e, out) => e ? no(e) : ok(out);
+    if (enc === 'br') zlib.brotliCompress(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 6, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: buf.length } }, done);
+    else zlib.gzip(buf, { level: 6 }, done);
+  });
+  ZIPPED.set(k, { stamp, promise });
+  promise.catch(() => ZIPPED.delete(k));
+  return promise;
+}
+// Which Help files have a name that changes whenever their content does, so a browser may keep them for ever: Astro's own output (_astro) and the
+// search index's pieces. Everything else (pagefind.js, pagefind-entry.json, favicon.svg, every page) keeps its name when it changes, so it is
+// revalidated each time (a cheap 304 when nothing changed) instead of being served stale from a browser's cache for a year.
+const HELP_HASHED = /(?:^|[\\/])(?:_astro[\\/]|pagefind[\\/](?:fragment|index)[\\/])|\.pf_meta$/;
 // Serves help/dist/<rest> for a request under /help/, with directory-style URLs falling back to that
 // directory's index.html (e.g. /help/booking-a-visit/ -> .../booking-a-visit/index.html), same as any
 // static host serving an Astro build. Rejects path traversal; 404s fall back to help/dist/404.html if present.
@@ -118,8 +143,21 @@ function serveHelp(req, res, reqPath) {
     let stat;
     try { stat = fs.statSync(file); } catch { return false; }
     if (stat.isDirectory()) { file = path.join(file, 'index.html'); try { stat = fs.statSync(file); } catch { return false; } }
-    res.writeHead(status || 200, { 'Content-Type': STATIC_MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
-      'Content-Length': stat.size, 'Cache-Control': file.endsWith('.html') ? 'no-cache' : 'public, max-age=31536000, immutable' });
+    const ext = path.extname(file).toLowerCase(), etag = `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+    const headers = { 'Content-Type': STATIC_MIME[ext] || 'application/octet-stream', Vary: 'Accept-Encoding', ETag: etag, 'Last-Modified': stat.mtime.toUTCString(),
+      'Cache-Control': HELP_HASHED.test(path.relative(HELP_DIR, file)) ? 'public, max-age=31536000, immutable' : 'no-cache' };
+    const since = Date.parse(req.headers['if-modified-since'] || '');
+    if (!status && (req.headers['if-none-match'] === etag || (!req.headers['if-none-match'] && since >= Math.floor(stat.mtimeMs / 1000) * 1000))) {
+      res.writeHead(304, headers); res.end(); return true;
+    }
+    const enc = pickEncoding(req);
+    if (enc && COMPRESSIBLE.has(ext) && stat.size >= 1024) {
+      zipped(file, stat.mtimeMs, enc, () => fs.readFileSync(file)).then(z => {
+        res.writeHead(status || 200, { ...headers, 'Content-Encoding': enc, 'Content-Length': z.length }); res.end(z);
+      }, () => { res.writeHead(status || 200, { ...headers, 'Content-Length': stat.size }); fs.createReadStream(file).pipe(res); });
+      return true;
+    }
+    res.writeHead(status || 200, { ...headers, 'Content-Length': stat.size });
     fs.createReadStream(file).pipe(res);
     return true;
   };
@@ -200,10 +238,15 @@ const thumbDir = () => tenantPath('thumbs');
 const thumbFile = name => path.join(thumbDir(), name + '.jpg');
 const bookingPhotoDir = () => tenantPath('booking-photos');
 
-function writeJsonAtomic(file, data) {
-  fs.writeFileSync(file + '.tmp', JSON.stringify(data, null, 1));
-  fs.renameSync(file + '.tmp', file);
+// Writes a file so that after a crash or a power cut it is either the old file or the whole new one, never an empty or half-written one. The
+// new content is written to a side file and flushed to the disk (fsync) before the rename puts it in place; without the flush, some
+// file systems can make the rename durable before the data, leaving an empty file.
+function writeFileDurable(file, data) {
+  const tmp = file + '.tmp', fd = fs.openSync(tmp, 'w');
+  try { fs.writeFileSync(fd, data); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+  fs.renameSync(tmp, file);
 }
+function writeJsonAtomic(file, data) { writeFileDurable(file, JSON.stringify(data, null, 1)); }
 // Keys. The signing key comes from the environment (SESSION_SECRET) and no key sits in any data file or backup. Each tenant
 // signs with its own key, derived from it. Without SESSION_SECRET a key is made once and kept beside the data (session.key,
 // outside every tenant folder and every backup), with a warning.
@@ -318,8 +361,7 @@ function tenantFor(req) { return getTenant(PLATFORM.defaultTenant); }
 
 function saveTenant(T) {
   const json = JSON.stringify(T.db, null, 1), file = path.join(T.dir, 'db.json');
-  fs.writeFileSync(file + '.tmp', json);
-  fs.renameSync(file + '.tmp', file);
+  writeFileDurable(file, json);
   const bdir = path.join(T.dir, 'backups'), today = new Date().toISOString().slice(0, 10), backup = path.join(bdir, `db-${today}.json`);
   if (!fs.existsSync(backup)) {
     fs.mkdirSync(bdir, { recursive: true });
@@ -1516,9 +1558,18 @@ function icsFeed(bookings, name) {
 // ---------- http plumbing ----------
 function send(res, status, obj) { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); }
 function html(res, body) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(body); }
+// The app page is over half a megabyte of text, so it goes out compressed when the browser accepts it (see ZIPPED).
+async function htmlZipped(req, res, buf) {
+  const enc = pickEncoding(req);
+  if (!enc) return html(res, buf);
+  let z; try { z = await zipped('app-page', buf.length, enc, () => buf); } catch { return html(res, buf); }
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Encoding': enc, Vary: 'Accept-Encoding', 'Content-Length': z.length });
+  res.end(z);
+}
 function body(req) {
   return new Promise((resolve, reject) => {
     let s = '';
+    req.setEncoding('utf8');   // decoded as one stream, so a character split between two chunks arrives whole
     req.on('data', c => { s += c; if (s.length > (req._maxBody || 3_000_000)) { reject(new Error('too large')); req.destroy(); } });
     req.on('end', () => { try { resolve(s ? JSON.parse(s) : {}); } catch { resolve({}); } });
   });
@@ -1636,15 +1687,32 @@ const isAdminUser = u => can(u, 'manage');
 const userForKey = key => (ACCOUNTS && key) ? db.users.find(u => u.key === key) : null;
 const publicUser = u => ({ id: u.id, email: u.email, name: u.name, key: u.key, admin: isAdminUser(u), master: isMasterUser(u), role: roleOf(u) });
 
+// Passwords are stored as scrypt hashes: "scrypt$N$r$p$salt$hash" (salt and hash in hex). The cost is N=2^15, r=8, p=3 (32 MiB of memory, one of
+// the equal-strength settings OWASP's Password Storage Cheat Sheet lists for scrypt); the cost is kept in each hash, so it can be raised later and
+// older hashes still work. Hashes made before that were "scrypt$salt$hash" with Node's defaults (N=2^14, r=8, p=1): they still work, and are
+// replaced by a new one the next time that person signs in.
+const SCRYPT_NOW = { N: 2 ** 15, r: 8, p: 3 }, SCRYPT_LEGACY = { N: 2 ** 14, r: 8, p: 1 };
+const scryptWith = (pw, salt, len, c) => scrypt(pw, salt, len, { N: c.N, r: c.r, p: c.p, maxmem: 128 * c.N * c.r + 128 * c.r * c.p + 1_048_576 });
 async function hashPw(pw) {
-  const salt = crypto.randomBytes(16);
-  return `scrypt$${salt.toString('hex')}$${(await scrypt(pw, salt, 64)).toString('hex')}`;
+  const salt = crypto.randomBytes(16), c = SCRYPT_NOW;
+  return `scrypt$${c.N}$${c.r}$${c.p}$${salt.toString('hex')}$${(await scryptWith(pw, salt, 64, c)).toString('hex')}`;
 }
-const DUMMY_HASH = `scrypt$${'00'.repeat(16)}$${'00'.repeat(64)}`; // compared against when the email is unknown, so timing doesn't reveal accounts
+const DUMMY_HASH = `scrypt$${SCRYPT_NOW.N}$${SCRYPT_NOW.r}$${SCRYPT_NOW.p}$${'00'.repeat(16)}$${'00'.repeat(64)}`; // compared against when the email is unknown, so timing doesn't reveal accounts
+function parseHash(stored) {
+  const parts = String(stored).split('$');
+  if (parts.length === 3) return { c: SCRYPT_LEGACY, salt: parts[1], hash: parts[2], legacy: true };
+  const [, N, r, p, salt, hash] = parts, c = { N: +N, r: +r, p: +p };
+  // a stored cost is only ever one this server wrote: refuse anything that would use a surprising amount of memory or time
+  if (parts.length !== 6 || !(c.N >= 2 ** 10 && c.N <= 2 ** 20 && (c.N & (c.N - 1)) === 0 && c.r >= 1 && c.r <= 16 && c.p >= 1 && c.p <= 16)) throw new Error('bad password hash');
+  return { c, salt, hash, legacy: false };
+}
+const needsRehash = stored => parseHash(stored).legacy;
 async function checkPw(pw, stored) {
-  const [, salt, hash] = String(stored).split('$');
-  const got = await scrypt(pw, Buffer.from(salt, 'hex'), 64);
-  return crypto.timingSafeEqual(got, Buffer.from(hash, 'hex'));
+  const { c, salt, hash, legacy } = parseHash(stored), want = Buffer.from(hash, 'hex');
+  // An older, cheaper hash also pays for one throwaway derivation at the current cost (in parallel), so signing in to an account that has not been
+  // upgraded yet takes about as long as any other, and a wrong email is not told apart from an old account by how quickly it answers.
+  const [got] = await Promise.all([scryptWith(pw, Buffer.from(salt, 'hex'), want.length, c), legacy ? scryptWith(pw, crypto.randomBytes(16), 64, SCRYPT_NOW) : null]);
+  return crypto.timingSafeEqual(got, want);
 }
 const codeHash = (u, purpose, code) => crypto.createHash('sha256').update(`${secretKey()}|${u.id}|${purpose}|${code}`).digest('hex');
 function newCode(u, purpose) {
@@ -2101,6 +2169,7 @@ async function authRoute(req, res, p) {
       if (canSendCode(u)) return finishCode(u, 'verify', { needsVerify: true, error: 'Please confirm your email first. We have sent you a new code.' }, 403);
       return send(res, 403, { needsVerify: true, email, error: 'Please confirm your email first, using the code we sent you.' });
     }
+    if (needsRehash(u.hash)) u.hash = await hashPw(pw);   // an older, cheaper hash is replaced now that we have the password in hand (login() saves it)
     return login(u);
   }
   if (p === '/api/auth/logout') {
@@ -3206,6 +3275,8 @@ async function handle(req, res) {
   res.setHeader('Referrer-Policy', 'no-referrer');   // a board's address is not a secret, but it should not be passed on to other sites
   res.setHeader('X-Content-Type-Options', 'nosniff');   // an uploaded picture is never run as a page or script
   res.setHeader('X-Frame-Options', 'DENY');
+  // Behind HTTPS (the proxy says so), tell browsers to use only HTTPS for this site for a year. Not sent over plain HTTP, where browsers ignore it.
+  if (req.headers['x-forwarded-proto'] === 'https') res.setHeader('Strict-Transport-Security', 'max-age=31536000');
   const q = req.url.indexOf('?'), pathPart = q < 0 ? req.url : req.url.slice(0, q), qs = q < 0 ? '' : req.url.slice(q);
   // Nobody who is not signed in needs to send more than a few lines, so they may not send more (everything else may send a picture).
   if (pathPart.startsWith('/api/platform/') || pathPart.startsWith('/api/operator/') || /\/api\/auth\//.test(pathPart)) req._maxBody = 20_000;
@@ -3280,7 +3351,7 @@ async function route(req, res) {
   }
 
   // The app's own addresses (see routeTo in public/index.html), so a bookmark or a reload of any screen opens it. Anything else is still a 404.
-  if (req.method === 'GET' && APP_PATH.test(p)) { res.setHeader('Content-Security-Policy', APP_CSP); return html(res, INDEX_HTML); }
+  if (req.method === 'GET' && APP_PATH.test(p)) { res.setHeader('Content-Security-Policy', APP_CSP); return htmlZipped(req, res, INDEX_HTML); }
 
   // With accounts on, everything below needs a signed-in, confirmed, unblocked user, and "who is this" comes from the session.
   let me = null;

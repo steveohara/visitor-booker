@@ -197,7 +197,8 @@ function s3Stub() {
     const r3 = run('restore.js', ['--to', out3, '--at', stampBefore], env);
     t.ok(r3.code === 0 && JSON.stringify(JSON.parse(fs.readFileSync(path.join(out3, 'tenants', idB, 'db.json'), 'utf8')).users).includes('quentin@example.com'), 'restoring from before the erasure brings the person back in the data (as it must)');
     S2 = await startApp({ accounts: true, env: { ALLOW_NEW_BOARDS: '1', MASTER_ACCOUNT: 'sam@example.com' }, seed: DATA => fs.cpSync(out3, DATA, { recursive: true }) });
-    const gone = await until(() => !JSON.stringify(JSON.parse(fs.readFileSync(path.join(S2.DATA, 'tenants', idB, 'db.json'), 'utf8')).users).includes('quentin@example.com') || JSON.parse(fs.readFileSync(path.join(S2.DATA, 'platform.json'), 'utf8')).erasureLog.some(e => e.via === 'erased-list'), 8000, 150);
+    // wait for the last thing the app does (the log entry, written after the account is removed), not the first, or the restart below can cut it short on a busy machine
+    const gone = await until(() => JSON.parse(fs.readFileSync(path.join(S2.DATA, 'platform.json'), 'utf8')).erasureLog.some(e => e.via === 'erased-list'), 8000, 150);
     await S2.restart();   // save has happened on the way down
     const afterUsers = JSON.parse(fs.readFileSync(path.join(S2.DATA, 'tenants', idB, 'db.json'), 'utf8')).users;
     t.ok(gone && !JSON.stringify(afterUsers).includes('quentin@example.com'), 'but the app, started on that folder, removes them again from the erased list');

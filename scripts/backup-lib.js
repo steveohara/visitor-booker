@@ -71,7 +71,12 @@ function localStore(dir) {
   const full = k => safeJoin(dir, k);
   return {
     name: 'folder ' + dir,
-    async put(k, buf) { const f = full(k); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.tmp', buf); fs.renameSync(f + '.tmp', f); },
+    async put(k, buf) {   // flushed to the disk before the rename, so a crash leaves the old file or the whole new one
+      const f = full(k); fs.mkdirSync(path.dirname(f), { recursive: true });
+      const fd = fs.openSync(f + '.tmp', 'w');
+      try { fs.writeFileSync(fd, buf); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+      fs.renameSync(f + '.tmp', f);
+    },
     async get(k) { return fs.readFileSync(full(k)); },
     async del(k) { fs.rmSync(full(k), { force: true }); },
     async list(prefix) {

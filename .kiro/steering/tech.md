@@ -27,6 +27,9 @@
 - **Texts, space and the operator.** Send a text only with `smsSend()` (it checks the site budget, kill switch and the board's allowance, and counts it); never call `smsSendRaw()`. Check `storageFull()` before storing any new picture. A board's counters live on its entry in `platform.json`. Operator routes (`operatorRoute`) show ids and numbers only, never what a board holds.
 - **The client lives under a board address.** `public/index.html` works out `BASE` (`/b/<slug>`, or nothing for the original ward) and every URL it builds for the app (a call, picture, live stream, calendar feed, vendor file, history entry) must go through `U(path)`; the router sees `relPath()`, the address without `BASE`. `/api/platform/...` and `/help/` belong to no board and are not prefixed. A new screen address also goes in `APP_PATH`. `tests/boards-ui.test.js` covers it.
 - **The app page has a content security policy** (`APP_CSP` in `server.js`): one inline script (allowed by its hash, which follows the file), no inline event handlers (`onclick="..."`), nothing from another site, no `eval`. Wire events with `addEventListener` or `h()`, and put any new script in `public/` as a file served from the same address. `tests/csp.test.js` fails if the page breaks under it. A new route is swept automatically by `tests/tenancy.test.js` (it reads the route list from `server.js`), so write it as `p === '/api/...'` like the others.
+- **Files that must survive a crash** (`db.json`, `platform.json`, a backup) are written with `writeFileDurable()` / `writeJsonAtomic()`: a side file, `fsync`, then rename. Do not use a plain `writeFileSync` for them.
+- **Passwords** go through `hashPw()` and `checkPw()` only. The scrypt cost is stored in each hash (`SCRYPT_NOW`), so raising it later needs no migration; `needsRehash()` upgrades an older hash when its owner signs in. Never log or return a hash.
+- **Text we serve ourselves** (the app page, the Help site) is compressed by `zipped()`, so nothing depends on a proxy doing it. A Help file may be cached for ever only if its name changes with its content (`HELP_HASHED`); everything else is revalidated with an ETag.
 - **`server.js` is about 200k characters: never read it whole.** Search it (Grep) and read only the lines you need.
 - **The server is the judge.** Validate everything on the server (game answers, permissions, bookings). The client's checks are
   only for quick feedback. Never send other people's hidden data to the client (other players' answers, other people's contact details).
@@ -45,6 +48,7 @@
 - Build DOM with the `h(tag, attrs, ...kids)` helper. Reuse `sheet()`, `confirmSheet()`, `toast()`, `sfx()`, `api()`, `plural()`.
   Do not introduce a framework, a bundler or a new dependency for the client.
 - Keep state the user is building (tiles picked, steps taken) in a plain object, not in the DOM, so a redraw cannot lose it.
+- **Every modal is a `sheet()`** (or `confirmSheet()`). It makes the rest of the page inert while it is open (so Tab, a switch's scan and a screen reader cannot reach what is behind it) and returns focus to the button that opened it. Never append your own overlay to `document.body`. `tests/modal-focus.test.js` covers it.
 - **CSS class names must be unique.** Prefix new ones for the feature (`tg-`, `gk-`, `tk-`, `wg-`). Several bugs came from reusing
   `.help`, `.person` and `.hit`. Search the file before naming a class.
 - Use the CSS variables (`--card`, `--ink`, `--muted`, `--accent`, `--free`, `--booked`...) so light and dark mode both work.

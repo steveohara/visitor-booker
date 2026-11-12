@@ -1225,10 +1225,24 @@ document.addEventListener('pointerdown', e => {
 });
 // Every open sheet and picture viewer, so the browser's Back button can close them (see routeTo).
 const OVERLAYS = new Set();
+// While a sheet is open, the page behind it is made inert: Tab, a switch's scan, a pointer and a screen reader cannot reach it, only the sheet.
+// An element counts how many open sheets are holding it, so sheets stacked on each other, or closed in any order, give the page back only
+// when the last one lets go.
+const INERT_HELD = new Map();
+function inertBehind(scrim) {
+  const held = [...document.body.children].filter(el => el !== scrim && el.tagName !== 'SCRIPT' && !el.classList.contains('toast'));
+  for (const el of held) { INERT_HELD.set(el, (INERT_HELD.get(el) || 0) + 1); el.inert = true; }
+  return () => { for (const el of held) { const n = (INERT_HELD.get(el) || 1) - 1; if (n) INERT_HELD.set(el, n); else { INERT_HELD.delete(el); el.inert = false; } } };
+}
 function sheet(...content) {
   const scrim = h('div', { class: 'scrim', onclick: e => { if (e.target === scrim) close(); } }, h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' }, ...content));
+  const opener = document.activeElement;   // focus goes back here afterwards, if it is a button or link that is still on the page
+  let letGo = null;
   const close = () => {
     OVERLAYS.delete(close);
+    if (letGo) { letGo(); letGo = null; }
+    const a = document.activeElement;
+    if (opener && opener.isConnected && /^(BUTTON|A|SUMMARY)$/.test(opener.tagName) && (a === document.body || scrim.contains(a))) opener.focus({ preventScroll: true });
     jnRender();
     document.removeEventListener('keydown', esc);
     if (reduceMotion()) { scrim.remove(); return; }
@@ -1242,6 +1256,7 @@ function sheet(...content) {
   OVERLAYS.add(close);
   jnRender();
   document.body.append(scrim);
+  letGo = inertBehind(scrim);
   setTimeout(() => scrim.querySelector('input:not([type=checkbox]),select,button')?.focus(), 50);
   return close;
 }
