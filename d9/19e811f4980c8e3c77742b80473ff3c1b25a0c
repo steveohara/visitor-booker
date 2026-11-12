@@ -1,0 +1,36 @@
+README.md
+  h_32373f709924d7 69,89,157-214
+help/astro.config.mjs
+  h_32373f709924d7 57
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 35,60
+help/src/content/docs/index.mdx
+  h_32373f709924d7 35
+help/src/content/docs/wordcross.mdx
+  h_32373f709924d7 1-104
+public/index.html
+  h_32373f709924d7 777,852-873,1583,1633,2116,2147,2221,2229,2236,2841,2894-2899,2920,3014,3120,4749-4751,4755,4782,4784,4793-4795,4803,4805,4812-4813,4823,4852,4981-5266,5398,5448-5454,5476-5481
+server.js
+  h_32373f709924d7 594,610,629,649,692-702,718,778,789-794,1239-1418,1425,3396-3405,3422,3461,3583-3664
+tests/screenshots/wordcross.js
+  h_32373f709924d7 1-68
+tests/wordcross-api.test.js
+  h_32373f709924d7 1-145
+tests/wordcross-ui.test.js
+  h_32373f709924d7 1-118
+words/README.md
+  h_32373f709924d7 32-37
+words/wordcross-extra.txt
+  h_32373f709924d7 1-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d919e811f4980c8e3c77742b80473ff3c1b25a0c",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
