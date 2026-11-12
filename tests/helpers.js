@@ -6,6 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const http = require('http');
+const https = require('https');
 const crypto = require('crypto');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -13,6 +14,117 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 async function until(fn, ms = 8000, step = 100) {
   const t = Date.now();
   for (;;) { try { const v = await fn(); if (v) return v; } catch {} if (Date.now() - t > ms) return false; await wait(step); }
+}
+// ---------- web push: a real subscriber keypair, and decrypting what the server really sent it ----------
+// A push subscription with a real ECDH keypair, pointed at a stub HTTP server instead of a real push service, so a
+// test can have the server really VAPID-sign and really AES-128-GCM-encrypt a push (RFC 8291/8292, via the `web-push`
+// package) and then decrypt it itself to check the title and body -- rather than just trusting a request was made.
+function pushSubscriptionFor(stub, subPath) {
+  const ecdh = crypto.createECDH('prime256v1');
+  ecdh.generateKeys();
+  const authSecret = crypto.randomBytes(16);
+  return {
+    subscription: { endpoint: stub.base + (subPath || '/push/' + crypto.randomBytes(6).toString('base64url')), keys: { p256dh: ecdh.getPublicKey().toString('base64url'), auth: authSecret.toString('base64url') } },
+    privateKey: ecdh.getPrivateKey(), publicKey: ecdh.getPublicKey(), authSecret,
+  };
+}
+// HKDF (RFC 5869): extract then expand. A push message never needs more than one 32-byte block, so expand is one HMAC.
+function hkdf(salt, ikm, info, len) {
+  const prk = crypto.createHmac('sha256', salt).update(ikm).digest();
+  return crypto.createHmac('sha256', prk).update(Buffer.concat([info, Buffer.from([1])])).digest().subarray(0, len);
+}
+// Decrypts one aes128gcm push message body (RFC 8291) with the subscriber's own keys, returning the JSON payload the
+// server sent (see pushLater in server.js: { title, body, url, tag }).
+function decryptPush(sub, body) {
+  const salt = body.subarray(0, 16), idLen = body.readUInt8(20), keyId = body.subarray(21, 21 + idLen), ciphertext = body.subarray(21 + idLen);
+  const ecdh = crypto.createECDH('prime256v1');
+  ecdh.setPrivateKey(sub.privateKey);
+  const sharedSecret = ecdh.computeSecret(keyId);
+  const ecdhInfo = Buffer.concat([Buffer.from('WebPush: info\0'), sub.publicKey, keyId]);
+  const ikm = hkdf(sub.authSecret, sharedSecret, ecdhInfo, 32);
+  const cek = hkdf(salt, ikm, Buffer.from('Content-Encoding: aes128gcm\0'), 16);
+  const nonce = hkdf(salt, ikm, Buffer.from('Content-Encoding: nonce\0'), 12);
+  const tag = ciphertext.subarray(ciphertext.length - 16), encrypted = ciphertext.subarray(0, ciphertext.length - 16);
+  const decipher = crypto.createDecipheriv('aes-128-gcm', cek, nonce);
+  decipher.setAuthTag(tag);
+  const plainPadded = Buffer.concat([decipher.update(encrypted), decipher.final()]);
+  let end = plainPadded.length;
+  while (end > 0 && plainPadded[end - 1] === 0) end--;   // strip the zero padding; the byte just before it is the record delimiter (0x02, the last/only record)
+  return JSON.parse(plainPadded.subarray(0, end - 1).toString('utf8'));
+}
+// A fixed, long-lived, throwaway self-signed certificate for 127.0.0.1/localhost, used only to stand in for a real
+// push service (see pushStub below). `web-push` always speaks HTTPS, whatever scheme a subscription's endpoint uses,
+// so the stand-in has to as well; a test trusts this one specific certificate by passing its file to the app under
+// test as NODE_EXTRA_CA_CERTS (startApp's own env option), rather than weakening TLS validation anywhere.
+const PUSH_TEST_CERT = `-----BEGIN CERTIFICATE-----
+MIIDBDCCAeygAwIBAgIUAKcYaM/eO0ezS2h8xOwQwEnBy0cwDQYJKoZIhvcNAQEL
+BQAwFDESMBAGA1UEAwwJMTI3LjAuMC4xMB4XDTI2MTExMjEwMzE1NFoXDTQ2MTEw
+NzEwMzE1NFowFDESMBAGA1UEAwwJMTI3LjAuMC4xMIIBIjANBgkqhkiG9w0BAQEF
+AAOCAQ8AMIIBCgKCAQEA27yadaDfvy6T+fjVmjG01DRyx3yCm8WmPZky6iL40iFG
+PbuPxyOJUD288SrmcxiIpUeIeMPg69vbDycabFbfj+sHGuF+qs/J+rYOy6shHCyP
+3ewj+e4v2NHUd3dfiPgYq/fi9e3kzLjFggPbjeRJnYPHcezXU86gztNZQ/EBNFuJ
+aecgjQ035ZmgZQrG9rOwmWXTY2qaE5+gh/mO1pZvYSNK+aEJl3dancADHnikFnSp
+fU7dDJy68Lf2YBkeCrdQRmZVXVr65RiOGKaxeT9nGsg95SB5QNlW5WddnoyTLhrt
+XT/XNNRlfVV0s2ADh1UYphexa+EqnHd/Xs7oYcJ1twIDAQABo04wTDAdBgNVHQ4E
+FgQUsh+mOkxzAfNcI6m8sD7cl+CF35YwDwYDVR0TAQH/BAUwAwEB/zAaBgNVHREE
+EzARhwR/AAABgglsb2NhbGhvc3QwDQYJKoZIhvcNAQELBQADggEBAD/60w1V9myZ
+fW0KdNkD7brVflo7RjrcR89R3xC+Kcej4eLi4giGA14Dw4A9gyS82x9Lo73Gw9H+
+0bzl05cxGY7j+ZGmaBpa+xmqxLmlHo2R61YnA1gi1dYRZbo1hT4hCeaQYlV4O/Ko
+OIquhEaepiTqDuR63xaO0vAQO3Xc5b/Ki2ClDrvf0Yw1oFnpWmreB5Q6qBL/j2aj
+A1yFTbut5g4u6wQIStG4roaK2e/5kNcoPjzcOAS7mwIgIdbW16b29TKanVPIzbr7
+SSlw54KnmLqaKd7tzqKahnyqNqTNWFog1KlJCxSP43FtISjwfVNcz3N6g1Ap6Od2
+2ZBw3+hgDHg=
+-----END CERTIFICATE-----
+`;
+const PUSH_TEST_KEY = `-----BEGIN PRIVATE KEY-----
+MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDbvJp1oN+/LpP5
++NWaMbTUNHLHfIKbxaY9mTLqIvjSIUY9u4/HI4lQPbzxKuZzGIilR4h4w+Dr29sP
+JxpsVt+P6wca4X6qz8n6tg7LqyEcLI/d7CP57i/Y0dR3d1+I+Bir9+L17eTMuMWC
+A9uN5Emdg8dx7NdTzqDO01lD8QE0W4lp5yCNDTflmaBlCsb2s7CZZdNjapoTn6CH
++Y7Wlm9hI0r5oQmXd1qdwAMeeKQWdKl9Tt0MnLrwt/ZgGR4Kt1BGZlVdWvrlGI4Y
+prF5P2cayD3lIHlA2VblZ12ejJMuGu1dP9c01GV9VXSzYAOHVRimF7Fr4Sqcd39e
+zuhhwnW3AgMBAAECggEANoyoNapl0VLRVn2RHXHYh9OraN1+mQgkoGcfTiO3bIbp
+Jpsg8tleFcb12FMDmbAOACX1ebF67WKLi8Pz2dBpOJOqlGBFb0cdR7mZi7MkiZeA
+caHVPo8EXsmcernuRBT/HvXvaIkRw0bddUza3Os+4TUdNqmKvRnvLtkl8GlsmJ/o
+t18IkmXYkeGv98hwYyparOxsAt10dLUlUkvjWE362ZrsAiXZSYMB4tyzrUG5z5mQ
+GtHsohslUmN/hpjZNYpVhSmjXZdCe2np4eLJuAiCefKSa/pbIUfuRFT69BvL7XxF
+FdR3S257erccbOsbMVfg0AhPagxkR++ywxOtHTxQtQKBgQD/E3j0GpOH4v0UmBNQ
+Lnxujo6+CDdBaD0sOEm7MCP5Rgh6EP9DJMUNGndquUypmns8T/4dVwM7o/bRKg/B
+EdhE3RXUz7FCqyCidpvU9v91/wtKGyUp5mrkjnGu03O+UsiITTcJQBc7AOYlscWY
+GUKJE3U1c7sQYWu3FbEOHaGn4wKBgQDciFyBECITZYJzuABT9X9Nklsj4AceQjvt
+RFCky9oU3s3YwGJXOEKUCfs50iNQtvFuDVlxc3gRyK+WI7ELvf2HtbSJaJbkQAkx
+WZKGzaHkTwJ8tr/KcBbznTBWlvCElpai3jV1WJ7Abebye/UxYm1xi0TQmiCrMRQI
+QHSatMSbHQKBgDsY990Wizfgj2JGGbNqEcpLnSbKIIM283VbVTnZXXxTjYM6jOmx
+izYN+7zuUaS59fNzVRzXHBilVHoBlMTWrZTG5Ff6Bse7fkQl1tTwpR9hh+wTffjH
+OdzaY9xtgVOHOo7Z1PZ/suIowynYlj83GwNHTtCjj6Or7pjsnaj3lIyhAoGAeX8+
+x3Ql8d248xvqQlc8XXZGdAtWoJsI/PzoGQKeEWV2rvW+uCKsu3aMTByzjCJd/K2q
+G1DsU4/m/KaJQdjYNs4qupE+oF2PMvsQOOhNSsUkr6TXISaD3o85NFtQAxwbvXsC
+pLXAMG/cDrewLBb4CNgbf3mKigYt7SXll94DexkCgYEA+uUwXlZw4cwvuMUBbBgD
+D1X1KIUmwD3jhHUHqt1fsnxOIjIHpO0YgKrT5tEBxo7+gJJkxySQ5zEzwGdXi3vm
+lJBGfQxxCEU+VbOfZRl7smjANxW94G5ZZMiWZrRMu/Q2RJr36MJlNyS2PfzbT8gQ
+qejFJfyGS1EiY2s+V+z01R8=
+-----END PRIVATE KEY-----
+`;
+const PUSH_TEST_CERT_FILE = path.join(os.tmpdir(), 'visitor-booker-test-push-cert.pem');
+fs.writeFileSync(PUSH_TEST_CERT_FILE, PUSH_TEST_CERT);
+// A stand-in for a real push service. reply(entry) decides the answer ({ status, body }), default 201 with no body;
+// every request is kept in `seen` (method, url, headers, the raw encrypted body) so a test can check what was sent
+// without needing to decrypt it, or decrypt it with decryptPush above when it wants to check the actual content.
+function pushStub(reply = () => ({})) {
+  const seen = [];
+  return new Promise(resolve => {
+    const srv = https.createServer({ cert: PUSH_TEST_CERT, key: PUSH_TEST_KEY }, (req, res) => {
+      const chunks = [];
+      req.on('data', c => chunks.push(c));
+      req.on('end', () => {
+        const entry = { method: req.method, url: req.url, headers: req.headers, body: Buffer.concat(chunks) };
+        seen.push(entry);
+        const r = { status: 201, body: '', ...(reply(entry) || {}) };
+        res.statusCode = r.status; res.end(r.body);
+      });
+    });
+    srv.listen(0, '127.0.0.1', () => resolve({ seen, base: `https://127.0.0.1:${srv.address().port}`, certFile: PUSH_TEST_CERT_FILE, reply: fn => { reply = fn; }, close: () => srv.close() }));
+  });
 }
 const freePort = () => new Promise((res, rej) => { const s = http.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); s.on('error', rej); });
 
@@ -162,6 +274,33 @@ const SPEECH_STUB = () => {
   window.SpeechSynthesisUtterance = function (t) { this.text = t; };
 };
 
+// A stand-in for push notifications: Notification.requestPermission always grants, and the service worker and
+// PushManager are faked, so a test can drive the whole Settings -> Notifications flow (and check what the page sends
+// the server) without a real browser push service, which a sandboxed test has no business calling. A test that needs
+// the server to really deliver and encrypt a push instead uses a real subscription (see pushSubscriptionFor) posted
+// to /api/push/subscribe directly, not this stub.
+const PUSH_STUB = () => {
+  const KEY = '__pushFakeSub';
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+  const fakeSub = () => {
+    const raw = { endpoint: 'https://push.example.test/' + Math.random().toString(36).slice(2), keys: { p256dh: 'B' + 'A'.repeat(86), auth: 'C'.repeat(22) } };
+    localStorage.setItem(KEY, JSON.stringify(raw));
+    return raw;
+  };
+  const wrap = raw => raw && Object.assign({}, raw, {
+    toJSON() { return { endpoint: raw.endpoint, keys: raw.keys }; },
+    unsubscribe: async () => { localStorage.removeItem(KEY); return true; },
+  });
+  const reg = { pushManager: {
+    subscribe: async () => wrap(load() || fakeSub()),
+    getSubscription: async () => wrap(load()),
+  } };
+  Object.defineProperty(navigator, 'serviceWorker', { value: { register: async () => reg, ready: Promise.resolve(reg) }, configurable: true });
+  window.Notification = function () {};
+  window.Notification.permission = 'default';
+  window.Notification.requestPermission = async () => { window.Notification.permission = 'granted'; return 'granted'; };
+};
+
 // Browsers. Chrome is the system Chrome; WebKit is Playwright's (the engine behind iPad Safari): `npx playwright-core install webkit`.
 async function launch(kind = 'chrome', args = []) {
   const { chromium, webkit } = require('playwright-core');
@@ -171,10 +310,11 @@ async function launch(kind = 'chrome', args = []) {
 // A signed-in page. opts: { viewport, scale, scheme, touch (a touch screen: finger and no hover), init (function run on every page before it loads) }.
 // face: true serves the stand-in face model (FACE_STUB) in place of the real one, from before the page loads (the camera can start as the app opens).
 // gestures / head: the face-gesture settings ('vgestures') and head pointer settings ('vhead…') to start with, set once before the first load.
-async function openAs(browser, S, user, { viewport = { width: 430, height: 900 }, scale = 2, scheme = 'light', init, path: startPath = '/', face = false, gestures, head, touch = false } = {}) {
+async function openAs(browser, S, user, { viewport = { width: 430, height: 900 }, scale = 2, scheme = 'light', init, path: startPath = '/', face = false, gestures, head, touch = false, push = false } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: scale, colorScheme: scheme, permissions: ['camera'], hasTouch: touch });
   if (user && user.cookie) await ctx.addCookies([{ name: 'vs', value: user.cookie.slice(3), url: S.base }]);
   await ctx.addInitScript(SPEECH_STUB);
+  if (push) await ctx.addInitScript(PUSH_STUB);
   if (init) await ctx.addInitScript(init);
   if (face) await ctx.route('**/vendor/mediapipe/vision_bundle.mjs', r => r.fulfill({ contentType: 'text/javascript', body: FACE_STUB }));
   if (gestures || head) await ctx.addInitScript(([g, hd]) => {
@@ -220,4 +360,4 @@ export const FaceLandmarker = { createFromOptions: async () => ({ close() {}, de
 } }) };
 `;
 
-module.exports = { tenantKey, tenantDir, tenantDbFile, readTenantDb, sessionValue, FACE_STUB, ROOT, wait, until, suite, stubServer, startApp, call, dropGames, makeUsers, asUser, launch, openAs, SPEECH_STUB, freePort };
+module.exports = { tenantKey, tenantDir, tenantDbFile, readTenantDb, sessionValue, FACE_STUB, PUSH_STUB, ROOT, wait, until, suite, stubServer, startApp, call, dropGames, makeUsers, asUser, launch, openAs, SPEECH_STUB, freePort, pushSubscriptionFor, decryptPush, pushStub };

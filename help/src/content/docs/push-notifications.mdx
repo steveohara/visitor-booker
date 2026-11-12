@@ -1,0 +1,64 @@
+---
+title: Push notifications
+description: A real notification on your phone or computer, alongside your emails, not instead of them.
+---
+
+import Screenshot from '../../components/Screenshot.astro';
+import settingsOn from '../../assets/screenshots/settings-notifications.png';
+import {Aside} from '@astrojs/starlight/components';
+
+As well as the emails you already get, you can turn on notifications for this device, so you get a real
+notification (the kind that can show up on your phone's lock screen) too. This is an extra way of being
+told, not a replacement: your emails keep arriving exactly as before.
+
+<Aside type="note">
+  This only appears when the site has notifications switched on. If **Settings → Notifications** says
+  they are not set up, ask whoever runs the site.
+</Aside>
+
+## Turning it on
+
+<Screenshot src={settingsOn} alt="Settings, the Notifications section, with the Notifications on this device tick-box ticked" caption="Settings → Notifications." width={430} />
+
+1. Sign in, then open **Settings → Notifications**.
+2. Tick **Notifications on this device**. Your browser will ask whether to allow it; say yes.
+
+That's it. There is nothing to save: it takes effect straight away.
+
+- **This is per device.** Turn it on separately on each phone, tablet or computer you use the site from.
+  Turning it on here does not turn it on anywhere else you're signed in.
+- If your browser or device has notifications blocked for this site already, the tick-box is replaced by
+  a short note explaining how to allow them, since the site cannot ask again once you've said no.
+- Not every browser supports this. It works in most desktop and Android browsers, and in Safari on a Mac;
+  on an iPhone or iPad it needs the site added to the Home Screen first.
+
+## Turning it off
+
+Open **Settings → Notifications** and untick the box. That device stops getting notifications; nothing
+else changes.
+
+## What you get notified about
+
+Alongside the matching email, for whichever of these apply to you:
+
+- A visit **confirmed** or **cancelled**.
+- The **morning reminder** on the day of a visit.
+- A **message from the admin**. The notification just says a message is waiting; it never repeats what
+  it says, since a notification can be read off a lock screen without unlocking the device.
+- Being **added to a Talk board**.
+
+One thing only ever sends a notification, with no email at all:
+
+- A **game invitation**. Since you might not have the Play tab open to notice one by polling, this is the
+  one case where a notification is the only way you'd otherwise find out.
+
+Sign-up codes, password resets and similar codes to confirm who you are only ever come by email, never as
+a notification, since the whole point of those is to prove you have access to that email address.
+
+## Privacy
+
+A notification never shows anything more sensitive than the matching email already would, and for an
+admin's own message it shows strictly less (never the message itself). Turning notifications on for a
+device only tells the site about that device's own subscription (not your location, contacts or anything
+else); turning it off, or deleting your account, removes it.
+

@@ -1,10 +1,12 @@
 'use strict';
-// Visit booker: zero-dependency Node server (Node 18+). Data lives in a JSON file.
+// Visit booker: a Node server (Node 18+) with one runtime dependency, web-push, for notifications; everything else
+// is the standard library. Data lives in a JSON file.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const zlib = require('zlib');
+const webpush = require('web-push');
 
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -67,6 +69,7 @@ async function smsSendRaw(toE164, text) {
 // Reminders are best-effort: they only want to know whether it went.
 const sendSms = async (toE164, text) => (await smsSend(toE164, text)).ok;
 const INDEX_HTML = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
+const SW_JS = fs.readFileSync(path.join(__dirname, 'public', 'sw.js'));
 // The app page may run only its own script (named by hash, so the one inline script is allowed and an injected one is not), its own files and
 // the face model's WebAssembly. Nothing from another site, no plug-ins, no framing, no base tag, forms only to itself.
 const APP_CSP = (() => {
@@ -89,7 +92,7 @@ const isPictureFile = name => Object.prototype.hasOwnProperty.call(PICTURE_MIME,
 
 // ---------- Help site (optional) ----------
 // A separate static site built with Astro/Starlight under help/ (its own package.json, its own
-// node_modules -- see help/README.md). It's not part of this zero-dependency server's own build: we just
+// node_modules, see help/README.md). It's not part of this app's own small set of server dependencies: we just
 // serve whatever's in help/dist at /help, same as any other static host would. help/dist isn't committed
 // to git, so a fresh checkout needs `cd help && npm install && npm run build` before /help has anything to serve.
 const HELP_DIR = path.join(__dirname, 'help', 'dist');
@@ -359,7 +362,7 @@ function scheduleFor(date) {
 const endOf = start => fromMin(toMin(start) + db.config.slotMinutes);
 const blockFor = (date, start) => db.blocks.find(b => b.date === date && (!b.start || b.start === start));
 const id = () => crypto.randomBytes(9).toString('base64url');
-const APP_PATH = /^\/(?:|book|visits|photos|settings(?:\/(?:account|sounds|gestures))?|play(?:\/games|\/game\/[A-Za-z0-9_-]{1,64})?|talk(?:\/[A-Za-z0-9_-]{1,64})?|admin(?:\/(?:schedule|insights|users|board|operator))?)\/?$/;
+const APP_PATH = /^\/(?:|book|visits|photos|settings(?:\/(?:account|sounds|gestures|notifications))?|play(?:\/games|\/game\/[A-Za-z0-9_-]{1,64})?|talk(?:\/[A-Za-z0-9_-]{1,64})?|admin(?:\/(?:schedule|insights|users|board|operator))?)\/?$/;
 
 function problemWith(date, start, key) {
   if (!DATE_RE.test(date) || !TIME_RE.test(start)) return 'invalid slot';
@@ -483,7 +486,7 @@ function week(from, days, key, admin) {
 }
 function publicConfig() {
   const { title, personName, faviconUrl, personPhotoUrl, location, notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone } = db.config;
-  return { title, personName, faviconUrl, personPhotoUrl, location, notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone, smsReminders: smsAvailable() };
+  return { title, personName, faviconUrl, personPhotoUrl, location, notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone, smsReminders: smsAvailable(), pushPublicKey: PUSH_ENABLED ? VAPID_PUBLIC_KEY : '' };
 }
 
 const thumbJobs = new Map(); // picture path -> in-flight promise, so a thumbnail is never built twice at once
@@ -736,6 +739,15 @@ function publicGameCore(g, viewerId) {
 }
 function gamesInvolving(userId) {
   return db.games.filter(g => g.hostId === userId || g.invited.includes(userId));
+}
+// Game invitations are push-only: there is no email for this today, and the whole point is to reach someone who does
+// not have the Play tab open to notice it by polling. One push per newly invited person, naming the host and the game.
+const PUSH_GAME_LABEL = { letters: 'Letters', numbers: 'Numbers', boggle: 'Boggle', anagram: 'Annagram', connections: 'Connections', wordcross: 'Wordcross' };
+function pushGameInvites(host, g) {
+  for (const uid of g.invited) {
+    const u = db.users.find(x => x.id === uid);
+    if (u) pushLater(u, { title: 'New game invitation', body: `${host.name} invited you to play ${PUSH_GAME_LABEL[g.type] || 'a word game'}`, url: tenantBase() + '/play/game/' + g.id, tag: 'game-' + g.id });
+  }
 }
 // Rolls a finished player's result into their running league totals (called once, right when they finish).
 function applyLeagueResult(userId, won, guessCount, points) {
@@ -1567,6 +1579,16 @@ const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
 const ACCOUNTS = !!RESEND_API_KEY;
 // Anyone can make a board at /api/platform/boards/create only when this is switched on (it is off unless the operator sets it).
 const ALLOW_NEW_BOARDS = ACCOUNTS && /^(1|true|yes|on)$/i.test(process.env.ALLOW_NEW_BOARDS || '');
+// ---------- web push (optional, alongside email, never instead of it) ----------
+// A browser push subscription belongs to one device, not to the account the way an email address does, so each
+// account keeps its own list of subscribed devices (`u.pushSubs`); see Settings → Notifications. All three VAPID
+// settings are needed for it to work (see the README for how to make a key pair with `npx web-push generate-vapid-keys`).
+const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || '';
+const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || '';
+const VAPID_SUBJECT = process.env.VAPID_SUBJECT || '';
+const PUSH_ENABLED = !!(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY && VAPID_SUBJECT);
+if (PUSH_ENABLED) webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+const PUSH_MAX_SUBS = 10;   // devices kept per account; the oldest is dropped first if a new one would go over
 const MAX_NEW_BOARDS_PER_DAY = Math.max(0, parseInt(process.env.MAX_NEW_BOARDS_PER_DAY || '20', 10) || 0);
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
 const CODE_TTL = 30 * 60_000, CODE_COOLDOWN = 60_000, CODE_TRIES = 5, SESSION_DAYS = 30;
@@ -1690,6 +1712,20 @@ async function sendMail({ to, subject, text, html, attachments = [] }) {
   if (!r.ok) throw new Error(`Resend ${r.status}: ${(await r.text()).slice(0, 300)}`);
 }
 const mailLater = m => sendMail(m).catch(e => console.warn('email failed:', redact(e.message))); // booking mails never block or fail a booking
+// One push to one subscribed device. A subscription the push service says is gone (404/410: the device unsubscribed,
+// cleared its data, or the browser was uninstalled) is removed from the account at once, so a dead device is never
+// retried for ever.
+async function sendPushTo(u, sub, payload) {
+  try { await webpush.sendNotification(sub, JSON.stringify(payload), { TTL: 86400 }); }
+  catch (e) { if (e.statusCode === 404 || e.statusCode === 410) { u.pushSubs = (u.pushSubs || []).filter(s => s.endpoint !== sub.endpoint); save(); } throw e; }
+}
+// Sends one push to every device an account has notifications turned on on. One device failing (a stale subscription,
+// the push service being unreachable) never stops the others, and this never blocks or fails whatever triggered it,
+// the same as mailLater.
+function pushLater(u, payload) {
+  if (!PUSH_ENABLED || !u || !(u.pushSubs || []).length) return;
+  for (const sub of u.pushSubs) sendPushTo(u, sub, payload).catch(e => console.warn('push failed:', redact(String((e && e.message) || e))));
+}
 // ---- Test messages: the admin sends one email or text to check the settings work (Admin settings → Check email and text settings) ----
 // Anything shown to the admin has the keys and secrets taken out first, in case a service repeats them back.
 const redact = t => [RESEND_API_KEY, VONAGE_API_KEY, VONAGE_API_SECRET, TWILIO_AUTH_TOKEN].filter(x => x && x.length >= 4).reduce((out, x) => out.split(x).join('…'), String(t ?? ''));
@@ -1718,12 +1754,23 @@ function smsProblem(r) {
     : `${who} did not send the text.`;
   return { problem, detail: redact(d).slice(0, 300) };
 }
+// The same for a test push.
+function pushProblem(e) {
+  const code = e && e.statusCode;
+  const problem = code === 404 || code === 410 ? 'That device is no longer subscribed (it may have cleared its notifications or uninstalled the browser).'
+    : code === 400 ? 'The push service rejected the request. This usually means the subscription is from a different site or an old browser.'
+    : (code === 401 || code === 403) ? 'The push service did not accept the VAPID keys. Check VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT.'
+    : !code ? 'The server could not reach the push service. Check that it has an internet connection.'
+    : `The push service returned an error (${code}).`;
+  return { problem, detail: redact(String((e && e.body) || (e && e.message) || e)).slice(0, 300) };
+}
 // What the settings say, with no keys or secrets in it.
 function messagingStatus() {
   return {
     email: { on: ACCOUNTS, from: ACCOUNTS ? MAIL_FROM : '', fromOk: MAIL_FROM_OK, testSender: ACCOUNTS && /onboarding@resend\.dev/.test(MAIL_FROM), siteLink: !!PUBLIC_URL },
     sms: { on: SMS_REMINDERS, provider: SMS_PROVIDER === 'vonage' ? 'Vonage' : SMS_PROVIDER === 'twilio' ? 'Twilio' : null,
       from: SMS_PROVIDER === 'vonage' ? VONAGE_SMS_FROM : SMS_PROVIDER === 'twilio' ? TWILIO_FROM_NUMBER : '' },
+    push: { on: PUSH_ENABLED, subject: PUSH_ENABLED ? VAPID_SUBJECT : '' },
   };
 }
 function mailTestMsg(to, base) {
@@ -1739,6 +1786,12 @@ function mailAdminMsg(u, subject, message, base) {
   return { to: u.email, subject,
     text: `Hi ${u.name},\n\n${message}\n\nSent from ${db.config.title}${textLink(base)}`,
     html: mailShell('A message for you', mailP(`Hi ${esc(u.name)},`) + paras, base) };
+}
+// The push for the same message. The body deliberately never repeats what the admin actually wrote: a push notification
+// can be read off a lock screen without unlocking it, and an admin's free-text message might say anything, so only the
+// fact that there is one is sent, never its content.
+function pushAdminMsg(u) {
+  pushLater(u, { title: 'New message', body: `${db.config.title} sent you a message. Open the app to read it.`, url: tenantBase() + '/', tag: 'admin-message' });
 }
 const TEST_TEXT = () => `${db.config.title}: this is a test text. If you can read it, text reminders are working.`;
 // Emails: plain table layout. Mail clients drop most modern CSS (gradients, rounded corners, padding on links), so every
@@ -1786,6 +1839,12 @@ function mailBooking(u, bookings, req) {
       + mailP('The calendar invitation is attached. Open it to add the visit to your calendar.'), base),
     attachments: [{ filename: 'visit.ics', content: Buffer.from(icsDoc(bookings.map(b => icsEvent(b, visitTitle())), 'PUBLISH')).toString('base64'), content_type: 'text/calendar; charset=utf-8' }, ...(visitPic ? [visitPic] : [])] });
 }
+function pushBooking(u, bookings) {
+  const who = db.config.personName || db.config.title;
+  pushLater(u, { title: bookings.length === 1 ? 'Visit confirmed' : `${bookings.length} visits confirmed`,
+    body: bookings.length === 1 ? `${longWhen(bookings[0])}, visiting ${who}` : `Visiting ${who}: ${bookings.map(longWhen).join(', ')}`,
+    url: tenantBase() + '/visits', tag: 'booking' });
+}
 function mailCancel(u, bookings, req) {
   const who = db.config.personName || db.config.title, base = siteUrl(req);
   const card = mailCard(bookings.map(b => mailRow('Cancelled', `<b>${esc(longDay(b))}</b><br>${b.start}–${endOf(b.start)}`)), '#fdeeee', '#c0392b');
@@ -1793,6 +1852,11 @@ function mailCancel(u, bookings, req) {
     text: `Hi ${u.name},\n\nThis visit to ${who} has been cancelled:\n${bookings.map(b => `- ${longWhen(b)}`).join('\n')}\n\nThe attached file removes it from your calendar.${textLink(base)}`,
     html: mailShell('Your visit is cancelled', mailP(`Hi ${esc(u.name)}, this visit to <b>${esc(who)}</b> has been cancelled.`) + card + mailP('The attached file removes it from your calendar.'), base),
     attachments: [{ filename: 'cancelled.ics', content: Buffer.from(icsDoc(bookings.map(b => icsEvent(b, visitTitle(), true)), 'CANCEL')).toString('base64'), content_type: 'text/calendar; charset=utf-8' }] });
+}
+function pushCancel(u, bookings) {
+  const who = db.config.personName || db.config.title;
+  pushLater(u, { title: bookings.length === 1 ? 'Visit cancelled' : `${bookings.length} visits cancelled`,
+    body: `Visiting ${who}: ${bookings.map(longWhen).join(', ')}`, url: tenantBase() + '/visits', tag: 'booking' });
 }
 // Tell every admin when a visit is booked or cancelled: who it is for, who did it, and which slots. Only with admin accounts (MASTER_ACCOUNT)
 // and email on. The person who made the change is not told about their own action (they know). Each admin gets their own email, sent in the
@@ -1822,6 +1886,20 @@ function mailAdmins(kind, bookings, { by, owner, req }) {
   for (const a of to) mailLater({ to: a.email, subject, text: `Hi ${a.name},\n\n${text}`, html });
   return to.length;
 }
+// The push for the same alert, one per admin device, with the same lead sentence but none of the contact details or
+// the note the email carries.
+function pushAdmins(kind, bookings, { by, owner }) {
+  if (!accountAdmins() || !bookings.length || !PUSH_ENABLED) return;
+  const to = db.users.filter(u => isAdminUser(u) && (!by || u.id !== by.id));
+  if (!to.length) return;
+  const cancel = kind === 'cancel', first = bookings[0], visitor = first.name;
+  const several = bookings.length > 1, when = several ? `${bookings.length} visits` : longWhen(first);
+  const doer = by && owner && by.id === owner.id ? null : by;
+  const what = cancel ? (several ? 'cancelled these visits' : 'cancelled a visit') : (several ? 'booked these visits' : 'booked a visit');
+  const lead = doer ? `${doer.name} (an admin) ${what} for ${visitor}` : `${visitor} ${what}`;
+  const payload = { title: cancel ? 'A visit was cancelled' : 'A visit was booked', body: `${lead}: ${when}`, url: tenantBase() + '/admin', tag: 'admin-booking' };
+  for (const a of to) pushLater(a, payload);
+}
 // Same look as the booking confirmation, sent the morning of the visit. No req is available (this runs off a timer, not a
 // request), so the link back to the site only appears when PUBLIC_URL is set -- same as the other unattended mails.
 function mailReminder(u, bookings) {
@@ -1831,6 +1909,11 @@ function mailReminder(u, bookings) {
   return mailLater({ to: u.email, subject: bookings.length === 1 ? `Reminder: visiting today at ${bookings[0].start}` : `Reminder: ${bookings.length} visits today`,
     text: `Hi ${u.name},\n\nJust a reminder that you're visiting ${who} today:\n${bookings.map(b => `- ${longWhen(b)}`).join('\n')}\n${db.config.location ? `\nWhere: ${db.config.location}\n` : ''}${textLink(base)}`,
     html: mailShell('See you later today', mailP(`Hi ${esc(u.name)}, just a reminder that you're visiting <b>${esc(who)}</b> today.`) + card, base) });
+}
+function pushReminder(u, bookings) {
+  const who = db.config.personName || db.config.title;
+  pushLater(u, { title: bookings.length === 1 ? `Visiting today at ${bookings[0].start}` : `${bookings.length} visits today`,
+    body: `Visiting ${who} today: ${bookings.map(b => b.start).join(', ')}`, url: tenantBase() + '/visits', tag: 'reminder' });
 }
 
 // Sends the day's reminder emails. "Today" is the booker's configured timezone, matching how slots and the week view work.
@@ -1850,6 +1933,7 @@ function sendDailyReminders() {
   for (const { u, bookings } of byUser.values()) {
     bookings.sort((a, b) => a.start.localeCompare(b.start));
     mailReminder(u, bookings);
+    pushReminder(u, bookings);
   }
 }
 
@@ -2354,13 +2438,17 @@ function talkStream(req, res, b, me) {
 }
 
 // Tell someone they have been added to a board, so an invitation is more than a silent change. At most one email per person
-// per board per hour, so adding and removing someone repeatedly cannot be used to flood their inbox.
+// per board per hour, so adding and removing someone repeatedly cannot be used to flood their inbox or their devices.
 const talkMailed = new Map();
+// Shared by the email and the push: true if this person was already told about this board within the last hour.
+function talkInviteThrottled(b, u) {
+  const key = b.id + ":" + u.id, now = Date.now();
+  if (now - (talkMailed.get(key) || 0) < 3_600_000) return true;
+  talkMailed.set(key, now);
+  return false;
+}
 function mailTalkInvite(u, b, inviter, role, req) {
   if (!u.email) return;
-  const key = b.id + ":" + u.id, now = Date.now();
-  if (now - (talkMailed.get(key) || 0) < 3_600_000) return;
-  talkMailed.set(key, now);
   const owner = userName(b.ownerId), base = siteUrl(req);
   const what = inviter.id === b.ownerId ? `${owner} has added you to their Talk board` : `${inviter.name} has added you to ${owner}'s Talk board`;
   const can = role === "edit" ? "You can help by spelling, correcting and saying sentences, and you can follow the whole conversation." : "You can follow the conversation as it happens.";
@@ -2369,6 +2457,13 @@ function mailTalkInvite(u, b, inviter, role, req) {
     html: mailShell("You've been added to a Talk board", mailP(`Hi ${esc(u.name)}, ${esc(what)}.`)
       + mailCard([mailRow("Board", esc(owner) + "'s Talk board"), mailRow("You can", role === "edit" ? "Help type and correct, and follow the conversation" : "Follow the conversation")])
       + mailP("Sign in and open the <b>Talk</b> tab to see it."), base) });
+}
+// The push for the same event. Unlike the email, this does not need the account to have an email address at all (push
+// and email are independent channels), so it is sent separately rather than from inside mailTalkInvite.
+function pushTalkInvite(u, b, inviter) {
+  const owner = userName(b.ownerId);
+  const what = inviter.id === b.ownerId ? `${owner} added you to their Talk board` : `${inviter.name} added you to ${owner}'s Talk board`;
+  pushLater(u, { title: 'Added to a Talk board', body: what, url: tenantBase() + '/talk/' + b.id, tag: 'talk-' + b.id });
 }
 
 async function talkRoute(req, res, p, url, me) {
@@ -2426,7 +2521,7 @@ async function talkRoute(req, res, p, url, me) {
     if (!u || u.id === b.ownerId) return send(res, 400, { error: 'That person cannot be added.' });
     const had = b.members[u.id], newRole = q.role === 'view' ? 'view' : 'edit';
     b.members[u.id] = newRole; save(); talkRefresh(b);
-    if (had !== newRole) mailTalkInvite(u, b, me, newRole, req);   // best effort: an email problem never stops someone being added
+    if (had !== newRole && !talkInviteThrottled(b, u)) { mailTalkInvite(u, b, me, newRole, req); pushTalkInvite(u, b, me); }   // best effort: a problem with either channel never stops someone being added
     return send(res, 200, boardState(b, me.id));
   }
   if (p === '/api/talk/remove') {
@@ -3162,6 +3257,13 @@ async function route(req, res) {
   // Help site: reachable before any login/access gate, same as it needs to be linkable from the sign-in screen.
   if (req.method === 'GET' && (p === '/help' || p.startsWith('/help/'))) return serveHelp(req, res, p);
 
+  // The push service worker: one file, shared by every board on this server, reachable before any login/access gate
+  // (it has no secrets in it) and never cached so an update is picked up the next time a page registers it.
+  if (req.method === 'GET' && p === '/sw.js') {
+    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' });
+    return res.end(SW_JS);
+  }
+
   // With accounts on, ACCESS_CODE guards sign-up instead (see authRoute); this site-wide gate is for the no-accounts setup.
   if (ACCESS_CODE && !ACCOUNTS && !hasAccess(req)) {
     const code = url.searchParams.get('code'), me = url.searchParams.get('me') || '';
@@ -3268,6 +3370,8 @@ async function route(req, res) {
       const made = r.created.map(c => db.bookings.find(x => x.key === key && x.date === c.date && x.start === c.start)).filter(Boolean);
       mailBooking(me, made, req);
       mailAdmins('book', made, { by: me, owner: me, req });
+      pushBooking(me, made);
+      pushAdmins('book', made, { by: me, owner: me });
     }
     return send(res, r.created.length ? 200 : 409, { ...r, error: r.created.length ? undefined : `Couldn't book: ${r.skipped[0]?.reason}` });
   }
@@ -3289,6 +3393,8 @@ async function route(req, res) {
     const owner = userForKey(target.key), coming = gone.filter(x => x.date >= today);
     if (owner && !owner.blocked && coming.length) mailCancel(owner, coming, req);
     mailAdmins('cancel', gone.slice().sort((x, y) => (x.date + x.start).localeCompare(y.date + y.start)), { by: me, owner, req });
+    if (owner && !owner.blocked && coming.length) pushCancel(owner, coming);
+    pushAdmins('cancel', gone.slice().sort((x, y) => (x.date + x.start).localeCompare(y.date + y.start)), { by: me, owner });
     return send(res, 200, { cancelled: gone.length });
   }
 
@@ -3313,6 +3419,34 @@ async function route(req, res) {
   }
 
   if (p.startsWith('/api/talk/')) return talkRoute(req, res, p, url, me);
+
+  // ---------- web push ----------
+  // Turning notifications on or off for this device: the subscription itself (endpoint and keys) comes from the
+  // browser's PushManager, sent here just to be kept on the account. A device is matched by its endpoint, so
+  // subscribing again (a permission re-grant, a new service worker) replaces the old row rather than duplicating it.
+  if (p.startsWith('/api/push/')) {
+    if (!ACCOUNTS || !me) return send(res, 403, { error: 'Sign in to turn on notifications.' });
+    if (req.method === 'GET' && p === '/api/push/key') return send(res, 200, { enabled: PUSH_ENABLED, publicKey: PUSH_ENABLED ? VAPID_PUBLIC_KEY : '', subscribed: (me.pushSubs || []).length });
+    const b = await body(req);
+    if (req.method === 'POST' && p === '/api/push/subscribe') {
+      if (!PUSH_ENABLED) return send(res, 400, { error: 'Notifications are not set up on this server.' });
+      const sub = b.subscription;
+      if (!sub || typeof sub.endpoint !== 'string' || !sub.endpoint || !sub.keys || typeof sub.keys.p256dh !== 'string' || typeof sub.keys.auth !== 'string') return send(res, 400, { error: 'That does not look like a push subscription.' });
+      const cleanSub = { endpoint: sub.endpoint.slice(0, 500), keys: { p256dh: sub.keys.p256dh.slice(0, 200), auth: sub.keys.auth.slice(0, 200) }, addedAt: Date.now(), ua: String(req.headers['user-agent'] || '').slice(0, 200) };
+      me.pushSubs = (me.pushSubs || []).filter(s => s.endpoint !== cleanSub.endpoint);
+      me.pushSubs.push(cleanSub);
+      if (me.pushSubs.length > PUSH_MAX_SUBS) me.pushSubs = me.pushSubs.slice(-PUSH_MAX_SUBS);
+      save();
+      return send(res, 200, { ok: true, subscribed: me.pushSubs.length });
+    }
+    if (req.method === 'POST' && p === '/api/push/unsubscribe') {
+      const before = (me.pushSubs || []).length;
+      me.pushSubs = (me.pushSubs || []).filter(s => s.endpoint !== b.endpoint);
+      if (me.pushSubs.length !== before) save();
+      return send(res, 200, { ok: true, subscribed: me.pushSubs.length });
+    }
+    return send(res, 404, { error: 'not found' });
+  }
 
   // ---------- word game ----------
   if (p.startsWith('/api/game/')) {
@@ -3355,6 +3489,7 @@ async function route(req, res) {
         const g = { id: newId, type: b.type, hostId: me.id, createdAt: now, startedAt: null, deadline: null, seriesId, roundNo, invited, players: { [me.id]: { joinedAt: now } } };
         db.games.push(g);
         save();
+        pushGameInvites(me, g);
         return send(res, 200, publicGame(g, me.id));
       }
       if (b.type === 'connections') {
@@ -3369,6 +3504,7 @@ async function route(req, res) {
           solved: [], mistakes: 0, invited, players: { [me.id]: competitive ? { joinedAt: now, guesses: 0, solved: [], mistakes: 0 } : { joinedAt: now } } };
         db.games.push(g);
         save();
+        pushGameInvites(me, g);
         return send(res, 200, publicGame(g, me.id));
       }
       if (b.type === 'anagram') {
@@ -3382,6 +3518,7 @@ async function route(req, res) {
           invited, players: { [me.id]: { joinedAt: now } } };
         db.games.push(g);
         save();
+        pushGameInvites(me, g);
         return send(res, 200, publicGame(g, me.id));
       }
       if (b.type === 'boggle') {
@@ -3391,6 +3528,7 @@ async function route(req, res) {
           invited, players: { [me.id]: { joinedAt: now, words: [] } } };
         db.games.push(g);
         save();
+        pushGameInvites(me, g);
         return send(res, 200, publicGame(g, me.id));
       }
       if (b.type === 'wordcross') {
@@ -3401,6 +3539,7 @@ async function route(req, res) {
           invited, players: { [me.id]: { joinedAt: now, rack: [], points: 0 } } };
         db.games.push(g);
         save();
+        pushGameInvites(me, g);
         return send(res, 200, publicGame(g, me.id));
       }
       {
@@ -3409,6 +3548,7 @@ async function route(req, res) {
           invited, players: { [me.id]: { joinedAt: now, guesses: [] } } };
         db.games.push(g);
         save();
+        pushGameInvites(me, g);
         return send(res, 200, publicGame(g, me.id));
       }
     }
@@ -3715,7 +3855,7 @@ async function route(req, res) {
       const metrics = userMetrics();
       return send(res, 200, { enabled: ACCOUNTS, roles: accountAdmins(), me: me ? me.id : null, users: db.users.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.createdAt - b.createdAt)
         .map(u => ({ id: u.id, key: u.key, email: u.email, name: u.name, verified: !!u.verified, blocked: !!u.blocked, createdAt: u.createdAt, lastLogin: u.lastLogin || 0,
-          admin: isMasterUser(u) || (accountAdmins() && ['owner', 'helper'].includes(roleOf(u))), role: roleOf(u), master: isMasterUser(u), ...metrics.get(u.id) })) });
+          admin: isMasterUser(u) || (accountAdmins() && ['owner', 'helper'].includes(roleOf(u))), role: roleOf(u), master: isMasterUser(u), notifications: (u.pushSubs || []).length, ...metrics.get(u.id) })) });
     }
     // This board's address and join code, for its owners (to share). The original ward's sign-up code is ACCESS_CODE on the server instead.
     if (req.method === 'GET' && p === '/api/admin/board') {
@@ -3744,7 +3884,7 @@ async function route(req, res) {
         const r = await smsSend(to, `${db.config.title}: ${message}`);
         return send(res, 200, r.ok ? { ok: true } : { ok: false, ...smsProblem(r) });
       }
-      try { await sendMail(mailAdminMsg(u, clean(b.subject, 120) || `A message from ${db.config.title}`, message, siteUrl(req))); return send(res, 200, { ok: true }); }
+      try { await sendMail(mailAdminMsg(u, clean(b.subject, 120) || `A message from ${db.config.title}`, message, siteUrl(req))); pushAdminMsg(u); return send(res, 200, { ok: true }); }
       catch (e) { console.warn('admin email failed:', redact(e.message)); return send(res, 200, { ok: false, ...mailProblem(e) }); }
     }
     // Send one message straight to a visit's own contact details: the UK mobile given for this specific visit, or the
@@ -3793,6 +3933,17 @@ async function route(req, res) {
       if (limited(req, 'testmsg', 10, 600_000)) return send(res, 429, { error: 'That is a lot of test messages. Please wait a few minutes and try again.' });
       const r = await smsSend(to, TEST_TEXT());
       return send(res, 200, r.ok ? { ok: true, to } : { ok: false, to, ...smsProblem(r) });
+    }
+    // Push has no address to type in: it can only go to a device already subscribed on the signed-in admin's own
+    // account (Settings → Notifications), so this tests whichever device subscribed most recently.
+    if (req.method === 'POST' && p === '/api/admin/messaging/test-push') {
+      if (!PUSH_ENABLED) return send(res, 400, { error: 'Notifications are not set up. Set VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT first (see the README).' });
+      if (!me) return send(res, 400, { error: 'Sign in as an account, then turn notifications on for this device in Settings first.' });
+      if (!(me.pushSubs || []).length) return send(res, 400, { error: 'Turn notifications on for this device first, in Settings → Notifications.' });
+      if (limited(req, 'testmsg', 10, 600_000)) return send(res, 429, { error: 'That is a lot of test messages. Please wait a few minutes and try again.' });
+      const sub = me.pushSubs[me.pushSubs.length - 1];
+      try { await sendPushTo(me, sub, { title: 'Test notification', body: `This is a test from ${db.config.title}. If you can see this, notifications are working.`, url: tenantBase() + '/', tag: 'test' }); return send(res, 200, { ok: true }); }
+      catch (e) { return send(res, 200, { ok: false, ...pushProblem(e) }); }
     }
     // Gallery pictures (the pictures/ folder): the admin can add and remove them from the Photos tab.
     if (req.method === 'POST' && p === '/api/admin/pictures/add') {
@@ -3846,8 +3997,9 @@ async function route(req, res) {
       const r = makeBooking(bookKey, b);
       if (r.error) return send(res, 400, { error: r.error });
       const made = r.created.map(c => db.bookings.find(x => x.key === bookKey && x.date === c.date && x.start === c.start)).filter(Boolean);
-      if (targetUser && targetUser.verified && made.length) mailBooking(targetUser, made, req);
+      if (targetUser && targetUser.verified && made.length) { mailBooking(targetUser, made, req); pushBooking(targetUser, made); }
       mailAdmins('book', made, { by: me, owner: targetUser, req });
+      pushAdmins('book', made, { by: me, owner: targetUser });
       return send(res, r.created.length ? 200 : 409, { ...r, error: r.created.length ? undefined : `Couldn't book: ${r.skipped[0]?.reason}` });
     }
     if (req.method === 'POST' && p === '/api/admin/reset-bookings') {

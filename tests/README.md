@@ -13,7 +13,7 @@ tests/
 ```
 
 `package.json` gets `"test": "node tests/run-all.js"`. Tests are plain scripts that print `ok` / `FAIL` lines and a final
-`... PASSED`, in the spirit of the zero-dependency app. No test framework.
+`... PASSED`, in the spirit of the standard-library-first app (see Dependencies in `.kiro/steering/tech.md`). No test framework.
 
 ## Running the suite in parallel
 

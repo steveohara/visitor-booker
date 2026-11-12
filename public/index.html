@@ -1088,6 +1088,7 @@ const ICONS = {
   mic: '<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>',
   chevron: '<path d="M6 9l6 6 6-6"/>',
   trash: '<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/><path d="M10 11v6M14 11v6"/>',
+  bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
 };
 const SVGNS = 'http://www.w3.org/2000/svg';
 function ic(name) {
@@ -1430,9 +1431,10 @@ function render() {
 const TAB_PATH = { book: '/', mine: '/visits', photos: '/photos', play: '/play', talk: '/talk', settings: '/settings', admin: '/admin' };
 const TAB_TITLE = { mine: 'My visits', photos: 'Photos', play: 'Play', talk: 'Talk', settings: 'Settings', admin: 'Admin' };
 const ROUTE_ID = /^[A-Za-z0-9_-]{1,64}$/;
-// Settings has sections: the account (a form with its own Save button, only when accounts are on), sounds, and face gestures (both take effect at once).
-const SET_TABS = ['account', 'sounds', 'gestures'];
-const setTabs = () => SET_TABS.filter(t => t !== 'account' || S.accounts);
+// Settings has sections: the account (a form with its own Save button, only when accounts are on), sounds, face
+// gestures (both take effect at once), and notifications (push, also per device).
+const SET_TABS = ['account', 'sounds', 'gestures', 'notifications'];
+const setTabs = () => SET_TABS.filter(t => (t !== 'account' && t !== 'notifications') || S.accounts);
 const setTabNow = () => setTabs().includes(S.setTab) ? S.setTab : setTabs()[0];
 const NAV = { applying: 0, replaceNext: false, start: null };
 function parseRoute(pathname) {
@@ -1945,6 +1947,69 @@ function mineView() {
 // Name, email and password, all editable while signed in. Changing the password or email needs the current
 // password typed again (so a session left open on a shared device can't be used to take over the account).
 // Changing the email doesn't take effect until the code we send to the *new* address is entered.
+// ---------- web push (an extra channel alongside email, never instead of it; off until turned on, per device) ----------
+let swReg = null;
+async function ensureSW() {
+  if (!('serviceWorker' in navigator)) return null;
+  try { return swReg ||= await navigator.serviceWorker.register('/sw.js'); } catch { return null; }
+}
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && typeof Notification !== 'undefined';
+// The VAPID public key the server sends with every /api/week (see publicConfig), turned into the byte array PushManager wants.
+const urlBase64ToUint8Array = base64 => {
+  const b64 = (base64 + '='.repeat((4 - base64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(b64), out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+};
+async function pushSubscription() {
+  if (!pushSupported()) return null;
+  const reg = await ensureSW();
+  return reg ? reg.pushManager.getSubscription() : null;
+}
+async function pushTurnOn() {
+  const key = S.data?.config?.pushPublicKey;
+  if (!key) throw new Error('Notifications are not set up on this server.');
+  if (Notification.permission === 'denied') throw new Error('Notifications are blocked for this site. Allow them in your browser settings, then try again.');
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') throw new Error('Notifications were not turned on.');
+  const reg = await ensureSW();
+  if (!reg) throw new Error("This browser can't use notifications.");
+  const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) });
+  await api('/api/push/subscribe', { subscription: sub.toJSON() });
+}
+async function pushTurnOff() {
+  const reg = await ensureSW();
+  const sub = reg && await reg.pushManager.getSubscription();
+  if (sub) { try { await api('/api/push/unsubscribe', { endpoint: sub.endpoint }); } catch {} await sub.unsubscribe(); }
+}
+async function refreshPushStatus() {
+  if (S.pushChecking) return;
+  S.pushChecking = true;
+  S.pushOn = !!(await pushSubscription().catch(() => null));
+  S.pushChecking = false;
+  render();
+}
+function notificationsCard() {
+  const key = S.data?.config?.pushPublicKey;
+  let body;
+  if (!S.user) body = h('p', { class: 'muted' }, 'Sign in to turn on notifications.');
+  else if (!key) body = h('p', { class: 'muted' }, 'Notifications are not set up on this server.');
+  else if (!pushSupported()) body = h('p', { class: 'muted' }, "This browser does not support notifications. They work in most desktop and Android browsers, and in Safari on a Mac (or an iPhone or iPad after adding this site to the Home Screen).");
+  else if (Notification.permission === 'denied') body = h('p', { class: 'muted' }, 'Notifications are blocked for this site. To turn them on, allow notifications for this site in your browser or device settings, then come back here.');
+  else {
+    if (S.pushOn === undefined) refreshPushStatus();
+    const on = !!S.pushOn;
+    body = h('label', { class: 'check', style: 'margin:0' }, h('input', { type: 'checkbox', checked: on, disabled: !!S.pushBusy, onchange: async e => {
+      const want = e.target.checked;
+      S.pushBusy = true; render();
+      try { await (want ? pushTurnOn() : pushTurnOff()); S.pushOn = want; sfx('done'); }
+      catch (ex) { toast(ex.message || 'Could not change notifications'); }
+      S.pushBusy = false; render();
+    } }), 'Notifications on this device');
+  }
+  return h('div', { class: 'help', style: 'margin-top:0' }, body,
+    h('p', { class: 'muted tk-note', style: 'margin:8px 0 0' }, 'Alongside the usual emails, not instead of them: a visit confirmed or cancelled, the morning reminder, a message from the admin, being added to a Talk board, and a new game invitation. This is kept on this device: turn it on separately on each phone or computer you use.'));
+}
 function settingsView() {
   let accountCard = null;
   if (S.user) {
@@ -1988,14 +2053,17 @@ function settingsView() {
       h('div', { class: 'muted', style: 'margin:2px 0' }, 'Sign in to change your name, email or password.'));
   }
   // Sections, so the account form (which is saved with its button) is not mixed up with settings that work the moment they change.
-  const now = setTabNow(), names = { account: ['users', 'Account'], sounds: ['speaker', 'Sounds'], gestures: ['face', 'Gestures'] };
-  const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Settings section' }, setTabs().map(t =>
-    h('button', { type: 'button', 'aria-pressed': now === t, onclick: () => { if (S.setTab === t && now === t) return; S.setTab = t; render(); } }, ic(names[t][0]), names[t][1])));
+  const now = setTabNow(), names = { account: ['users', 'Account'], sounds: ['speaker', 'Sounds'], gestures: ['face', 'Gestures'], notifications: ['bell', 'Notifications'] };
+  const segBtns = {};
+  const seg = h('div', { class: 'seg kind-seg', role: 'group', 'aria-label': 'Settings section' }, setTabs().map(t =>
+    segBtns[t] = h('button', { type: 'button', 'aria-pressed': now === t, onclick: () => { if (S.setTab === t && now === t) return; S.setTab = t; render(); } }, ic(names[t][0]), names[t][1])));
+  requestAnimationFrame(() => segBtns[now]?.scrollIntoView({ inline: 'center', block: 'nearest' }));   // the row scrolls sideways on a narrow phone; keep whichever section is open in view
   const body = now === 'account' ? accountCard
     : now === 'sounds' ? h('div', { class: 'help', style: 'margin-top:0' },
       h('label', { class: 'check', style: 'margin:0' }, h('input', { type: 'checkbox', checked: soundOn(),
         onchange: e => { ls.set('vsound', e.target.checked ? 'on' : 'off'); if (e.target.checked) sfx('done'); } }), 'Play sounds'),
       h('p', { class: 'muted tk-note', style: 'margin:8px 0 0' }, 'Short sounds when you book, cancel or finish something. This is kept on this device and takes effect straight away. A Talk board’s voice and key clicks are set in that board’s menu.'))
+    : now === 'notifications' ? notificationsCard()
     : gestureCard();
   // The Gestures card fills whatever height is left in the window and scrolls inside itself; Account and Sounds
   // are short and stay their natural height, so only this tab gets the filling treatment.
@@ -6182,11 +6250,24 @@ async function messagingSheet() {
   };
   const emailIn = h('input', { type: 'email', inputmode: 'email', autocomplete: 'off', placeholder: 'name@example.com', value: S.user ? S.user.email : '' });
   const smsIn = h('input', { type: 'tel', inputmode: 'tel', autocomplete: 'off', placeholder: '07700 900123' });
-  const e = st.email, m = st.sms;
+  const e = st.email, m = st.sms, p = st.push;
   const emailWarn = [];
   if (e.on && e.testSender) emailWarn.push("The sender is Resend's test address, which can only email your own Resend account address. Verify a domain in Resend and set MAIL_FROM to use it.");
   if (e.on && !e.fromOk) emailWarn.push('MAIL_FROM does not look like a valid sender, so emails will not send.');
   if (e.on && !e.siteLink) emailWarn.push('PUBLIC_URL is not set, so sign-up and password emails have no link back to the site.');
+  const pushSender = () => {
+    const out = h('p', { class: 'ms-result', role: 'status', 'aria-live': 'polite' });
+    const go = h('button', { class: 'btn primary', type: 'submit' }, 'Send test notification');
+    return h('form', { onsubmit: async ev => {
+      ev.preventDefault(); out.className = 'ms-result'; out.textContent = '';
+      go.disabled = true; go.textContent = 'Sending…';
+      try {
+        const r = await api('/api/admin/messaging/test-push', {});
+        if (r.ok) { show(out, true, 'Sent. Check whichever device you most recently turned notifications on on.'); sfx('done'); } else show(out, false, 'Not sent. ' + r.problem, r.detail);
+      } catch (err) { show(out, false, 'Not sent. ' + err.message); }
+      go.disabled = false; go.textContent = 'Send test notification';
+    } }, h('p', { class: 'muted', style: 'margin:0 0 8px;font-size:13.5px' }, 'This goes to your own account, on whichever device you most recently turned notifications on on in Settings → Notifications.'), h('div', { class: 'actions' }, go), out);
+  };
   const close = sheet(h('div', {},
     h('h3', {}, 'Check email and text settings'),
     section({ title: 'Email', warnings: emailWarn,
@@ -6198,6 +6279,9 @@ async function messagingSheet() {
       form: m.on ? sender({ label: 'Send a test text to (a UK mobile)', input: smsIn, goText: 'Send test text', path: '/api/admin/messaging/test-sms', body: () => ({ to: smsIn.value }),
         okText: r => `Handed to ${m.provider} to send to ${r.to}. Check that phone. ${m.provider} can take a minute.`,
         note: 'This sends one real text, which may cost a few pence. The app is told that the text was accepted, not that it arrived.' }) : null }),
+    section({ title: 'Push notifications',
+      status: p.on ? 'Push notifications are on, alongside email, for anyone who turns them on for a device in Settings.' : 'Push notifications are off. To turn them on, set VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT on the server (the README explains how).',
+      form: p.on ? pushSender() : null }),
     h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'))));
 }
 // Deliberately awkward: the button stays disabled until RESET is typed.

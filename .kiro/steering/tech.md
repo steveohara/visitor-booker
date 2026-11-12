@@ -4,7 +4,7 @@
 
 | Path | What it is |
 |---|---|
-| `server.js` | The whole backend: one Node process, no framework, **no runtime dependencies** (Node 18+, built-ins only). `sharp` is an optional extra for thumbnails. |
+| `server.js` | The whole backend: one Node process, no framework, built on the Node standard library with as few extra runtime dependencies as make sense (currently `web-push`, for notifications; see Dependencies below). `sharp` is an optional extra for thumbnails. |
 | `docs/multi-tenant.md` | How boards (tenants) work: data layout, addresses, accounts, lifecycle, erasure, security, limits. Read it before touching storage, sessions or file paths. |
 | `public/index.html` | The whole client: one file of vanilla JavaScript, CSS and HTML. No framework and no build step. |
 | `public/vendor/` | Third-party browser files fetched by `npm run vendor` (MediaPipe face model). Git-ignored, never committed. |
@@ -80,9 +80,16 @@ Standing guidance from the developer for anything that reads camera frames:
 
 ## Dependencies
 
-- Prefer the Node standard library. Add a dependency only when there is no sensible alternative, and say why.
-- Runtime dependencies are `sharp` only (optional). Everything else is a **dev** dependency (`@mediapipe/tasks-vision`, test tooling).
-  The Docker image installs with `--omit=dev`, so a dev dependency never reaches production.
+- Prefer the Node standard library, and keep the number of runtime dependencies as small as it sensibly can be. That does
+  not mean none: where hand-rolling something would be slower, riskier or just reinvent a solved problem (cryptography,
+  a well-known wire protocol), add the dependency instead, as long as it is **freely distributable** (a permissive licence
+  that allows this app's use, e.g. MIT, Apache-2.0, BSD) and you say why in the commit or the steering file. Prefer a small,
+  well-maintained, widely used package over a bigger framework.
+- Runtime dependencies today: `sharp` (optional, thumbnails) and `web-push` (VAPID-signed, encrypted web push notifications;
+  hand-rolling RFC 8291/8292 was judged a worse trade-off than a well-tested dependency, since a subtly wrong encryption
+  implementation fails silently and is hard to verify against real browsers). Everything else is a **dev** dependency
+  (`@mediapipe/tasks-vision`, test tooling). The Docker image installs with `--omit=dev`, so a dev dependency never reaches
+  production, but anything in `dependencies` does: keep that list short and justified.
 - If something is better done in the browser with **WebAssembly**, do it that way (Chrome is the target where a choice is needed),
   and vendor the files rather than loading them from a CDN.
 - Pin versions of vendored or model files exactly.

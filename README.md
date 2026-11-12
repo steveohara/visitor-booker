@@ -304,6 +304,22 @@ Set `RESEND_API_KEY` (from [Resend](https://resend.com)) and the site asks every
 
 **Resend setup:** create an API key, then **verify a domain** in Resend and set `MAIL_FROM` to an address on it. The default sender (`onboarding@resend.dev`) only delivers to your own Resend account address, so it's for testing only (the server warns at startup). Leave `RESEND_API_KEY` unset and the site works as before, without accounts or email.
 
+## Web push notifications (optional)
+An extra channel alongside email, never instead of it: anyone signed in can turn on notifications for a device in **Settings → Notifications**, and from then on that device gets a real push notification (the kind that can show on a lock screen) for most of the same events that already send an email, plus one thing email never covers.
+
+- **Set up once:** make a VAPID key pair (`npx web-push generate-vapid-keys`, or any RFC 8292 VAPID key generator) and set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (a contact address, `mailto:you@example.com`, or your site's `https://` URL — the push services use it to reach you if your server is misbehaving). All three are needed; with any missing, push stays off and Settings says so plainly.
+- **What it covers, alongside the matching email:** a visit confirmed or cancelled, the admin's "a visit was booked/cancelled" alert to every *other* admin, the morning reminder, the admin's own message to an account, and being added to a Talk board. **Game invitations are push-only** — there has never been an email for these, and the point is to reach someone who does not have the Play tab open to notice by polling.
+- **Verification codes, password resets and change-email codes are email-only, deliberately.** They exist precisely to prove you own an email address or to recover access when something else has gone wrong, which is exactly when a push subscription on this device might not exist yet either.
+- **Never repeats sensitive content.** The admin's message to someone can say anything, and a push notification can be read off a lock screen without unlocking it, so that one only ever says a message is waiting, never what it says. The booking and reminder pushes are no more revealing than the existing SMS reminders (a time, who is visiting), and the push for an admin alert never carries a phone number or a note the way the email does.
+- **Per device, not per account**, the same way a push subscription always works: turning it on in Settings asks the browser for permission, registers `public/sw.js` (a tiny service worker that does nothing but show a notification and open the right screen when it's tapped — no caching, no offline support), and keeps the resulting subscription on the account (`u.pushSubs`, matched by its endpoint so turning it on again on the same device replaces the old row rather than piling up). Turning it off removes that one device's row. A dead subscription (the push service says the device unsubscribed or was wiped, HTTP 404/410) is removed by itself, never retried for ever.
+- **Checking it works (admin):** Admin → **Check email and text settings** has a Push notifications section alongside Email and Text messages, with its own **Send test notification** button that pushes to whichever device the signed-in admin most recently turned notifications on on.
+- Built on the [`web-push`](https://github.com/web-push-libs/web-push) package (VAPID signing and payload encryption, RFC 8291/8292); see **Dependencies** in `.kiro/steering/tech.md` for why this one dependency exists in an otherwise standard-library server.
+
+| env | purpose |
+|---|---|
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | the VAPID key pair for push notifications (`npx web-push generate-vapid-keys`). Both needed, with `VAPID_SUBJECT`, or push stays off. |
+| `VAPID_SUBJECT` | a contact address for the key pair: `mailto:you@example.com`, or your site's `https://` URL. |
+
 ## SMS reminders (optional)
 As well as (or instead of) email reminders, visitors can ask for a text message on the morning of their visit. This works independently of accounts/email; it only needs a UK mobile number on the booking.
 
@@ -323,6 +339,7 @@ As well as (or instead of) email reminders, visitors can ask for a text message 
 ## Security
 Up to three layers, all set as environment variables:
 - **`RESEND_API_KEY`: accounts (see above).** Email + password sign-in with email confirmation. Passwords are stored as salted scrypt hashes, never in plain text. Wrong-password and wrong-code attempts are rate limited, signing up with an existing email reveals nothing (the owner gets an email instead), one account locks for 15 minutes after 10 wrong passwords, and data is only ever shown to the signed-in person who owns it. Everything (pages' data, API, pictures, thumbnails) needs a valid session.
+- **Push notifications (`VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT`):** an extra, opt-in channel per device, never a replacement for the checks above; see **Web push notifications**. The private key never leaves the server or appears in any API response; the public key is not a secret (it has to reach the browser to subscribe).
 - **`ACCESS_CODE`: the shared code.** With accounts on it's the invitation code needed to *create* an account (above). Without accounts it's the site-wide visitor password: Everything is locked behind it: the page, the API, gallery pictures, thumbnails and booking pictures. Visitors without it see only a code prompt. Entering it (or opening a `?code=…` link) sets a cookie that lasts a year, so it's asked for once per device. It is case-insensitive and shared by everyone, so to cut someone off you change the code and send out the new link. If it isn't set, anyone with the link can use the site and the server prints a warning at startup.
 - **`ADMIN_PASSWORD`: the admin password.** Needed for `/admin` and every admin action, including adding and deleting gallery pictures. Sent in a request header, never stored in the page; signing out clears it. With `MASTER_ACCOUNT` set (and email on), the admin section is for admin accounts instead, protected by each admin's own sign-in, and the password is not accepted for it. Keep the number of admins small: each one can do everything, including making more admins.
 - **Lockout:** after 8 wrong codes or wrong admin passwords, that address is refused for 15 minutes. Set `TRUST_PROXY=1` behind a proxy so it counts real visitors.
@@ -350,7 +367,7 @@ Up to three layers, all set as environment variables:
 
 ## Run
 ```bash
-npm install   # optional: adds sharp for thumbnails
+npm install   # web-push (notifications) is required; sharp (thumbnails) is optional
 npm run vendor   # optional: the Talk board's camera-gesture files (see Talk board)
 ADMIN_PASSWORD='something-long' ACCESS_CODE='sunflower' node server.js   # Node 18+
 ```
@@ -360,6 +377,7 @@ ADMIN_PASSWORD='something-long' ACCESS_CODE='sunflower' node server.js   # Node 
 | `MASTER_ACCOUNT` | the email address of the **master admin** account. With email on (`RESEND_API_KEY`), it switches the admin section to admin accounts: only admins can open it, admins choose other admins in Admin → Users, and every admin is emailed when a visit is booked or cancelled. The person signs up with this address as normal. The server log warns if no confirmed account has it yet |
 | `ACCESS_CODE` | **recommended**: the shared code. With accounts on, it must be entered to create an account; without accounts, it's the site-wide password. Without it anyone with the link can use the site (the server warns at startup). Everything (pages, API, pictures) is locked behind a code prompt; remembered for a year via cookie. Share as `https://your.site/?code=sunflower` and nobody ever has to type it. After 8 wrong codes (or wrong admin passwords) an address is locked out for 15 minutes. |
 | `RESEND_API_KEY` | turns on accounts: sign-up with email confirmation, and booking/cancellation emails with `.ics` attachments, sent through Resend. Unset = no accounts. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | turns on web push notifications, an extra channel alongside email (see **Web push notifications**). All three needed, or push stays off. |
 | `BLOCK_DISPOSABLE_EMAIL` | default on: refuses sign-up and make-a-board requests from a small bundled list of disposable/throwaway email domains (`words/disposable-email-domains.txt`). Set to `0`, `false`, `no` or `off` to switch it off. |
 | `MAX_SIGNUPS_PER_DAY` | the most accounts one board will confirm in a day. Default `50`; `0` is no limit. Separate from `MAX_NEW_BOARDS_PER_DAY` below, which caps new *boards*, not accounts on an existing one. |
 | `MAIL_FROM` | the sender, e.g. `Visits <visits@yourdomain.com>`, which must be on a domain verified in Resend (default `Visit booker <onboarding@resend.dev>` is test-only). |

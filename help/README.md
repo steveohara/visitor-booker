@@ -9,9 +9,9 @@ is built in via Starlight/Pagefind, so there's nothing to configure.
 
 ## Why this isn't part of the root project
 
-The main app (`../server.js`) is deliberately zero-dependency. This help site needs Astro, Starlight and
-their own dependencies, so it lives in its own folder with its own `package.json` and `node_modules`,
-kept entirely separate from the root project's.
+The main app (`../server.js`) deliberately keeps its own runtime dependencies to a minimum (currently `web-push`, for
+notifications, plus optional `sharp`). This help site needs Astro, Starlight and their own dependencies, so it lives
+in its own folder with its own `package.json` and `node_modules`, kept entirely separate from the root project's.
 
 ## What's committed and what isn't
 

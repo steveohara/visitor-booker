@@ -29,6 +29,7 @@ export default defineConfig({
           items: [
             { label: 'Accounts and email', slug: 'accounts-and-email' },
             { label: 'SMS reminders', slug: 'sms-reminders' },
+            { label: 'Push notifications', slug: 'push-notifications' },
           ],
         },
         {
