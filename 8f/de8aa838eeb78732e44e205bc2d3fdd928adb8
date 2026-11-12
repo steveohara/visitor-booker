@@ -1,0 +1,30 @@
+.kiro/steering/tech.md
+  h_32373f709924d7 30-32,51
+README.md
+  h_32373f709924d7 310-311,314,341,361,407,445,479-482,508
+public/index.html
+  h_32373f709924d7 1228-1236,1239-1240,1243-1245,1259
+scripts/backup-lib.js
+  h_32373f709924d7 74-79
+scripts/hash-password.js
+  h_32373f709924d7 7-9
+server.js
+  h_32373f709924d7 98,108-132,146-160,241-247,249,364,1561-1568,1572,1690-1695,1697-1709,1711-1715,2172,3278-3279,3354
+tests/backup.test.js
+  h_32373f709924d7 200-201
+tests/modal-focus.test.js
+  h_32373f709924d7 1-84
+tests/server-hardening.test.js
+  h_32373f709924d7 1-152
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8fde8aa838eeb78732e44e205bc2d3fdd928adb8",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
