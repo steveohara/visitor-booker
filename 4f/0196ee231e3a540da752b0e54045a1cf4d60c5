@@ -1,0 +1,24 @@
+README.md
+  h_32373f709924d7 208-211,213-219
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 36,61
+help/src/content/docs/wordcross.mdx
+  h_32373f709924d7 10,38,42-45,57-63,82-83,98-100
+public/index.html
+  h_32373f709924d7 854-858,871,880-897,3227,4862,4899,4903,4960,5141,5146,5151,5168,5171-5173,5204,5208-5230,5236,5269,5272-5273,5275-5279,5286,5288,5290,5295,5307,5328-5367,5375,5386,5400
+tests/screenshots/wordcross.js
+  h_32373f709924d7 56-58
+tests/wordcross-ui.test.js
+  h_32373f709924d7 54-63,71-80,82,117-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4f0196ee231e3a540da752b0e54045a1cf4d60c5",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
