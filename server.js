@@ -184,6 +184,7 @@ const DEFAULT_CONFIG = {
   faviconUrl: '',          // data: URL image, used as the browser tab icon
   personPhotoUrl: '',      // data: URL image, shown next to the person's name
   location: '',            // e.g. "St Thomas' Hospital, Evelina ward 3"
+  mapUrl: '',              // a Google Maps link to that place (see cleanMapUrl), shown to visitors as a pin icon; '' for none
   notice: '',              // free text shown at the top (ward rules, what to bring...)
   timezone: 'Europe/London',
   slotMinutes: 60,
@@ -527,8 +528,8 @@ function week(from, days, key, admin) {
   return { from, today: now.date, maxDate: addDays(now.date, db.config.windowDays), days: out };
 }
 function publicConfig() {
-  const { title, personName, faviconUrl, personPhotoUrl, location, notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone } = db.config;
-  return { title, personName, faviconUrl, personPhotoUrl, location, notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone, smsReminders: smsAvailable(), pushPublicKey: PUSH_ENABLED ? VAPID_PUBLIC_KEY : '' };
+  const { title, personName, faviconUrl, personPhotoUrl, location, mapUrl, notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone } = db.config;
+  return { title, personName, faviconUrl, personPhotoUrl, location, mapUrl: mapUrl || '', notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone, smsReminders: smsAvailable(), pushPublicKey: PUSH_ENABLED ? VAPID_PUBLIC_KEY : '' };
 }
 
 const thumbJobs = new Map(); // picture path -> in-flight promise, so a thumbnail is never built twice at once
@@ -1580,6 +1581,31 @@ const hasAccess = req => (req.headers.cookie || '').split(/;\s*/).includes('vc='
 // Is this request from the admin? With admin accounts (see MASTER_ACCOUNT), the signed-in person must be one; otherwise, the admin password header.
 const isAdmin = req => accountAdmins() ? isAdminUser(req._me) : (!!ADMIN_PASSWORD && safeEq(req.headers['x-admin'] || '', ADMIN_PASSWORD));
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+// The map link for the ward (Settings -> Location / ward). Takes what an admin pasted and returns a safe Google Maps address, '' for nothing
+// (which clears it), or null when it is not one. It accepts a link copied from Google Maps (Share -> Copy link gives maps.app.goo.gl/...;
+// the address bar gives google.com/maps/... or google.co.uk/maps/...), a link with other words around it (some phones add the place's name), or a
+// pair of coordinates such as "51.5014, -0.1195". Only Google's own addresses over https are kept, so the pin can never go anywhere else.
+const GOOGLE_HOST = '(?:www\\.)?google\\.(?:com?\\.[a-z]{2}|com|[a-z]{2})';
+const MAP_HOST_RE = new RegExp(`^(?:${GOOGLE_HOST}|maps\\.google\\.(?:com?\\.[a-z]{2}|com|[a-z]{2})|maps\\.app\\.goo\\.gl|goo\\.gl)$`);
+const MAP_LINK_PROBLEM = 'That is not a Google Maps link. In Google Maps, find the place, tap Share, then Copy link, and paste that here.';
+function cleanMapUrl(text) {
+  const s = clean(text, 1000);
+  if (!s) return '';
+  const xy = s.match(/^(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)$/);
+  if (xy) {
+    const lat = Number(xy[1]), lng = Number(xy[2]);
+    return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? `https://www.google.com/maps/search/?api=1&query=${lat}%2C${lng}` : null;
+  }
+  const found = s.match(/https?:\/\/\S+/i);
+  let u;
+  try { u = new URL(found ? found[0] : s); } catch { return null; }
+  if ((u.protocol !== 'https:' && u.protocol !== 'http:') || u.username || u.password || u.port || !MAP_HOST_RE.test(u.hostname)) return null;
+  const onMapsHost = /^maps\./.test(u.hostname) || u.hostname === 'maps.app.goo.gl';
+  if (!onMapsHost && !/^\/maps(?:\/|$)/.test(u.pathname)) return null;    // google.com/search, goo.gl/anything-else and so on are not maps
+  if (u.hostname === 'maps.app.goo.gl' && u.pathname.length < 2) return null;
+  u.protocol = 'https:'; u.hash = '';
+  return u.href.length <= 800 ? u.href : null;
+}
 // Images are stored as data: URLs (already resized/compressed client-side) -- no file storage needed.
 // Returns '' to clear, the data URL if valid, or null if it's not an image / too big.
 function cleanImage(s, maxLen) {
@@ -4035,11 +4061,18 @@ async function route(req, res) {
       await syncThumbs();
       return send(res, 200, { ok: true });
     }
+    if (req.method === 'POST' && p === '/api/admin/map-link') {
+      // Used by the Settings map sheet to check what was pasted before it is kept, so the rule lives in one place (cleanMapUrl).
+      const url = cleanMapUrl(b.text);
+      if (!url) return send(res, 400, { error: String(b.text ?? '').trim() ? MAP_LINK_PROBLEM : 'Paste a Google Maps link first' });
+      return send(res, 200, { url });
+    }
     if (req.method === 'POST' && p === '/api/admin/config') {
       const c = db.config, n = b.config || {};
-      let favicon, photo;
+      let favicon, photo, mapUrl;
       if ('faviconUrl' in n) { favicon = cleanImage(n.faviconUrl, 400_000); if (favicon === null) return send(res, 400, { error: 'Favicon image is invalid or too large' }); }
       if ('personPhotoUrl' in n) { photo = cleanImage(n.personPhotoUrl, 1_500_000); if (photo === null) return send(res, 400, { error: 'Photo is invalid or too large' }); }
+      if ('mapUrl' in n) { mapUrl = cleanMapUrl(n.mapUrl); if (mapUrl === null) return send(res, 400, { error: MAP_LINK_PROBLEM }); }
       for (const k of ['title', 'personName', 'location', 'notice']) if (k in n) c[k] = clean(n[k], k === 'notice' ? 2000 : 120).replace(/ {2,}/g, ' ');
       if ('notice' in n) c.notice = String(n.notice).slice(0, 2000);
       const num = (k, lo, hi) => { if (k in n) c[k] = Math.min(Math.max(parseInt(n[k]) || lo, lo), hi); };
@@ -4047,7 +4080,7 @@ async function route(req, res) {
       if ('showNames' in n) c.showNames = !!n.showNames;
       if (favicon !== undefined) c.faviconUrl = favicon;
       if (photo !== undefined) c.personPhotoUrl = photo;
-      if (n.hours && typeof n.hours === 'object') {
+      if (mapUrl !== undefined) c.mapUrl = mapUrl;      if (n.hours && typeof n.hours === 'object') {
         const h = {};
         for (let d = 0; d < 7; d++) h[d] = (n.hours[d] || []).filter(w => TIME_RE.test(w[0]) && TIME_RE.test(w[1]) && w[0] < w[1]).map(w => [w[0], w[1]]);
         c.hours = h;

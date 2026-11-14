@@ -9,6 +9,7 @@ import weekOverview from '../../assets/screenshots/week-overview.png';
 import bookSheet from '../../assets/screenshots/book-sheet.png';
 import headerCollapsed from '../../assets/screenshots/header-collapsed.png';
 import headerExpanded from '../../assets/screenshots/header-expanded.png';
+import headerMap from '../../assets/screenshots/header-map.png';
 import {Aside, Steps} from '@astrojs/starlight/components';
 
 ## The header, on a phone
@@ -21,6 +22,12 @@ side panel, it is always shown in full.
 
 <Screenshot src={headerCollapsed} alt="The collapsed header: a small photo, the name Margaret, and a chevron pointing down" caption="Collapsed (the default on a phone)." />
 <Screenshot src={headerExpanded} alt="The expanded header: the full photo, name, sub-line and a Sign out button" caption="Tap the bar to open it." />
+
+## Finding the ward
+
+If the admin has added a map, a small pin icon sits at the end of the ward or hospital name in the header. Tap it to open that place in Google Maps in a new tab, where you can get directions. Your booking page stays open in the tab you came from. If there is no pin, the admin has not added a map.
+
+<Screenshot src={headerMap} alt="The header with the name Margaret and the ward name, with a small pin icon at the end of it" caption="The pin at the end of the ward name opens the map." />
 
 ## Find a free slot
 

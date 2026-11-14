@@ -23,13 +23,13 @@ Put the `import` lines directly under the page's front matter, with a blank line
 
 | Page | Screenshots |
 |---|---|
-| Booking a visit | `week-list-view`, `week-overview`, `book-sheet`, `header-collapsed`, `header-expanded` (the last two made by `tests/screenshots/header.js`) |
+| Booking a visit | `week-list-view`, `week-overview`, `book-sheet`, `header-collapsed`, `header-expanded` (the last two made by `tests/screenshots/header.js`), `header-map` (made by `tests/screenshots/map-link.js`) |
 | Managing your visits | `my-visits`, `manage-visit` |
 | Pictures and memories | `photos-tab` |
 | SMS reminders | `book-sheet-sms-optin` |
 | Accounts and email | `sign-in`, `create-account`, `confirm-code`, `account-settings` |
 | Push notifications | `settings-notifications` (made by `tests/screenshots/settings.js`) |
-| Admin guide | `admin-schedule`, `admin-slot-detail`, `admin-slot-message`, `admin-settings`, `admin-users`, `admin-make-admin`, `admin-delete-user`, `admin-clear-league`, `admin-insights`, `admin-check-messages`, `admin-check-messages-problem`, `admin-message-user` |
+| Admin guide | `admin-schedule`, `admin-slot-detail`, `admin-slot-message`, `admin-settings`, `admin-map-location` (made by `tests/screenshots/map-link.js`), `admin-users`, `admin-make-admin`, `admin-delete-user`, `admin-clear-league`, `admin-insights`, `admin-check-messages`, `admin-check-messages-problem`, `admin-message-user` |
 | Word game | `play-games`, `league`, `new-game-sheet`, `game-screen`, `game-board`, `game-board-menu`, `game-board-newgame`, `game-finished` |
 | Annagram | `annagram-new-game`, `annagram-playing`, `annagram-results`, `annagram-league` |
 | Connections | `connections-new-game`, `connections-lobby`, `connections-board`, `connections-results`, `connections-league` |
@@ -62,6 +62,7 @@ node tests/screenshots/wordcross.js    # wordcross-new-game, wordcross-lobby, wo
 node tests/screenshots/playing-together.js  # new-game-search, play-games, games-you-can-join, join-request, leave-game, game-invites
 node tests/screenshots/settings.js # account-settings, settings-sounds, settings-notifications
 node tests/screenshots/header.js    # header-collapsed, header-expanded
+node tests/screenshots/map-link.js  # admin-map-location, header-map
 node tests/screenshots/talk-menu.js # talk-menu
 ```
 

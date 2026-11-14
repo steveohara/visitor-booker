@@ -85,6 +85,11 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .person{font-size:26px;line-height:1.1;font-weight:850;letter-spacing:-.02em;margin:0;text-shadow:0 1px 12px rgba(0,0,0,.18)}
 .hero-sub{margin:3px 0 0;font-size:13.5px;opacity:.92;line-height:1.3}
 .hero-sub b{font-weight:650}
+.hero-map{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;margin:-8px 0 -8px -3px;border-radius:50%;color:inherit;vertical-align:middle}
+.hero-nowrap{white-space:nowrap}
+.hero-map .ic{width:17px;height:17px}
+.hero-map:hover{background:rgba(255,255,255,.2)}
+.hero-map:focus-visible{outline:3px solid #fff;outline-offset:0}
 /* The slim bar (thumbnail, name, a chevron) that is always there; .hero-body is the rest, and only phone widths ever collapse it. */
 .hero-toggle{display:none;width:100%;align-items:center;gap:10px;border:0;background:none;padding:0;margin:0 0 2px;font:inherit;color:inherit;cursor:pointer;text-align:left}
 .hero-toggle .ic{margin-left:auto;transition:transform .3s var(--ease)}
@@ -473,6 +478,19 @@ textarea{min-height:70px;resize:vertical}
 .ms-result small{display:block;margin-top:4px;font-weight:400;color:var(--muted);word-break:break-word}
 .danger-zone{margin:20px 0 6px;padding:14px;border:1px solid color-mix(in srgb,var(--danger) 40%,transparent);border-radius:16px;background:color-mix(in srgb,var(--danger) 6%,transparent)}
 .img-row{display:flex;align-items:center;gap:10px;margin-top:5px}
+/* Location / ward, with the button beside it that opens the map sheet (loc-). */
+.loc-field{display:flex;align-items:flex-end;gap:8px}
+.loc-field label{flex:1;min-width:0}
+.loc-btn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:48px;height:48px;border-radius:13px;border:1px solid var(--line-strong);background:var(--card);color:var(--accent);cursor:pointer}
+.loc-btn .ic{width:22px;height:22px}
+.loc-btn.set{background:var(--grad);border-color:transparent;color:#fff}
+.loc-note{margin:6px 0 0;font-size:13.5px}
+.loc-note a{color:var(--accent);font-weight:600}
+.loc-steps{margin:10px 0 0;padding-left:22px;line-height:1.5}
+.loc-steps li{margin:4px 0}
+.loc-find{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;padding:13px;text-decoration:none;text-align:center}
+.loc-result{margin:10px 0 0;font-size:14.5px;min-height:1.3em}
+.loc-result.bad{color:var(--danger)}
 .img-row input[type=file]{width:auto;flex:1;min-width:0;padding:8px 0;border:0;background:none;margin:0}
 .img-preview{flex:none;object-fit:cover;background:var(--bg);border:1px solid var(--line);transition:transform .2s var(--ease)}
 .img-preview.favicon{width:36px;height:36px;border-radius:8px}
@@ -1093,6 +1111,7 @@ function h(tag, attrs = {}, ...kids) {
 const ICONS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+  pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
   cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   ticket: '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>',
@@ -1427,6 +1446,12 @@ function render() {
   render.lastKey = viewKey;
   const mem = (S.pictures || []).slice(0, 3);
   const heading = config.personName || config.title;
+  // The admin's Google Maps link for the ward (Settings -> Location / ward). Only an https address is ever used as a link.
+  const mapLink = /^https:\/\//.test(config.mapUrl || '') ? h('a', { class: 'hero-map', href: config.mapUrl, target: '_blank', rel: 'noopener noreferrer', title: 'Open in Google Maps',
+    'aria-label': `Open ${config.location || 'the location'} in Google Maps (opens in a new tab)` }, ic('pin')) : null;
+  // The pin stays on the same line as the last word of the place name, however the text wraps.
+  const locWords = (config.location || '').match(/^(.*?)(\S+)$/s);
+  const locationWithPin = !mapLink ? config.location : !locWords ? mapLink : [locWords[1], h('span', { class: 'hero-nowrap' }, locWords[2], mapLink)];
   const playing = S.tab === 'play' && !!S.openGameId;
   const heroToggle = h('button', { class: 'hero-toggle', type: 'button', 'aria-expanded': String(S.heroOpen), 'aria-label': S.heroOpen ? 'Collapse the profile header' : 'Expand the profile header',
     onclick: () => { S.heroOpen = !S.heroOpen; render(); } },
@@ -1444,7 +1469,7 @@ function render() {
           : h('div', { class: 'hero-photo ph', 'aria-hidden': 'true' }, '💛'),
         h('div', { class: 'hero-text' },
           h('h1', { class: 'person' }, heading),
-          (config.personName && config.title) || config.location ? h('p', { class: 'hero-sub' }, config.personName ? h('b', {}, config.title) : null, config.personName && config.location ? ' · ' : null, config.location) : null)),
+          (config.personName && config.title) || config.location || mapLink ? h('p', { class: 'hero-sub' }, config.personName ? h('b', {}, config.title) : null, config.personName && config.location ? ' · ' : null, locationWithPin) : null)),
       mem.length ? h('div', { class: 'memory-stack', title: 'Latest photos' }, mem.map((n, i) => h('img', { src: galleryThumb(n), alt: '', style: `--r:${[-7, 4, -3][i]}deg`, onclick: () => selectTab('photos') }))) : null,
       config.notice ? h('div', { class: 'notice', title: 'Tap to expand', onclick: e => e.currentTarget.classList.toggle('open') }, config.notice) : null));
   const tabs = h('nav', { class: 'tabs', role: 'tablist', style: `--tab-count:${tabIds.length};--tab-index:${tabIndex}` },
@@ -6282,6 +6307,17 @@ function settingsSheet() {
 
   // Image uploads: resized client-side, held in these vars (not plain input values) until Save.
   let faviconUrl = c.faviconUrl || '', photoUrl = c.personPhotoUrl || '';
+  // The Google Maps link for the place: held here until Save, like the pictures. The pin button beside the location opens the sheet that sets it.
+  let mapUrl = c.mapUrl || '';
+  const mapBtn = h('button', { class: 'loc-btn', type: 'button', onclick: () => mapLinkSheet(f.location.value, mapUrl, url => { mapUrl = url; paintMap(); }) }, ic('pin'));
+  const mapNote = h('p', { class: 'muted loc-note', role: 'status', 'aria-live': 'polite' });
+  const paintMap = () => {
+    mapBtn.classList.toggle('set', !!mapUrl);
+    mapBtn.setAttribute('aria-label', mapUrl ? 'Change the Google Maps link for this place' : 'Add a Google Maps link for this place');
+    mapBtn.title = mapBtn.getAttribute('aria-label');
+    mapNote.replaceChildren(...(mapUrl ? ['Visitors see a map pin. ', h('a', { href: mapUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Check where it goes'), mapUrl !== (c.mapUrl || '') ? ' (not saved yet, press Save)' : ''] : ['No map link. Tap the pin to add one.']));
+  };
+  paintMap();
   const imageRow = (initial, maxDim, quality, cls, onPick) => {
     const preview = h('img', { class: `img-preview ${cls}`, src: initial, style: initial ? '' : 'visibility:hidden' });
     const file = h('input', { type: 'file', accept: 'image/*' });
@@ -6307,7 +6343,7 @@ function settingsSheet() {
     const hours = {};
     for (const [d, el] of hourInputs) hours[d] = el.value.split(',').map(x => x.trim().split(/\s*-\s*/)).filter(w => w.length === 2)
       .map(w => w.map(t => /^\d{1,2}(:\d{2})?$/.test(t) ? (t.includes(':') ? t : t + ':00').padStart(5, '0') : t));
-    const config = { title: f.title.value, personName: f.personName.value, faviconUrl, personPhotoUrl: photoUrl, location: f.location.value, notice: notice.value, slotMinutes: f.slotMinutes.value, capacity: f.capacity.value,
+    const config = { title: f.title.value, personName: f.personName.value, faviconUrl, personPhotoUrl: photoUrl, location: f.location.value, mapUrl, notice: notice.value, slotMinutes: f.slotMinutes.value, capacity: f.capacity.value,
       maxPartySize: f.maxPartySize.value, windowDays: f.windowDays.value, maxRepeatWeeks: f.maxRepeatWeeks.value, showNames: show.checked, hours };
     try {
       await api('/api/admin/config', { config });
@@ -6319,7 +6355,8 @@ function settingsSheet() {
     h('label', {}, 'Name of person being visited', inp('personName', { placeholder: 'e.g. Grandma Jane' })),
     h('label', {}, 'Photo of them ', h('span', { class: 'muted' }, '(shown next to their name)'), photoRow),
     h('label', {}, 'Title', inp('title')),
-    h('label', {}, 'Location / ward', inp('location')),
+    h('div', { class: 'loc-field' }, h('label', {}, 'Location / ward', inp('location')), mapBtn),
+    mapNote,
     h('label', {}, 'Notice for visitors', notice),
     h('label', {}, 'Website icon ', h('span', { class: 'muted' }, '(browser tab favicon)'), faviconRow),
     h('div', { class: 'grid2' },
@@ -6342,6 +6379,43 @@ function settingsSheet() {
       h('p', { class: 'muted', style: 'margin:12px 0 8px' }, "Take everyone's league totals (Word game, Letters, Numbers, Boggle and Annagram) back to nothing. Past games are kept."),
       h('button', { class: 'btn danger', type: 'button', onclick: () => clearLeagueSheet() }, 'Clear the league tables…')),
     h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), saveBtn)));
+}
+// Sets (or removes) the Google Maps link for the place. No map or key is loaded here: the admin opens Google Maps in another tab, finds the
+// ward, copies its Share link and pastes it back. The server checks it is a real Google Maps address (/api/admin/map-link) before it is kept.
+function mapLinkSheet(place, current, onPick) {
+  const q = String(place || '').trim();
+  const findUrl = q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) : 'https://www.google.com/maps';
+  const link = h('input', { type: 'text', inputmode: 'url', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Google Maps link', placeholder: 'Paste the link here', value: current || '' });
+  const out = h('p', { class: 'loc-result', role: 'status', 'aria-live': 'polite' });
+  const use = h('button', { class: 'btn primary', type: 'submit' }, 'Use this link');
+  const close = sheet(h('form', { onsubmit: async e => {
+    e.preventDefault();
+    out.className = 'loc-result'; out.textContent = ''; use.disabled = true;
+    try {
+      const r = await api('/api/admin/map-link', { text: link.value });
+      onPick(r.url); close(); toast('Map link ready. Press Save to keep it.'); sfx('done');
+    } catch (err) { out.className = 'loc-result bad'; out.textContent = err.message; use.disabled = false; }
+  } },
+    h('h3', {}, 'Map location'),
+    h('p', { class: 'muted', style: 'margin:4px 0' }, 'Visitors will see a small pin beside the place name that opens it in Google Maps.'),
+    h('ol', { class: 'loc-steps' },
+      h('li', {}, q ? `Open Google Maps. It searches for "${q}".` : 'Open Google Maps and search for the ward or hospital.'),
+      h('li', {}, 'Pick the right place, tap Share, then Copy link.'),
+      h('li', {}, 'Come back here and paste the link below.')),
+    h('a', { class: 'btn loc-find', href: findUrl, target: '_blank', rel: 'noopener noreferrer' }, ic('pin'), 'Open Google Maps'),
+    h('label', {}, 'Google Maps link', link),
+    h('p', { class: 'muted', style: 'margin:6px 0 0;font-size:13.5px' }, 'You can also paste a latitude and longitude, such as 51.5014, -0.1195.'),
+    out,
+    current ? h('button', { class: 'btn danger', type: 'button', style: 'margin-top:10px', onclick: () => { onPick(''); close(); toast('Map link removed. Press Save to keep that.'); } }, 'Remove the map link') : null,
+    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), use)));
+  // Escape closes every open sheet (see sheet()), which here would also close Settings and lose what was typed there. This one
+  // takes the key first, in the capture phase, so only the map sheet closes. It lets go of the key once the sheet is on its way out.
+  const scrim = link.closest('.scrim');
+  const onEsc = e => {
+    if (!scrim.isConnected || scrim.classList.contains('closing')) { document.removeEventListener('keydown', onEsc, true); return; }
+    if (e.key === 'Escape') { e.stopPropagation(); close(); }
+  };
+  document.addEventListener('keydown', onEsc, true);
 }
 // Sends one real email and one real text, so the admin can see the settings work. The server says what is set up (never the keys) and, if a
 // service refuses, why. A text that was accepted may still not arrive: the app does not get delivery reports back from the text service.
