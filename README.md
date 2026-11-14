@@ -205,12 +205,18 @@ shared board and bag that persist across turns, rather than everyone playing at 
   missing, Wordcross is switched off along with Letters and Boggle.
 - **Board and accessibility.** Wordcross is played on the same full-screen board (`G` in `public/index.html`) as the
   word game and Boggle, but with its own 15 by 15 grid of squares and its own rack and controls (`wcBuildBoard()`,
-  `wcRenderKeys()`). Placing a tile never needs a drag: pick one up from the rack, then either tap the square directly
-  (for anyone pointing or touching), or move a highlighted square with four arrow keys and press the one button that
-  places or picks up a tile at that square (for anyone who cannot point precisely, including Switch Control, whose
+  `wcRenderKeys()`). Placing a tile never needs a drag: pick one up from the rack then tap the square, or tap the
+  square first and the rack tile second (`G.wcPicked` marks a square tapped with nothing held, waiting for a tile;
+  either order places it the same way), or move a highlighted square with four arrow keys and press the one button
+  that places or picks up a tile at that square (for anyone who cannot point precisely, including Switch Control, whose
   scanning only covers the rack and the buttons, not the 225 squares themselves (scanning all of them would be far too
-  slow). A blank tile asks which letter it should stand for from a sheet of 26 big letters, never typed. Account
-  deletion, the Users list and the league clear treat Wordcross like the other games.
+  slow). A blank tile asks which letter it should stand for from a sheet of 26 big letters, never typed. A **Rules**
+  button beside Menu opens a sheet (`wcRulesSheet()`) with the full how-to-play: what each button does, what the
+  tiles and their numbers mean, and what the bonus-square and tile colours mean. The standings above the board, and on
+  the ordinary game screen, show each player's points while the round is still live, not only once it has ended, so
+  everyone can see who is ahead (highest first, same as the league table). On a wide screen (900px or more) the rack
+  and controls sit beside the board instead of underneath it, the same side-by-side layout the word game and Boggle
+  already get. Account deletion, the Users list and the league clear treat Wordcross like the other games.
 
 ## Talk board
 An alphabet board for someone who is paralysed and non-verbal, used by looking at, touching or scanning to letters. It is a real-time chat feature with accessibility built in. Everyone added to a board sees the sentence being spelled out live and can help; every sentence that is said is kept in a history they can scroll back through. Only with accounts on (see **Accounts and email**), and only for signed-in, confirmed, unblocked users. Full instructions for carers are in the Help site (**Talk board**).

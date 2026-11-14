@@ -53,6 +53,9 @@ const openCard = (page, re) => page.evaluate(src => [...document.querySelectorAl
     await board.locator('.wc-cell[data-wc-row="8"][data-wc-col="6"]').click(); await wait(300);
     await board.mouse.move(215, 50); await wait(300);
     await shot(board, 'wordcross-board');
+    // ---- the Rules sheet: the full how-to-play, the buttons, the tiles and the colours
+    await board.click('.gk .tk-top button[aria-label*="Wordcross rules"]'); await wait(400);
+    await board.locator('.sheet').screenshot({ path: path.join(OUT, 'wordcross-rules.png') }); console.log('shot wordcross-rules');
     await board.ctx.close();
 
     // ---- the New game sheet with Wordcross chosen

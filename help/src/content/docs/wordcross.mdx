@@ -7,6 +7,7 @@ import {Aside, Steps} from '@astrojs/starlight/components';
 import Screenshot from '../../components/Screenshot.astro';
 import lobby from '../../assets/screenshots/wordcross-lobby.png';
 import board from '../../assets/screenshots/wordcross-board.png';
+import rules from '../../assets/screenshots/wordcross-rules.png';
 import newGame from '../../assets/screenshots/wordcross-new-game.png';
 
 Wordcross sits beside the other games in the **Play** tab. It is a tile-and-board word game for 2 to 4 people: a shared
@@ -34,14 +35,14 @@ had joined is dealt 7 tiles and the board opens for you straight away.
 
 ## The board
 
-<Screenshot src={board} alt="The Wordcross board: a 15 by 15 grid with a word already placed, a tile pending below it, Priya's rack of tiles, the arrows and Pick up button, and Play word, Clear, Pass and Exchange underneath" caption="The board. VISIT is already on the board; the green N is a tile placed this turn but not yet sent." width={430} />
+<Screenshot src={board} alt="The Wordcross board: a 15 by 15 grid with a word already placed, a tile pending below it, Priya's rack of tiles, the arrows and Pick up button, and Play word, Clear, Pass and Exchange underneath" caption="The board. VISIT is already on the board; the green N is a tile placed this turn but not yet sent. Sam's points are shown above the board while the round is still live." width={430} />
 
 - **Your rack** is the row of tiles along the bottom. It shows only your own letters; nobody else can see them. A
   **blank tile** shows as a plain tile with no points: it can stand in for any letter.
-- **Picking a tile up:** tap a tile in your rack. It is now held, shown highlighted.
-- **Placing it:** either tap the square on the board you want, or move the highlighted square with the **arrow keys**
-  and then press the one button under them (it says **Place**). Either way works for everyone; the arrows and the one
-  button are there so a tile can be placed without needing to point precisely at one of the 225 squares, for
+- **Placing a tile** works in either order: tap a tile in your rack then the square you want, or tap the square
+  first and the tile second. Tapping an empty square with nothing held marks it as chosen, waiting for a tile; tap
+  it again to cancel the choice. You can also move the highlighted square with the **arrow keys** and then press
+  the one button under them (it says **Place**), without needing to point precisely at one of the 225 squares, for
   someone using Eye Tracking, Dwell Control, Switch Control or the app's head pointer.
 - **Taking a tile back:** a tile you placed this turn (shown in a different colour from one placed in an earlier turn)
   can be tapped again, or picked up with the same button once the highlighted square is on it, which says **Pick up**
@@ -53,6 +54,13 @@ had joined is dealt 7 tiles and the board opens for you straight away.
 - **Pass** gives up your turn without playing (only once nothing is pending).
 - **Exchange** swaps some of your tiles for new ones from the bag instead of playing. Mark the tiles to swap, then
   confirm. This also gives up your turn, and needs at least 7 tiles left in the bag.
+- **Rules**, beside Menu, opens the full how-to-play: what each button does, what the tiles and their numbers mean,
+  and what the bonus-square and tile colours mean (see below). It is worth a look before your first game.
+- **Everyone's points** are shown above the board, highest first, while the round is live as well as once it has
+  ended, so you can see who is ahead at a glance.
+- **On a wide screen** (a laptop or a PC), your rack and the controls sit beside the board instead of underneath it.
+
+<Screenshot src={rules} alt="The Wordcross Rules sheet: how to play, what each button does, what the tiles mean, and what the bonus-square and tile colours mean" caption="Rules opens the full how-to-play, with the buttons, the tiles and the colours explained." width={430} />
 
 ## The rules
 
@@ -71,8 +79,8 @@ had joined is dealt 7 tiles and the board opens for you straight away.
 
 ## Eye tracking, switches and face gestures
 
-- **Looking, touching or Dwell Control:** look at or touch a rack tile, then the square you want. The rack tiles, the
-  arrows and the main buttons are all large and spaced apart.
+- **Looking, touching or Dwell Control:** look at or touch a rack tile then the square you want, or the square first
+  and the tile second, either order. The rack tiles, the arrows and the main buttons are all large and spaced apart.
 - **Scanning with one switch:** the rack and the buttons are scanned, row by row, the same way as the rest of the app's
   games; the 225 squares on the board itself are not part of the scan (scanning all of them would be far too slow), so a
   tile is always placed by picking it up, then using the arrows and the **Place** button.
@@ -87,9 +95,9 @@ the screen awake.
 
 <Screenshot src={newGame} alt="The New game sheet with Wordcross chosen, its blurb, and Priya Nair ticked to invite" caption="The New game sheet, with Wordcross chosen. There is no round length to set: there is no clock." width={430} />
 
-The normal game screen (behind the board) shows everyone's score so far, or, while the round is live, whose turn it is
-and how many tiles each person still holds (never which letters). **Open the board** brings the board back if you closed
-it.
+The normal game screen (behind the board) shows everyone's score so far, or, while the round is live, each person's
+points together with whose turn it is and how many tiles each person still holds (never which letters). **Open the
+board** brings the board back if you closed it.
 
 ## When the round ends
 

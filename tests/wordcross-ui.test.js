@@ -51,6 +51,16 @@ const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, unt
     t.ok(/Wordcross/.test(await sam.innerText('.gk .tk-title')), 'the board opens on Wordcross by itself');
     t.ok((await sam.$$('.gk .wc-cell')).length === 225, 'a 15 x 15 board of squares');
     t.ok((await sam.$$eval('.wc-tile', e => e.map(x => x.querySelector('.bl').textContent).sort().join())) === 'A,C,N,N,N,N,T', "Sam's rack shows his 7 tiles");
+    t.ok(/points/.test(await sam.innerText('.gk-standings')), 'the standings show points while the game is live, not only once it has ended: ' + await sam.innerText('.gk-standings'));
+
+    // ---- the Rules button opens a sheet explaining how to play, what the buttons do, and what the tiles and colours mean
+    await sam.click('.gk .tk-top button[aria-label*="Wordcross rules"]'); await wait(300);
+    const rulesText = await sam.innerText('.sheet .wc-rules');
+    t.ok(/Build words on a shared board/.test(rulesText), 'the Rules sheet opens with the how-to-play text');
+    t.ok(/Play word/.test(rulesText) && /Exchange/.test(rulesText), 'the Rules sheet explains what the buttons do');
+    t.ok(/triple word/.test(rulesText) && /blank/.test(rulesText), 'the Rules sheet explains the bonus squares and the blank tile');
+    await sam.evaluate(() => [...document.querySelectorAll('.sheet button')].find(x => x.textContent === 'Close').click()); await wait(300);
+    t.ok(!(await sam.$('.sheet')), 'Close dismisses the Rules sheet');
 
     // ---- tap a rack tile, then tap a square: places it, crossing the centre (row 8, column 8 to a sighted player)
     const cell = (p, r, c) => p.locator(`.wc-cell[data-wc-row="${r}"][data-wc-col="${c}"]`);
@@ -58,8 +68,18 @@ const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, unt
     await rackTile(sam, 'C').click(); await wait(300);
     await cell(sam, 7, 6).click(); await wait(300);
     t.ok(await cell(sam, 7, 6).evaluate(e => e.classList.contains('pending')), 'tapping a held tile onto a square places it there, pending');
+
+    // ---- tapping an empty square with no tile held marks it as chosen; tapping it again cancels the choice
+    await cell(sam, 7, 10).click(); await wait(250);
+    t.ok(await cell(sam, 7, 10).evaluate(e => e.classList.contains('picked')), 'tapping an empty square with nothing held marks it as chosen, waiting for a tile');
+    await cell(sam, 7, 10).click(); await wait(250);
+    t.ok(await cell(sam, 7, 10).evaluate(e => !e.classList.contains('picked')) && (await sam.$$eval('.wc-cell.pending', e => e.length)) === 1, 'tapping the same square again cancels the choice, placing nothing');
+
+    // ---- it also works the other way round: tap the square first, then the tile in the rack second
+    await cell(sam, 7, 7).click(); await wait(250);
+    t.ok(await cell(sam, 7, 7).evaluate(e => e.classList.contains('picked')), 'the square chosen first is marked, awaiting a tile');
     await rackTile(sam, 'A').click(); await wait(300);
-    await cell(sam, 7, 7).click(); await wait(300);
+    t.ok(await cell(sam, 7, 7).evaluate(e => e.classList.contains('pending') && !e.classList.contains('picked')), 'tapping the tile second places it on the square chosen first');
     await rackTile(sam, 'T').click(); await wait(300);
     await cell(sam, 7, 8).click(); await wait(300);
     t.ok((await sam.$$eval('.wc-cell.pending', e => e.length)) === 3, 'three tiles are pending: C, A and T');
@@ -93,6 +113,15 @@ const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, unt
     t.ok(await sam.$eval('[data-act=pass]', e => !e.disabled), "Pass is available on Sam's turn");
     await sam.click('[data-act=pass]'); await wait(500);
     t.ok(await until(async () => /Waiting for/.test(await sam.innerText('.gk-msg'))), 'passing hands the turn on without placing anything');
+
+    // ---- on a wide screen (a PC or laptop) the rack and controls sit beside the board, not underneath it
+    await sam.setViewportSize({ width: 1280, height: 900 }); await wait(400);
+    t.ok((await sam.$eval('.gk .tk-main', e => getComputedStyle(e).flexDirection)) === 'row', 'the board and the keys sit side by side on a wide screen');
+    const gridBox = await sam.$eval('.gk .gk-grid', e => e.getBoundingClientRect());
+    const keysBox = await sam.$eval('.gk .tk-boardwrap', e => e.getBoundingClientRect());
+    t.ok(keysBox.x >= gridBox.x + gridBox.width - 2, `the keys sit to the right of the board grid, not below it (grid right edge ${gridBox.x + gridBox.width}, keys left edge ${keysBox.x})`);
+    await sam.setViewportSize({ width: 430, height: 900 }); await wait(400);
+    t.ok((await sam.$eval('.gk .tk-main', e => getComputedStyle(e).flexDirection)) === 'column', 'back on a narrow screen the keys go back underneath the board');
 
     // ---- the League page has a Wordcross switch and does not crash on its very different scoring shape
     await dropGames(S, users.sam); await dropGames(S, users.priya);   // sam and priya are still "in" the live game above; a person is in one game at a time
