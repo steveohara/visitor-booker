@@ -1,0 +1,24 @@
+README.md
+  h_32373f709924d7 58,274-275
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 26,32,66
+help/src/content/docs/admin-guide.mdx
+  h_32373f709924d7 12-13,95-121,334
+help/src/content/docs/booking-a-visit.mdx
+  h_32373f709924d7 8,50-60
+public/index.html
+  h_32373f709924d7 199-221,1823-1825,1861,1865-1960,6052,6499,6618
+server.js
+  h_32373f709924d7 196,532-533,1610-1627,4110-4126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7db62f0716794aabe83b1b57987ec914bbe6e832",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
