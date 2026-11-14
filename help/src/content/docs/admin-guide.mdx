@@ -9,6 +9,8 @@ import adminSlot from '../../assets/screenshots/admin-slot-detail.png';
 import adminSlotMessage from '../../assets/screenshots/admin-slot-message.png';
 import adminSettings from '../../assets/screenshots/admin-settings.png';
 import adminMapLocation from '../../assets/screenshots/admin-map-location.png';
+import adminTimetable from '../../assets/screenshots/admin-timetable.png';
+import adminTimetableEdit from '../../assets/screenshots/admin-timetable-edit.png';
 import adminUsers from '../../assets/screenshots/admin-users.png';
 import deleteUser from '../../assets/screenshots/admin-delete-user.png';
 import clearLeague from '../../assets/screenshots/admin-clear-league.png';
@@ -89,6 +91,33 @@ Good to know:
 - To change the map, tap the pin again and paste a new link. To take it away, tap the pin, choose **Remove the map link**, then **Save**.
 - The text in **Location / ward** still shows as before. The map is an extra.
 - Pressing Escape on the map sheet closes only that sheet, so what you typed in Settings is kept.
+
+## The weekly timetable
+
+If the person is somewhere with a timetable of their own (a rehab unit, for example), you can add it so visitors can see what they are doing and when. It is **for information only**. It never stops anyone booking a slot, even when a visit overlaps something on it.
+
+<Screenshot src={adminTimetable} alt="The Timetable sheet: a list of five things, each with its days and times, and Close and Add something buttons" caption="The Timetable sheet, opened from the Schedule tab." />
+
+<Steps>
+
+1. On the **Schedule** tab, choose **Timetable**.
+2. Choose **Add something**.
+3. Type what is happening, such as *Physiotherapy*.
+4. Tap each day it happens on. A tick shows the days you have chosen.
+5. Set when it starts and ends. You can add a bit more detail, such as *Gym, ground floor*.
+6. Choose **Save**. It is stored straight away and shows under each of those days.
+
+</Steps>
+
+<Screenshot src={adminTimetableEdit} alt="Changing a timetable entry: the name, the days Monday to Friday ticked, start and end times, a detail box, Back and Save buttons and a Remove button" caption="Changing one entry. Its days are all ticked together, so one entry covers a whole week." width={320} />
+
+- **One entry can cover several days.** Tick Monday, Wednesday and Friday once, rather than adding it three times. Changing it changes all of those days.
+- **To change something**, tap it in the list, make the change and choose **Save**. **Back** leaves it as it was.
+- **To remove something**, tap it, choose **Remove…**, then choose **Remove** to confirm. Visitors stop seeing it on all of its days. Bookings are not affected.
+- Things can overlap each other and the visiting hours. You can add up to 100.
+- Visitors see it at the bottom of each day, in time order, headed with the person's name. It also shows on days that are closed or have no visiting.
+- Do not put private details in it. Everyone who can see the schedule can see the timetable.
+- **Reset all bookings** and changing the visiting hours leave the timetable alone.
 
 ## Checking your email and text settings
 
@@ -302,7 +331,7 @@ page while you are signed in as admin, and in **Settings & hours → Danger zone
 
 <Aside type="danger">
   Under **Settings → Danger zone**, **Reset all bookings** deletes every booking and its pictures (but
-  keeps your settings, hours and blocked slots). You must type `RESET` to confirm, and a backup is saved
+  keeps your settings, hours, timetable and blocked slots). You must type `RESET` to confirm, and a backup is saved
   automatically first.
 </Aside>
 

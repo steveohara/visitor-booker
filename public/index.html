@@ -196,6 +196,29 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .slot.past time{font-weight:500}
 .slot.blocked{background:repeating-linear-gradient(135deg,transparent 0 8px,var(--blocked) 8px 10px)}
 .empty{padding:14px 16px;color:var(--muted);border-top:1px solid var(--line)}
+/* The weekly timetable (tt-): what the person is doing, at the foot of a day. Information only, so it is never a button. */
+.tt-day{border-top:1px solid var(--line);padding:10px 16px 12px;background:rgba(var(--accent-rgb),.05)}
+.tt-head{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin:0 0 6px;font-size:13.5px;font-weight:700;letter-spacing:0}
+.tt-head .ic{color:var(--accent)}
+.tt-head small{margin-left:auto;font-size:12px;font-weight:400;color:var(--muted)}
+.tt-list{list-style:none;margin:0;padding:0}
+.tt-list li{display:flex;gap:12px;padding:4px 0;font-size:14.5px}
+.tt-list time{flex:none;width:92px;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600;white-space:nowrap}
+.tt-what{flex:1;min-width:0}
+.tt-what b{font-weight:650}
+.tt-what small{display:block;color:var(--muted);font-size:13px;font-weight:400}
+.tt-edit-list{list-style:none;margin:0;padding:0}
+.tt-item{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;text-align:left;border:0;border-top:1px solid var(--line);background:none;font:inherit;color:inherit;padding:10px 4px;cursor:pointer;transition:background-color .2s var(--ease)}
+.tt-item:hover{background:rgba(var(--accent-rgb),.07)}
+.tt-item .ic{flex:none;transform:rotate(-90deg);color:var(--muted)}
+.tt-days{display:flex;flex-wrap:wrap;gap:8px;margin:13px 0 0;padding:0;border:0;min-width:0}
+.tt-days legend{padding:0;margin:0 0 2px;font-weight:650;font-size:14.5px}
+.tt-chip{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:58px;min-height:46px;margin:0;padding:0 12px;border:1px solid var(--line-strong);border-radius:13px;background:var(--card);font-weight:600;cursor:pointer}
+.tt-chip input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
+.tt-chip:has(input:checked){background:var(--grad);border-color:transparent;color:#fff}
+.tt-chip:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.tt-chip input:checked+span::before{content:'✓ '}
+.empty-note{margin:8px 0;color:var(--muted)}
 .slot-thumb{width:34px;height:34px;border-radius:10px;object-fit:cover;box-shadow:var(--shadow-sm);border:2px solid var(--card);cursor:zoom-in;transition:transform .25s var(--spring)}
 .slot-thumb:hover{transform:scale(1.15) rotate(-3deg)}
 
@@ -1797,8 +1820,9 @@ function dayCard(day, today, maxDate, admin, i) {
     ? h('button', { class: 'btn small', onclick: () => unblock(day.dayBlock.id) }, 'Reopen day')
     : h('button', { class: 'btn small', onclick: () => blockSheet(day.date, null) }, 'Close day'));
   const card = h('section', { class: 'day' + (day.date === today ? ' today' : ''), style: `--i:${i}` }, title);
-  if (day.dayBlock && !admin) { title.append(h('span', { class: 'chip none' }, 'Closed')); card.append(h('div', { class: 'empty' }, day.dayBlock.reason)); return card; }
-  if (!day.slots.length) { card.append(h('div', { class: 'empty' }, 'No visiting on this day')); return card; }
+  const tt = timetableBlock(day.date);   // what the person is doing that day: at the foot of the card, on closed days too, and never part of booking
+  if (day.dayBlock && !admin) { title.append(h('span', { class: 'chip none' }, 'Closed')); card.append(h('div', { class: 'empty' }, day.dayBlock.reason)); if (tt) card.append(tt); return card; }
+  if (!day.slots.length) { card.append(h('div', { class: 'empty' }, 'No visiting on this day')); if (tt) card.append(tt); return card; }
   const tooFar = day.date > maxDate;
   let freeCount = 0;
   for (const s of day.slots) {
@@ -1834,7 +1858,104 @@ function dayCard(day, today, maxDate, admin, i) {
       h('time', {}, `${s.start}–${s.end}`), what));
   }
   if (!admin && !tooFar && day.date >= today) title.append(h('span', { class: 'chip' + (freeCount ? '' : ' none') }, freeCount ? `${freeCount} free` : 'Full'));
+  if (tt) card.append(tt);
   return card;
+}
+
+// ---------- the weekly timetable: what the person is doing each week (Admin -> Timetable). Information only, never part of booking. ----------
+// An entry is { id, days: [0-6, 0 = Sunday], start, end, title, note }; config.timetable holds them all and a day shows the ones for its weekday.
+const TT_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], TT_ORDER = [1, 2, 3, 4, 5, 6, 0];
+const ttFor = (date, c = S.data.config) => {
+  const wd = D(date).getUTCDay();
+  return (c.timetable || []).filter(x => x.days.includes(wd)).sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end) || a.title.localeCompare(b.title));
+};
+function timetableBlock(date) {
+  const items = ttFor(date);
+  if (!items.length) return null;
+  const who = S.data.config.personName;
+  return h('div', { class: 'tt-day' },
+    h('h3', { class: 'tt-head' }, ic('cal'), who ? `${who}'s timetable` : 'Timetable', h('small', {}, 'for information only')),
+    h('ul', { class: 'tt-list' }, items.map(x => h('li', {},
+      h('time', {}, `${x.start}–${x.end}`),
+      h('span', { class: 'tt-what' }, h('b', {}, x.title), x.note ? h('small', {}, x.note) : null)))));
+}
+// "Mon, Wed, Fri", or a word for the common patterns.
+function ttDaysText(days) {
+  const set = new Set(days), has = ds => ds.length === set.size && ds.every(d => set.has(d));
+  if (has([0, 1, 2, 3, 4, 5, 6])) return 'Every day';
+  if (has([1, 2, 3, 4, 5])) return 'Weekdays';
+  if (has([0, 6])) return 'Weekends';
+  return TT_ORDER.filter(d => set.has(d)).map(d => TT_NAMES[d]).join(', ');
+}
+// The admin's editor. One sheet with three states (the list, one entry being edited, "remove this?") so Escape and Back close only one thing,
+// and every change is saved as it is made (one entry at a time, so two admins cannot undo each other).
+function timetableSheet() {
+  const who = S.data.config.personName || 'they';
+  let items = S.data.config.timetable || [];
+  const box = h('div');
+  const close = sheet(box);
+  const saved = cfg => { S.data.config = cfg; items = cfg.timetable || []; load(); };
+  const firstDay = x => Math.min(...x.days.map(d => (d + 6) % 7));   // Monday first
+  const paintList = () => {
+    const sorted = [...items].sort((a, b) => firstDay(a) - firstDay(b) || a.start.localeCompare(b.start) || a.title.localeCompare(b.title));
+    const add = h('button', { class: 'btn primary', type: 'button', onclick: () => paintEdit(null) }, 'Add something');
+    box.replaceChildren(
+      h('h3', {}, 'Timetable'),
+      h('p', { class: 'muted', style: 'margin:4px 0 10px' }, `What ${who === 'they' ? 'they do' : who + ' does'} each week. Visitors see it under each day. It is for information only and does not stop anyone booking.`),
+      sorted.length
+        ? h('ul', { class: 'tt-edit-list' }, sorted.map(x => h('li', {}, h('button', { class: 'tt-item', type: 'button', 'aria-label': `Change ${x.title}, ${ttDaysText(x.days)}, ${x.start} to ${x.end}`, onclick: () => paintEdit(x) },
+          h('span', { class: 'tt-what' }, h('b', {}, x.title), h('small', {}, `${ttDaysText(x.days)} · ${x.start}–${x.end}`), x.note ? h('small', {}, x.note) : null),
+          ic('chevron')))))
+        : h('p', { class: 'empty-note' }, 'Nothing added yet. Add things like physiotherapy, meals or rest time.'),
+      h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'), add));
+    add.focus({ preventScroll: true });
+  };
+  const paintEdit = item => {
+    const f = {
+      title: h('input', { value: item ? item.title : '', maxlength: 60, required: true, autocomplete: 'off', placeholder: 'e.g. Physiotherapy' }),
+      start: h('input', { type: 'time', required: true, value: item ? item.start : '' }),
+      end: h('input', { type: 'time', required: true, value: item ? item.end : '' }),
+      note: h('input', { value: item ? item.note || '' : '', maxlength: 120, autocomplete: 'off', placeholder: 'e.g. Gym, ground floor' }),
+    };
+    const boxes = TT_ORDER.map(d => h('input', { type: 'checkbox', value: String(d), checked: !!item && item.days.includes(d) }));
+    const go = h('button', { class: 'btn primary', type: 'submit' }, 'Save');
+    box.replaceChildren(h('form', { onsubmit: async e => {
+      e.preventDefault();
+      const days = boxes.filter(b => b.checked).map(b => Number(b.value));
+      if (!days.length) return toast('Choose at least one day');
+      if (!f.start.value || !f.end.value || f.end.value <= f.start.value) return toast('The end time must be after the start time');
+      go.disabled = true;
+      try {
+        saved((await api('/api/admin/timetable', { item: { id: item && item.id, days, start: f.start.value, end: f.end.value, title: f.title.value, note: f.note.value } })).config);
+        toast('Saved'); sfx('done'); paintList();
+      } catch (err) { toast(err.message); go.disabled = false; }
+    } },
+      h('h3', {}, item ? 'Change this' : 'Add to the timetable'),
+      h('label', {}, 'What is happening', f.title),
+      h('fieldset', { class: 'tt-days' }, h('legend', {}, 'Which days'),
+        TT_ORDER.map((d, n) => h('label', { class: 'tt-chip' }, boxes[n], h('span', {}, TT_NAMES[d])))),
+      h('div', { class: 'grid2' }, h('label', {}, 'Starts', f.start), h('label', {}, 'Ends', f.end)),
+      h('label', {}, 'More detail ', h('span', { class: 'muted' }, '(optional)'), f.note),
+      h('div', { class: 'actions' },
+        h('button', { class: 'btn', type: 'button', onclick: paintList }, 'Back'), go),
+      item ? h('button', { class: 'btn danger', type: 'button', style: 'margin-top:10px;width:100%', onclick: () => paintRemove(item) }, 'Remove…') : null));
+    f.title.focus({ preventScroll: true });
+  };
+  const paintRemove = item => {
+    const keep = h('button', { class: 'btn', type: 'button', onclick: () => paintEdit(item) }, 'Keep it');
+    const gone = h('button', { class: 'btn danger', type: 'button', onclick: async () => {
+      gone.disabled = true;
+      try { saved((await api('/api/admin/timetable/remove', { id: item.id })).config); toast('Removed'); sfx('done'); paintList(); }
+      catch (err) { toast(err.message); gone.disabled = false; }
+    } }, 'Remove');
+    box.replaceChildren(
+      h('h3', {}, 'Remove this?'),
+      h('div', { class: 'confirm-card' }, h('b', {}, item.title), h('div', { class: 'muted' }, `${ttDaysText(item.days)} · ${item.start}–${item.end}`)),
+      h('p', { class: 'muted', style: 'margin:6px 0' }, 'Visitors will no longer see it on any of those days. Bookings are not affected.'),
+      h('div', { class: 'actions' }, keep, gone));
+    keep.focus({ preventScroll: true });
+  };
+  paintList();
 }
 
 function bookSheet(date, slot, admin) {
@@ -5928,6 +6049,7 @@ function adminView() {
   return h('div', { class: 'admin-fill' }, seg,
     h('div', { class: 'actions', style: 'margin:0 0 14px' },
       h('button', { class: 'btn', onclick: settingsSheet }, 'Settings & hours'),
+      h('button', { class: 'btn', onclick: () => timetableSheet() }, 'Timetable'),
       h('button', { class: 'btn', onclick: () => sheet(h('h3', {}, 'Calendar feed'),
         h('p', { class: 'muted' }, 'Subscribe to this in Google/Apple/Outlook calendar to see every visit. Keep it private.'),
         h('input', { readonly: true, value: location.origin + U(S.adminInfo.icsPath), onclick: e => e.target.select() })) }, 'Calendar feed'),
@@ -6374,7 +6496,7 @@ function settingsSheet() {
       h('button', { class: 'btn', type: 'button', onclick: () => messagingSheet() }, 'Check email and text settings…')),
     h('div', { class: 'danger-zone' },
       h('b', {}, 'Danger zone'),
-      h('p', { class: 'muted', style: 'margin:4px 0 8px' }, 'Delete every booking and its pictures. Settings, hours and blocked slots are kept.'),
+      h('p', { class: 'muted', style: 'margin:4px 0 8px' }, 'Delete every booking and its pictures. Settings, hours, the timetable and blocked slots are kept.'),
       h('button', { class: 'btn danger', type: 'button', onclick: () => resetBookingsSheet(close) }, 'Reset all bookings…'),
       h('p', { class: 'muted', style: 'margin:12px 0 8px' }, "Take everyone's league totals (Word game, Letters, Numbers, Boggle and Annagram) back to nothing. Past games are kept."),
       h('button', { class: 'btn danger', type: 'button', onclick: () => clearLeagueSheet() }, 'Clear the league tables…')),
@@ -6493,7 +6615,7 @@ function resetBookingsSheet(closeSettings) {
   } },
     h('h3', {}, '⚠️ Reset all bookings?'),
     h('p', { style: 'margin:6px 0' }, 'This permanently deletes ', h('b', {}, 'every booking'), ', past and upcoming, from every visitor, and all pictures attached to them. It cannot be undone from the app.'),
-    h('p', { class: 'muted', style: 'margin:6px 0' }, 'Settings, hours and blocked slots are kept. A backup copy of the data is saved in the backups folder on the server.'),
+    h('p', { class: 'muted', style: 'margin:6px 0' }, 'Settings, hours, the timetable and blocked slots are kept. A backup copy of the data is saved in the backups folder on the server.'),
     h('label', {}, 'Type ', h('b', {}, 'RESET'), ' to confirm', word),
     h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), go)));
 }

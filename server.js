@@ -193,6 +193,7 @@ const DEFAULT_CONFIG = {
   windowDays: 56,          // how far ahead people can book
   maxRepeatWeeks: 12,
   showNames: true,         // show who has booked to everyone
+  timetable: [],           // what the person is doing each week (see cleanTimetableItem); information only, never affects booking
   // weekday (0 = Sunday) -> list of [start, end] windows
   hours: {
     0: [['11:00', '13:00'], ['15:00', '19:00']],
@@ -528,8 +529,8 @@ function week(from, days, key, admin) {
   return { from, today: now.date, maxDate: addDays(now.date, db.config.windowDays), days: out };
 }
 function publicConfig() {
-  const { title, personName, faviconUrl, personPhotoUrl, location, mapUrl, notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone } = db.config;
-  return { title, personName, faviconUrl, personPhotoUrl, location, mapUrl: mapUrl || '', notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone, smsReminders: smsAvailable(), pushPublicKey: PUSH_ENABLED ? VAPID_PUBLIC_KEY : '' };
+  const { title, personName, faviconUrl, personPhotoUrl, location, mapUrl, notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone, timetable } = db.config;
+  return { title, personName, faviconUrl, personPhotoUrl, location, mapUrl: mapUrl || '', notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone, timetable: timetable || [], smsReminders: smsAvailable(), pushPublicKey: PUSH_ENABLED ? VAPID_PUBLIC_KEY : '' };
 }
 
 const thumbJobs = new Map(); // picture path -> in-flight promise, so a thumbnail is never built twice at once
@@ -1605,6 +1606,24 @@ function cleanMapUrl(text) {
   if (u.hostname === 'maps.app.goo.gl' && u.pathname.length < 2) return null;
   u.protocol = 'https:'; u.hash = '';
   return u.href.length <= 800 ? u.href : null;
+}
+// The weekly timetable of what the person being visited does (Timetable button on the Schedule tab). It is information for visitors only:
+// nothing here is read by scheduleFor(), problemWith() or week(), so it can never stop or allow a booking. Each entry is one activity that
+// repeats on one or more weekdays: { id, days: [0-6, 0 = Sunday], start, end, title, note }. It holds no names or contact details, so account
+// deletion and the backup scrub have nothing to do with it.
+const TIMETABLE_MAX = 100, CLOCK_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+function cleanTimetableItem(raw, taken) {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const title = clean(r.title, 60).replace(/ {2,}/g, ' ');
+  if (!title) return { error: 'Please say what is happening' };
+  const days = [...new Set((Array.isArray(r.days) ? r.days : []).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b);
+  if (!days.length) return { error: 'Choose at least one day' };
+  const start = String(r.start ?? ''), end = String(r.end ?? '');
+  if (!CLOCK_RE.test(start) || !CLOCK_RE.test(end)) return { error: 'Please give a start and an end time' };
+  if (toMin(end) <= toMin(start)) return { error: 'The end time must be after the start time' };
+  const given = String(r.id ?? '');
+  const keep = /^[A-Za-z0-9_-]{6,24}$/.test(given) && !taken.has(given);
+  return { item: { id: keep ? given : id(), days, start, end, title, note: clean(r.note, 120).replace(/ {2,}/g, ' ') } };
 }
 // Images are stored as data: URLs (already resized/compressed client-side) -- no file storage needed.
 // Returns '' to clear, the data URL if valid, or null if it's not an image / too big.
@@ -4085,6 +4104,23 @@ async function route(req, res) {
         for (let d = 0; d < 7; d++) h[d] = (n.hours[d] || []).filter(w => TIME_RE.test(w[0]) && TIME_RE.test(w[1]) && w[0] < w[1]).map(w => [w[0], w[1]]);
         c.hours = h;
       }
+      save();
+      return send(res, 200, { config: publicConfig() });
+    }
+    if (req.method === 'POST' && p === '/api/admin/timetable') {
+      // Adds one activity, or replaces the one with the same id. One at a time (not the whole list), so two admins editing at once cannot undo each other.
+      const list = db.config.timetable || [];
+      const given = b.item && b.item.id;
+      const existing = list.some(x => x.id === given);
+      if (!existing && list.length >= TIMETABLE_MAX) return send(res, 400, { error: `The timetable can hold up to ${TIMETABLE_MAX} things` });
+      const r = cleanTimetableItem(b.item, new Set(list.filter(x => x.id !== given).map(x => x.id)));
+      if (r.error) return send(res, 400, { error: r.error });
+      db.config.timetable = existing ? list.map(x => x.id === r.item.id ? r.item : x) : [...list, r.item];
+      save();
+      return send(res, 200, { config: publicConfig(), id: r.item.id });
+    }
+    if (req.method === 'POST' && p === '/api/admin/timetable/remove') {
+      db.config.timetable = (db.config.timetable || []).filter(x => x.id !== b.id);
       save();
       return send(res, 200, { config: publicConfig() });
     }
