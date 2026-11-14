@@ -65,6 +65,11 @@ const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, unt
     // ---- tap a rack tile, then tap a square: places it, crossing the centre (row 8, column 8 to a sighted player)
     const cell = (p, r, c) => p.locator(`.wc-cell[data-wc-row="${r}"][data-wc-col="${c}"]`);
     const rackTile = (p, letter) => p.locator('.wc-tile').filter({ hasText: new RegExp('^' + letter, 'i') }).first();
+    t.ok(await cell(sam, 0, 0).innerText() === 'TW', 'a triple-word square shows its abbreviation (TW) in the corner');
+    t.ok(await cell(sam, 7, 7).innerText() === 'DW', 'the centre square shows DW: it is a double-word square too');
+    t.ok(await cell(sam, 0, 3).innerText() === 'DL', 'a double-letter square shows DL');
+    t.ok(await cell(sam, 1, 5).innerText() === 'TL', 'a triple-letter square shows TL');
+    t.ok(await cell(sam, 0, 1).innerText() === '', 'a plain square shows no abbreviation');
     await rackTile(sam, 'C').click(); await wait(300);
     await cell(sam, 7, 6).click(); await wait(300);
     t.ok(await cell(sam, 7, 6).evaluate(e => e.classList.contains('pending')), 'tapping a held tile onto a square places it there, pending');
@@ -94,6 +99,7 @@ const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, unt
     await sam.click('[data-act=playword]'); await wait(600);
     t.ok(await until(async () => /CAT/.test(await sam.innerText('.gk-msg'))), 'Play word sends the move and says what it scored: ' + await sam.innerText('.gk-msg'));
     t.ok((await sam.$$eval('.wc-cell.filled', e => e.length)) === 3, 'the three tiles are now locked in on the board');
+    t.ok(await cell(sam, 7, 7).innerText() === 'A', 'a tile covering a bonus square hides its abbreviation (the centre square under the A shows just the letter)');
 
     // ---- the hands-free path: Priya moves the cursor with the arrows and places a tile with one button, no tapping a square directly
     const priya = await open('priya');
@@ -119,7 +125,9 @@ const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, unt
     t.ok((await sam.$eval('.gk .tk-main', e => getComputedStyle(e).flexDirection)) === 'row', 'the board and the keys sit side by side on a wide screen');
     const gridBox = await sam.$eval('.gk .gk-grid', e => e.getBoundingClientRect());
     const keysBox = await sam.$eval('.gk .tk-boardwrap', e => e.getBoundingClientRect());
+    const mainBox = await sam.$eval('.gk .tk-main', e => e.getBoundingClientRect());
     t.ok(keysBox.x >= gridBox.x + gridBox.width - 2, `the keys sit to the right of the board grid, not below it (grid right edge ${gridBox.x + gridBox.width}, keys left edge ${keysBox.x})`);
+    t.ok(keysBox.right >= mainBox.right - 5, `the keys grow to fill the space beside the board, not stop at a fixed maximum (keys right edge ${keysBox.right}, available right edge ${mainBox.right})`);
     await sam.setViewportSize({ width: 430, height: 900 }); await wait(400);
     t.ok((await sam.$eval('.gk .tk-main', e => getComputedStyle(e).flexDirection)) === 'column', 'back on a narrow screen the keys go back underneath the board');
 

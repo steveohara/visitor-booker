@@ -35,7 +35,7 @@ had joined is dealt 7 tiles and the board opens for you straight away.
 
 ## The board
 
-<Screenshot src={board} alt="The Wordcross board: a 15 by 15 grid with a word already placed, a tile pending below it, Priya's rack of tiles, the arrows and Pick up button, and Play word, Clear, Pass and Exchange underneath" caption="The board. VISIT is already on the board; the green N is a tile placed this turn but not yet sent. Sam's points are shown above the board while the round is still live." width={430} />
+<Screenshot src={board} alt="The Wordcross board: a 15 by 15 grid with bonus squares marked DL, TL, DW or TW, a word already placed, a tile pending below it, Priya's rack of tiles, the arrows and Pick up button, and Play word, Clear, Pass and Exchange underneath" caption="The board. Each bonus square shows its short name (DL, TL, DW, TW) until a tile covers it. VISIT is already on the board; the green N is a tile placed this turn but not yet sent. Sam's points are shown above the board while the round is still live." width={430} />
 
 - **Your rack** is the row of tiles along the bottom. It shows only your own letters; nobody else can see them. A
   **blank tile** shows as a plain tile with no points: it can stand in for any letter.
@@ -69,9 +69,9 @@ had joined is dealt 7 tiles and the board opens for you straight away.
 - **Every word your move makes** is checked against our dictionary, including a word of 2 letters, and a word that
   appears across your move as well as the main word you are building (for example, placing a tile that finishes a new
   word going down as well as the word going along). All of them have to be real words, or the whole move is refused.
-- **Letter and word squares** (shown shaded on the board) double or triple the score of a tile placed on them, but
-  only the first time something is placed there; a tile already on the board from an earlier turn keeps only its plain
-  value after that.
+- **Letter and word squares** (shown shaded on the board, each marked with its short name: **DL**, **TL**, **DW** or
+  **TW**) double or triple the score of a tile placed on them, but only the first time something is placed there; a
+  tile already on the board from an earlier turn keeps only its plain value after that, and covers the marking.
 - **Using every tile in your rack in one move** scores an extra 50 points.
 - **The round ends** when the bag and a player's rack are both empty (whoever just emptied their rack gains the value
   of everyone else's unplayed tiles, and everyone else loses the value of their own), or when every player in a row
