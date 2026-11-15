@@ -1,0 +1,24 @@
+tests/map-link-api.test.js
+  h_32373f709924d7 1-99
+tests/map-link-ui.test.js
+  h_32373f709924d7 1-161
+tests/screenshots/map-link.js
+  h_32373f709924d7 1-38
+tests/screenshots/timetable.js
+  h_32373f709924d7 1-52
+tests/timetable-api.test.js
+  h_32373f709924d7 1-155
+tests/timetable-ui.test.js
+  h_32373f709924d7 1-232
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "42f1efca2063e05a834459e62f9104aee07a24b8",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
