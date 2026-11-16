@@ -534,3 +534,6 @@ One server, Caddy for HTTPS, the app under systemd, backups to an S3-style store
 
 ## Ideas if you want to extend
 - Per-person codes or links, so one person's access can be revoked without changing everyone's.
+
+## Licence
+Visit booker is free software, released under the **GNU Affero General Public License, version 3 or later** (`LICENSE`). Anyone may use, study, change and share it for any purpose. Anyone who shares a changed version, or runs one as a service for other people over a network, must make their changed source available under the same licence. The word lists keep their own licences (see `words/README.md` and `words/SCOWL-COPYRIGHT.txt`), and the dependencies keep theirs (`web-push` is MPL-2.0, `sharp` and the MediaPipe model are Apache-2.0), all of which allow use in an AGPL project.
