@@ -1,0 +1,20 @@
+LICENSE
+  h_32373f709924d7 1-661
+README.md
+  h_32373f709924d7 537-539
+help/src/content/docs/index.mdx
+  h_32373f709924d7 8-32
+package.json
+  h_32373f709924d7 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b802ee6ae87e5c73554afc27588231d3eee27b32",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
