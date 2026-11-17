@@ -204,6 +204,13 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .tt-list{list-style:none;margin:0;padding:0}
 .tt-list li{display:flex;gap:12px;padding:4px 0;font-size:14.5px}
 .tt-list time{flex:none;width:92px;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600;white-space:nowrap}
+/* The same things, under the slot where each starts or ends (tt-slot). Tinted and indented, with no button look, so it reads as information. */
+.tt-slot{list-style:none;margin:0;padding:0;border-top:1px solid var(--line);background:rgba(var(--accent-rgb),.05)}
+.tt-slot li{display:flex;gap:12px;padding:7px 16px;font-size:14px}
+.tt-slot li+li{border-top:1px dashed var(--line)}
+.tt-slot time{flex:none;width:92px;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600;white-space:nowrap}
+.tt-slot time small{display:block;font-size:11.5px;font-weight:650;letter-spacing:.03em;text-transform:uppercase}
+.tt-slot b .ic{width:15px;height:15px;margin-right:5px;vertical-align:-2px;color:var(--accent)}
 .tt-what{flex:1;min-width:0}
 .tt-what b{font-weight:650}
 .tt-what small{display:block;color:var(--muted);font-size:13px;font-weight:400}
@@ -1820,9 +1827,12 @@ function dayCard(day, today, maxDate, admin, i) {
     ? h('button', { class: 'btn small', onclick: () => unblock(day.dayBlock.id) }, 'Reopen day')
     : h('button', { class: 'btn small', onclick: () => blockSheet(day.date, null) }, 'Close day'));
   const card = h('section', { class: 'day' + (day.date === today ? ' today' : ''), style: `--i:${i}` }, title);
-  const tt = timetableBlock(day.date);   // what the person is doing that day: at the foot of the card, on closed days too, and never part of booking
-  if (day.dayBlock && !admin) { title.append(h('span', { class: 'chip none' }, 'Closed')); card.append(h('div', { class: 'empty' }, day.dayBlock.reason)); if (tt) card.append(tt); return card; }
-  if (!day.slots.length) { card.append(h('div', { class: 'empty' }, 'No visiting on this day')); if (tt) card.append(tt); return card; }
+  // What the person is doing that day (never part of booking). Each thing is shown under the slot where it starts and the slot where it ends;
+  // whatever lands in no slot (a closed day, a day with no visiting, a time outside the visiting hours) goes in a block at the foot of the card.
+  const ttItems = ttFor(day.date), ttPlaced = new Set();
+  const ttFoot = () => timetableBlock(ttItems.filter(x => !ttPlaced.has(x.id)), ttPlaced.size > 0);
+  if (day.dayBlock && !admin) { title.append(h('span', { class: 'chip none' }, 'Closed')); card.append(h('div', { class: 'empty' }, day.dayBlock.reason)); const tt = ttFoot(); if (tt) card.append(tt); return card; }
+  if (!day.slots.length) { card.append(h('div', { class: 'empty' }, 'No visiting on this day')); const tt = ttFoot(); if (tt) card.append(tt); return card; }
   const tooFar = day.date > maxDate;
   let freeCount = 0;
   for (const s of day.slots) {
@@ -1856,8 +1866,11 @@ function dayCard(day, today, maxDate, admin, i) {
     else if (canBook) onclick = () => bookSheet(day.date, s);
     card.append(h('button', { class: cls, onclick, disabled: !onclick, 'aria-label': `${dayName(day.date, today)} ${s.start}` },
       h('time', {}, `${s.start}–${s.end}`), what));
+    const inSlot = timetableInSlot(ttItems, s, ttPlaced);
+    if (inSlot) card.append(inSlot);
   }
   if (!admin && !tooFar && day.date >= today) title.append(h('span', { class: 'chip' + (freeCount ? '' : ' none') }, freeCount ? `${freeCount} free` : 'Full'));
+  const tt = ttFoot();
   if (tt) card.append(tt);
   return card;
 }
@@ -1869,15 +1882,31 @@ const ttFor = (date, c = S.data.config) => {
   const wd = D(date).getUTCDay();
   return (c.timetable || []).filter(x => x.days.includes(wd)).sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end) || a.title.localeCompare(b.title));
 };
-function timetableBlock(date) {
-  const items = ttFor(date);
+// The foot of a day card: the things that were not placed under a slot. `partial` says some were, so the heading does not claim to be everything.
+function timetableBlock(items, partial) {
   if (!items.length) return null;
   const who = S.data.config.personName;
   return h('div', { class: 'tt-day' },
-    h('h3', { class: 'tt-head' }, ic('cal'), who ? `${who}'s timetable` : 'Timetable', h('small', {}, 'for information only')),
+    h('h3', { class: 'tt-head' }, ic('cal'), partial ? 'Also on the timetable' : who ? `${who}'s timetable` : 'Timetable', h('small', {}, 'for information only')),
     h('ul', { class: 'tt-list' }, items.map(x => h('li', {},
       h('time', {}, `${x.start}–${x.end}`),
       h('span', { class: 'tt-what' }, h('b', {}, x.title), x.note ? h('small', {}, x.note) : null)))));
+}
+// Under a visiting slot: the things that start in it and the things that end in it, each with its time. A slot runs from its start up to, but not
+// including, its end, so something that starts at 11:00 belongs to the 11:00 slot, and something that ends at 11:00 to the 10:00 slot.
+// A thing that starts and ends in the same slot is one line with both times. Every placed id goes into `placed`.
+function timetableInSlot(items, s, placed) {
+  const rows = [];
+  for (const x of items) {
+    const starts = x.start >= s.start && x.start < s.end, ends = x.end > s.start && x.end <= s.end;
+    if (!starts && !ends) continue;
+    placed.add(x.id);
+    const [label, time] = starts && ends ? [null, `${x.start}–${x.end}`] : starts ? ['Starts', x.start] : ['Ends', x.end];
+    rows.push(h('li', {},
+      h('time', {}, label ? h('small', {}, label) : null, time),
+      h('span', { class: 'tt-what' }, h('b', {}, ic('cal'), x.title), x.note ? h('small', {}, x.note) : null)));
+  }
+  return rows.length ? h('ul', { class: 'tt-slot', 'aria-label': 'On the timetable, for information only' }, rows) : null;
 }
 // "Mon, Wed, Fri", or a word for the common patterns.
 function ttDaysText(days) {

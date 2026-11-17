@@ -82,6 +82,56 @@ async function run(t, S, browser, label) {
   t.ok(/No visiting on this day/.test(await noVisit.innerText()) && await noVisit.$('.tt-day') !== null, `${label}: and so does a day with no visiting hours`);
   await call(S, '/api/admin/config', { config: { hours: { 0: [['11:00', '13:00'], ['15:00', '19:00']], 1: [['15:00', '19:00']], 2: [['15:00', '19:00']], 3: [['15:00', '19:00']], 4: [['15:00', '19:00']], 5: [['15:00', '19:00']], 6: [['11:00', '13:00'], ['15:00', '19:00']] } } }, ADMIN);
 
+  // under the slot where each thing starts and the slot where it ends (and, for what lands in no slot, still at the foot)
+  const mine = [];
+  for (const item of [
+    { title: 'Therapy', days: [0, 1, 2, 3, 4, 5, 6], start: '14:30', end: '15:30', note: 'Main gym' },   // starts in a gap, ends in the 15:00 slot
+    { title: 'Group', days: [0, 1, 2, 3, 4, 5, 6], start: '16:15', end: '16:45' },                      // starts and ends in the 16:00 slot
+    { title: 'Outing', days: [0, 1, 2, 3, 4, 5, 6], start: '17:00', end: '19:00' },                     // starts in the 17:00 slot, ends in the 18:00 slot
+  ]) mine.push((await call(S, '/api/admin/timetable', { item }, ADMIN)).j.config.timetable.find(x => x.title === item.title).id);
+  const layout = async page => {
+    const card = (await page.$$('section.day'))[monIdx];
+    return card.$$eval(':scope > *', els => els.map(e => e.tagName === 'BUTTON' ? 'slot ' + e.querySelector('time').innerText
+      : e.classList.contains('tt-slot') ? 'tt ' + [...e.querySelectorAll('li')].map(li => li.innerText.replace(/\s+/g, ' ').trim().toLowerCase()).join(' | ')
+      : e.classList.contains('tt-day') ? 'foot ' + e.querySelector('.tt-head').innerText.replace(/\s+/g, ' ').trim().toLowerCase() : '').filter(Boolean));
+  };
+  const wantLayout = [
+    'slot 15:00–16:00', 'tt ends 15:30 therapy main gym',
+    'slot 16:00–17:00', 'tt 16:15–16:45 group',
+    'slot 17:00–18:00', 'tt starts 17:00 outing',
+    'slot 18:00–19:00', 'tt ends 19:00 outing',
+    'foot also on the timetable for information only'];
+  await v.reload(); await v.waitForSelector('section.day button.slot');
+  const gotLayout = await layout(v);
+  t.ok(JSON.stringify(gotLayout) === JSON.stringify(wantLayout), `${label}: each thing sits under the slot where it starts and where it ends, with its time: ${JSON.stringify(gotLayout)}`);
+  t.ok(!(await v.$('.tt-slot button, .tt-slot a, .tt-slot [role=button]')), `${label}: none of it is a button or a link`);
+  const monFoot = await v.$$eval('section.day', (cards, i) => [...cards[i].querySelectorAll('.tt-day li')].map(e => e.innerText.replace(/\s+/g, ' ').trim()), monIdx);
+  t.ok(monFoot.length === 2 && /^10:00–11:00 Physiotherapy/.test(monFoot[0]) && /^13:00–14:00 Rest$/.test(monFoot[1]), `${label}: what lands in no slot stays at the foot, once: ${JSON.stringify(monFoot)}`);
+  t.ok((await v.$$eval('section.day button.slot', els => els.length)) === slotsBefore, `${label}: the slots themselves are unchanged`);
+  await v.locator('section.day .tt-slot li').first().click({ force: true }); await wait(400);
+  t.ok(await sheetCount(v) === 0, `${label}: tapping a timetable line opens nothing`);
+  // in dark mode the lines are still readable
+  const dk = await openAs(browser, S, null, { viewport: { width: 430, height: 900 }, scale: 1, scheme: 'dark' });
+  await dk.waitForSelector('.tt-slot');
+  t.ok(await dk.$eval('.tt-slot li', e => getComputedStyle(e).color !== getComputedStyle(e.parentElement).backgroundColor), `${label}: readable in dark mode`);
+  await dk.screenshot({ path: `/tmp/vb-tt-${label}-slots-dark.png` });
+  await dk.ctx.close();
+  await v.screenshot({ path: `/tmp/vb-tt-${label}-slots.png` });
+  // the same in the admin's slot list
+  const ad = await openAs(browser, S, null, { path: '/admin', viewport: { width: 430, height: 900 }, scale: 1 });
+  await ad.fill('input[placeholder="Admin password"]', 'test-admin'); await ad.keyboard.press('Enter');
+  await ad.waitForSelector('section.day button.slot');
+  const adminLayout = await layout(ad);
+  t.ok(JSON.stringify(adminLayout) === JSON.stringify(wantLayout), `${label}: the admin's slot list shows them in the same places: ${JSON.stringify(adminLayout)}`);
+  t.ok(await ad.locator('section.day button.slot').first().isVisible(), `${label}: and the admin's slots are still buttons`);
+  await ad.ctx.close();
+  // the Overview's day detail is the same list
+  await v.click('button:has-text("Overview")'); await v.waitForSelector('.cal-day:not(.blank)');
+  await v.locator('.cal-day:not(.blank)').nth(monIdx).click(); await wait(500);
+  t.ok(await v.locator('.h-section ~ section.day .tt-slot').count() === 4, `${label}: in the Overview, a tapped day shows them under its slots too`);
+  await v.click('button:has-text("List")'); await v.waitForSelector('section.day');
+  for (const id of mine) await call(S, '/api/admin/timetable/remove', { id }, ADMIN);
+
   // the Overview shows it for the day tapped
   await v.reload(); await v.waitForSelector('section.day');
   await v.click('button:has-text("Overview")'); await v.waitForSelector('.cal-day:not(.blank)');
@@ -116,7 +166,7 @@ async function run(t, S, browser, label) {
   t.ok(await p.locator('.actions .btn:has-text("Timetable")').count() === 1, `${label}: the Schedule tab has a Timetable button`);
   const row = await p.$$eval('.admin-fill > .actions .btn', els => els.map(e => Math.round(e.getBoundingClientRect().height)));
   t.ok(row.length >= 3 && Math.max(...row) <= 90, `${label}: the buttons beside it still fit (heights ${row.join(', ')})`);
-  await p.click('.actions .btn:has-text("Timetable")'); await p.waitForSelector('.sheet h3:has-text("Timetable")');
+  await p.click('.actions .btn:has-text("Timetable")'); await p.waitForSelector('.sheet h3:text-is("Timetable")');
   const text = () => p.$eval('.sheet', e => e.innerText);
   t.ok(/Nothing added yet/.test(await text()) && /does not stop anyone booking/.test(await text()) && /Grandma Jane does/.test(await text()), `${label}: the sheet starts empty and says it never stops anyone booking`);
   t.ok(!(await text()).includes('\u2014'), `${label}: no em dash on the sheet`);
@@ -149,7 +199,7 @@ async function run(t, S, browser, label) {
   t.ok(await until(async () => (await stored()).length === 1, 4000), `${label}: a good one is saved`);
   const one = (await stored())[0];
   t.ok(one.title === 'Physiotherapy' && JSON.stringify(one.days) === '[1,3,5]' && one.start === '10:00' && one.end === '11:00' && one.note === 'Gym, ground floor', `${label}: with what was typed: ${JSON.stringify(one)}`);
-  t.ok(await p.waitForSelector('.sheet h3:has-text("Timetable")', { timeout: 3000 }).then(() => true, () => false) && /Physiotherapy/.test(await text()) && /Mon, Wed, Fri · 10:00–11:00/.test(await text()), `${label}: back on the list, which shows it: ${(await text()).replace(/\s+/g, ' ').slice(0, 120)}`);
+  t.ok(await p.waitForSelector('.sheet h3:text-is("Timetable")', { timeout: 3000 }).then(() => true, () => false) && /Physiotherapy/.test(await text()) && /Mon, Wed, Fri · 10:00–11:00/.test(await text()), `${label}: back on the list, which shows it: ${(await text()).replace(/\s+/g, ' ').slice(0, 120)}`);
   t.ok(await sheetCount(p) === 1, `${label}: still one sheet`);
   await wait(500);
   t.ok(await p.locator('section.day .tt-day').count() === 3, `${label}: the schedule behind the sheet shows it on its three days`);
@@ -161,12 +211,12 @@ async function run(t, S, browser, label) {
   await chips.nth(1).locator('input').check();
   await p.click('.sheet button[type=submit]');
   t.ok(await until(async () => { const s = await stored(); return s.length === 1 && s[0].title === 'Physio with Sam' && s[0].days.join() === '1,2,3,5'; }, 4000), `${label}: a change replaces it, it does not add another`);
-  await p.waitForSelector('.sheet h3:has-text("Timetable")');
+  await p.waitForSelector('.sheet h3:text-is("Timetable")');
 
   // Back changes nothing
   await p.click('.sheet .tt-item'); await p.waitForSelector('.sheet h3:has-text("Change this")');
   await p.fill('.sheet input[placeholder="e.g. Physiotherapy"]', 'Thrown away');
-  await p.click('.sheet button:has-text("Back")'); await p.waitForSelector('.sheet h3:has-text("Timetable")');
+  await p.click('.sheet button:has-text("Back")'); await p.waitForSelector('.sheet h3:text-is("Timetable")');
   t.ok((await stored())[0].title === 'Physio with Sam' && /Physio with Sam/.test(await text()), `${label}: Back leaves it as it was`);
 
   // add a second, to see the order
@@ -176,7 +226,7 @@ async function run(t, S, browser, label) {
   await p.fill('.sheet input[type=time] >> nth=0', '12:00'); await p.fill('.sheet input[type=time] >> nth=1', '13:00');
   await p.keyboard.press('Enter');
   t.ok(await until(async () => (await stored()).length === 2, 4000), `${label}: Enter in the form saves it`);
-  await p.waitForSelector('.sheet h3:has-text("Timetable")');
+  await p.waitForSelector('.sheet h3:text-is("Timetable")');
   t.ok(/Every day · 12:00–13:00/.test(await text()), `${label}: seven days are shown as Every day`);
 
   // remove, with a second press
@@ -190,7 +240,7 @@ async function run(t, S, browser, label) {
   await p.click('.sheet button:has-text("Remove…")'); await p.waitForSelector('.sheet h3:has-text("Remove this?")');
   await p.click('.sheet button.danger:has-text("Remove")');
   t.ok(await until(async () => (await stored()).length === 1, 4000), `${label}: Remove removes it`);
-  await p.waitForSelector('.sheet h3:has-text("Timetable")');
+  await p.waitForSelector('.sheet h3:text-is("Timetable")');
   t.ok(!/Lunch/.test(await text()), `${label}: and it leaves the list`);
 
   // a picture for the Help, while there is something to show

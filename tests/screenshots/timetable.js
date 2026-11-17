@@ -25,12 +25,12 @@ const scheme = process.env.SCHEME || 'light';
     await add({ title: 'Speech therapy', days: [1, 3, 5], start: '15:30', end: '16:15' });
     await add({ title: 'Group activity', days: [2, 4], start: '16:00', end: '17:00', note: 'Day room' });
 
-    // What a visitor sees: the first weekday card with the most on it, at the foot of the day.
+    // What a visitor sees: the weekday card with the most on it, under the slots where things start and end, and the rest at the foot.
     const v = await openAs(browser, S, null, { viewport: { width: 430, height: 1100 }, scale: 2, scheme });
-    await v.waitForSelector('section.day .tt-day'); await wait(1500);
+    await v.waitForSelector('section.day .tt-slot'); await wait(1500);
     const idx = await v.$$eval('section.day', cards => {
       let best = 0, most = -1;
-      cards.forEach((c, i) => { const n = c.querySelectorAll('.tt-day li').length; if (n > most && c.querySelector('button.slot.free')) { most = n; best = i; } });
+      cards.forEach((c, i) => { const n = c.querySelectorAll('.tt-day li, .tt-slot li').length; if (n > most && c.querySelector('button.slot.free')) { most = n; best = i; } });
       return best;
     });
     await v.locator('section.day').nth(idx).screenshot({ path: path.join(OUT, 'timetable-day.png') }); console.log('shot timetable-day');
