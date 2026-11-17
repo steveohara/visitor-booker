@@ -1,0 +1,26 @@
+README.md
+  h_32373f709924d7 58,274
+help/src/content/docs/admin-guide.mdx
+  h_32373f709924d7 97
+help/src/content/docs/booking-a-visit.mdx
+  h_32373f709924d7 52,54,58-59
+package-lock.json
+  h_32373f709924d7 10
+public/index.html
+  h_32373f709924d7 207-213,1830-1835,1869-1870,1873,1885-1886,1890,1895-1910
+tests/screenshots/timetable.js
+  h_32373f709924d7 28,30,33
+tests/timetable-ui.test.js
+  h_32373f709924d7 85-134,169,202,214,219,229,243
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8db2d1a8b0f96fd39c4d39eaeecfb48b782b6541",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
