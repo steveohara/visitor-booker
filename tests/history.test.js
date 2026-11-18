@@ -31,10 +31,27 @@ const { suite, startApp, call, makeUsers, asUser, launch, openAs, wait, until } 
 
     // ---------- moving between tabs writes the address, and Back and Forward follow
     t.ok(path() === '/' && (await selected()) === 'Book a visit', 'the app opens on / with Book a visit');
+    // Within one tab (a week arrow here), the content is swapped without fading out and back in
+    await wait(1200);
+    const dipped = await p.evaluate(async () => {
+      [...document.querySelectorAll('.view .nav button')].pop().click();
+      let min = 1;
+      for (let i = 0; i < 10; i++) { await new Promise(r => requestAnimationFrame(r)); min = Math.min(min, +getComputedStyle(document.querySelector('#app > .view')).opacity); }
+      return min;
+    });
+    t.ok(dipped === 1, 'a week change inside a tab does not fade the content out and in (lowest opacity ' + dipped + ')');
     await tabTo('Photos'); t.ok(path() === '/photos', 'Photos is /photos');
     await tabTo('Play'); t.ok(path() === '/play', 'Play is /play');
     t.ok(/^Play: /.test(await p.title()), 'and the page title says where you are, for bookmarks: "' + await p.title() + '"');
-    await tabTo('Settings'); t.ok(path() === '/settings', 'Settings is /settings');
+    // Moving between tabs redraws the view only. The sidebar (header and tabs) must not fade in again, or every click looks like a page reload.
+    await p.evaluate(() => { window.__noReload = 1; });
+    await p.click('.tabs button[aria-label="Settings"]');
+    await until(async () => (await selected()) === 'Settings', 5000);
+    const sideAnims = await p.evaluate(() => [...document.querySelectorAll('.side, .side *')].flatMap(e => e.getAnimations().map(a => a.animationName)));
+    t.ok(sideAnims.length === 0, 'changing tab does not replay the sidebar entrance animation (' + sideAnims.join(',') + ')');
+    t.ok(await p.evaluate(() => window.__noReload === 1), 'and the page itself is not reloaded');
+    await wait(300);
+    t.ok(path() === '/settings', 'Settings is /settings');
     await p.evaluate(() => [...document.querySelectorAll('.view .seg button')].find(b => /Sounds/.test(b.textContent)).click()); await wait(400);
     t.ok(path() === '/settings/sounds', 'its Sounds section is /settings/sounds');
     await p.evaluate(() => [...document.querySelectorAll('.view .seg button')].find(b => /Gestures/.test(b.textContent)).click()); await wait(400);

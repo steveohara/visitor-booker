@@ -67,6 +67,9 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 #app.still,#app.still *:not(.ripple){animation:none!important}
 #app>.side>.hero{animation-delay:.02s}#app>.side>.tabs-row{animation-delay:.08s}
 #app>.view{animation:viewIn .45s var(--ease) both}
+/* The sidebar (header and tabs) is rebuilt on every redraw, so its entrance animation only plays on the first draw. Moving between tabs, weeks or sections
+   then changes the view only, instead of the whole page appearing to reload. */
+#app.side-still>.side,#app.side-still>.side *:not(.ripple){animation:none!important}
 .ic{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
 
 /* ---- hero ---- */
@@ -146,6 +149,9 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .rules .ic{margin-top:1px;color:var(--accent)}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
 .nav b{font-size:15px;letter-spacing:-.01em}
+.nav-today{display:flex;justify-content:center;margin:-2px 0 10px}
+.nav-today .btn{min-height:44px;padding:5px 18px}
+@media (max-width:640px){.nav-today{margin-bottom:7px}}
 .seg{display:inline-flex;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;margin:0 0 10px;box-shadow:var(--shadow-sm)}
 /* On a phone, four stacked cards (rules, the List/Overview switch, the week nav) each with their own 10px gap
    added up to a lot of scrolling before the first bookable slot. The controls themselves keep their full,
@@ -1047,7 +1053,7 @@ textarea{min-height:70px;resize:vertical}
 .admin-fill>.users-panel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 .admin-fill>.users-panel>.list{flex:1 1 auto;min-height:0;overflow-y:auto}
 .admin-fill>.sched-panel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
-.admin-fill>.sched-panel>.nav{flex:none}
+.admin-fill>.sched-panel>.nav,.admin-fill>.sched-panel>.nav-today{flex:none}
 .admin-fill>.sched-panel>.sched-days{flex:1 1 auto;min-height:0;overflow-y:auto}
 .gx-card .tk-gest select{font:inherit;padding:8px 10px;border-radius:10px;max-width:100%}
 .gx-card .tk-range input{width:auto;margin-top:0}
@@ -1481,9 +1487,13 @@ function render() {
   // page), so its own scroll position needs keeping too, the same way, or picking a gesture's action would otherwise
   // jump the reader back to the top of the card.
   const keepGxScroll = viewKey === render.lastKey ? app.querySelector('.gx-card')?.scrollTop || 0 : 0;
-  // Entrance animations only when the view is new (first draw, tab or week change) -- not on refreshes of the same view.
-  const still = render.lastKey === viewKey;
+  // Entrance animations only when the screen is new (first draw, or a different tab). Moving between weeks, sections or views inside one tab swaps
+  // the content without fading it out and in again, which on a wide screen looked like the page reloading.
+  const still = render.lastTab === S.tab;
+  const sameView = render.lastKey === viewKey;   // the numbers on Insights still count up when its section or week is new
+  render.lastTab = S.tab;
   app.classList.toggle('still', still);
+  app.classList.toggle('side-still', render.lastKey !== undefined);   // not the first draw: the sidebar does not fade in again
   render.lastKey = viewKey;
   const mem = (S.pictures || []).slice(0, 3);
   const heading = config.personName || config.title;
@@ -1519,7 +1529,7 @@ function render() {
   const helpLink = h('a', { class: 'help-nav-link', href: '/help/', target: '_blank', rel: 'noopener', title: 'Open help in a new tab' }, ic('help'), h('span', { class: 'lbl' }, 'Help'));
   app.replaceChildren(h('aside', { class: 'side' }, hero, h('div', { class: 'tabs-row' }, tabs, helpLink)),
     h('div', { class: 'view' }, S.tab === 'book' ? weekView(false) : S.tab === 'mine' ? mineView() : S.tab === 'photos' ? photosView() : S.tab === 'play' ? playView() : S.tab === 'talk' ? talkView() : S.tab === 'settings' ? settingsView() : adminView()));
-  app.querySelectorAll('[data-count]').forEach(el => still ? (el.textContent = el.dataset.count + (el.dataset.suffix || '')) : countUp(el, +el.dataset.count));
+  app.querySelectorAll('[data-count]').forEach(el => sameView ? (el.textContent = el.dataset.count + (el.dataset.suffix || '')) : countUp(el, +el.dataset.count));
   const view = app.querySelector('.view');
   if (view && keepScroll) view.scrollTop = keepScroll;
   const gxBox = app.querySelector('.gx-card');
@@ -1786,12 +1796,15 @@ function weekView(admin) {
   const next = h('button', { class: 'btn small', disabled: !admin && addDays(from, 7) > maxDate, onclick: () => { S.from = addDays(from, 7); load(); } }, 'Later →');
   const range = `${longDate(days[0].date)} – ${longDate(days[days.length - 1].date)}`;
   const navDiv = h('div', { class: 'nav' }, prev, h('b', {}, range), next);
+  // Back to the week that starts today (S.from = null is the default window). Only shown when the list is on another week, so it is never a button that does nothing.
+  const backToday = from === today ? null : h('div', { class: 'nav-today' },
+    h('button', { class: 'btn small', type: 'button', onclick: () => { S.from = null; load(); } }, from > today ? '← Back to today' : 'Back to today →'));
   const dayCards = days.map((d, i) => dayCard(d, today, maxDate, admin, i));
   // Admin only: the date nav stays put above the days, and the days themselves (with their slots) scroll together as
   // one area beneath it, rather than the whole Schedule tab scrolling (adminView wraps this in .admin-fill, which is
   // what gives .sched-panel somewhere definite to fill). The public booking page is unaffected.
-  if (admin) return h('div', { class: 'sched-panel' }, navDiv, h('div', { class: 'sched-days' }, dayCards));
-  return h('div', {}, rules, viewRow, navDiv, dayCards);
+  if (admin) return h('div', { class: 'sched-panel' }, navDiv, backToday, h('div', { class: 'sched-days' }, dayCards));
+  return h('div', {}, rules, viewRow, navDiv, backToday, dayCards);
 }
 
 // Availability at a glance: a calendar of the next four weeks where every slot is a pip (free / yours / booked / closed).

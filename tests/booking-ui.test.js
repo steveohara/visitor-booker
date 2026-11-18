@@ -58,6 +58,18 @@ async function run(t, S, browser, label) {
   const freePastSlot = await page.$('.slot.past:not(.mine-slot)');
   if (freePastSlot) t.ok(await freePastSlot.evaluate(e => e.disabled), `${label}: a past slot that was never booked by this visitor stays unclickable`);
 
+  // back to the week that starts today, from an earlier week and from a later one
+  t.ok(await page.$('.nav-today button') && /Back to today/.test(await page.$eval('.nav-today button', e => e.innerText)) && (await weekRange()) !== thisWeek, `${label}: two weeks back, there is a Back to today button`);
+  t.ok(/←/.test(await page.$eval('.nav-today button', e => e.innerText)) === false, `${label}: pointing the way to today, which is later (no left arrow)`);
+  await page.click('.nav-today button'); await wait(600);
+  t.ok((await weekRange()) === thisWeek && await page.$('.nav-today') === null, `${label}: it goes back to the week that starts today, and the button goes away (${await weekRange()})`);
+  await page.click('button:has-text("Later")'); await wait(500);
+  t.ok((await weekRange()) !== thisWeek && /←/.test(await page.$eval('.nav-today button', e => e.innerText)), `${label}: a week ahead, it shows too, pointing back`);
+  const bb = await page.$eval('.nav-today button', e => e.getBoundingClientRect().height);
+  t.ok(bb >= 44, `${label}: and it is big enough to hit (${bb}px)`);
+  await page.click('.nav-today button'); await wait(600);
+  t.ok((await weekRange()) === thisWeek, `${label}: and takes you back from there too`);
+
   // the Overview (grid) layout has its own Earlier button, also usable for a non-admin
   await page.evaluate(() => [...document.querySelectorAll('.seg button')].find(b => b.textContent.includes('Overview')).click()); await wait(500);
   t.ok(!(await page.$eval('button:has-text("Earlier")', e => e.disabled)), `${label}: the Overview's Earlier button is not greyed out either`);
@@ -95,6 +107,14 @@ async function runAdminSchedule(t, S, browser, label) {
   t.ok(scrollTop > 0, `${label}: scrolling over the days area moves its contents`);
   t.ok(await navBottom() === before.nav && await actionsTop() === before.actions, `${label}: and the buttons above (Settings & hours, Calendar feed) and the date nav stay exactly where they were`);
   t.ok(await p.$eval('.view', e => e.scrollHeight <= e.clientHeight + 2), `${label}: the page itself never needed to scroll; the days area did that internally`);
+  // back to today, in the admin's list: the date nav stays put and so does the page
+  const adminRange = await p.$eval('.nav b', e => e.textContent);
+  t.ok(await p.$('.nav-today') === null, `${label}: on the week that starts today there is no Back to today button`);
+  await p.click('.nav button:has-text("Later")'); await wait(500);
+  t.ok((await p.$eval('.nav b', e => e.textContent)) !== adminRange && await p.$('.sched-panel > .nav-today button') !== null, `${label}: a week ahead, the admin's list has it`);
+  t.ok(await p.$eval('.view', e => e.scrollHeight <= e.clientHeight + 2), `${label}: and the page still does not need to scroll`);
+  await p.click('.nav-today button'); await wait(600);
+  t.ok((await p.$eval('.nav b', e => e.textContent)) === adminRange && await p.$('.nav-today') === null, `${label}: it brings the admin back to the week that starts today`);
   t.ok(p.errs.length === 0, `${label}: no page errors ${p.errs.join(' | ')}`);
   await p.ctx.close();
 

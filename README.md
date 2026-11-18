@@ -56,7 +56,7 @@ A bold "aurora" theme: a gradient hero with the person's photo and name, glass c
 
 ## What visitors can do
 - See the person's weekly timetable (what they are doing and when), in each day's slot list under the slots where things start and end. It is for information and never stops a booking.
-- See the week's visiting slots and who's coming (names can be hidden in settings). A one-line summary of the booking rules (slot length, people per booking, bookings per slot, how far ahead) is shown above the slots.
+- See the week's visiting slots and who's coming (names can be hidden in settings). **← Earlier** and **Later →** move a week at a time; on any week other than the one starting today, a **Back to today** button under the dates (`.nav-today` in `weekView()`, List and the admin's Schedule; it sets `S.from = null`, which is the server's default of today) jumps back, and it is not shown when you are already there. A one-line summary of the booking rules (slot length, people per booking, bookings per slot, how far ahead) is shown above the slots.
 - **Overview**: a calendar of the next four weeks where every slot is a small pip (free, booked, yours or closed), so availability is clear at a glance. Tap a day to see and book its slots. **List** is the classic day-by-day view.
 - Tap a free slot → name (remembered), optional phone number, party size, note → **Book**. If SMS reminders are turned on (see **SMS reminders**) and the number is a UK mobile, a tick-box offers a reminder text on the morning of the visit.
 - **Repeat**: "Every Tuesday for N weeks" in the same form. Full or blocked weeks are skipped and reported.
