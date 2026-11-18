@@ -196,23 +196,34 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .slot.past time{font-weight:500}
 .slot.blocked{background:repeating-linear-gradient(135deg,transparent 0 8px,var(--blocked) 8px 10px)}
 .empty{padding:14px 16px;color:var(--muted);border-top:1px solid var(--line)}
-/* The weekly timetable (tt-): what the person is doing, at the foot of a day. Information only, so it is never a button. */
-.tt-day{border-top:1px solid var(--line);padding:10px 16px 12px;background:rgba(var(--accent-rgb),.05)}
-.tt-head{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin:0 0 6px;font-size:13.5px;font-weight:700;letter-spacing:0}
-.tt-head .ic{color:var(--accent)}
-.tt-head small{margin-left:auto;font-size:12px;font-weight:400;color:var(--muted)}
+/* The weekly timetable (tt-): what the person is doing. Information only, so it is never a button, and kept quiet (small, muted, no
+   background) so the visiting slots stay the main thing on the page. The Timetable switch (tt-toggle) hides it, and is remembered per device. */
+.tt-day{border-top:1px solid var(--line);padding:8px 16px 10px;background:rgba(var(--accent-rgb),.025)}
+.tt-head{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;margin:0 0 4px;font-size:12.5px;font-weight:600;letter-spacing:0;color:var(--muted)}
+.tt-head .ic{color:var(--muted);width:14px;height:14px}
+.tt-head small{margin-left:auto;font-size:11.5px;font-weight:400;color:var(--muted)}
 .tt-list{list-style:none;margin:0;padding:0}
-.tt-list li{display:flex;gap:12px;padding:4px 0;font-size:14.5px}
-.tt-list time{flex:none;width:92px;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600;white-space:nowrap}
-/* The same things, under the slot where each starts or ends (tt-slot). Tinted and indented, with no button look, so it reads as information. */
-.tt-slot{list-style:none;margin:0;padding:0;border-top:1px solid var(--line);background:rgba(var(--accent-rgb),.05)}
-.tt-slot li{display:flex;gap:12px;padding:7px 16px;font-size:14px}
-.tt-slot li+li{border-top:1px dashed var(--line)}
-.tt-slot time{flex:none;width:92px;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600;white-space:nowrap}
-.tt-slot time small{display:block;font-size:11.5px;font-weight:650;letter-spacing:.03em;text-transform:uppercase}
-.tt-slot b .ic{width:15px;height:15px;margin-right:5px;vertical-align:-2px;color:var(--accent)}
+.tt-list li{display:flex;gap:12px;padding:2px 0;font-size:13px;color:var(--muted)}
+.tt-list time{flex:none;width:92px;font-variant-numeric:tabular-nums;font-weight:500;white-space:nowrap}
+/* The same things, under the slot where each starts or ends (tt-slot): one quiet line each, with no fill and no border of their own. */
+.tt-slot{list-style:none;margin:0;padding:0 0 4px}
+.tt-slot li{display:flex;gap:12px;padding:1px 16px;font-size:13px;color:var(--muted)}
+.tt-slot time{flex:none;width:92px;font-variant-numeric:tabular-nums;font-weight:500;white-space:nowrap}
+.tt-slot time small{font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase}
+.tt-slot b .ic{width:13px;height:13px;margin-right:5px;vertical-align:-2px;color:var(--muted)}
+.view-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;margin:0 0 10px}
+.view-row .seg{margin:0}
+@media (max-width:640px){.view-row{margin-bottom:7px}}
+.tt-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;margin:0 0 8px}
+.tt-bar p{flex:1 1 220px}
+.tt-toggle{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--glass);box-shadow:var(--shadow-sm);font:inherit;font-size:14px;color:var(--muted);cursor:pointer;transition:background-color .2s var(--ease),color .2s var(--ease)}
+.tt-toggle .tt-state{font-weight:700;color:var(--ink)}
+.tt-toggle[aria-pressed=true]{color:var(--ink)}
+.tt-toggle[aria-pressed=true] .ic{color:var(--accent)}
+.tt-toggle:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .tt-what{flex:1;min-width:0}
-.tt-what b{font-weight:650}
+.tt-list .tt-what b,.tt-slot .tt-what b{font-weight:500}
+.tt-list .tt-what small,.tt-slot .tt-what small{font-size:12px}
 .tt-what small{display:block;color:var(--muted);font-size:13px;font-weight:400}
 .tt-edit-list{list-style:none;margin:0;padding:0}
 .tt-item{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;text-align:left;border:0;border-top:1px solid var(--line);background:none;font:inherit;color:inherit;padding:10px 4px;cursor:pointer;transition:background-color .2s var(--ease)}
@@ -1094,7 +1105,7 @@ if (!KEY) { const a = new Uint8Array(18); crypto.getRandomValues(a); KEY = btoa(
 const DEVICE_KEY = KEY; // this browser's own key; with accounts on, KEY becomes the account's key after sign-in
 const isAdminPath = /^\/admin(\/|$)/.test(relPath());   // /admin and its sections (/admin/insights, /admin/users)
 const S = { user: null, accounts: false, users: null, tab: isAdminPath ? 'admin' : 'book', from: null, data: null, mine: null, pictures: null, picTimes: {}, memories: null,
-  view: ls.get('vview') === 'grid' ? 'grid' : 'list', grid: null, gridFrom: null, selDay: null,
+  view: ls.get('vview') === 'grid' ? 'grid' : 'list', ttOn: ls.get('vtt') !== 'off', grid: null, gridFrom: null, selDay: null,
   adminTab: 'schedule', userSort: { by: 'name', dir: 1 }, stats: null, adminPw: ss.get('adminpw'), adminInfo: null, adminRoles: false,
   games: null, league: null, players: null, openGameId: null, game: null, playTab: 'league', setTab: null, talks: null, heroOpen: false };
 // Is this person the admin? With admin accounts (MASTER_ACCOUNT on the server) it is a property of the signed-in account; otherwise whoever
@@ -1755,13 +1766,22 @@ function visitRules(c) {
   ].join(' · ');
 }
 function setView(v) { S.view = v; ls.set('vview', v); load(); }
+// The Timetable on/off switch for the slot list. It is a choice for this device (kept in localStorage, on by default) and is only offered
+// when there is a timetable to show. The state is in its words (On / Off) as well as aria-pressed, so it does not rest on colour.
+function ttToggle() {
+  if (!(S.data.config.timetable || []).length) return null;
+  return h('button', { class: 'tt-toggle', type: 'button', 'aria-pressed': S.ttOn, title: S.ttOn ? 'Hide the timetable lines in the slot list' : 'Show the timetable lines in the slot list',
+    onclick: () => { S.ttOn = !S.ttOn; ls.set('vtt', S.ttOn ? 'on' : 'off'); render(); } },
+    ic('cal'), 'Timetable', h('span', { class: 'tt-state' }, S.ttOn ? 'On' : 'Off'));
+}
 function weekView(admin) {
   const { days, today, maxDate, from } = S.data;
   const seg = h('div', { class: 'seg view-seg', role: 'group', 'aria-label': 'Choose a layout' },
     h('button', { 'aria-pressed': S.view !== 'grid', onclick: () => setView('list') }, ic('list'), 'List'),
     h('button', { 'aria-pressed': S.view === 'grid', onclick: () => setView('grid') }, ic('grid'), 'Overview'));
   const rules = h('p', { class: 'rules' }, ic('info'), h('span', {}, visitRules(S.data.config)));
-  if (!admin && S.view === 'grid') return h('div', {}, rules, seg, gridView());
+  const viewRow = h('div', { class: 'view-row' }, seg, ttToggle());
+  if (!admin && S.view === 'grid') return h('div', {}, rules, viewRow, gridView());
   const prev = h('button', { class: 'btn small', onclick: () => { S.from = addDays(from, -7); load(); } }, '← Earlier');
   const next = h('button', { class: 'btn small', disabled: !admin && addDays(from, 7) > maxDate, onclick: () => { S.from = addDays(from, 7); load(); } }, 'Later →');
   const range = `${longDate(days[0].date)} – ${longDate(days[days.length - 1].date)}`;
@@ -1771,7 +1791,7 @@ function weekView(admin) {
   // one area beneath it, rather than the whole Schedule tab scrolling (adminView wraps this in .admin-fill, which is
   // what gives .sched-panel somewhere definite to fill). The public booking page is unaffected.
   if (admin) return h('div', { class: 'sched-panel' }, navDiv, h('div', { class: 'sched-days' }, dayCards));
-  return h('div', {}, rules, seg, navDiv, dayCards);
+  return h('div', {}, rules, viewRow, navDiv, dayCards);
 }
 
 // Availability at a glance: a calendar of the next four weeks where every slot is a pip (free / yours / booked / closed).
@@ -1829,7 +1849,7 @@ function dayCard(day, today, maxDate, admin, i) {
   const card = h('section', { class: 'day' + (day.date === today ? ' today' : ''), style: `--i:${i}` }, title);
   // What the person is doing that day (never part of booking). Each thing is shown under the slot where it starts and the slot where it ends;
   // whatever lands in no slot (a closed day, a day with no visiting, a time outside the visiting hours) goes in a block at the foot of the card.
-  const ttItems = ttFor(day.date), ttPlaced = new Set();
+  const ttItems = S.ttOn ? ttFor(day.date) : [], ttPlaced = new Set();
   const ttFoot = () => timetableBlock(ttItems.filter(x => !ttPlaced.has(x.id)), ttPlaced.size > 0);
   if (day.dayBlock && !admin) { title.append(h('span', { class: 'chip none' }, 'Closed')); card.append(h('div', { class: 'empty' }, day.dayBlock.reason)); const tt = ttFoot(); if (tt) card.append(tt); return card; }
   if (!day.slots.length) { card.append(h('div', { class: 'empty' }, 'No visiting on this day')); const tt = ttFoot(); if (tt) card.append(tt); return card; }
@@ -1903,7 +1923,7 @@ function timetableInSlot(items, s, placed) {
     placed.add(x.id);
     const [label, time] = starts && ends ? [null, `${x.start}–${x.end}`] : starts ? ['Starts', x.start] : ['Ends', x.end];
     rows.push(h('li', {},
-      h('time', {}, label ? h('small', {}, label) : null, time),
+      h('time', {}, label ? [h('small', {}, label), ' '] : null, time),
       h('span', { class: 'tt-what' }, h('b', {}, ic('cal'), x.title), x.note ? h('small', {}, x.note) : null)));
   }
   return rows.length ? h('ul', { class: 'tt-slot', 'aria-label': 'On the timetable, for information only' }, rows) : null;
@@ -6083,7 +6103,9 @@ function adminView() {
         h('p', { class: 'muted' }, 'Subscribe to this in Google/Apple/Outlook calendar to see every visit. Keep it private.'),
         h('input', { readonly: true, value: location.origin + U(S.adminInfo.icsPath), onclick: e => e.target.select() })) }, 'Calendar feed'),
       S.adminRoles ? null : h('button', { class: 'btn', onclick: adminSignOut }, 'Sign out')),   // with admin accounts, signing out of the account is the way out
-    h('p', { class: 'muted', style: 'margin:0 0 8px;font-size:14px' }, 'Tap any slot to block it or cancel a booking. Contact details are only shown here.'),
+    h('div', { class: 'tt-bar' },
+      h('p', { class: 'muted', style: 'margin:0;font-size:14px' }, 'Tap any slot to block it or cancel a booking. Contact details are only shown here.'),
+      ttToggle()),
     weekView(true),
     versionNote);
 }

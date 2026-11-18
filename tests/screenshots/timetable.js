@@ -1,5 +1,5 @@
 'use strict';
-// Takes the Help screenshots for the weekly timetable: timetable-day, admin-timetable, admin-timetable-edit
+// Takes the Help screenshots for the weekly timetable: timetable-day, timetable-switch, admin-timetable, admin-timetable-edit
 //   node tests/screenshots/timetable.js                    writes into help/src/assets/screenshots/
 //   OUT=/tmp/shots node tests/screenshots/timetable.js     writes somewhere else, to look at them first
 //   SCHEME=dark                                            takes them in dark mode (look at them; the Help uses light)
@@ -34,6 +34,7 @@ const scheme = process.env.SCHEME || 'light';
       return best;
     });
     await v.locator('section.day').nth(idx).screenshot({ path: path.join(OUT, 'timetable-day.png') }); console.log('shot timetable-day');
+    await v.locator('.view-row').screenshot({ path: path.join(OUT, 'timetable-switch.png') }); console.log('shot timetable-switch');
     await v.ctx.close();
 
     // The admin's sheet.

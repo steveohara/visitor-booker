@@ -6,6 +6,7 @@ description: How to find a free slot and book it.
 import Screenshot from '../../components/Screenshot.astro';
 import weekList from '../../assets/screenshots/week-list-view.png';
 import timetableDay from '../../assets/screenshots/timetable-day.png';
+import timetableSwitch from '../../assets/screenshots/timetable-switch.png';
 import weekOverview from '../../assets/screenshots/week-overview.png';
 import bookSheet from '../../assets/screenshots/book-sheet.png';
 import headerCollapsed from '../../assets/screenshots/header-collapsed.png';
@@ -57,6 +58,16 @@ If the admin has added a timetable for the person you are visiting, it shows on 
 - It is the same every week, so it shows under every Monday, every Tuesday and so on.
 - In **Overview**, tap a day to see its slots with the timetable lines in the same places.
 - The timetable lines are not buttons. Tapping one does nothing.
+
+### Hiding the timetable
+
+The timetable lines are small and quiet, but you can switch them off if you do not need them. Beside **List** and **Overview** there is a **Timetable** button that says **On** or **Off**. Tap it to hide or show the timetable on every day.
+
+<Screenshot src={timetableSwitch} alt="The List and Overview buttons, and beside them a Timetable button that says On" caption="The Timetable button sits beside List and Overview." />
+
+- Your choice is remembered on this device, so it stays the same the next time you open the site. Another phone or computer has its own choice.
+- The button only appears when the admin has added a timetable.
+- Hiding the timetable never changes the slots or what you can book.
 - If a day has no timetable, nothing extra is shown. If you think something is missing or wrong, tell the admin.
 
 ## Book it

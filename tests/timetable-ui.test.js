@@ -110,6 +110,24 @@ async function run(t, S, browser, label) {
   t.ok((await v.$$eval('section.day button.slot', els => els.length)) === slotsBefore, `${label}: the slots themselves are unchanged`);
   await v.locator('section.day .tt-slot li').first().click({ force: true }); await wait(400);
   t.ok(await sheetCount(v) === 0, `${label}: tapping a timetable line opens nothing`);
+  // the Timetable switch: on by default, hides the lines, and is remembered on this device
+  const tog = v.locator('.view-row .tt-toggle');
+  t.ok(await tog.count() === 1 && await tog.getAttribute('aria-pressed') === 'true' && /Timetable\s*On/i.test(await tog.innerText()), `${label}: there is a Timetable switch, on by default, and it says On in words`);
+  const tbox = await tog.boundingBox();
+  t.ok(tbox.height >= 44, `${label}: it is big enough to hit (${tbox.width} x ${tbox.height})`);
+  await tog.click(); await wait(300);
+  t.ok(await v.locator('section.day .tt-slot, section.day .tt-day').count() === 0 && await tog.getAttribute('aria-pressed') === 'false' && /Timetable\s*Off/i.test(await tog.innerText()), `${label}: switching it off hides every timetable line and says Off`);
+  t.ok((await v.$$eval('section.day button.slot', els => els.length)) === slotsBefore, `${label}: the slots are all still there`);
+  await v.reload(); await v.waitForSelector('section.day button.slot');
+  t.ok(await v.locator('section.day .tt-slot, section.day .tt-day').count() === 0 && /Off/.test(await v.locator('.view-row .tt-toggle').innerText()), `${label}: and it stays off after a reload`);
+  await v.click('button:has-text("Overview")'); await v.waitForSelector('.cal-day:not(.blank)');
+  await v.locator('.cal-day:not(.blank)').nth(monIdx).click(); await wait(400);
+  t.ok(await v.locator('.h-section ~ section.day .tt-slot, .h-section ~ section.day .tt-day').count() === 0 && await v.locator('.view-row .tt-toggle').count() === 1, `${label}: the Overview respects it too, and still has the switch`);
+  await v.click('button:has-text("List")'); await v.waitForSelector('section.day button.slot');
+  await v.locator('.view-row .tt-toggle').click(); await wait(300);
+  t.ok(JSON.stringify(await layout(v)) === JSON.stringify(wantLayout), `${label}: switching it on again brings every line back`);
+  t.ok(await v.evaluate(() => localStorage.getItem('vtt')) === 'on', `${label}: and the choice is what is stored`);
+
   // in dark mode the lines are still readable
   const dk = await openAs(browser, S, null, { viewport: { width: 430, height: 900 }, scale: 1, scheme: 'dark' });
   await dk.waitForSelector('.tt-slot');
@@ -124,6 +142,14 @@ async function run(t, S, browser, label) {
   const adminLayout = await layout(ad);
   t.ok(JSON.stringify(adminLayout) === JSON.stringify(wantLayout), `${label}: the admin's slot list shows them in the same places: ${JSON.stringify(adminLayout)}`);
   t.ok(await ad.locator('section.day button.slot').first().isVisible(), `${label}: and the admin's slots are still buttons`);
+  const at = ad.locator('.tt-bar .tt-toggle');
+  t.ok(await at.count() === 1, `${label}: the admin's list has the same Timetable switch`);
+  await at.click(); await wait(300);
+  t.ok(await ad.locator('section.day .tt-slot, section.day .tt-day').count() === 0 && /Off/.test(await at.innerText()), `${label}: it hides them in the admin's list`);
+  await ad.reload(); await ad.waitForSelector('section.day button.slot');
+  t.ok(await ad.locator('section.day .tt-slot, section.day .tt-day').count() === 0 && /Off/.test(await ad.locator('.tt-bar .tt-toggle').innerText()), `${label}: and it stays off after a reload`);
+  await ad.locator('.tt-bar .tt-toggle').click(); await wait(300);
+  t.ok(await ad.locator('section.day .tt-slot').count() > 0, `${label}: and on again`);
   await ad.ctx.close();
   // the Overview's day detail is the same list
   await v.click('button:has-text("Overview")'); await v.waitForSelector('.cal-day:not(.blank)');
@@ -163,6 +189,7 @@ async function run(t, S, browser, label) {
   await clear();
   const p = await openAs(browser, S, null, { path: '/admin', viewport: { width: 430, height: 900 }, scale: 1 });
   await p.fill('input[placeholder="Admin password"]', 'test-admin'); await p.keyboard.press('Enter'); await wait(1200);
+  t.ok(await p.locator('.tt-toggle').count() === 0, `${label}: with nothing on the timetable there is no switch to show`);
   t.ok(await p.locator('.actions .btn:has-text("Timetable")').count() === 1, `${label}: the Schedule tab has a Timetable button`);
   const row = await p.$$eval('.admin-fill > .actions .btn', els => els.map(e => Math.round(e.getBoundingClientRect().height)));
   t.ok(row.length >= 3 && Math.max(...row) <= 90, `${label}: the buttons beside it still fit (heights ${row.join(', ')})`);
