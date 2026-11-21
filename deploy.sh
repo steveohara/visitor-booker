@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copies the files Visit booker needs to run to the host, via scp.
+# Copies the files the app needs to run to the host, via scp.
 #
 # What gets sent:
 #   - the app itself: server.js, package.json, package-lock.json, public/, words/, scripts/ (backup, restore and the operator password tool)
@@ -29,7 +29,7 @@
 set -eu
 
 HOST='fourng@amie.4ng.co.uk'
-REMOTE_DIR='app'
+REMOTE_DIR='visit-booker'
 KEY="$HOME/.ssh/steve.pk"
 SCP="scp -i $KEY -r"
 
