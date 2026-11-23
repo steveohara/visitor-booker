@@ -1,0 +1,24 @@
+README.md
+  h_32373f709924d7 274
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 32,66
+help/src/content/docs/admin-guide.mdx
+  h_32373f709924d7 13,100-102,107-111,115-129,133,135
+public/index.html
+  h_32373f709924d7 241-273,1981-2022,2026-2029,2031,2033-2100,2102-2111,2113-2115,2118-2119,2122,2124-2125,2132-2134,2144,2149,2152,2155,2159,2162
+tests/screenshots/timetable.js
+  h_32373f709924d7 2,40-51,54,56-57,59-61
+tests/timetable-ui.test.js
+  h_32373f709924d7 3,198-201,205-233,235-238,242-245,248-251,253-257,259,261-262,265-267,269-273,276,278,281,283-285,288-295,298-315,318,320,324,327-335,337-353,355-358,367-372,376-383
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ef6fb5baba47b11e86cd073233f8fc93b17ec948",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
