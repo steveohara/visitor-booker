@@ -1,5 +1,5 @@
 'use strict';
-// Takes the Help screenshots for the weekly timetable: timetable-day, timetable-switch, admin-timetable, admin-timetable-edit
+// Takes the Help screenshots for the weekly timetable: timetable-day, timetable-switch, admin-timetable, admin-timetable-add, admin-timetable-edit
 //   node tests/screenshots/timetable.js                    writes into help/src/assets/screenshots/
 //   OUT=/tmp/shots node tests/screenshots/timetable.js     writes somewhere else, to look at them first
 //   SCHEME=dark                                            takes them in dark mode (look at them; the Help uses light)
@@ -37,13 +37,28 @@ const scheme = process.env.SCHEME || 'light';
     await v.locator('.view-row').screenshot({ path: path.join(OUT, 'timetable-switch.png') }); console.log('shot timetable-switch');
     await v.ctx.close();
 
-    // The admin's sheet.
+    // The admin's grid, on a tablet. The grid is only as tall as the window allows and scrolls inside the sheet, so for the picture it is let
+    // grow to show the whole week (09:00 to 17:00 in 30 minute rows, kept on the device like a person would set it).
+    const g = await openAs(browser, S, null, { path: '/admin', viewport: { width: 1180, height: 820 }, scale: 1.5, scheme });
+    await g.fill('input[placeholder="Admin password"]', 'test-admin'); await g.keyboard.press('Enter'); await wait(1200);
+    await g.evaluate(() => localStorage.setItem('vttg', '09:00|17:00|30'));
+    await g.click('.actions .btn:has-text("Timetable")'); await g.waitForSelector('.sheet h3:has-text("Timetable")'); await wait(800);
+    await g.evaluate(() => { document.activeElement && document.activeElement.blur(); document.querySelector('.ttg-wrap').style.maxHeight = 'none'; document.querySelector('.sheet').style.maxHeight = 'none'; document.querySelector('.ttg-wrap').scrollTop = 0; });
+    await wait(300);
+    await g.locator('.sheet').last().screenshot({ path: path.join(OUT, 'admin-timetable.png') }); console.log('shot admin-timetable');
+    await g.ctx.close();
+
+    // The forms, on a phone: a tap on an empty cell (Thursday 09:00), and a tap on something that is there.
     const p = await openAs(browser, S, null, { path: '/admin', viewport: { width: 430, height: 900 }, scale: 2, scheme });
     await p.fill('input[placeholder="Admin password"]', 'test-admin'); await p.keyboard.press('Enter'); await wait(1200);
+    await p.evaluate(() => localStorage.setItem('vttg', '09:00|17:00|30'));
     await p.click('.actions .btn:has-text("Timetable")'); await p.waitForSelector('.sheet h3:has-text("Timetable")'); await wait(800);
+    await p.evaluate(() => document.querySelector('.ttg-cell[data-cell="4-540"]').click()); await p.waitForSelector('.sheet h3:has-text("Add to the timetable")'); await wait(500);
+    await p.fill('.sheet input[placeholder="e.g. Physiotherapy"]', 'Art group');
     await p.evaluate(() => document.activeElement && document.activeElement.blur());
-    await p.locator('.sheet').last().screenshot({ path: path.join(OUT, 'admin-timetable.png') }); console.log('shot admin-timetable');
-    await p.locator('.sheet .tt-item', { hasText: 'Physiotherapy' }).click(); await p.waitForSelector('.sheet h3:has-text("Change this")'); await wait(500);
+    await p.locator('.sheet').last().screenshot({ path: path.join(OUT, 'admin-timetable-add.png') }); console.log('shot admin-timetable-add');
+    await p.click('.sheet button:has-text("Back")'); await p.waitForSelector('.sheet h3:text-is("Timetable")'); await wait(300);
+    await p.locator('.sheet .ttg-block', { hasText: 'Physiotherapy' }).first().evaluate(e => e.click()); await p.waitForSelector('.sheet h3:has-text("Change this")'); await wait(500);
     await p.evaluate(() => document.activeElement && document.activeElement.blur());
     await p.locator('.sheet').last().screenshot({ path: path.join(OUT, 'admin-timetable-edit.png') }); console.log('shot admin-timetable-edit');
     await p.ctx.close();

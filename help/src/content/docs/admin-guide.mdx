@@ -10,6 +10,7 @@ import adminSlotMessage from '../../assets/screenshots/admin-slot-message.png';
 import adminSettings from '../../assets/screenshots/admin-settings.png';
 import adminMapLocation from '../../assets/screenshots/admin-map-location.png';
 import adminTimetable from '../../assets/screenshots/admin-timetable.png';
+import adminTimetableAdd from '../../assets/screenshots/admin-timetable-add.png';
 import adminTimetableEdit from '../../assets/screenshots/admin-timetable-edit.png';
 import adminUsers from '../../assets/screenshots/admin-users.png';
 import deleteUser from '../../assets/screenshots/admin-delete-user.png';
@@ -96,25 +97,42 @@ Good to know:
 
 If the person is somewhere with a timetable of their own (a rehab unit, for example), you can add it so visitors can see what they are doing and when. It is **for information only**. It never stops anyone booking a slot, even when a visit overlaps something on it. Each thing shows in the slot list, for visitors and for you, under the slot where it starts and under the slot where it ends, with its start or end time. Anything that does not start or end in a slot is listed at the bottom of that day. A **Timetable** button above the slots (it says **On** or **Off**) hides or shows these lines in your own slot list. It is remembered on that device, and it does not change what visitors see.
 
-<Screenshot src={adminTimetable} alt="The Timetable sheet: a list of five things, each with its days and times, and Close and Add something buttons" caption="The Timetable sheet, opened from the Schedule tab." />
+<Screenshot src={adminTimetable} alt="The Timetable sheet: a week as a grid with Monday to Sunday across and times down, with blocks for physiotherapy, lunch and other things, and boxes above for when the grid starts and ends and how long each slot is" caption="The Timetable, opened from the Schedule tab. Each column is a day and each row is a slot of time." />
+
+The timetable is a grid, like a paper timetable. The days run across (Monday to Sunday) and the times run down. Things that are already on the timetable are the coloured blocks.
 
 <Steps>
 
 1. On the **Schedule** tab, choose **Timetable**.
-2. Choose **Add something**.
-3. Type what is happening, such as *Physiotherapy*.
-4. Tap each day it happens on. A tick shows the days you have chosen.
-5. Set when it starts and ends. You can add a bit more detail, such as *Gym, ground floor*.
-6. Choose **Save**. It is stored straight away and shows under each of those days.
+2. Tap an empty slot in the grid, on the day and at the time you want. (Or choose **Add something** to start with a blank form.)
+3. Type what is happening, such as *Physiotherapy*. The day you tapped is already ticked and the start time is the time you tapped. The end time is one slot later, so change it if it lasts longer.
+4. Tick any other days it happens on. A tick shows the days you have chosen.
+5. You can add a bit more detail, such as *Gym, ground floor*.
+6. Choose **Save**. It is stored straight away and shows in the grid and under each of those days.
 
 </Steps>
+
+<Screenshot src={adminTimetableAdd} alt="Adding to the timetable after tapping the Thursday 09:00 slot: the name box, Thursday ticked, the start time 09:00 and end time 09:30, a detail box, and Back and Save buttons" caption="After tapping Thursday at 09:00. The day and start time are filled in for you." width={320} />
+
+### Choosing what the grid shows
+
+Above the grid, three boxes set how it looks:
+
+- **Grid starts** and **Grid ends** are the first and last times shown, for example 08:00 and 18:00.
+- **Slot length** is how much time each row stands for: 10, 15, 30 or 60 minutes. It starts at 15 minutes.
+
+These only change what you see. They do not change the timetable or what visitors see. They are remembered on the device you are using, so another device starts again at 08:00 to 18:00 with 15 minutes. If something on the timetable falls outside the times you choose, the grid is made wider so that nothing is hidden, and a message tells you. On a phone the grid scrolls sideways and up and down, with the days and times staying in view.
+
+### Changing or removing something
+
+Tap a block in the grid. It opens the same form, filled in.
 
 <Screenshot src={adminTimetableEdit} alt="Changing a timetable entry: the name, the days Monday to Friday ticked, start and end times, a detail box, Back and Save buttons and a Remove button" caption="Changing one entry. Its days are all ticked together, so one entry covers a whole week." width={320} />
 
 - **One entry can cover several days.** Tick Monday, Wednesday and Friday once, rather than adding it three times. Changing it changes all of those days.
-- **To change something**, tap it in the list, make the change and choose **Save**. **Back** leaves it as it was.
+- **To change something**, tap its block, make the change and choose **Save**. **Back** leaves it as it was.
 - **To remove something**, tap it, choose **Remove…**, then choose **Remove** to confirm. Visitors stop seeing it on all of its days. Bookings are not affected.
-- Things can overlap each other and the visiting hours. You can add up to 100.
+- Things can overlap each other and the visiting hours. Two things at the same time sit side by side in their day's column. To add one over the top of another, choose **Add something**, because tapping a block changes it. You can add up to 100 things.
 - Visitors see it at the bottom of each day, in time order, headed with the person's name. It also shows on days that are closed or have no visiting.
 - Do not put private details in it. Everyone who can see the schedule can see the timetable.
 - **Reset all bookings** and changing the visiting hours leave the timetable alone.

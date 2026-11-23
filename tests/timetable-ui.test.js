@@ -1,6 +1,6 @@
 'use strict';
 // The weekly timetable in a real browser: what a visitor sees under each day, that it is only information (the slots still book), and the
-// admin's Timetable sheet (add, change, remove, the checks, keyboard use). Chrome, and WebKit (the engine behind iPad Safari).
+// admin's Timetable grid (its settings, adding from a cell, change, remove, the checks, keyboard use). Chrome, and WebKit (the engine behind iPad Safari).
 const { suite, startApp, call, launch, openAs, wait, until } = require('./helpers');
 
 const ADMIN = { 'x-admin': 'test-admin' };
@@ -195,86 +195,167 @@ async function run(t, S, browser, label) {
   t.ok(row.length >= 3 && Math.max(...row) <= 90, `${label}: the buttons beside it still fit (heights ${row.join(', ')})`);
   await p.click('.actions .btn:has-text("Timetable")'); await p.waitForSelector('.sheet h3:text-is("Timetable")');
   const text = () => p.$eval('.sheet', e => e.innerText);
+  const bar = () => p.$$eval('.ttg-bar input, .ttg-bar select', e => e.map(x => x.value).join());
+  const times = () => p.$$eval('.ttg-time', e => e.map(x => x.innerText));
+  const blocks = id => p.$$eval(`.ttg-block[data-id="${id}"]`, e => e.length);
+  const gridBack = () => p.waitForSelector('.sheet h3:text-is("Timetable")');
   t.ok(/Nothing added yet/.test(await text()) && /does not stop anyone booking/.test(await text()) && /Grandma Jane does/.test(await text()), `${label}: the sheet starts empty and says it never stops anyone booking`);
   t.ok(!(await text()).includes('\u2014'), `${label}: no em dash on the sheet`);
 
-  // add
-  await p.click('.sheet button:has-text("Add something")'); await p.waitForSelector('.sheet h3:has-text("Add to the timetable")');
-  t.ok(await until(() => p.evaluate(() => document.activeElement && document.activeElement.placeholder === 'e.g. Physiotherapy'), 2000), `${label}: focus starts in the name box`);
+  // ---------- the grid and its settings
+  t.ok((await p.$$eval('.sheet .ttg-head', e => e.map(x => x.innerText))).join() === 'Mon,Tue,Wed,Thu,Fri,Sat,Sun', `${label}: seven day columns, Monday first`);
+  await wait(400);
+  t.ok(await p.evaluate(() => document.activeElement && document.activeElement.classList.contains('ttg-add')), `${label}: when it opens, focus is on Add something and not in a time box (which would open a time picker on an iPad)`);
+  t.ok(await bar() === '08:00,18:00,15', `${label}: the grid starts at 08:00, ends at 18:00 with 15 minute slots: ${await bar()}`);
+  t.ok((await p.$$eval('.ttg-bar select option', e => e.map(x => x.value))).join() === '10,15,30,60', `${label}: the slot length can be 10, 15, 30 or 60 minutes`);
+  let rowTimes = await times();
+  t.ok(rowTimes.length === 40 && rowTimes[0] === '08:00' && rowTimes[39] === '17:45', `${label}: a row for each 15 minutes from the start to the end (${rowTimes.length}, ${rowTimes[0]} to ${rowTimes[rowTimes.length - 1]})`);
+  t.ok(await p.locator('.ttg-cell').count() === 280, `${label}: and a cell for each of them on each of the seven days`);
+  await wait(500);   // the sheet slides in, and is a little smaller until it has
+  const cellBox = await p.locator('.ttg-cell').first().boundingBox();
+  t.ok(cellBox.height >= 44 && cellBox.width >= 44, `${label}: a cell is big enough to hit (${cellBox.width} x ${cellBox.height})`);
+  await p.selectOption('.ttg-bar select', '30');
+  t.ok((await times()).length === 20, `${label}: 30 minute slots give 20 rows`);
+  await p.selectOption('.ttg-bar select', '10');
+  t.ok((await times()).length === 60 && (await times())[1] === '08:10', `${label}: 10 minute slots give 60 rows`);
+  await p.selectOption('.ttg-bar select', '60');
+  t.ok((await times()).join() === '08:00,09:00,10:00,11:00,12:00,13:00,14:00,15:00,16:00,17:00', `${label}: 60 minute slots give an hour each`);
+  await p.selectOption('.ttg-bar select', '15');
+  await p.fill('.ttg-bar input >> nth=0', '09:00'); await p.fill('.ttg-bar input >> nth=1', '12:00');
+  rowTimes = await times();
+  t.ok(rowTimes.length === 12 && rowTimes[0] === '09:00' && rowTimes[11] === '11:45', `${label}: the first and last times set the rows (${rowTimes[0]} to ${rowTimes[rowTimes.length - 1]})`);
+  t.ok(await p.evaluate(() => localStorage.getItem('vttg')) === '09:00|12:00|15', `${label}: the settings are kept on this device`);
+  await p.fill('.ttg-bar input >> nth=1', '08:00');
+  t.ok(await until(async () => /after the start/.test(await toastText(p)), 3000) && await bar() === '09:00,12:00,15', `${label}: an end before the start is refused and the grid is left as it was: ${await bar()}`);
+  t.ok((await stored()).length === 0, `${label}: nothing was saved by changing the grid`);
+
+  // ---------- a tap on an empty cell adds something at that time
+  await p.click('.sheet .ttg-cell[data-cell="3-600"]'); await p.waitForSelector('.sheet h3:has-text("Add to the timetable")');
   const chips = p.locator('.sheet .tt-chip');
+  t.ok(await p.$eval('.sheet input[type=time] >> nth=0', e => e.value) === '10:00' && await p.$eval('.sheet input[type=time] >> nth=1', e => e.value) === '10:15', `${label}: the cell's time is the start and one slot later is the end`);
+  const ticked = await Promise.all([0, 1, 2, 3, 4, 5, 6].map(n => chips.nth(n).locator('input').isChecked()));
+  t.ok(ticked.join() === 'false,false,true,false,false,false,false', `${label}: the cell's day, Wednesday, is already ticked: ${ticked}`);
+  t.ok(await until(() => p.evaluate(() => document.activeElement && document.activeElement.placeholder === 'e.g. Physiotherapy'), 2000), `${label}: focus starts in the name box`);
   t.ok(await chips.count() === 7 && (await chips.allInnerTexts()).join() === 'Mon,Tue,Wed,Thu,Fri,Sat,Sun', `${label}: seven day buttons, Monday first`);
   const cb = await chips.first().boundingBox();
   t.ok(cb.height >= 44 && cb.width >= 44, `${label}: each is big enough to hit (${cb.width} x ${cb.height})`);
-  // checks come before anything is sent
-  await p.click('.sheet button[type=submit]');
-  t.ok(await until(async () => /Choose at least one day|fill/i.test(await toastText(p)) || await p.evaluate(() => !document.querySelector('.sheet form').checkValidity()), 3000), `${label}: an empty form is not sent`);
-  t.ok((await stored()).length === 0, `${label}: and nothing was saved`);
+  await p.click('.sheet button:has-text("Back")'); await gridBack();
+  t.ok((await stored()).length === 0 && await p.locator('.ttg-cell[data-cell="3-600"]').count() === 1, `${label}: Back from a new one saves nothing`);
+  t.ok(await p.evaluate(() => document.activeElement && document.activeElement.dataset.cell === '3-600'), `${label}: and focus returns to the cell`);
+  await p.click('.sheet .ttg-cell[data-cell="3-600"]'); await p.waitForSelector('.sheet h3:has-text("Add to the timetable")');
   await p.fill('.sheet input[placeholder="e.g. Physiotherapy"]', 'Physiotherapy');
-  await p.fill('.sheet input[type=time] >> nth=0', '10:00'); await p.fill('.sheet input[type=time] >> nth=1', '11:00');
   await p.click('.sheet button[type=submit]');
-  t.ok(await until(async () => /at least one day/.test(await toastText(p)), 3000), `${label}: with no day chosen it says so: "${await toastText(p)}"`);
-  t.ok((await stored()).length === 0, `${label}: and nothing was saved`);
-  await chips.nth(0).locator('input').check(); await chips.nth(2).locator('input').check(); await chips.nth(4).locator('input').check();
-  t.ok(await chips.nth(0).evaluate(e => /\u2713/.test(getComputedStyle(e.querySelector('span'), '::before').content)) && !await chips.nth(1).evaluate(e => /\u2713/.test(getComputedStyle(e.querySelector('span'), '::before').content)), `${label}: a chosen day shows a tick as well as its colour`);
-  await p.fill('.sheet input[type=time] >> nth=1', '09:00');
-  await p.click('.sheet button[type=submit]');
-  t.ok(await until(async () => /after the start/.test(await toastText(p)), 3000), `${label}: an end before the start is refused: "${await toastText(p)}"`);
-  t.ok((await stored()).length === 0, `${label}: and nothing was saved`);
-  await p.fill('.sheet input[type=time] >> nth=1', '11:00');
-  await p.fill('.sheet input[placeholder="e.g. Gym, ground floor"]', 'Gym, ground floor');
-  await p.click('.sheet button[type=submit]');
-  t.ok(await until(async () => (await stored()).length === 1, 4000), `${label}: a good one is saved`);
-  const one = (await stored())[0];
-  t.ok(one.title === 'Physiotherapy' && JSON.stringify(one.days) === '[1,3,5]' && one.start === '10:00' && one.end === '11:00' && one.note === 'Gym, ground floor', `${label}: with what was typed: ${JSON.stringify(one)}`);
-  t.ok(await p.waitForSelector('.sheet h3:text-is("Timetable")', { timeout: 3000 }).then(() => true, () => false) && /Physiotherapy/.test(await text()) && /Mon, Wed, Fri · 10:00–11:00/.test(await text()), `${label}: back on the list, which shows it: ${(await text()).replace(/\s+/g, ' ').slice(0, 120)}`);
+  t.ok(await until(async () => (await stored()).length === 1, 4000), `${label}: saving from a cell saves it`);
+  const first = (await stored())[0];
+  t.ok(first.title === 'Physiotherapy' && JSON.stringify(first.days) === '[3]' && first.start === '10:00' && first.end === '10:15', `${label}: on that day and time: ${JSON.stringify(first)}`);
+  await gridBack();
   t.ok(await sheetCount(p) === 1, `${label}: still one sheet`);
+  t.ok(await blocks(first.id) === 1 && await p.locator('.ttg-cell[data-cell="3-600"]').count() === 0, `${label}: it shows in the grid, and the cell under it is no longer a button`);
+  const wedHead = await p.locator('.ttg-head').nth(2).boundingBox(), blkBox = await p.locator(`.ttg-block[data-id="${first.id}"]`).boundingBox();
+  t.ok(blkBox.x >= wedHead.x - 1 && blkBox.x + blkBox.width <= wedHead.x + wedHead.width + 1, `${label}: in the Wednesday column`);
+  t.ok(await p.evaluate(id => document.activeElement && document.activeElement.dataset.id === id, first.id), `${label}: and focus is on it`);
+  t.ok(!/\bnull\b|undefined/.test(await text()) && !/Nothing added yet/.test(await text()), `${label}: no stray text, and the empty note has gone`);
   await wait(500);
-  t.ok(await p.locator('section.day .tt-day').count() === 3, `${label}: the schedule behind the sheet shows it on its three days`);
+  t.ok(await p.locator('section.day .tt-day').count() === 1, `${label}: the schedule behind the sheet shows it on its one day`);
 
-  // change
-  await p.click('.sheet .tt-item'); await p.waitForSelector('.sheet h3:has-text("Change this")');
+  // ---------- a tap on something changes or removes it
+  await p.click(`.sheet .ttg-block[data-id="${first.id}"]`); await p.waitForSelector('.sheet h3:has-text("Change this")');
   t.ok(await p.$eval('.sheet input[placeholder="e.g. Physiotherapy"]', e => e.value) === 'Physiotherapy' && await chips.nth(2).locator('input').isChecked() && !await chips.nth(1).locator('input').isChecked(), `${label}: editing starts from what is saved`);
   await p.fill('.sheet input[placeholder="e.g. Physiotherapy"]', 'Physio with Sam');
-  await chips.nth(1).locator('input').check();
+  await p.fill('.sheet input[type=time] >> nth=1', '11:00');
+  for (const n of [0, 1, 4]) await chips.nth(n).locator('input').check();
+  t.ok(await chips.nth(0).evaluate(e => /\u2713/.test(getComputedStyle(e.querySelector('span'), '::before').content)) && !await chips.nth(3).evaluate(e => /\u2713/.test(getComputedStyle(e.querySelector('span'), '::before').content)), `${label}: a chosen day shows a tick as well as its colour`);
   await p.click('.sheet button[type=submit]');
-  t.ok(await until(async () => { const s = await stored(); return s.length === 1 && s[0].title === 'Physio with Sam' && s[0].days.join() === '1,2,3,5'; }, 4000), `${label}: a change replaces it, it does not add another`);
-  await p.waitForSelector('.sheet h3:text-is("Timetable")');
+  t.ok(await until(async () => { const s = await stored(); return s.length === 1 && s[0].title === 'Physio with Sam' && s[0].days.join() === '1,2,3,5' && s[0].end === '11:00'; }, 4000), `${label}: a change replaces it, it does not add another`);
+  await gridBack();
+  t.ok(await blocks(first.id) === 4, `${label}: it now shows on four days`);
+  const tall = await p.locator(`.ttg-block[data-id="${first.id}"]`).first().boundingBox();
+  t.ok(Math.abs(tall.height - (4 * 44 - 2)) <= 1, `${label}: an hour is four 15 minute rows tall (${tall.height})`);
 
   // Back changes nothing
-  await p.click('.sheet .tt-item'); await p.waitForSelector('.sheet h3:has-text("Change this")');
+  await p.click(`.sheet .ttg-block[data-id="${first.id}"] >> nth=0`); await p.waitForSelector('.sheet h3:has-text("Change this")');
   await p.fill('.sheet input[placeholder="e.g. Physiotherapy"]', 'Thrown away');
-  await p.click('.sheet button:has-text("Back")'); await p.waitForSelector('.sheet h3:text-is("Timetable")');
+  await p.click('.sheet button:has-text("Back")'); await gridBack();
   t.ok((await stored())[0].title === 'Physio with Sam' && /Physio with Sam/.test(await text()), `${label}: Back leaves it as it was`);
 
-  // add a second, to see the order
+  // Add something (no time chosen): the checks come before anything is sent
   await p.click('.sheet button:has-text("Add something")'); await p.waitForSelector('.sheet h3:has-text("Add to the timetable")');
+  t.ok(await p.$eval('.sheet input[type=time] >> nth=0', e => e.value) === '' && !(await Promise.all([0, 1, 2, 3, 4, 5, 6].map(n => chips.nth(n).locator('input').isChecked()))).includes(true), `${label}: Add something starts with no time and no day`);
+  await p.click('.sheet button[type=submit]');
+  t.ok(await until(async () => /Choose at least one day|fill/i.test(await toastText(p)) || await p.evaluate(() => !document.querySelector('.sheet form').checkValidity()), 3000), `${label}: an empty form is not sent`);
   await p.fill('.sheet input[placeholder="e.g. Physiotherapy"]', 'Lunch');
-  for (const n of [0, 1, 2, 3, 4, 5, 6]) await chips.nth(n).locator('input').check();
   await p.fill('.sheet input[type=time] >> nth=0', '12:00'); await p.fill('.sheet input[type=time] >> nth=1', '13:00');
+  await p.click('.sheet button[type=submit]');
+  t.ok(await until(async () => /at least one day/.test(await toastText(p)), 3000), `${label}: with no day chosen it says so: "${await toastText(p)}"`);
+  for (const n of [0, 1, 2, 3, 4, 5, 6]) await chips.nth(n).locator('input').check();
+  await p.fill('.sheet input[type=time] >> nth=1', '11:00');
+  await p.click('.sheet button[type=submit]');
+  t.ok(await until(async () => /after the start/.test(await toastText(p)), 3000), `${label}: an end before the start is refused: "${await toastText(p)}"`);
+  t.ok((await stored()).length === 1, `${label}: and nothing was saved`);
+  await p.fill('.sheet input[type=time] >> nth=1', '13:00');
   await p.keyboard.press('Enter');
   t.ok(await until(async () => (await stored()).length === 2, 4000), `${label}: Enter in the form saves it`);
-  await p.waitForSelector('.sheet h3:text-is("Timetable")');
-  t.ok(/Every day · 12:00–13:00/.test(await text()), `${label}: seven days are shown as Every day`);
+  await gridBack();
+  const lunch = (await stored()).find(x => x.title === 'Lunch');
+  t.ok(await bar() === '09:00,13:00,15' && (await times()).pop() === '12:45', `${label}: a thing past the end widens the grid so it stays in view: ${await bar()}`);
+  t.ok(await blocks(lunch.id) === 7, `${label}: and shows on all seven days`);
+
+  // two things at the same time sit side by side
+  await p.click('.sheet button:has-text("Add something")'); await p.waitForSelector('.sheet h3:has-text("Add to the timetable")');
+  await p.fill('.sheet input[placeholder="e.g. Physiotherapy"]', 'Quiet time');
+  await chips.nth(2).locator('input').check();
+  await p.fill('.sheet input[type=time] >> nth=0', '12:30'); await p.fill('.sheet input[type=time] >> nth=1', '13:00');
+  await p.click('.sheet button[type=submit]');
+  t.ok(await until(async () => (await stored()).length === 3, 4000), `${label}: an overlapping one can be added`);
+  await gridBack();
+  const quiet = (await stored()).find(x => x.title === 'Quiet time');
+  const wed = await p.locator('.ttg-head').nth(2).boundingBox();
+  const a = await p.locator(`.ttg-block[data-id="${lunch.id}"]`).nth(2).boundingBox(), b = await p.locator(`.ttg-block[data-id="${quiet.id}"]`).boundingBox();
+  t.ok(a.width < wed.width * 0.7 && b.width < wed.width * 0.7 && Math.abs(a.x - b.x) > 10 && a.x >= wed.x - 1 && b.x + b.width <= wed.x + wed.width + 1, `${label}: they share the column (${Math.round(a.width)} and ${Math.round(b.width)} of ${Math.round(wed.width)})`);
+  t.ok(await p.locator(`.ttg-block[data-id="${lunch.id}"]`).first().evaluate(e => e.getBoundingClientRect().width) > wed.width * 0.9, `${label}: a day with nothing overlapping uses the whole column`);
 
   // remove, with a second press
-  await p.locator('.sheet .tt-item', { hasText: 'Lunch' }).click(); await p.waitForSelector('.sheet h3:has-text("Change this")');
+  await p.locator('.sheet .ttg-block', { hasText: 'Quiet time' }).click(); await p.waitForSelector('.sheet h3:has-text("Change this")');
   await p.click('.sheet button:has-text("Remove…")'); await p.waitForSelector('.sheet h3:has-text("Remove this?")');
-  t.ok((await stored()).length === 2, `${label}: asking to remove does not remove it yet`);
+  t.ok((await stored()).length === 3, `${label}: asking to remove does not remove it yet`);
   t.ok(/Visitors will no longer see it/.test(await text()) && /Bookings are not affected/.test(await text()), `${label}: it says what will happen`);
   t.ok(await p.evaluate(() => document.activeElement && /Keep it/.test(document.activeElement.innerText)), `${label}: the safe choice has focus`);
   await p.click('.sheet button:has-text("Keep it")'); await p.waitForSelector('.sheet h3:has-text("Change this")');
-  t.ok((await stored()).length === 2, `${label}: Keep it goes back and keeps it`);
+  t.ok((await stored()).length === 3, `${label}: Keep it goes back and keeps it`);
   await p.click('.sheet button:has-text("Remove…")'); await p.waitForSelector('.sheet h3:has-text("Remove this?")');
   await p.click('.sheet button.danger:has-text("Remove")');
-  t.ok(await until(async () => (await stored()).length === 1, 4000), `${label}: Remove removes it`);
-  await p.waitForSelector('.sheet h3:text-is("Timetable")');
-  t.ok(!/Lunch/.test(await text()), `${label}: and it leaves the list`);
+  t.ok(await until(async () => (await stored()).length === 2, 4000), `${label}: Remove removes it`);
+  await gridBack();
+  t.ok(await blocks(quiet.id) === 0, `${label}: and it leaves the grid`);
+  // and Lunch, so what is left is the one the visitor check below expects
+  await p.locator('.sheet .ttg-block', { hasText: 'Lunch' }).first().click(); await p.waitForSelector('.sheet h3:has-text("Change this")');
+  await p.click('.sheet button:has-text("Remove…")'); await p.waitForSelector('.sheet h3:has-text("Remove this?")');
+  await p.click('.sheet button.danger:has-text("Remove")');
+  t.ok(await until(async () => (await stored()).length === 1, 4000), `${label}: so does Lunch, on all its days at once`);
+  await gridBack();
 
-  // a picture for the Help, while there is something to show
-  await p.screenshot({ path: `/tmp/vb-tt-${label}-admin.png` });
+  // the headings stay in view as the grid scrolls, and where it was scrolled to is kept while a form is open
+  const wrap = p.locator('.ttg-wrap');
+  await wrap.evaluate(e => { e.scrollTop = 120; });
+  const wb = await wrap.boundingBox(), hb = await p.locator('.ttg-head').first().boundingBox();
+  t.ok(hb.y >= wb.y - 1 && hb.y <= wb.y + 3, `${label}: the day names stay at the top as it scrolls`);
+  const pinned = await p.evaluate(() => {
+    const sh = document.querySelector('.sheet'), w = document.querySelector('.ttg-wrap'), s = sh.getBoundingClientRect(), btn = document.querySelector('.ttg-add').getBoundingClientRect();
+    return { sheetScrolls: sh.scrollHeight > sh.clientHeight + 1, gridScrolls: w.scrollHeight > w.clientHeight + 1, buttonsIn: btn.bottom <= s.bottom && btn.top >= s.top, y: Math.round(btn.top) };
+  });
+  t.ok(pinned.gridScrolls && !pinned.sheetScrolls && pinned.buttonsIn, `${label}: only the grid scrolls, and Close and Add something stay at the bottom of the sheet (${JSON.stringify(pinned)})`);
+  await wrap.evaluate(e => { e.scrollTop = 0; });
+  const yNow = await p.evaluate(() => Math.round(document.querySelector('.ttg-add').getBoundingClientRect().top));
+  t.ok(Math.abs(yNow - pinned.y) <= 1, `${label}: and they do not move as the grid scrolls (${pinned.y} then ${yNow})`);
+  await wrap.evaluate(e => { e.scrollTop = 120; });
+  await p.evaluate(() => document.querySelector('.ttg-cell[data-cell="1-660"]').click()); await p.waitForSelector('.sheet h3:has-text("Add to the timetable")');
+  await p.click('.sheet button:has-text("Back")'); await gridBack();
+  t.ok(Math.abs(await wrap.evaluate(e => e.scrollTop) - 120) <= 2, `${label}: coming back from a form does not jump the grid`);
 
-  // keyboard only: open, tab to a day, press space
-  await p.click('.sheet button:has-text("Add something")'); await p.waitForSelector('.sheet h3:has-text("Add to the timetable")');
+  // keyboard only: a cell is a button, Enter adds at its time
+  await p.focus('.sheet .ttg-cell[data-cell="1-540"]');
+  await p.keyboard.press('Enter'); await p.waitForSelector('.sheet h3:has-text("Add to the timetable")');
+  t.ok(await p.$eval('.sheet input[type=time] >> nth=0', e => e.value) === '09:00' && await chips.nth(0).locator('input').isChecked(), `${label}: Enter on a cell adds at that day and time`);
   await p.focus('.sheet .tt-chip >> nth=5 >> input');
   await p.keyboard.press('Space');
   t.ok(await chips.nth(5).locator('input').isChecked(), `${label}: a day can be chosen from the keyboard`);
@@ -283,8 +364,22 @@ async function run(t, S, browser, label) {
   t.ok(await sheetCount(p) === 0, `${label}: Escape closes the sheet`);
   t.ok((await stored()).length === 1, `${label}: and nothing half-typed was saved`);
 
+  // the grid settings come back next time
+  await p.click('.actions .btn:has-text("Timetable")'); await p.waitForSelector('.sheet h3:text-is("Timetable")');
+  t.ok(await bar() === '09:00,12:00,15', `${label}: the grid settings are remembered (the wider end for Lunch was only for as long as it was there): ${await bar()}`);
+  t.ok(!(await text()).includes('\u2014') && !/ -- /.test(await text()), `${label}: no em dash on the grid either`);
+  await p.keyboard.press('Escape'); await wait(600);
+
   t.ok(p.errs.length === 0, `${label}: no page errors for the admin ${p.errs.join(' | ')}`);
   await p.ctx.close();
+
+  // wide screen: the sheet is wide enough that the grid needs no sideways scroll
+  const aw = await openAs(browser, S, null, { path: '/admin', viewport: { width: 1180, height: 820 }, scale: 1 });
+  await aw.fill('input[placeholder="Admin password"]', 'test-admin'); await aw.keyboard.press('Enter'); await wait(1200);
+  await aw.click('.actions .btn:has-text("Timetable")'); await aw.waitForSelector('.sheet h3:text-is("Timetable")'); await wait(400);
+  const sw = await aw.$eval('.sheet', e => e.getBoundingClientRect().width), fits = await aw.$eval('.ttg-wrap', e => e.scrollWidth <= e.clientWidth + 1);
+  t.ok(sw > 900 && fits, `${label}: on a wide screen the sheet is wide (${Math.round(sw)}px) and the grid fits across`);
+  await aw.ctx.close();
 
   // the visitor sees what the admin made
   const v2 = await openAs(browser, S, null, { viewport: { width: 430, height: 900 }, scale: 1 });
