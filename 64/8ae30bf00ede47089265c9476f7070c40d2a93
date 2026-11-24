@@ -1,0 +1,40 @@
+.kiro/steering/product.md
+  h_32373f709924d7 11-12,20,31-35,43
+README.md
+  h_32373f709924d7 115,144,156,212,227-228,232,251,259
+docs/head-tracking-and-gestures.md
+  h_32373f709924d7 254,352,366-367,371
+help/src/content/docs/annagram.mdx
+  h_32373f709924d7 94
+help/src/content/docs/boggle.mdx
+  h_32373f709924d7 90,94
+help/src/content/docs/connections.mdx
+  h_32373f709924d7 109
+help/src/content/docs/countdown-games.mdx
+  h_32373f709924d7 143
+help/src/content/docs/face-gestures.mdx
+  h_32373f709924d7 16-26,95,145-147,158-159,277,279-282,288-289,298-300,304
+help/src/content/docs/index.mdx
+  h_32373f709924d7 51-54
+help/src/content/docs/talk-board.mdx
+  h_32373f709924d7 115-119,127-128
+help/src/content/docs/word-game.mdx
+  h_32373f709924d7 103,105-106
+help/src/content/docs/wordcross.mdx
+  h_32373f709924d7 46,80,82
+public/index.html
+  h_32373f709924d7 4199,4889,5147,6063
+tests/head-pointer.test.js
+  h_32373f709924d7 65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "648ae30bf00ede47089265c9476f7070c40d2a93",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
