@@ -251,7 +251,7 @@ same frame budget.
 `gxAct` turns a fired gesture's configured action into the real effect:
 
 - **Tap**: presses whatever is under the head pointer's ring if the head pointer is on, otherwise whatever is under
-  the last known pointer position (mouse, or the device's own accessibility pointer such as Dwell Control), via
+  the last known pointer position (a mouse or trackpad), via
   `gxPress`.
 - **Enter / Space / Escape**: a synthetic `KeyboardEvent` dispatched to the focused text field if there is
   one, else to `document.body` (`gxKey`), so each screen's existing keyboard handling does the right thing (Enter
@@ -349,7 +349,7 @@ The app is built around the device's own front camera and needs none of these; t
 whose face movements, lighting, or mounting make the built-in camera approach unreliable enough that dedicated
 hardware is worth the cost and complexity. None of these integrate with this app directly: they generally work by
 taking over mouse/pointer and keyboard input at the operating-system level, so the app sees ordinary taps and key
-presses, the same as a finger or Switch Control, through the "Tap", key, and scroll actions this feature already
+presses, the same as a finger, through the "Tap", key, and scroll actions this feature already
 defines.
 
 - **Dedicated eye-tracking hardware** (for example [Tobii Dynavox's PCEye](https://uk.tobiidynavox.com/products/pceye)
@@ -363,12 +363,12 @@ defines.
   gesture such as a smile presses), but running as a standalone Windows/Mac application that controls the whole
   operating system's pointer, not just this app's. Worth considering as a fallback for someone who needs this kind
   of control everywhere on a device, not only in the browser.
-- **iPadOS's own Head Tracking and Eye Tracking** (Settings → Accessibility): already covered in the Help page as
-  the main alternative on the same hardware. Because only one consumer can hold the front camera at a time, these
+- **iPadOS's own Head Tracking and Eye Tracking** (Settings → Accessibility): not used by this app and not relied on
+  (the Help page says so). Because only one consumer can hold the front camera at a time, these
   and this app's camera gestures are mutually exclusive on the same device at the same moment; the app detects and
   waits for the camera rather than fighting for it.
 - **Switch access hardware** (for example a sip-and-puff switch, a large mechanical button, or a dedicated switch
-  interface box): not camera-based at all, but worth mentioning because the app's existing Switch Control and
+  interface box): not camera-based at all, but worth mentioning because the app's own
   scanning support (see `product.md`) is often the more reliable fallback for someone whose face movements are too
   inconsistent for threshold-based detection, regardless of camera quality.
 

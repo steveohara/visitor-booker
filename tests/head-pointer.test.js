@@ -62,7 +62,7 @@ async function travel(b, ms) { const a = await b.ring(); await wait(ms); const c
     await p.waitForSelector('.gx-card');
     t.ok(await b.ring() === null, 'there is no ring until the head pointer is turned on');
     const c0 = await b.card();
-    t.ok(/Face gestures and head pointer/.test(c0) && /Head pointer/.test(c0) && /in place of the iPad’s own Head Tracking/.test(c0) && /only one thing can use the camera/.test(c0), 'Settings offers face gestures and a head pointer, in place of the iPad\'s own Head Tracking, and says to turn that off');
+    t.ok(/Face gestures and head pointer/.test(c0) && /Head pointer/.test(c0) && /does not use the iPad’s Head Tracking or Eye Tracking/.test(c0) && /only one thing can use the camera/.test(c0), 'Settings offers face gestures and a head pointer, says it does not use the iPad\'s Head Tracking, and says to turn that off');
     t.ok(!/How it moves/.test(c0), 'the head pointer\'s settings are only shown once it is on');
     await b.face(look());
     await b.seg('Head pointer', 0);

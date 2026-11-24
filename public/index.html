@@ -4196,7 +4196,7 @@ const CAM = { on: false, lm: null, stream: null, video: null, engine: null, face
 // Only one thing can use the iPad's front camera at a time, and the iPad's own Head Tracking and Eye Tracking use it too. When they (or another app) take it,
 // the page cannot share it. So that is treated as an ordinary state: the board says why, the choice to have the camera on is kept, and the page tries again
 // every few seconds, so face gestures start again by themselves as soon as the camera is free.
-const CAM_BUSY = "The camera is being used by something else, such as the iPad's Head Tracking or Eye Tracking. Only one thing can use it at a time, so face gestures and the head pointer wait, and start again by themselves when it is free.";
+const CAM_BUSY = "The camera is being used by something else, such as the iPad's own Head Tracking or Eye Tracking (this app does not use them). Only one thing can use it at a time, so face gestures and the head pointer wait, and start again by themselves when it is free.";
 const CAM_RETRY_MS = 3000, CAM_LOST_MS = 4000, CAM_MUTE_MS = 2500;
 // How often the face model looks at the camera picture. Every look costs about 10 to 15 ms of the page's time and about as much of the graphics chip, so the
 // number of looks a second is what the CPU use goes with (measured: 30 a second used about 30% of a processor core, 15 about 18%, 4 under 10%).
@@ -4886,7 +4886,7 @@ function headStatText() {
 // the menu rows for both boards (each passes the way it builds a choice of buttons and a slider)
 function headRows(row, mkSeg, mkRange, redraw, actions) {
   const kids = [
-    h('p', { class: 'muted tk-note' }, 'A ring on the screen that you move with your head, in place of the iPad’s own Head Tracking. Turn Head Tracking and Eye Tracking off in Settings → Accessibility first, because only one thing can use the camera. Look straight ahead when it starts, so the middle is right. The gesture set to Tap presses whatever is under the ring.'),
+    h('p', { class: 'muted tk-note' }, 'A ring on the screen that you move with your head. The app tracks your head itself, with its own face model, and does not use the iPad’s Head Tracking or Eye Tracking. If either is on, turn it off in Settings → Accessibility first, because only one thing can use the camera. Look straight ahead when it starts, so the middle is right. The gesture set to Tap presses whatever is under the ring.'),
     row('Head pointer', mkSeg([['on', 'On'], ['off', 'Off']], () => headOn() ? 'on' : 'off', v => {
       ls.set('vheadpoint', v);
       camApplyRate();   // Tracking speed: Automatic asks the camera for more when the ring follows the head
@@ -5144,7 +5144,7 @@ function openTalkMenu(refresh) {
       can ? sec('How keys are chosen',
         row('Choosing a key', seg([['grid', 'Look at or touch a key'], ['scan', 'Board scans by itself']], () => live().mode, v => talkSettings({ mode: v }))),
         s.mode === 'scan' ? row('Scan speed', range(400, 3000, 100, () => live().scanMs, v => `${(v / 1000).toFixed(1)} s per step`, v => talkSettings({ scanMs: v }), 'Scan speed')) : null,
-        s.mode === 'scan' ? h('p', { class: 'muted tk-note' }, 'The board highlights a row, then each key in it. Touch anywhere on the board, press Space or Enter, or use a face gesture set to Tap, Space or Enter, to pick the highlighted row or key.') : h('p', { class: 'muted tk-note' }, 'Works with iPadOS Dwell Control and Switch Control, or just a finger. Keys are large and spaced apart so a stray glance does not hit the next one.'),
+        s.mode === 'scan' ? h('p', { class: 'muted tk-note' }, 'The board highlights a row, then each key in it. Touch anywhere on the board, press Space or Enter, or use a face gesture set to Tap, Space or Enter, to pick the highlighted row or key.') : h('p', { class: 'muted tk-note' }, 'Touch a key, or use the face gestures and head pointer in Settings. Keys are large and spaced apart so a stray touch does not hit the next one.'),
         row('Key order', seg([['abc', 'A to Z'], ['freq', 'Commonest first'], ['qwerty', 'Keyboard']], () => live().layout, v => talkSettings({ layout: v }))),
         row('Suggested words', range(2, 6, 1, () => live().suggest, v => `${v} shown`, v => talkSettings({ suggest: v }), 'Number of suggested words'))) : null,
       sec('Voice',
@@ -6060,7 +6060,7 @@ function gameMenu(refresh) {
         row('Choosing a key', seg([['grid', 'Look at or touch a key'], ['scan', 'Board scans by itself']], s.mode, v => { s.mode = v; gkSave(); gameMenu(true); renderGameBoard(); })),
         s.mode === 'scan' ? row('Scan speed', range(400, 3000, 100, s.scanMs, v => `${(v / 1000).toFixed(1)} s per step`, v => { s.scanMs = v; gkSave(); }, 'Scan speed')) : null,
         s.mode === 'scan' ? h('p', { class: 'muted tk-note' }, 'The board highlights a row, then each key in it. Touch anywhere on the board, press Space or Enter, or use a face gesture set to Tap, Space or Enter, to pick the highlighted row or key.')
-          : h('p', { class: 'muted tk-note' }, 'Works with iPadOS Dwell Control and Switch Control, or just a finger. Keys are large and spaced apart so a stray glance does not hit the next one.'),
+          : h('p', { class: 'muted tk-note' }, 'Touch a key, or use the face gestures and head pointer in Settings. Keys are large and spaced apart so a stray touch does not hit the next one.'),
         bog ? null : row('Key order', seg([['abc', 'A to Z'], ['freq', 'Commonest first'], ['qwerty', 'Keyboard']], s.layout, v => { s.layout = v; gkSave(); gameMenu(true); renderGameKeys(); renderGameBoard(); }))),
       gestureQuickRows(sec, row, (opts, get, put) => seg(opts, get(), put), (min, max, step, get, fmt, put, label) => range(min, max, step, get(), fmt, put, label), () => gameMenu(true), bog ? 'Here Delete takes back the last tile and Escape clears the word.' : 'Here Enter sends the guess, Delete takes back a letter and Escape clears the word.', ui.camStatus, S.game && S.game.type === 'annagram' ? 'annagram' : 'word'),
       bog ? sec('Keyboard', h('p', { class: 'muted tk-note' }, 'With a keyboard, Backspace takes back the last tile and Escape clears the whole word. In scan mode, Space or Enter picks the highlighted item.')) : sec('Keyboard',

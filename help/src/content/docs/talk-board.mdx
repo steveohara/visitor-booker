@@ -3,12 +3,6 @@ title: Talk board
 description: A shared alphabet board for someone who can't speak, with word suggestions, spoken words and sentences, and a history everyone can see.
 ---
 
-
-
-
-
-
-
 import Screenshot from '../../components/Screenshot.astro';
 import tab from '../../assets/screenshots/talk-tab.png';
 import boardShot from '../../assets/screenshots/talk-board.png';
@@ -118,12 +112,11 @@ repeats the most recent sentence.
 
 Open **Menu → How keys are chosen**.
 
-**Look at or touch a key** (the default) is for eye tracking, Dwell Control, Switch Control, or just a finger.
-It works with the iPad's own accessibility features, which do the actual detecting:
-
-- **Eye Tracking** and **Dwell Control** are under **Settings → Accessibility**. The pointer follows the
-  eyes and holding the gaze on a key presses it.
-- **Switch Control** is under **Settings → Accessibility → Switch Control**.
+**Look at or touch a key** (the default) shows large keys, spaced well apart. Touch a key to press it, or use the app's own
+[head pointer and face gestures](/help/face-gestures/): move the ring onto a key with your head, then press it with a
+gesture set to Tap, or let **Dwell click** press it once the ring has rested there for a moment. The app does this itself
+with its own head tracking. It does not use the iPad's Eye Tracking, Dwell Control, Switch Control or Head Tracking, and it
+does not need any iPad accessibility feature to be turned on.
 
 **Board scans by itself** is for someone who can only make one movement. The board highlights a row, then each
 key in that row. Touch anywhere on the board, press <kbd>Space</kbd> or <kbd>Enter</kbd> (a Bluetooth switch
@@ -131,8 +124,8 @@ sends these), or use a [face gesture](/help/face-gestures/) set to Tap, Space or
 scanning starts again from the top. Set the speed under **Scan speed**; slower is easier to catch.
 
 <Aside type="tip">
-  Use one method at a time. If the iPad's own Switch Control is scanning, leave the board on **Look at or touch
-  a key**, so two scanners aren't fighting.
+  Use one method at a time. If the board scans by itself, you don't need the head pointer ring: the scan does the
+  choosing, so the ring is not shown.
 </Aside>
 
 You can also change **Key order**: **A to Z**, **Commonest first** (quicker when scanning) or **Keyboard**

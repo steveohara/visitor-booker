@@ -8,8 +8,8 @@ sometimes by someone who is paralysed and using only their eyes. Build for that 
 
 - **Visitors and family:** phones, mostly. Plain language, big targets, nothing that needs training.
 - **The admin:** manages the schedule, accounts and settings at `/admin`.
-- **Patients on the Talk board:** an iPad Air, using iPadOS **Eye Tracking, Dwell Control or Switch Control**, sometimes the
-  front camera for face gestures. Others (carers, family) watch and help from their own devices in real time.
+- **Patients on the Talk board:** an iPad Air, pointing with the app's own head pointer and pressing with its face gestures or
+  Dwell click (or a finger, or a single switch sending Space or Enter). Others (carers, family) watch and help from their own devices in real time.
 
 ## Accessibility rules (not optional)
 
@@ -17,7 +17,7 @@ sometimes by someone who is paralysed and using only their eyes. Build for that 
 - Anything that can be triggered by dwell needs a guard against double-fire (a short "quiet" or "settle" period after a screen
   change; destructive actions need two deliberate presses). Look at how the Talk board's Close and Invite, and the word game's
   New game key, do it before adding another.
-- Everything must work with a finger, a pointer, a keyboard and Switch Control: real `<button>` elements, sensible
+- Everything must work with a finger, a pointer, a keyboard and a screen reader: real `<button>` elements, sensible
   `aria-label`s, no hover-only behaviour, no information carried by colour alone (state it in text or the label too).
 - Never rely on typing where tapping a tile or button will do.
 - Sound and speech are extras. The screen must work without them, and the real speech engine can fail silently.
@@ -28,7 +28,11 @@ sometimes by someone who is paralysed and using only their eyes. Build for that 
 - **Talk board:** the server owns the draft and every edit goes through one reducer, so everyone sees the same thing.
   Patients and everyone in the conversation must be able to see each other's messages. Live updates use Server-Sent Events
   with a polling fallback. Camera gestures use the in-page MediaPipe model (WebAssembly) vendored under `public/vendor`, not a CDN.
-  Tongue-out and nose-wrinkle were dropped because the model cannot detect them; the iPad's own Head Tracking can do those.
+  Tongue-out and nose-wrinkle were dropped because the model cannot detect them.
+  **The app does not use or rely on any iPad accessibility feature** (Head Tracking, Eye Tracking, Dwell Control, Switch Control),
+  and no Help page, README text or screen text may say it works with them or depends on them. Its head and face tracking is its own,
+  built in: an AI face model (MediaPipe Face Landmarker, WebAssembly) running on the device, and the Help says so plainly. The only
+  mention of iPad features is the warning that iPadOS Head Tracking or Eye Tracking, if switched on, takes the camera.
   Only one thing can use the iPad's front camera, so iPadOS Head Tracking or Eye Tracking stops the app's camera: it says
   "Camera in use elsewhere", keeps the choice and retries by itself.
   The history always starts closed when a board is opened, on every screen; History opens it, and
@@ -36,8 +40,7 @@ sometimes by someone who is paralysed and using only their eyes. Build for that 
 - **Face gestures and the head pointer**: they belong to the **whole app on a device**, not to a
   board or a game. They are set up in **Settings** and kept in `localStorage`. The actions are general purpose only: Tap, the Enter,
   Space, Delete and Escape keys, Back, Forward, scroll up and down, and park the head pointer. Each screen gives the keys their meaning
-  through its ordinary keyboard handling; do not add board-specific gesture actions. The head pointer (a ring moved by the head, used in
-  place of iPadOS Head Tracking) defaults to "Look to steer" (look away and it travels, look ahead and it stops); "Follows your head" is
+  through its ordinary keyboard handling; do not add board-specific gesture actions. The head pointer (a ring moved by the head, using the app's own face model) defaults to "Look to steer" (look away and it travels, look ahead and it stops); "Follows your head" is
   the other. Sensitivity and the movement method must stay adjustable by the user. **Tracking speed** (Settings → Gestures) is Automatic, Lighter or Smoother: 15 looks a second by default, 30 when the ring follows the head, a few while nobody is in view. Do not remove a gesture or the head pointer to save CPU; lower the look rate instead. Tap never presses a red button, and key gestures are
   never sent to a focused button.
 - **Word game:** the alphabet board is the default way to play, with an explicit opt-out. Key colours follow the best result

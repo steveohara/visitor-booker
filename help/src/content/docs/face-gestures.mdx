@@ -13,8 +13,17 @@ The app can watch for deliberate face movements through the device's front camer
 is for someone who can't easily reach the screen. It recognises a **blink** (both eyes), **eyebrows up**, a **smile**,
 **pursed lips** (as if blowing a kiss), a **frown** (brows pulled down) and an **open mouth**.
 
-A **head pointer** can also move a ring around the screen when the head turns or nods, so the person can point without
-the iPad's own Head Tracking. A gesture then presses whatever the ring is on.
+A **head pointer** can also move a ring around the screen when the head turns or nods. A gesture then presses whatever
+the ring is on.
+
+<Aside type="note">
+  **The tracking is built into the app. It does not use, or rely on, any iPad accessibility feature.** The app contains
+  its own AI face model (Google's MediaPipe face landmarker, running as WebAssembly inside the page). It reads the camera
+  picture on the device and works out where the head is pointing and which face movements are being made. Nothing here
+  uses the iPad's Head Tracking, Eye Tracking, Dwell Control or Switch Control, and none of them needs to be turned on.
+  They can even get in the way (see
+  [If the iPad's own Head Tracking or Eye Tracking is on](#if-the-ipads-own-head-tracking-or-eye-tracking-is-on)).
+</Aside>
 
 This works on every screen of the app (booking, games, the Talk board, Settings) while the camera is on. It is set up
 once, in **Settings → Gestures**, and is kept on the device you set it up on.
@@ -83,7 +92,7 @@ Choose an action for each gesture from its list. The actions are the same everyw
 
 | Action | What it does |
 |---|---|
-| **Tap** | Presses whatever the pointer is over: a key, a button, a tab, or a text box (which then gets the cursor). The pointer is the head pointer's ring when that is on, otherwise the iPad's own pointer (for example Dwell Control's). On a board that scans by itself, it picks the highlighted row or key. |
+| **Tap** | Presses whatever the pointer is over: a key, a button, a tab, or a text box (which then gets the cursor). The pointer is the head pointer's ring when that is on, otherwise wherever the last pointer was (a mouse or a trackpad). On a board that scans by itself, it picks the highlighted row or key. |
 | **Enter key** | Like pressing Enter. On the Talk board it says the sentence. In the word game it sends the guess. In a text box it sends the form. |
 | **Space key** | Like pressing the space bar. On the Talk board it finishes the word. In a text box it types a space. On a scanning board it picks the highlighted item. |
 | **Delete key** | Like pressing Backspace. On the Talk board it deletes. In the word game, Boggle and Annagram it takes back the last letter. In a text box it deletes the letter before the cursor. On a board, it presses that board's own Delete key, so the key itself flashes and sounds as it would for a real tap. |
@@ -133,9 +142,9 @@ action.
 
 ## Moving a ring with your head
 
-If the person points with their head, the app can follow the head itself. It uses the same front camera as the face
-gestures, so the iPad's own Head Tracking is not needed and should be turned off. This is the way to have head pointing
-and face gestures together.
+If the person points with their head, the app can follow the head itself. It does this with its own built-in face model, using the
+same front camera as the face gestures. It does not use the iPad's Head Tracking, which should be turned off. This
+is the way to have head pointing and face gestures together.
 
 A ring moves across the screen when the head turns or nods. Whatever is under the ring gets a thick outline: a key, a
 suggested word, a tab, or a button such as **Menu** or **Back to the board**. A gesture set to **Tap** presses it.
@@ -146,8 +155,8 @@ To set it up:
 
 <Steps>
 
-1. On the iPad, go to **Settings → Accessibility** and turn **Head Tracking** and **Eye Tracking** off. Only one thing
-   can use the camera, so they have to be off for the app to see the face.
+1. If the iPad's own **Head Tracking** or **Eye Tracking** is on (in **Settings → Accessibility**), turn it off. The app
+   does not use them, and only one thing can use the camera, so they have to be off for the app to see the face.
 2. In the app's **Settings → Gestures**, turn **Head pointer** on. This also turns the
    camera on.
 3. Look straight ahead, with the head where it is comfortable, for a moment. The ring is dashed while the app learns
@@ -265,30 +274,19 @@ Things to know:
   need trying on the actual iPad.
 </Aside>
 
-## When the iPad's Head Tracking or Eye Tracking is on
+## If the iPad's own Head Tracking or Eye Tracking is on
 
-The iPad's front camera can only be used by one thing at a time. Head Tracking and Eye Tracking both use it, so
-while either is on, the app cannot use it for face gestures. This is how the iPad works. A web page cannot share
-the camera with it, and there is no setting that changes that.
+The app does not use the iPad's Head Tracking or Eye Tracking. It tracks the face for itself. But the iPad's front
+camera can only be used by one thing at a time, and those two iPad features both use it. While either is on, the app
+cannot get the camera, so its face gestures and head pointer cannot work. This is how the iPad works. A web page
+cannot share the camera, and there is no setting in the app that changes that.
 
 The app copes with this by itself:
 
 - The note says **Camera in use elsewhere**, and Settings explains why. The head pointer waits too.
 - Your choice to have the camera on is kept. It is not switched off.
-- The app checks again every few seconds. As soon as Head Tracking or Eye Tracking is turned off, the face
-  gestures start again with nothing to press.
-
-So you can have the app's face gestures or the iPad's own Head Tracking, but not both at the same moment. There are
-three ways to set it up:
-
-1. **Let the app follow the head, and do the gestures.** Turn the iPad's Head Tracking and Eye Tracking off, and use the
-   head pointer described above. This gives both head pointing and face gestures.
-2. **Let the iPad do the pointing and the gestures.** Turn the app's camera off. Then in **Settings → Accessibility →
-   Head Tracking → Actions** on the iPad, choose an expression (for example **Raise Eyebrows** or **Open Mouth**) and
-   give it the action **Single-Tap**. Head Tracking moves the pointer and the expression presses what it is on. Dwell
-   Control is another way to press without a gesture.
-3. **Let the app do the gestures only.** Turn Head Tracking and Eye Tracking off, and point with a finger, a switch,
-   a keyboard or a mouse. Then switch the app's camera on.
+- The app checks again every few seconds. As soon as the iPad's Head Tracking or Eye Tracking is turned off (in
+  **Settings → Accessibility** on the iPad), the app's face gestures and head pointer start again with nothing to press.
 
 <Aside type="note">
   The way the app copes when the camera is taken away has been tested with a stand-in camera on a computer. It has not
@@ -297,23 +295,11 @@ three ways to set it up:
 
 ## Tongue out and nose wrinkle
 
-These two are **not available**. The face-tracking model the app uses can't see them: it gives no reading at all for
-a tongue, and always reads zero for a wrinkled nose, even in clear photos of one. That is a limit of the model, not
-something a setting can fix.
-
-If those are the gestures that work best for the person, the iPad can do them itself. On iPadOS 26, **Settings →
-Accessibility → Head Tracking → Actions** can map expressions such as **Stick Out Tongue** and **Scrunch Nose** to a
-tap. The app only ever sees the result, an ordinary tap, which works everywhere: on a board that scans by itself, one tap
-anywhere picks the highlighted row or key. Leave the app's own camera off if you use the iPad's gestures.
-
-<Aside type="caution">
-  Two things here are not confirmed. One hands-on report says that turning on Head Tracking turns off Eye Tracking, so
-  someone who points with their eyes may not be able to use the iPad's expression actions at the same time. And we
-  couldn't confirm that every iPad Air offers the expression actions. Check both in **Settings → Accessibility** on the
-  iPad before relying on this.
-</Aside>
+These two are **not available**. The app's face model can't see them: it gives no reading at all for a tongue, and
+always reads zero for a wrinkled nose, even in clear photos of one. That is a limit of the model, not something a
+setting can fix.
 
 <Aside type="caution">
   Face gestures need a secure (https) connection and a working front camera. If the note says **Camera in use
-  elsewhere**, the iPad's Eye Tracking or Head Tracking has the camera (see above).
+  elsewhere**, the iPad's own Eye Tracking or Head Tracking has the camera (see above).
 </Aside>
