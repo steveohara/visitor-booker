@@ -624,11 +624,11 @@ textarea{min-height:70px;resize:vertical}
 .ag-hint{padding:12px 14px;margin:0 0 12px;border-radius:14px;border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card));font-size:17px;line-height:1.35}
 .ag-tiles,.ag-word{--per:8;--gap:8px;display:flex;flex-wrap:wrap;gap:var(--gap);justify-content:center;margin:0 0 12px}
 .ag-word{--gap:6px}
-.ag-tiles{max-width:calc(var(--per) * 64px + (var(--per) - 1) * var(--gap));margin-inline:auto}
-.ag-word{max-width:calc(var(--per) * 48px + (var(--per) - 1) * var(--gap));margin-inline:auto}
-.ag-tile{width:min(64px,calc((100% - (var(--per) - 1) * var(--gap)) / var(--per)));aspect-ratio:1 / 1.06;border-radius:12px;border:2px solid var(--line-strong);background:var(--card);color:var(--ink);font:inherit;font-weight:850;font-size:clamp(22px,7vw,32px);cursor:pointer}
+.ag-tiles{max-width:calc(var(--per) * var(--agt,64px) + (var(--per) - 1) * var(--gap));margin-inline:auto}
+.ag-word{max-width:calc(var(--per) * var(--ags,48px) + (var(--per) - 1) * var(--gap));margin-inline:auto}
+.ag-tile{width:min(var(--agt,64px),calc((100% - (var(--per) - 1) * var(--gap)) / var(--per)));aspect-ratio:1 / 1.06;border-radius:12px;border:2px solid var(--line-strong);background:var(--card);color:var(--ink);font:inherit;font-weight:850;font-size:clamp(22px,7vw,32px);cursor:pointer}
 .ag-tile:disabled{opacity:.28;cursor:default;border-style:dashed}
-.ag-slot{display:inline-flex;align-items:center;justify-content:center;width:min(48px,calc((100% - (var(--per) - 1) * var(--gap)) / var(--per)));aspect-ratio:1 / 1.25;border-bottom:4px solid var(--line-strong);font-weight:850;font-size:clamp(22px,7vw,32px);color:var(--ink)}
+.ag-slot{display:inline-flex;align-items:center;justify-content:center;width:min(var(--ags,48px),calc((100% - (var(--per) - 1) * var(--gap)) / var(--per)));aspect-ratio:1 / 1.25;border-bottom:4px solid var(--line-strong);font-weight:850;font-size:clamp(22px,7vw,32px);color:var(--ink)}
 .ag-slot.filled{border-bottom-color:var(--accent)}
 .ag-actions{display:flex;gap:10px;justify-content:center;margin:0 0 10px}.ag-actions .btn{min-width:130px;min-height:48px}
 .ag-msg{margin:6px 0;text-align:center;font-weight:600}.ag-msg.err{color:var(--danger)}.ag-msg.good{color:var(--aqua-ink)}
@@ -720,6 +720,35 @@ textarea{min-height:70px;resize:vertical}
   .kpis{grid-template-columns:repeat(4,1fr)}
   .kpi.hero-kpi{grid-column:span 2}
 }
+/* A game played in the page (Letters, Numbers, Annagram, Connections) takes the whole screen, like the board games and the Talk board: no sidebar,
+   no tabs, and no cap on the width. Placed after the desktop rules above so it wins on a wide screen too. The tiles and text grow with the
+   window (vmin) so the space is used; each size never goes below what a phone gets. */
+#app.app-game{max-width:none;display:flex;flex-direction:column;column-gap:0;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
+#app.app-game>.view{width:100%;max-width:none;margin:0;padding:4px 4px max(14px,env(safe-area-inset-bottom)) 4px;height:auto;flex:1 1 auto;display:flex;flex-direction:column}
+#app.app-game .wg-game{flex:1;display:flex;flex-direction:column;justify-content:flex-start;gap:clamp(4px,1.2vmin,14px)}
+#app.app-game .wg-game>*{flex:none}
+#app.app-game .nav .btn.small{min-height:48px;padding:0 18px;font-size:16px}
+#app.app-game .nav b,#app.app-game .wg-head b{font-size:clamp(15px,2.4vmin,24px)}
+#app.app-game .wg-standing-row{font-size:clamp(14px,2vmin,19px)}
+#app.app-game .tg-timer{font-size:clamp(44px,13vw,max(68px,9vmin))}
+#app.app-game .tg-target{font-size:clamp(52px,16vw,max(88px,14vmin))}
+#app.app-game .tg-tiles{gap:clamp(8px,1.6vmin,20px)}
+#app.app-game .tg-tile{width:clamp(48px,15vw,max(74px,11vmin));height:clamp(48px,15vw,max(74px,11vmin));font-size:clamp(22px,7vw,max(34px,5vmin));border-radius:clamp(14px,2vmin,22px)}
+#app.app-game .tg-num{width:clamp(64px,24vw,max(96px,20vmin));height:max(64px,10vmin);font-size:clamp(22px,6.5vw,max(30px,5vmin))}
+#app.app-game .tg-word{min-height:clamp(54px,16vw,max(78px,11vmin))}
+#app.app-game .tg-ops{gap:clamp(10px,1.8vmin,22px)}
+#app.app-game .tg-op{width:clamp(58px,19vw,max(80px,15vmin));height:max(58px,8vmin);font-size:max(30px,4.5vmin)}
+#app.app-game .tg-msg,#app.app-game .tg-best,#app.app-game .tg-sub{font-size:max(16px,2.3vmin)}
+#app.app-game .tg-steps{font-size:max(18px,2.6vmin)}
+#app.app-game .tg-actions .btn,#app.app-game .ag-actions .btn{min-height:max(46px,6.5vmin);font-size:max(15px,2.2vmin)}
+#app.app-game .ag-tiles,#app.app-game .ag-word{width:100%;--agt:max(64px,13vmin);--ags:max(48px,10vmin);--gap:clamp(8px,1.4vmin,18px)}
+#app.app-game .ag-tile,#app.app-game .ag-slot{font-size:clamp(22px,7vw,max(32px,6vmin))}
+#app.app-game .ag-hint{font-size:max(17px,2.6vmin)}
+#app.app-game .ag-chip{font-size:max(12.5px,1.8vmin)}
+#app.app-game .ag-msg{font-size:max(16px,2.3vmin)}
+#app.app-game .cg-grid{gap:clamp(8px,1.6vmin,20px);margin:clamp(6px,1.6vmin,20px) 0}
+#app.app-game .cg-tile{min-height:max(56px,10vmin);font-size:clamp(9px,2.6vw,max(13px,2.6vmin))}
+#app.app-game .cg-found{font-size:max(16px,2.3vmin)}
 /* ---- motion ---- */
 @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes popIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
@@ -1720,7 +1749,10 @@ function render() {
     h('span', { class: 'tab-indicator', 'aria-hidden': 'true' }),
     tab('book', 'Book', 'cal'), tab('mine', 'My visits', 'ticket'), tab('photos', 'Photos', 'image'), S.user ? tab('play', 'Play', 'award') : null, S.user ? tab('talk', 'Talk', 'message') : null, tab('settings', 'Settings', 'gear'), showAdmin ? tab('admin', 'Admin', 'sliders') : null);
   const helpLink = h('a', { class: 'help-nav-link', href: '/help/', target: '_blank', rel: 'noopener', title: 'Open help in a new tab' }, ic('help'), h('span', { class: 'lbl' }, 'Help'));
-  app.replaceChildren(h('aside', { class: 'side' }, hero, h('div', { class: 'tabs-row' }, tabs, helpLink)),
+  // Letters, Numbers, Annagram and Connections are played in the page itself, but like the board games they fill the screen: no sidebar and no tabs.
+  const fullGame = playing && !!S.game && FULL_GAMES.includes(S.game.type);
+  app.classList.toggle('app-game', fullGame);
+  app.replaceChildren(...(fullGame ? [] : [h('aside', { class: 'side' }, hero, h('div', { class: 'tabs-row' }, tabs, helpLink))]),
     h('div', { class: 'view' }, S.tab === 'book' ? weekView(false) : S.tab === 'mine' ? mineView() : S.tab === 'photos' ? photosView() : S.tab === 'play' ? playView() : S.tab === 'talk' ? talkView() : S.tab === 'settings' ? settingsView() : adminView()));
   app.querySelectorAll('[data-count]').forEach(el => sameView ? (el.textContent = el.dataset.count + (el.dataset.suffix || '')) : countUp(el, +el.dataset.count));
   const view = app.querySelector('.view');
@@ -3126,6 +3158,7 @@ function guessRow(word, result) {
   return h('div', { class: 'wg-row' }, [...word.toUpperCase()].map((ch, i) => h('span', { class: 'wg-tile ' + (result ? result[i] : '') }, ch)));
 }
 const GAME_KINDS = { word: 'Word game', letters: 'Letters', numbers: 'Numbers', boggle: 'Boggle', anagram: 'Annagram', connections: 'Connections', wordcross: 'Wordcross' };
+const FULL_GAMES = ['letters', 'numbers', 'anagram', 'connections'];   // the games played in the page that take the whole screen (see .app-game)
 const isTimedGame = g => !!g && (g.type === 'letters' || g.type === 'numbers' || g.type === 'connections');
 function gameCard(g) {
   const kind = g.type || 'word', timed = isTimedGame(g), n = Object.keys(g.players).length;

@@ -28,7 +28,7 @@
 # Usage: ./deploy.sh
 set -eu
 
-HOST='fourng@amie.4ng.co.uk'
+HOST='fourng@visitingtime.org'
 REMOTE_DIR='visit-booker'
 KEY="$HOME/.ssh/steve.pk"
 SCP="scp -i $KEY -r"
