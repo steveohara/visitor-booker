@@ -60,6 +60,7 @@
   redrawing on every refresh and was measured at about half a processor core. Add any new one to the `html.gx-still` and `(hover:none) and (pointer:coarse)`
   rules next to the aurora backdrop in the CSS, so it stands still while face tracking is on and on every touch screen. An animation that tells the person
   something (a spinner, a loading shimmer, the listening pulse) may keep moving. `tests/camera-load.test.js` checks both.
+- **Tooltips are the app's own.** Use `title` on an element (it is swapped for the app's `.apptip` tooltip while it is shown, so never the system's) and do not draw a hover label of your own; the chart tooltip (`showTip`) is the one other. A tooltip must not be the only way to learn something, because a touch screen never shows one. See README, Tooltips.
 - **Every screen has an address** (standing instruction from the developer): moving around writes to the browser history so Back and Forward
   work and a landing page can be bookmarked. A new screen, tab or section gets an address in `parseRoute`/`routePath` (and in `APP_PATH` in
   `server.js`), and `syncUrl()` is called when it opens and closes. Back must never do more than a deliberate press would (see `routeTo`):

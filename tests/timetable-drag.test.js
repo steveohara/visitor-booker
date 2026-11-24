@@ -60,7 +60,8 @@ async function run(t, S, browser, label, touch) {
   t.ok(g0.grip.width >= 22 && g0.grip.x + g0.grip.width / 2 > g0.blk.x + g0.blk.width - 20 && g0.grip.y < g0.blk.y + 12, `${label}: it is a round grip at the block's top right corner (${Math.round(g0.grip.width)}px)`);
   await p.mouse.move(5, 5); await wait(300);
   await p.keyboard.press('Shift'); await blockOf(p, 'Walk').focus(); await wait(300);
-  t.ok(await gripOpacity() === 1, `${label}: it also shows while the block has the keyboard focus`);
+  const kbFocus = await p.evaluate(() => document.activeElement.matches(':focus-visible'));   // WebKit does not treat a script's focus() after a key as keyboard focus
+  t.ok(!kbFocus || await gripOpacity() === 1, `${label}: it also shows while the block has the keyboard focus${kbFocus ? '' : ' (not exercised here: this browser does not count the test\'s focus as the keyboard\'s)'}`);
   t.ok(await p.$eval('.ttg-grip', e => e.getAttribute('aria-hidden') === 'true' && e.tagName === 'DIV' && !e.matches('button, [tabindex]')), `${label}: it is hidden from a screen reader and not a tab stop (the form is the way without a pointer)`);
   await p.mouse.move(5, 5);
 
@@ -105,6 +106,30 @@ async function run(t, S, browser, label, touch) {
   await p.keyboard.press('Escape');
   await p.mouse.up(); await wait(300);
   t.ok(JSON.stringify(await stored()) === before && await p.locator('.sheet h3:text-is("Timetable")').count() === 1 && await p.locator('.ttg-ghost').count() === 0, `${label}: Escape drops it, saves nothing and does not close the Timetable`);
+
+  // ---------- cancelling: a bar above the grid, and a message saying where it came from
+  const rt = await p.locator('.ttg-right').boundingBox(), wr0 = await p.locator('.ttg-wrap').boundingBox();
+  t.ok(Math.abs((rt.x + rt.width) - (wr0.x + wr0.width)) <= 12, `${label}: the Dragging and Weekend switches sit together against the right edge (${Math.round(rt.x + rt.width)} and ${Math.round(wr0.x + wr0.width)})`);
+  g = await gripOf(p, 'Walk');
+  t.ok(await p.locator('.ttg-cancel').count() === 0, `${label}: there is no cancel bar until something is picked up`);
+  await p.mouse.move(g.x, g.y); await p.mouse.down();
+  await p.mouse.move(g.x + 60, g.y + 90, { steps: 8 });
+  const bar = () => p.locator('.ttg-cancel');
+  t.ok(await bar().count() === 1 && /Drop on a slot to place it/.test(await bar().innerText()) && /cancel/i.test(await bar().innerText()) && !(await bar().getAttribute('class')).includes('hot'), `${label}: while something is carried a bar above the grid says how to cancel (${await bar().innerText()})`);
+  const from = await blockOf(p, 'Walk').evaluate(e => ({ cls: e.className, outline: getComputedStyle(e).outlineStyle, tag: getComputedStyle(e, '::after').content }));
+  t.ok(/ttg-lifted/.test(from.cls) && from.outline === 'dashed' && /Was here/.test(from.tag), `${label}: and the place it came from stays, dashed and marked "Was here" (${from.outline}, ${from.tag})`);
+  const cbox = await bar().boundingBox();
+  await p.mouse.move(cbox.x + cbox.width / 2, cbox.y + cbox.height / 2, { steps: 8 });
+  t.ok((await bar().getAttribute('class')).includes('hot') && /Let go now to cancel/.test(await bar().innerText()) && await p.locator('.ttg-drop').count() === 0, `${label}: over the bar it says that letting go cancels, and there is no landing box`);
+  await p.mouse.up(); await wait(400);
+  t.ok(JSON.stringify(await stored()) === before && await bar().count() === 0 && await p.locator('.ttg-lifted, .ttg-ghost').count() === 0, `${label}: letting go there changes nothing, and everything goes back to normal`);
+  t.ok(/^Cancelled\. Walk is still on \w+ at \d\d:\d\d\.$/.test(await toast(p)) && await noForm(p) && await p.locator('.sheet h3:text-is("Timetable")').count() === 1, `${label}: with a message saying where it is (${await toast(p)}), and no form and the Timetable still open`);
+  // moving off the grid makes the bar strong too, and Escape says the same
+  g = await gripOf(p, 'Walk');
+  await p.mouse.move(g.x, g.y); await p.mouse.down(); await p.mouse.move(20, 20, { steps: 8 });
+  t.ok((await bar().getAttribute('class')).includes('hot'), `${label}: moving off the grid makes the bar strong, because letting go there cancels`);
+  await p.keyboard.press('Escape'); await p.mouse.up(); await wait(400);
+  t.ok(JSON.stringify(await stored()) === before && /^Cancelled/.test(await toast(p)), `${label}: Escape cancels with the same message`);
 
   // ---------- let go outside the grid: cancelled
   g = await gripOf(p, 'Walk');
@@ -228,6 +253,16 @@ async function run(t, S, browser, label, touch) {
     await tp('touchEnd'); await wait(600);
     w = (await stored())[0];
     t.ok(w.days.join() === '3' && w.start === '11:00' && await noForm(p), `${label}: and dragging it with a finger moves it (${w.days.join()} ${w.start})`);
+    // a finger can cancel too: drag to the bar and lift
+    const before2 = JSON.stringify(await stored());
+    g = await gripOf(p, 'Walk');
+    await tp('touchStart', g.x, g.y);
+    for (let i = 1; i <= 6; i++) { await tp('touchMove', g.x + i * 8, g.y + i * 10); await wait(20); }
+    const cb2 = await p.locator('.ttg-cancel').boundingBox();
+    for (let i = 1; i <= 6; i++) { await tp('touchMove', g.x + 48 + (cb2.x + cb2.width / 2 - g.x - 48) * i / 6, g.y + 60 + (cb2.y + cb2.height / 2 - g.y - 60) * i / 6); await wait(20); }
+    t.ok((await p.locator('.ttg-cancel').getAttribute('class')).includes('hot'), `${label}: with a finger, the cancel bar goes strong when it is over it`);
+    await tp('touchEnd'); await wait(500);
+    t.ok(JSON.stringify(await stored()) === before2 && /^Cancelled/.test(await toast(p)), `${label}: and lifting the finger there cancels, with the message`);
     // with Copy chosen
     await p.click('.ttg-mode button[data-mode="copy"]');
     g = await gripOf(p, 'Walk'); dest = await where(p, g, 1, 9 * 60 + 30);

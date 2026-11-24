@@ -205,7 +205,7 @@ async function run(t, S, browser, label) {
   // ---------- the grid and its settings
   t.ok((await p.$$eval('.sheet .ttg-head', e => e.map(x => x.innerText))).join() === 'Mon,Tue,Wed,Thu,Fri,Sat,Sun', `${label}: seven day columns, Monday first`);
   await wait(400);
-  t.ok(await p.evaluate(() => document.activeElement && document.activeElement.classList.contains('ttg-add')), `${label}: when it opens, focus is on Add something and not in a time box (which would open a time picker on an iPad)`);
+  t.ok(await p.evaluate(() => document.activeElement && document.activeElement.classList.contains('ttg-add')), `${label}: when it opens, focus is on the Add something button and not in a time box (which would open a time picker on an iPad)`);
   t.ok(await bar() === '08:00,18:00,15', `${label}: the grid starts at 08:00, ends at 18:00 with 15 minute slots: ${await bar()}`);
   t.ok((await p.$$eval('.ttg-bar select option', e => e.map(x => x.value))).join() === '10,15,30,60', `${label}: the slot length can be 10, 15, 30 or 60 minutes`);
   let rowTimes = await times();
@@ -279,7 +279,7 @@ async function run(t, S, browser, label) {
   t.ok((await stored())[0].title === 'Physio with Sam' && /Physio with Sam/.test(await text()), `${label}: Back leaves it as it was`);
 
   // Add something (no time chosen): the checks come before anything is sent
-  await p.click('.sheet button:has-text("Add something")'); await p.waitForSelector('.sheet h3:has-text("Add to the timetable")');
+  await p.click('.sheet .ttg-add'); await p.waitForSelector('.sheet h3:has-text("Add to the timetable")');
   t.ok(await p.$eval('.sheet input[type=time] >> nth=0', e => e.value) === '' && !(await Promise.all([0, 1, 2, 3, 4, 5, 6].map(n => chips.nth(n).locator('input').isChecked()))).includes(true), `${label}: Add something starts with no time and no day`);
   await p.click('.sheet button[type=submit]');
   t.ok(await until(async () => /Choose at least one day|fill/i.test(await toastText(p)) || await p.evaluate(() => !document.querySelector('.sheet form').checkValidity()), 3000), `${label}: an empty form is not sent`);
@@ -301,7 +301,7 @@ async function run(t, S, browser, label) {
   t.ok(await blocks(lunch.id) === 7, `${label}: and shows on all seven days`);
 
   // two things at the same time sit side by side
-  await p.click('.sheet button:has-text("Add something")'); await p.waitForSelector('.sheet h3:has-text("Add to the timetable")');
+  await p.click('.sheet .ttg-add'); await p.waitForSelector('.sheet h3:has-text("Add to the timetable")');
   await p.fill('.sheet input[placeholder="e.g. Physiotherapy"]', 'Quiet time');
   await chips.nth(2).locator('input').check();
   await p.fill('.sheet input[type=time] >> nth=0', '12:30'); await p.fill('.sheet input[type=time] >> nth=1', '13:00');
@@ -340,10 +340,11 @@ async function run(t, S, browser, label) {
   const wb = await wrap.boundingBox(), hb = await p.locator('.ttg-head').first().boundingBox();
   t.ok(hb.y >= wb.y - 1 && hb.y <= wb.y + 3, `${label}: the day names stay at the top as it scrolls`);
   const pinned = await p.evaluate(() => {
-    const sh = document.querySelector('.sheet'), w = document.querySelector('.ttg-wrap'), s = sh.getBoundingClientRect(), btn = document.querySelector('.ttg-add').getBoundingClientRect();
-    return { sheetScrolls: sh.scrollHeight > sh.clientHeight + 1, gridScrolls: w.scrollHeight > w.clientHeight + 1, buttonsIn: btn.bottom <= s.bottom && btn.top >= s.top, y: Math.round(btn.top) };
+    const sh = document.querySelector('.sheet'), w = document.querySelector('.ttg-wrap'), s = sh.getBoundingClientRect(), a = document.querySelector('.ttg-add').getBoundingClientRect(), c = document.querySelector('.ttg-close').getBoundingClientRect();
+    return { sheetScrolls: sh.scrollHeight > sh.clientHeight + 1, gridScrolls: w.scrollHeight > w.clientHeight + 1, inTopRight: a.top >= s.top && a.top < s.top + 60 && c.top < s.top + 60 && c.right > s.right - 60 && c.left > a.left && a.right <= c.left + 1, size: Math.min(a.width, a.height, c.width, c.height), y: Math.round(a.top) };
   });
-  t.ok(pinned.gridScrolls && !pinned.sheetScrolls && pinned.buttonsIn, `${label}: only the grid scrolls, and Close and Add something stay at the bottom of the sheet (${JSON.stringify(pinned)})`);
+  t.ok(pinned.gridScrolls && !pinned.sheetScrolls && pinned.inTopRight && pinned.size >= 44, `${label}: only the grid scrolls, and Add something and Close are round icon buttons at the top right, with Close right most (${JSON.stringify(pinned)})`);
+  t.ok(await p.locator('.sheet .ttg-add').getAttribute('aria-label') === 'Add something' && await p.locator('.sheet .ttg-close').getAttribute('aria-label') === 'Close' && await p.locator('.ttg-main > .actions').count() === 0, `${label}: each has a name for a screen reader, and there are no buttons at the foot any more`);
   await wrap.evaluate(e => { e.scrollTop = 0; });
   const yNow = await p.evaluate(() => Math.round(document.querySelector('.ttg-add').getBoundingClientRect().top));
   t.ok(Math.abs(yNow - pinned.y) <= 1, `${label}: and they do not move as the grid scrolls (${pinned.y} then ${yNow})`);

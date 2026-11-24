@@ -273,10 +273,17 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .ttv-block.ttv-tiny .ttv-note{display:none}
 .ttv-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .ttv-top h3{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
-.ttv-x{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-6px -4px 0 0;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--glass);box-shadow:var(--shadow-sm);color:var(--ink);cursor:pointer}
-.ttv-x .ic{width:20px;height:20px}
-.ttv-x:hover{background:var(--card)}
-.ttv-x:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.ttv-x,.ttg-ib{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-6px -4px 0 0;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--glass);box-shadow:var(--shadow-sm);color:var(--ink);cursor:pointer}
+.ttv-x .ic,.ttg-ib .ic{width:20px;height:20px}
+.ttv-x:hover,.ttg-ib:hover{background:var(--card)}
+.ttv-x:focus-visible,.ttg-ib:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* The Timetable editor's header: its name, then Add something (+) and Close (X), Close right most. Round icon buttons like the week popup's X. */
+.ttg-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.ttg-top h3{flex:1 1 auto;min-width:0}
+.ttg-ibs{flex:none;display:flex;gap:8px;margin:-6px -4px 0 0}
+.ttg-ibs .ttg-ib{margin:0}
+.ttg-ib.primary{background:var(--grad);border-color:transparent;color:#fff;box-shadow:var(--glow)}
+.ttg-ib.primary:hover{background:var(--grad);filter:brightness(1.08)}
 @media (min-width:700px){.ttv{grid-template-columns:48px repeat(7,minmax(0,1fr))}.ttv-head{font-size:14px}.ttv-time{font-size:11px}.ttv-block{font-size:13px;padding:3px 6px}.ttv-block small{font-size:11.5px}}
 .tt-what{flex:1;min-width:0}
 .tt-list .tt-what b,.tt-slot .tt-what b{font-weight:500}
@@ -307,6 +314,7 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .ttg-tools label input[type=time]{width:106px}
 .ttg-tools label select{width:112px;padding-right:4px}
 .ttg-tools span[id^="ttg-"]{display:flex;align-items:center;height:36px;font-size:13px;font-weight:650;color:var(--muted)}
+.ttg-right{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px 12px;margin-left:auto}   /* Dragging and Weekend, as one block against the right edge */
 .ttg-group{display:flex;align-items:center;gap:6px}   /* a label and its switch wrap together */
 .ttg-tools .seg{margin:0}
 .ttg-tools .seg button{padding:5px 11px;font-size:13px}
@@ -346,7 +354,11 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .ttg-grip.ttg-lifted{opacity:0!important}
 /* A finger: the handle stays small enough to leave the words readable in a narrow column, mostly outside the block's corner, with a bigger invisible area around it to touch. */
 @media (hover:none),(pointer:coarse){.ttg{--ttg-g:26px;--ttg-o:10px;--ttg-t:10px}.ttg-grip{opacity:.95}.ttg-grip::before{content:'';position:absolute;inset:-9px}}
-.ttg-block.ttg-lifted{opacity:.35}
+.ttg-block.ttg-lifted{opacity:.55;outline:2px dashed var(--tc,var(--accent));outline-offset:-3px}
+.ttg-block.ttg-lifted::after{content:'Was here';position:absolute;right:4px;bottom:3px;padding:1px 6px;border-radius:999px;background:var(--ink);color:var(--card);font-size:10px;font-weight:700;line-height:1.4}
+.ttg-box{position:relative}
+.ttg-cancel{position:absolute;left:0;right:0;z-index:8;box-sizing:border-box;height:44px;display:flex;align-items:center;justify-content:center;padding:0 12px;border:2px dashed var(--line-strong);border-radius:12px;background:var(--card);color:var(--muted);font-size:13px;font-weight:600;text-align:center;line-height:1.25;pointer-events:none;box-shadow:var(--shadow-sm)}
+.ttg-cancel.hot{border-style:solid;border-color:var(--danger,#d6453d);background:color-mix(in srgb,var(--danger,#d6453d) 14%,var(--card));color:var(--ink)}
 .ttg-block.ttg-ghost{z-index:6;pointer-events:none;opacity:.94;box-shadow:var(--shadow-md);cursor:grabbing;transition:none}
 .ttg-tag{position:absolute;right:3px;bottom:3px;padding:1px 6px;border-radius:999px;background:var(--accent);color:#fff;font-size:10.5px;font-weight:700;line-height:1.4}
 .ttg-drop{position:absolute;z-index:1;left:2px;width:calc(100% - 4px);box-sizing:border-box;pointer-events:none;overflow:hidden;padding:2px 5px;border:2px dashed var(--accent);border-radius:9px;background:rgba(var(--accent-rgb),.14);color:var(--ink);font-size:11px;font-weight:650;font-variant-numeric:tabular-nums}
@@ -460,6 +472,17 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .secret{-webkit-text-security:disc}
 .tip{position:fixed;z-index:60;pointer-events:none;background:#0b0b0b;color:#f0efec;border-radius:10px;padding:7px 10px;font-size:12.5px;line-height:1.3;box-shadow:var(--shadow-lg);opacity:0;transform:translateY(4px);transition:opacity .12s var(--ease),transform .12s var(--ease);max-width:220px}
 .tip.on{opacity:1;transform:none}
+/* The app's tooltip for every title="..." (see the tooltips block in the script): the same dark pill as the chart tooltip, with a pointer, the first
+   sentence in bold when there is more than one, and a gentle fade. It never takes the pointer, so it can never be in the way. */
+.apptip{position:fixed;z-index:90;left:0;top:0;max-width:min(300px,calc(100vw - 16px));box-sizing:border-box;pointer-events:none;background:#0b0b0b;color:#f0efec;border-radius:12px;padding:8px 12px;font-size:12.5px;line-height:1.35;box-shadow:var(--shadow-lg);opacity:0;transform:translateY(-3px) scale(.98);transition:opacity .12s var(--ease),transform .12s var(--ease)}
+.apptip[data-side=above]{transform:translateY(3px) scale(.98)}
+.apptip.on{opacity:1;transform:none}
+.apptip b{display:block;font-size:13.5px;font-weight:700}
+.apptip span{display:block;margin-top:2px;color:#c3c2b7}
+.apptip::after{content:'';position:absolute;left:var(--ax,50%);top:-4px;width:10px;height:10px;margin-left:-5px;background:inherit;border-radius:2px;transform:rotate(45deg)}
+.apptip[data-side=above]::after{top:auto;bottom:-4px}
+@media (prefers-color-scheme:dark){.apptip{background:#f0efec;color:#0b0b0b}.apptip span{color:#52514e}}
+@media (prefers-reduced-motion:reduce){.apptip{transition:none}}
 .tip b{display:block;font-size:15px}
 .tip span{color:#c3c2b7}
 @media (prefers-color-scheme:dark){.tip{background:#f0efec;color:#0b0b0b}.tip span{color:#52514e}}
@@ -1333,6 +1356,63 @@ function tippable(el, value, label, extra) {
   el._tip = () => showTip(el, value, label, extra); // re-place a keyboard-focus tooltip after the view scrolls
   return el;
 }
+// ---------- tooltips ----------
+// Every title="..." in the app is shown in the app's own tooltip, never the system's. A title stays in place on the element (it is also its description for a
+// screen reader and what the tests read) except while the tooltip is up, when it is held in data-tip-text so the system cannot show its own as well.
+// The tooltip shows after a short pause when a mouse or pen points at something, straight away when the keyboard focuses it, and never for a finger (a
+// touch screen has no pointing, and a system tooltip never showed there either). It goes on Escape, a press, a scroll or leaving, and it is not shown
+// while a button is held (a drag passes over many things). The first sentence is the heading when there are several.
+(() => {
+  let tipNode = null, cur = null, timer = 0, watch = 0;
+  const node = () => tipNode ||= document.body.appendChild(h('div', { class: 'apptip', role: 'tooltip', 'aria-hidden': 'true' }));
+  const restore = () => {
+    if (cur) { if (cur.dataset.tipText != null) { if (!cur.hasAttribute('title')) cur.setAttribute('title', cur.dataset.tipText); delete cur.dataset.tipText; } cur = null; }
+  };
+  const hide = () => { clearTimeout(timer); clearInterval(watch); tipNode?.classList.remove('on'); restore(); };
+  const content = text => {
+    const m = /^(.{3,}?)[.!?] (?=\S)([\s\S]+)$/.exec(text.trim());   // "Heading. The rest."
+    return m ? [h('b', {}, m[1]), h('span', {}, m[2])] : [h('b', { style: 'font-weight:600;font-size:12.5px' }, text.trim())];
+  };
+  const place = (target, text) => {
+    if (cur !== target || !target.isConnected) return;
+    const t = node();
+    t.replaceChildren(...content(text));
+    t.classList.remove('on');
+    const r = target.getBoundingClientRect(), w = t.offsetWidth, hgt = t.offsetHeight;
+    const left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+    const above = r.bottom + hgt + 14 > innerHeight && r.top - hgt - 14 > 0;
+    t.dataset.side = above ? 'above' : 'below';
+    t.style.left = `${left}px`;
+    t.style.top = `${above ? r.top - hgt - 10 : r.bottom + 10}px`;
+    t.style.setProperty('--ax', `${Math.max(14, Math.min(w - 14, r.left + r.width / 2 - left))}px`);
+    t.classList.add('on');
+    watch = setInterval(() => { if (!cur || !cur.isConnected) hide(); }, 400);   // the thing was redrawn under a still pointer
+  };
+  const arm = (target, now) => {
+    if (cur === target) return;
+    hide();
+    const text = target.getAttribute('title');
+    if (!text || !text.trim()) return;
+    cur = target; target.dataset.tipText = text; target.removeAttribute('title');
+    if (now) place(target, text); else timer = setTimeout(() => place(target, text), 350);
+  };
+  const owner = e => e.target instanceof Element ? e.target.closest('[title],[data-tip-text]') : null;
+  document.addEventListener('pointerover', e => {
+    if (e.pointerType === 'touch' || e.buttons) return hide();
+    const t = owner(e);
+    if (!t) return hide();
+    arm(t, false);
+  }, true);
+  document.addEventListener('pointerout', e => { if (!e.relatedTarget) hide(); }, true);
+  document.addEventListener('focusin', e => { const t = owner(e); if (t && t.matches(':focus-visible') && e.target === t) arm(t, true); else hide(); }, true);
+  document.addEventListener('focusout', hide, true);
+  document.addEventListener('pointerdown', hide, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); }, true);
+  document.addEventListener('scroll', hide, true);
+  document.addEventListener('wheel', hide, { passive: true, capture: true });
+  addEventListener('resize', hide);
+  document.addEventListener('visibilitychange', hide);
+})();
 // Count a number up from 0 (skipped for reduced motion). A data-suffix (e.g. "%") is appended.
 function countUp(el, to, ms = 900) {
   const suffix = el.dataset.suffix || '';
@@ -2222,8 +2302,12 @@ function timetableSheet() {
     d.ghost.style.top = `${Math.min(Math.max(d.cy - gr.top - d.grabY, 0), room(d.grid.clientHeight, d.h))}px`;
     d.tag.textContent = copy ? 'Copy' : 'Move';
     d.el.classList.toggle('ttg-lifted', !copy); d.grip.classList.toggle('ttg-lifted', !copy);
-    const t = dropAt(d.cx, d.cy);
+    // Over the cancel bar, or off the grid, there is nowhere to drop: letting go cancels. The bar says so, and goes strong when that is what will happen.
+    const cb = d.cancel.getBoundingClientRect();
+    const t = d.cx >= cb.left && d.cx <= cb.right && d.cy >= cb.top - 4 && d.cy <= cb.bottom + 4 ? null : dropAt(d.cx, d.cy);
     d.target = t;
+    d.cancel.classList.toggle('hot', !t);
+    d.cancel.textContent = t ? 'Drop on a slot to place it. To cancel, drop here or press Escape.' : 'Let go now to cancel. Nothing will move.';
     if (!t) { d.drop.remove(); return; }
     const { start: a, step } = view;
     d.drop.style.top = `${(t.start - a) / step * TTG_ROW + 1}px`;
@@ -2254,6 +2338,10 @@ function timetableSheet() {
     d.ghost.append(d.tag);
     d.grid.append(d.ghost);
     d.drop = h('div', { class: 'ttg-drop', 'aria-hidden': 'true' });
+    // The cancel bar sits just above the grid for as long as something is being carried (a touch screen has no Escape key).
+    d.cancel = h('div', { class: 'ttg-cancel', 'aria-hidden': 'true' });
+    box.append(d.cancel);
+    d.cancel.style.top = `${d.wrap.getBoundingClientRect().top - box.getBoundingClientRect().top - 52}px`;
     box.classList.add('ttg-dragging');
     try { getSelection().removeAllRanges(); } catch {}
     if (d.touch && navigator.vibrate) navigator.vibrate(12);
@@ -2268,7 +2356,7 @@ function timetableSheet() {
     document.removeEventListener('pointermove', dragMove); document.removeEventListener('pointerup', dragUp);
     document.removeEventListener('pointercancel', dragCancel); document.removeEventListener('keydown', dragKey, true);
     if (d.active) {
-      d.ghost.remove(); d.drop.remove(); d.el.classList.remove('ttg-lifted'); d.grip.classList.remove('ttg-lifted'); box.classList.remove('ttg-dragging');
+      d.ghost.remove(); d.drop.remove(); d.cancel.remove(); d.el.classList.remove('ttg-lifted'); d.grip.classList.remove('ttg-lifted'); box.classList.remove('ttg-dragging');
       // The click that follows letting go must not open the form, and must not close the Timetable when it is let go on the dimmed page
       // beside it (that click lands on the page behind, which closes a sheet).
       const stop = e => { e.stopPropagation(); e.preventDefault(); };
@@ -2294,9 +2382,11 @@ function timetableSheet() {
     const copy = isCopy(), t = d.active ? d.target : null, was = d.active;
     dragEnd();
     if (was && t) dragDrop(d.x, d.day, t, copy);
+    else if (was) dragCancelled(d);
   };
+  const dragCancelled = d => toast(`Cancelled. ${d.x.title} is still on ${TT_FULL[d.day]} at ${d.x.start}.`);   // so it is never a mystery where it came from
   const dragCancel = e => { if (drag && e.pointerId === drag.id) dragEnd(); };
-  const dragKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); dragEnd(); } };
+  const dragKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); const d = drag; dragEnd(); if (d && d.active) dragCancelled(d); } };
   const dragDown = (e, x, day, el, grip) => {
     if (drag || busy || !e.isPrimary) return;
     const mouse = e.pointerType === 'mouse';
@@ -2353,11 +2443,13 @@ function timetableSheet() {
       };
       const wseg = h('div', { class: 'seg', role: 'group', 'aria-labelledby': 'ttg-weekend-label' },
         [['show', 'Show'], ['hide', 'Hide']].map(([m, label]) => h('button', { type: 'button', 'data-weekend': m, 'aria-pressed': String((m === 'show') === weekend), onclick: () => wpick(m === 'show') }, label)));
-      return h('div', { class: 'ttg-mode' }, h('div', { class: 'ttg-group' }, h('span', { id: 'ttg-mode-label' }, 'Dragging:'), seg),
-        h('div', { class: 'ttg-group' }, h('span', { id: 'ttg-weekend-label' }, 'Weekend:'), wseg), weekNote,
-        h('p', { class: 'muted ttg-modenote' }, 'Drag a block by its handle (top right corner; always shown on a touch screen) to move it. To copy, choose Copy, or drag with the right mouse button, or hold Alt (Option).'));
+      return h('div', { class: 'ttg-mode' }, h('div', { class: 'ttg-right' },
+        h('div', { class: 'ttg-group' }, h('span', { id: 'ttg-mode-label' }, 'Dragging:'), seg),
+        h('div', { class: 'ttg-group' }, h('span', { id: 'ttg-weekend-label' }, 'Weekend:'), wseg)), weekNote,
+        h('p', { class: 'muted ttg-modenote' }, 'Drag a block by its handle (top right corner) to move it. To copy, choose Copy, or drag with the right mouse button, or hold Alt (Option).'));
     };
-    const add = h('button', { class: 'btn primary ttg-add', type: 'button', onclick: () => { remember(); paintEdit(null, null); } }, 'Add something');
+    const add = h('button', { class: 'ttg-ib primary ttg-add', type: 'button', 'aria-label': 'Add something', title: 'Add something', onclick: () => { remember(); paintEdit(null, null); } }, ic('plus'));
+    const closeBtn = h('button', { class: 'ttg-ib ttg-close', type: 'button', 'aria-label': 'Close', title: 'Close', onclick: () => close() }, ic('x'));
 
     const cellBlock = (x, col) => {
       const { start: a, step } = view, s = ttgMin(x.start), e = ttgMin(x.end), { lane, lanes } = col.lanes.get(x.id);
@@ -2426,15 +2518,14 @@ function timetableSheet() {
     for (const el of [startIn, endIn, stepIn]) el.addEventListener('change', change);
 
     box.replaceChildren(h('div', { class: 'ttg-main' },
-      h('h3', {}, 'Timetable'),
+      h('div', { class: 'ttg-top' }, h('h3', {}, 'Timetable'), h('div', { class: 'ttg-ibs' }, add, closeBtn)),
       h('p', { class: 'muted', style: 'margin:4px 0 10px' }, `What ${who === 'they' ? 'they do' : who + ' does'} each week. Tap an empty slot to add something at that time, or tap something to change or remove it. Visitors see it under each day. It is for information only and does not stop anyone booking.`),
       h('div', { class: 'ttg-tools' },
         h('div', { class: 'ttg-bar' },
           h('label', {}, 'Grid starts', startIn), h('label', {}, 'Grid ends', endIn), h('label', {}, 'Slot length', stepIn)),
         modeRow()),
       ...(items.length ? [] : [h('p', { class: 'empty-note' }, 'Nothing added yet. Tap a slot to add things like physiotherapy, meals or rest time.')]),
-      holder,
-      h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'), add)));
+      holder));
     draw();
     (focusSel && box.querySelector(focusSel) || add).focus({ preventScroll: true });
     // sheet() puts focus in the first field a moment after it opens, which here is a time box (on an iPad that opens the time picker), so take it back.

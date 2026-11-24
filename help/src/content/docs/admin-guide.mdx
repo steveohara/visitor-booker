@@ -107,7 +107,7 @@ The timetable is a grid, like a paper timetable. The days run across (Monday to 
 <Steps>
 
 1. On the **Schedule** tab, choose **Timetable**.
-2. Tap an empty slot in the grid, on the day and at the time you want. (Or choose **Add something** to start with a blank form.)
+2. Tap an empty slot in the grid, on the day and at the time you want. (Or choose the round **+** button at the top right of the Timetable window to start with a blank form.)
 3. Type what is happening, such as *Physiotherapy*. The day you tapped is already ticked and the start time is the time you tapped. The end time is one slot later, so change it if it lasts longer.
 4. Tick any other days it happens on. A tick shows the days you have chosen.
 5. You can add a bit more detail, such as *Gym, ground floor*.
@@ -117,6 +117,10 @@ The timetable is a grid, like a paper timetable. The days run across (Monday to 
 
 <Screenshot src={adminTimetableAdd} alt="Adding to the timetable after tapping the Thursday 09:00 slot: the name box, Thursday ticked, the start time 09:00 and end time 09:30, a detail box, and Back and Save buttons" caption="After tapping Thursday at 09:00. The day and start time are filled in for you." width={320} />
 
+### The buttons at the top right
+
+The Timetable window has two round buttons in its top right corner: **+** (**Add something**), and **X** (**Close**) in the right most place. Point at a button with a mouse, or move to it with the keyboard, and a small label says what it is. Escape also closes the window.
+
 ### Choosing what the grid shows
 
 Above the grid, three boxes set how it looks:
@@ -124,7 +128,7 @@ Above the grid, three boxes set how it looks:
 - **Grid starts** and **Grid ends** are the first and last times shown, for example 08:00 and 18:00.
 - **Slot length** is how much time each row stands for: 10, 15, 30 or 60 minutes. It starts at 15 minutes.
 
-These only change what you see. They do not change the timetable or what visitors see. They are remembered on the device you are using, so another device starts again at 08:00 to 18:00 with 15 minutes. If something on the timetable falls outside the times you choose, the grid is made wider so that nothing is hidden, and a message tells you. On a phone the grid scrolls sideways and up and down, with the days and times staying in view.
+The **Dragging** (Move or Copy) and **Weekend** (Show or Hide) switches sit together against the right edge, on the same line as these boxes when there is room. These only change what you see. They do not change the timetable or what visitors see. They are remembered on the device you are using, so another device starts again at 08:00 to 18:00 with 15 minutes. If something on the timetable falls outside the times you choose, the grid is made wider so that nothing is hidden, and a message tells you. On a phone the grid scrolls sideways and up and down, with the days and times staying in view.
 
 ### Colour and style
 
@@ -165,10 +169,15 @@ You can drag a block to another time or another day instead of changing it in th
   - Drag with the **right mouse button**.
   - Hold <kbd>Alt</kbd> (<kbd>Option</kbd> on a Mac) while you drag.
 - The ghost and the dashed box say **Copy** in words while a copy is being made.
-- **To change your mind,** press <kbd>Escape</kbd>, or let go outside the grid. Nothing is saved. Letting go where it started does nothing.
+- **To change your mind and not place it,** you have four ways. They all leave everything exactly as it was, and a message says where the thing is, for example "Cancelled. Physiotherapy is still on Monday at 10:00."
+  - While you are carrying something, a bar appears just above the grid that says how to cancel. **Drop it on that bar** and let go. The bar turns red and says "Let go now to cancel" when you are over it. This works with a finger too.
+  - Move off the grid altogether and let go.
+  - Press <kbd>Escape</kbd>.
+  - Let go exactly where it started.
+- **You can always see where it came from.** While you carry a block, the place it came from stays in the grid, dashed and marked **Was here**.
 - A copy is its own entry, so changing it later does not change the original. You can have up to 100 things, and a copy is refused if the timetable is full.
 
-<Screenshot src={adminTimetableDrag} alt="The Timetable grid part way through dragging Occupational therapy with Copy chosen: a lifted block marked Copy follows the pointer, and a dashed box in the Friday column at 09:30 shows where the copy will go" caption="Dragging with Copy chosen. The dashed box shows where it will land: Friday at 09:30." />
+<Screenshot src={adminTimetableDrag} alt="The Timetable grid part way through dragging Occupational therapy with Copy chosen: a lifted block marked Copy follows the pointer, a dashed box in the Friday column at 09:30 shows where the copy will go, and a dashed bar above the grid says to drop on a slot to place it, or drop on the bar to cancel" caption="Dragging with Copy chosen. The dashed box shows where it will land: Friday at 09:30. The bar above the grid is where to drop it to cancel." />
 
 If a thing is on **several days**, dragging only moves or copies the one you dragged. For example, dragging the Wednesday block of a Monday, Wednesday and Friday thing to Thursday makes it Monday, Thursday and Friday. If you give just that day a different time, that day becomes its own entry and the other days keep the old time. To change the time of every day at once, use the form.
 
@@ -183,7 +192,7 @@ Tap a block in the grid. It opens the same form, filled in.
 - **One entry can cover several days.** Tick Monday, Wednesday and Friday once, rather than adding it three times. Changing it changes all of those days.
 - **To change something**, tap or click its block (not the handle), make the change and choose **Save**. **Back** leaves it as it was. **Make a copy…** starts a new entry from it.
 - **To remove something**, tap it, choose **Remove…**, then choose **Remove** to confirm. Visitors stop seeing it on all of its days. Bookings are not affected.
-- Things can overlap each other and the visiting hours. Two things at the same time sit side by side in their day's column. To add one over the top of another, choose **Add something**, because tapping a block changes it. You can add up to 100 things.
+- Things can overlap each other and the visiting hours. Two things at the same time sit side by side in their day's column. To add one over the top of another, choose the round **+** button at the top right, because tapping a block changes it. You can add up to 100 things.
 - Visitors can also open the whole week as a read only pop-up, from the round button beside the **Timetable On/Off** button (the same button is on your Schedule tab). They see every day as a column, so they do not have to look through the days one at a time. See [Booking a visit](/help/booking-a-visit/).
 - Visitors see it at the bottom of each day, in time order, headed with the person's name. It also shows on days that are closed or have no visiting.
 - Do not put private details in it. Everyone who can see the schedule can see the timetable.
