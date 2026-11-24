@@ -231,7 +231,7 @@ async function run(t, S, browser, label) {
 
   // ---------- a tap on an empty cell adds something at that time
   await p.click('.sheet .ttg-cell[data-cell="3-600"]'); await p.waitForSelector('.sheet h3:has-text("Add to the timetable")');
-  const chips = p.locator('.sheet .tt-chip');
+  const chips = p.locator('.sheet .tt-days .tt-chip');
   t.ok(await p.$eval('.sheet input[type=time] >> nth=0', e => e.value) === '10:00' && await p.$eval('.sheet input[type=time] >> nth=1', e => e.value) === '10:15', `${label}: the cell's time is the start and one slot later is the end`);
   const ticked = await Promise.all([0, 1, 2, 3, 4, 5, 6].map(n => chips.nth(n).locator('input').isChecked()));
   t.ok(ticked.join() === 'false,false,true,false,false,false,false', `${label}: the cell's day, Wednesday, is already ticked: ${ticked}`);

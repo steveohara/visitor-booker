@@ -6,6 +6,7 @@ description: How to find a free slot and book it.
 import Screenshot from '../../components/Screenshot.astro';
 import weekList from '../../assets/screenshots/week-list-view.png';
 import timetableDay from '../../assets/screenshots/timetable-day.png';
+import timetableWeek from '../../assets/screenshots/timetable-week.png';
 import timetableSwitch from '../../assets/screenshots/timetable-switch.png';
 import weekOverview from '../../assets/screenshots/week-overview.png';
 import bookSheet from '../../assets/screenshots/book-sheet.png';
@@ -59,6 +60,22 @@ If the admin has added a timetable for the person you are visiting, it shows on 
 - In **Overview**, tap a day to see its slots with the timetable lines in the same places.
 - The timetable lines are not buttons. Tapping one does nothing.
 
+The admin can give things on the timetable a colour and a style (bold, italic or strikethrough). In the slot list the colour is the colour of the writing, so you can spot, say, all the red things at a glance. Strikethrough often means something is not happening, so check with the admin if you are unsure.
+
+### The whole week at a glance
+
+Next to the **Timetable** button there is a round button with a small calendar-grid picture on it. Tap it to see the whole week's timetable in one pop-up, without going through the days one at a time.
+
+<Screenshot src={timetableWeek} alt="A pop-up headed Margaret's timetable: Monday to Sunday as seven columns with times down the side, and blocks for occupational therapy, physiotherapy, lunch and rest, speech therapy and a group activity. a round X button in the top right corner closes it" caption="The whole week in one pop-up. The X at the top right closes it." width={320} />
+
+- **Every day is a column, and it never scrolls sideways.** Monday is first. On a very small phone the writing is small, but it is all there.
+- **Only the hours that have something in them are shown,** and an hour with nothing at all on any day is squeezed thin, so there is as little scrolling up and down as possible. On a tablet or a computer the whole week usually fits without any scrolling. On a phone you may need to scroll a little. The hours are always labelled down the left side.
+- **Each block shows the name, the times and any detail line,** as far as it fits. On a very small phone a long name or detail may be cut short. On a computer, point at a block and a tooltip shows all of it.
+- **The colours and styles show here too.** Each block takes its colour as a tint, and its name has the same bold, italic or strikethrough.
+- **It is only for looking.** Nothing in it can be changed, and it does not change the **On** or **Off** choice for the timetable lines. It works even when they are switched off.
+- Things at the same time on a day sit side by side. A very short thing (ten minutes, say) is drawn a little taller than its real length so that its words can be read, and moved down a little if something is just above it. Its real times are written on it.
+- Choose the round **X** in the top right corner (or press <kbd>Escape</kbd>) to go back to the slots.
+
 ### Hiding the timetable
 
 The timetable lines are small and quiet, but you can switch them off if you do not need them. Beside **List** and **Overview** there is a **Timetable** button that says **On** or **Off**. Tap it to hide or show the timetable on every day.
@@ -66,7 +83,7 @@ The timetable lines are small and quiet, but you can switch them off if you do n
 <Screenshot src={timetableSwitch} alt="The List and Overview buttons, and beside them a Timetable button that says On" caption="The Timetable button sits beside List and Overview." />
 
 - Your choice is remembered on this device, so it stays the same the next time you open the site. Another phone or computer has its own choice.
-- The button only appears when the admin has added a timetable.
+- The button, and the week button beside it, only appear when the admin has added a timetable.
 - Hiding the timetable never changes the slots or what you can book.
 - If a day has no timetable, nothing extra is shown. If you think something is missing or wrong, tell the admin.
 

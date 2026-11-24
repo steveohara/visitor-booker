@@ -1609,9 +1609,10 @@ function cleanMapUrl(text) {
 }
 // The weekly timetable of what the person being visited does (Timetable button on the Schedule tab). It is information for visitors only:
 // nothing here is read by scheduleFor(), problemWith() or week(), so it can never stop or allow a booking. Each entry is one activity that
-// repeats on one or more weekdays: { id, days: [0-6, 0 = Sunday], start, end, title, note }. It holds no names or contact details, so account
+// repeats on one or more weekdays: { id, days: [0-6, 0 = Sunday], start, end, title, note, color?, bold?, italic?, strike? }. It holds no names or contact details, so account
 // deletion and the backup scrub have nothing to do with it.
 const TIMETABLE_MAX = 100, CLOCK_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const TT_COLORS = ['red', 'orange', 'green', 'teal', 'purple', 'grey'];
 function cleanTimetableItem(raw, taken) {
   const r = raw && typeof raw === 'object' ? raw : {};
   const title = clean(r.title, 60).replace(/ {2,}/g, ' ');
@@ -1623,7 +1624,12 @@ function cleanTimetableItem(raw, taken) {
   if (toMin(end) <= toMin(start)) return { error: 'The end time must be after the start time' };
   const given = String(r.id ?? '');
   const keep = /^[A-Za-z0-9_-]{6,24}$/.test(given) && !taken.has(given);
-  return { item: { id: keep ? given : id(), days, start, end, title, note: clean(r.note, 120).replace(/ {2,}/g, ' ') } };
+  const item = { id: keep ? given : id(), days, start, end, title, note: clean(r.note, 120).replace(/ {2,}/g, ' ') };
+  // How it looks (see TT_COLORS): one of six colours (no colour is the standard look, so nothing is stored for it) and bold, italic and strikethrough.
+  // Only what is set is stored, so an older entry and a plain new one are the same shape.
+  if (TT_COLORS.includes(r.color)) item.color = r.color;
+  for (const k of ['bold', 'italic', 'strike']) if (r[k] === true) item[k] = true;
+  return { item };
 }
 // Images are stored as data: URLs (already resized/compressed client-side) -- no file storage needed.
 // Returns '' to clear, the data URL if valid, or null if it's not an image / too big.

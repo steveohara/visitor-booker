@@ -217,6 +217,22 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .tt-slot time{flex:none;width:92px;font-variant-numeric:tabular-nums;font-weight:500;white-space:nowrap}
 .tt-slot time small{font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase}
 .tt-slot b .ic{width:13px;height:13px;margin-right:5px;vertical-align:-2px;color:var(--muted)}
+/* What a timetable entry can look like (the admin picks it in the Timetable form): one of seven colours (the first, Standard, is no class at all) and any
+   of bold, italic and strikethrough on its name. A colour is --tc. In the grids and the week popup it tints the block's background; in the slot lists on
+   the Book a visit page it is the colour of the writing. The dark mode values are lighter so the writing still reads on the dark page. */
+.tc-red{--tc:#c62828}.tc-orange{--tc:#b45309}.tc-green{--tc:#1b7f3c}.tc-teal{--tc:#0f766e}.tc-purple{--tc:#6d28d9}.tc-grey{--tc:#3b4252}
+@media (prefers-color-scheme:dark){.tc-red{--tc:#ff8a80}.tc-orange{--tc:#fbbf6a}.tc-green{--tc:#6fd98f}.tc-teal{--tc:#5eead4}.tc-purple{--tc:#c4a5ff}.tc-grey{--tc:#d5d9e6}}
+.tt-list li[class*="tc-"],.tt-slot li[class*="tc-"]{color:var(--tc)}
+.tt-slot li[class*="tc-"] b .ic{color:inherit}
+/* Grey as writing is a light grey (the quietest choice), not the darker grey that tints a block in the grids. */
+.tt-list li.tc-grey,.tt-slot li.tc-grey{color:#737a89}
+@media (prefers-color-scheme:dark){.tt-list li.tc-grey,.tt-slot li.tc-grey{color:#8a91a3}}
+.tx-b,.tt-list .tt-what b.tx-b,.tt-slot .tt-what b.tx-b,.ttg-block b.tx-b,.ttv-block b.tx-b{font-weight:800}
+.tx-i{font-style:italic}
+.tx-s{text-decoration:line-through;text-decoration-thickness:1.5px}
+.tt-dot{display:inline-block;width:14px;height:14px;margin-right:6px;border-radius:50%;background:var(--tc,var(--accent));box-shadow:0 0 0 2px #fff;vertical-align:-2px}
+.tt-preview{margin:14px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--taken)}
+.tt-preview .tt-list li{padding:0;font-size:14px}
 .view-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;margin:0 0 10px}
 .view-row .seg{margin:0}
 @media (max-width:640px){.view-row{margin-bottom:7px}}
@@ -227,12 +243,47 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .tt-toggle[aria-pressed=true]{color:var(--ink)}
 .tt-toggle[aria-pressed=true] .ic{color:var(--accent)}
 .tt-toggle:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tt-ctl{display:inline-flex;align-items:center;gap:8px}
+.tt-week{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:999px;background:var(--glass);box-shadow:var(--shadow-sm);color:var(--accent);cursor:pointer;transition:background-color .2s var(--ease)}
+.tt-week .ic{width:20px;height:20px}
+.tt-week:hover{background:var(--card)}
+.tt-week:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* The whole week in one picture (ttv-), read only: every day a column that shares the width, so there is no sideways scrolling, and only the
+   hours that have something in them, so there is as little up and down scrolling as the text allows. A block is a button only so that it can be
+   tapped to read all of it in the panel below (the blocks are small, especially on a phone). */
+.sheet.ttv-sheet{max-width:min(980px,100%);display:flex;flex-direction:column;overflow:hidden;padding-left:10px;padding-right:10px}
+.ttv-box{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+.ttv-box>h3,.ttv-box>p{padding:0 8px}
+.ttv-wrap{flex:1 1 auto;min-height:0;margin-top:8px;overflow-y:auto;overflow-x:hidden;border:1px solid var(--line-strong);border-radius:14px;background:var(--card);overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.ttv{display:grid;grid-template-columns:34px repeat(7,minmax(0,1fr))}
+.ttv-corner,.ttv-head{position:sticky;top:0;z-index:3;box-sizing:border-box;padding:8px 0;background:var(--card);border-bottom:1px solid var(--line-strong);text-align:center;font-size:12px;font-weight:700}
+.ttv-head{border-left:1px solid var(--line)}
+.ttv-times{position:relative;border-right:1px solid var(--line-strong)}
+.ttv-time{position:absolute;right:3px;transform:translateY(-50%);font-size:10px;font-variant-numeric:tabular-nums;color:var(--muted);background:var(--card);padding:0 1px}
+.ttv-time:first-child{transform:none}
+.ttv-col{position:relative;border-left:1px solid var(--line)}
+.ttv-line{position:absolute;left:0;right:0;height:1px;background:var(--line);pointer-events:none}
+.ttv-block{position:absolute;box-sizing:border-box;margin:0;padding:2px 3px;overflow:hidden;text-align:left;border:1px solid color-mix(in srgb,var(--tc,var(--accent)) 45%,transparent);border-left:3px solid var(--tc,var(--accent));border-radius:7px;background:color-mix(in srgb,var(--tc,var(--accent)) 16%,var(--card));color:var(--ink);font:inherit;font-size:10.5px;line-height:1.2}
+.ttv-block b{display:block;font-weight:650;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+.ttv-block small{display:block;color:var(--muted);font-size:9.5px;font-variant-numeric:tabular-nums}
+.ttv-block.ttv-tiny{padding-top:1px;padding-bottom:1px;white-space:nowrap}
+.ttv-block.ttv-tiny b,.ttv-block.ttv-tiny small{display:inline}
+.ttv-block.ttv-tiny small{margin-left:4px}
+.ttv-block small.ttv-note{margin-top:1px;font-size:9.5px;font-style:normal}
+.ttv-block.ttv-tiny .ttv-note{display:none}
+.ttv-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.ttv-top h3{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.ttv-x{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-6px -4px 0 0;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--glass);box-shadow:var(--shadow-sm);color:var(--ink);cursor:pointer}
+.ttv-x .ic{width:20px;height:20px}
+.ttv-x:hover{background:var(--card)}
+.ttv-x:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (min-width:700px){.ttv{grid-template-columns:48px repeat(7,minmax(0,1fr))}.ttv-head{font-size:14px}.ttv-time{font-size:11px}.ttv-block{font-size:13px;padding:3px 6px}.ttv-block small{font-size:11.5px}}
 .tt-what{flex:1;min-width:0}
 .tt-list .tt-what b,.tt-slot .tt-what b{font-weight:500}
 .tt-list .tt-what small,.tt-slot .tt-what small{font-size:12px}
 .tt-what small{display:block;color:var(--muted);font-size:13px;font-weight:400}
-.tt-days{display:flex;flex-wrap:wrap;gap:8px;margin:13px 0 0;padding:0;border:0;min-width:0}
-.tt-days legend{padding:0;margin:0 0 2px;font-weight:650;font-size:14.5px}
+.tt-days,.tt-looks{display:flex;flex-wrap:wrap;gap:8px;margin:13px 0 0;padding:0;border:0;min-width:0}
+.tt-days legend,.tt-looks legend{padding:0;margin:0 0 2px;font-weight:650;font-size:14.5px}
 .tt-chip{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:58px;min-height:46px;margin:0;padding:0 12px;border:1px solid var(--line-strong);border-radius:13px;background:var(--card);font-weight:600;cursor:pointer}
 .tt-chip input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
 .tt-chip:has(input:checked){background:var(--grad);border-color:transparent;color:#fff}
@@ -248,10 +299,20 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .ttg-main>.ttg-holder{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
 /* The forms scroll on their own if the window is short. */
 .ttg-form{width:100%;max-width:480px;margin:0 auto;flex:1 1 auto;min-height:0;overflow-y:auto}
-.ttg-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 10px}
-.ttg-bar label{margin:0}
+.ttg-bar,.ttg-mode{display:contents}   /* their parts are laid out together by .ttg-tools, so everything is on one line where it fits */
+/* The controls above the grid: small, and in one row that only wraps when the window is too narrow (a phone then has two rows). */
+.ttg-tools{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 12px;margin:6px 0 8px}
+.ttg-tools label{display:flex;flex-direction:column;gap:2px;margin:0;font-size:12px;font-weight:650;color:var(--muted)}
+.ttg-tools label input,.ttg-tools label select{width:auto;min-width:0;height:34px;margin:0;padding:0 8px;border-radius:10px;font-size:13px;font-weight:600;color:var(--ink)}
+.ttg-tools label input[type=time]{width:106px}
+.ttg-tools label select{width:112px;padding-right:4px}
+.ttg-tools span[id^="ttg-"]{display:flex;align-items:center;height:36px;font-size:13px;font-weight:650;color:var(--muted)}
+.ttg-group{display:flex;align-items:center;gap:6px}   /* a label and its switch wrap together */
+.ttg-tools .seg{margin:0}
+.ttg-tools .seg button{padding:5px 11px;font-size:13px}
 .ttg-wrap{flex:1 1 auto;min-height:0;overflow:auto;border:1px solid var(--line-strong);border-radius:14px;background:var(--card);overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .ttg{display:grid;grid-template-columns:52px repeat(7,minmax(58px,1fr));min-width:460px}
+.ttg.ttg-5{grid-template-columns:52px repeat(5,minmax(58px,1fr));min-width:340px}
 .ttg-corner,.ttg-head{position:sticky;top:0;z-index:3;box-sizing:border-box;padding:9px 2px;background:var(--card);border-bottom:1px solid var(--line-strong);text-align:center;font-size:13px;font-weight:700}
 .ttg-corner{left:0;z-index:4}
 .ttg-head{border-left:1px solid var(--line)}
@@ -266,11 +327,31 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .ttg-cell:hover,.ttg-cell:focus-visible{background:rgba(var(--accent-rgb),.1)}
 .ttg-cell:hover::after,.ttg-cell:focus-visible::after{opacity:1}
 .ttg-cell:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
-.ttg-block{position:absolute;z-index:1;box-sizing:border-box;margin:0;padding:3px 5px;overflow:hidden;text-align:left;border:1px solid rgba(var(--accent-rgb),.45);border-left:4px solid var(--accent);border-radius:9px;background:color-mix(in srgb,var(--accent) 16%,var(--card));color:var(--ink);font:inherit;font-size:12px;line-height:1.25;cursor:pointer;transition:background-color .15s var(--ease)}
+.ttg-block{position:absolute;z-index:1;box-sizing:border-box;margin:0;padding:3px 5px;overflow:hidden;text-align:left;border:1px solid color-mix(in srgb,var(--tc,var(--accent)) 45%,transparent);border-left:4px solid var(--tc,var(--accent));border-radius:9px;background:color-mix(in srgb,var(--tc,var(--accent)) 16%,var(--card));color:var(--ink);font:inherit;font-size:12px;line-height:1.25;cursor:pointer;transition:background-color .15s var(--ease)}
 .ttg-block b{display:block;font-weight:650;overflow-wrap:anywhere}
 .ttg-block small{display:block;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
-.ttg-block:hover{background:color-mix(in srgb,var(--accent) 26%,var(--card))}
+.ttg-block:hover{background:color-mix(in srgb,var(--tc,var(--accent)) 26%,var(--card))}
 .ttg-block:focus-visible{z-index:2;outline:3px solid var(--accent);outline-offset:1px}
+/* Dragging a block (see timetableSheet). The block being carried is a ghost that follows the pointer; the dashed box (ttg-drop) is where it
+   will land; the original dims while it is being moved. The ghost and the box say Move or Copy in words, not only by colour. */
+.ttg{position:relative}
+.ttg-block{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ttg{--ttg-g:24px;--ttg-o:3px;--ttg-t:5px}   /* the handle's size, how far it overhangs the block's right edge, and how far above its top */
+.ttg-col:last-child .ttg-grip{--ttg-o:0px}   /* not past the edge of the grid, where it would be cut off */
+/* The drag handle: a round grip at a block's top right corner. Shown while its block is pointed at or focused (and while it is itself pointed at);
+   always shown on a touch screen, where there is no pointing, and a bit bigger. It takes the touch for itself so a finger on it drags and does not scroll. */
+.ttg-grip{position:absolute;z-index:2;box-sizing:border-box;width:var(--ttg-g);height:var(--ttg-g);display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--accent);color:#fff;box-shadow:var(--shadow-sm);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;opacity:0;transition:opacity .12s var(--ease)}
+.ttg-grip .ic{width:68%;height:68%;pointer-events:none}
+.ttg-block:hover+.ttg-grip,.ttg-block:focus-visible+.ttg-grip,.ttg-grip:hover{opacity:1}
+.ttg-grip.ttg-lifted{opacity:0!important}
+/* A finger: the handle stays small enough to leave the words readable in a narrow column, mostly outside the block's corner, with a bigger invisible area around it to touch. */
+@media (hover:none),(pointer:coarse){.ttg{--ttg-g:26px;--ttg-o:10px;--ttg-t:10px}.ttg-grip{opacity:.95}.ttg-grip::before{content:'';position:absolute;inset:-9px}}
+.ttg-block.ttg-lifted{opacity:.35}
+.ttg-block.ttg-ghost{z-index:6;pointer-events:none;opacity:.94;box-shadow:var(--shadow-md);cursor:grabbing;transition:none}
+.ttg-tag{position:absolute;right:3px;bottom:3px;padding:1px 6px;border-radius:999px;background:var(--accent);color:#fff;font-size:10.5px;font-weight:700;line-height:1.4}
+.ttg-drop{position:absolute;z-index:1;left:2px;width:calc(100% - 4px);box-sizing:border-box;pointer-events:none;overflow:hidden;padding:2px 5px;border:2px dashed var(--accent);border-radius:9px;background:rgba(var(--accent-rgb),.14);color:var(--ink);font-size:11px;font-weight:650;font-variant-numeric:tabular-nums}
+.ttg-box.ttg-dragging,.ttg-box.ttg-dragging *{-webkit-user-select:none;user-select:none}
+.ttg-modenote{flex:1 1 100%;margin:0;font-size:12.5px}
 .empty-note{margin:8px 0;color:var(--muted)}
 .slot-thumb{width:34px;height:34px;border-radius:10px;object-fit:cover;box-shadow:var(--shadow-sm);border:2px solid var(--card);cursor:zoom-in;transition:transform .25s var(--spring)}
 .slot-thumb:hover{transform:scale(1.15) rotate(-3deg)}
@@ -1196,6 +1277,9 @@ const ICONS = {
   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
   users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  grip: '<path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke-width="3"/>',
+  x: '<path d="M18 6L6 18M6 6l12 12"/>',
+  week: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 9v12M13 9v12M18 9v12"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
   check: '<path d="M20 6L9 17l-5-5"/>',
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
@@ -1813,13 +1897,74 @@ function ttToggle() {
     onclick: () => { S.ttOn = !S.ttOn; ls.set('vtt', S.ttOn ? 'on' : 'off'); render(); } },
     ic('cal'), 'Timetable', h('span', { class: 'tt-state' }, S.ttOn ? 'On' : 'Off'));
 }
+// The On / Off switch with, beside it, the button that opens the whole week as a read only picture (see timetableWeekSheet).
+function ttControls() {
+  const sw = ttToggle();
+  if (!sw) return null;
+  return h('div', { class: 'tt-ctl' }, sw,
+    h('button', { class: 'tt-week', type: 'button', title: 'See the whole week at once', 'aria-label': 'See the whole week of the timetable at once', onclick: timetableWeekSheet }, ic('week')));
+}
+// The whole weekly timetable in a popup, read only. All seven days are columns that share the width, so it never scrolls sideways; it is cut down
+// to the hours that have something in them and drawn as tall as the window allows, so it scrolls up and down as little as it can. Things that
+// overlap sit side by side. A thing too short to hold its words still gets a readable minimum height and is pushed below the one above it,
+// never drawn over it; every block carries its real times. Nothing in it can be pressed: a block shows the name, the times and the detail line as far as
+// it fits, all of it is in the block's text for a screen reader, and pointing at one shows it all as a tooltip. A round X at the top right closes it.
+function timetableWeekSheet() {
+  const c = S.data.config, items = c.timetable || [], who = c.personName;
+  const MIN_H = 22;
+  const first = Math.max(0, Math.floor(Math.min(...items.map(x => ttgMin(x.start))) / 60) * 60);
+  let last = Math.min(1440, Math.ceil(Math.max(...items.map(x => ttgMin(x.end))) / 60) * 60);
+  if (last - first < 120) last = Math.min(1440, first + 120);
+  const wide = innerWidth >= 700;
+  // An hour that nothing at all happens in (on any day) is squeezed to a thin strip, so a long quiet stretch does not cost any scrolling.
+  const IDLE = 0.3, hours = [];
+  for (let m = first; m < last; m += 60) hours.push(m);
+  const busy = m => items.some(x => ttgMin(x.start) < m + 60 && ttgMin(x.end) > m);
+  const nBusy = hours.filter(busy).length, nIdle = hours.length - nBusy;
+  const ppm = Math.min(2.6, Math.max(wide ? 0.95 : 1.2, (innerHeight * 0.92 - 200) / (60 * (nBusy + IDLE * nIdle))));   // pixels for a minute in a busy hour
+  const heights = hours.map(m => 60 * ppm * (busy(m) ? 1 : IDLE)), tops = [];
+  heights.reduce((sum, hgt, i) => (tops[i] = sum, sum + hgt), 0);
+  const Y = m => { const k = Math.floor(m / 60) - first / 60; return k >= hours.length ? tops[hours.length - 1] + heights[hours.length - 1] : tops[k] + (m % 60) / 60 * heights[k]; };
+  let tall = Y(last);
+  const cols = TT_ORDER.map(d => {
+    const list = items.filter(x => x.days.includes(d)).sort((p, q) => p.start.localeCompare(q.start) || p.end.localeCompare(q.end) || p.title.localeCompare(q.title));
+    const lanes = ttgLanes(list), bottoms = [];
+    const els = list.map(x => {
+      const { lane, lanes: n } = lanes.get(x.id);
+      const s = ttgMin(x.start), e = ttgMin(x.end);
+      const top = Math.max(Y(s) + 1, bottoms[lane] || 0), height = Math.max(Y(e) - Y(s) - 2, MIN_H);
+      bottoms[lane] = top + height + 2; tall = Math.max(tall, bottoms[lane]);
+      const el = h('div', { class: 'ttv-block ' + ttColour(x) + (height < 34 ? ' ttv-tiny' : ''), role: 'listitem',
+        title: `${x.title}. ${ttDaysText(x.days)}, ${x.start} to ${x.end}${x.note ? '. ' + x.note : ''}` },
+        h('b', { class: ttText(x) }, x.title), h('small', {}, `${x.start}–${x.end}`), x.note ? h('small', { class: 'ttv-note' }, x.note) : null);
+      el.style.top = `${top}px`; el.style.height = `${height}px`;
+      el.style.left = `calc(${lane / n * 100}% + 1px)`; el.style.width = `calc(${100 / n}% - 2px)`;
+      return el;
+    });
+    return h('div', { class: 'ttv-col', role: 'list', 'aria-label': TT_FULL[d] }, hours.map((m, i) => { const l = h('div', { class: 'ttv-line', 'aria-hidden': 'true' }); l.style.top = `${tops[i]}px`; return l; }), els);
+  });
+  const times = [];
+  hours.forEach((m, i) => { const t = h('div', { class: 'ttv-time' }, ttgClock(m)); t.style.top = `${tops[i]}px`; times.push(t); });
+  for (const el of cols) el.style.height = `${tall}px`;
+  const gutter = h('div', { class: 'ttv-times', 'aria-hidden': 'true' }, times); gutter.style.height = `${tall}px`;
+  const grid = h('div', { class: 'ttv' }, h('div', { class: 'ttv-corner' }), TT_ORDER.map(d => h('div', { class: 'ttv-head' }, TT_NAMES[d])), gutter, cols);
+  const xBtn = h('button', { class: 'ttv-x', type: 'button', 'aria-label': 'Close', title: 'Close', onclick: () => close() }, ic('x'));
+  const box = h('div', { class: 'ttv-box' },
+    h('div', { class: 'ttv-top' }, h('h3', {}, who ? `${who}'s timetable` : 'Timetable'), xBtn),
+    h('p', { class: 'muted', style: 'margin:2px 0 0;font-size:13.5px' }, 'The same every week. For information only, it does not stop anyone booking.'),
+    h('div', { class: 'ttv-wrap' }, grid));
+  const close = sheet(box);
+  box.closest('.sheet').classList.add('ttv-sheet');
+  xBtn.focus({ preventScroll: true });   // sheet() would put focus on its first button a moment later, which is this one anyway
+  return close;
+}
 function weekView(admin) {
   const { days, today, maxDate, from } = S.data;
   const seg = h('div', { class: 'seg view-seg', role: 'group', 'aria-label': 'Choose a layout' },
     h('button', { 'aria-pressed': S.view !== 'grid', onclick: () => setView('list') }, ic('list'), 'List'),
     h('button', { 'aria-pressed': S.view === 'grid', onclick: () => setView('grid') }, ic('grid'), 'Overview'));
   const rules = h('p', { class: 'rules' }, ic('info'), h('span', {}, visitRules(S.data.config)));
-  const viewRow = h('div', { class: 'view-row' }, seg, ttToggle());
+  const viewRow = h('div', { class: 'view-row' }, seg, ttControls());
   if (!admin && S.view === 'grid') return h('div', {}, rules, viewRow, gridView());
   const prev = h('button', { class: 'btn small', onclick: () => { S.from = addDays(from, -7); load(); } }, '← Earlier');
   const next = h('button', { class: 'btn small', disabled: !admin && addDays(from, 7) > maxDate, onclick: () => { S.from = addDays(from, 7); load(); } }, 'Later →');
@@ -1940,6 +2085,10 @@ function dayCard(day, today, maxDate, admin, i) {
 // ---------- the weekly timetable: what the person is doing each week (Admin -> Timetable). Information only, never part of booking. ----------
 // An entry is { id, days: [0-6, 0 = Sunday], start, end, title, note }; config.timetable holds them all and a day shows the ones for its weekday.
 const TT_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], TT_ORDER = [1, 2, 3, 4, 5, 6, 0];
+// The seven colours an entry can have (the first, Standard, is how entries looked before colours, and stores nothing), and the text styles.
+const TT_COLORS = [['', 'Standard'], ['red', 'Red'], ['orange', 'Orange'], ['green', 'Green'], ['teal', 'Teal'], ['purple', 'Purple'], ['grey', 'Grey']];
+const ttColour = x => x && TT_COLORS.some(c => c[0] && c[0] === x.color) ? 'tc-' + x.color : '';
+const ttText = x => x ? [x.bold && 'tx-b', x.italic && 'tx-i', x.strike && 'tx-s'].filter(Boolean).join(' ') : '';
 const ttFor = (date, c = S.data.config) => {
   const wd = D(date).getUTCDay();
   return (c.timetable || []).filter(x => x.days.includes(wd)).sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end) || a.title.localeCompare(b.title));
@@ -1950,9 +2099,9 @@ function timetableBlock(items, partial) {
   const who = S.data.config.personName;
   return h('div', { class: 'tt-day' },
     h('h3', { class: 'tt-head' }, ic('cal'), partial ? 'Also on the timetable' : who ? `${who}'s timetable` : 'Timetable', h('small', {}, 'for information only')),
-    h('ul', { class: 'tt-list' }, items.map(x => h('li', {},
+    h('ul', { class: 'tt-list' }, items.map(x => h('li', { class: ttColour(x) },
       h('time', {}, `${x.start}–${x.end}`),
-      h('span', { class: 'tt-what' }, h('b', {}, x.title), x.note ? h('small', {}, x.note) : null)))));
+      h('span', { class: 'tt-what' }, h('b', { class: ttText(x) }, x.title), x.note ? h('small', {}, x.note) : null)))));
 }
 // Under a visiting slot: the things that start in it and the things that end in it, each with its time. A slot runs from its start up to, but not
 // including, its end, so something that starts at 11:00 belongs to the 11:00 slot, and something that ends at 11:00 to the 10:00 slot.
@@ -1964,9 +2113,9 @@ function timetableInSlot(items, s, placed) {
     if (!starts && !ends) continue;
     placed.add(x.id);
     const [label, time] = starts && ends ? [null, `${x.start}–${x.end}`] : starts ? ['Starts', x.start] : ['Ends', x.end];
-    rows.push(h('li', {},
+    rows.push(h('li', { class: ttColour(x) },
       h('time', {}, label ? [h('small', {}, label), ' '] : null, time),
-      h('span', { class: 'tt-what' }, h('b', {}, ic('cal'), x.title), x.note ? h('small', {}, x.note) : null)));
+      h('span', { class: 'tt-what' }, h('b', { class: ttText(x) }, ic('cal'), x.title), x.note ? h('small', {}, x.note) : null)));
   }
   return rows.length ? h('ul', { class: 'tt-slot', 'aria-label': 'On the timetable, for information only' }, rows) : null;
 }
@@ -2034,29 +2183,208 @@ function timetableSheet() {
   const fit = () => { const [a, b] = ttgFit(view, items); const widened = a < view.start || b > view.end; view.start = a; view.end = b; return widened; };
   const keepView = () => ls.set('vttg', `${ttgClock(view.start)}|${ttgClock(Math.min(view.end, 1439))}|${view.step}`);
 
+  // ---- drag and drop ----
+  // Every block has a drag handle (ttg-grip) at its top right corner, and only the handle drags: the block itself only opens the form, so a click
+  // is never mistaken for a drag. With a mouse the handle shows when the pointer is over the block (or the block has the keyboard focus); on a
+  // touch screen it is always shown, and it takes the touch for itself (touch-action: none), so a finger on it drags at once and a finger
+  // anywhere else still scrolls the grid. To copy instead: drag with the right mouse button, hold Alt (Option) or Ctrl while dragging, or switch
+  // the Move / Copy choice to Copy (the way on a touch screen). A thing that is on several days moves or is copied for the day that was dragged
+  // only; changing it with the form still changes every day. Saved one entry at a time like everything else here, and the form (tap a block)
+  // remains the way to do the same without dragging; the handle is for a pointer or a finger and is hidden from a screen reader.
+  const SLOP = 4;
+  let drag = null, busy = false, copyMode = false;
+  // Saturday and Sunday can be hidden to give the other five days more room. Like the grid's times it is only what this device shows (vttgwe);
+  // nothing is removed from the timetable, and a thing on several days still shows on the days that are visible.
+  let weekend = ls.get('vttgwe') !== 'hide';
+  const shownDays = () => weekend ? TT_ORDER : TT_ORDER.slice(0, 5);
+  const isCopy = () => !!drag && (drag.right || copyMode || drag.mod);
+  const dropAt = (x, y) => {
+    const wr = drag.wrap.getBoundingClientRect();
+    if (x < wr.left - 40 || x > wr.right + 40 || y < wr.top - 40 || y > wr.bottom + 40) return null;
+    let col = null, best = Infinity;
+    for (const c of drag.cols) {
+      const r = c.getBoundingClientRect(), dist = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+      if (dist < best) { best = dist; col = c; }
+    }
+    const { start: a, step } = view;
+    const raw = a + (y - drag.grabY - col.getBoundingClientRect().top - 1) / TTG_ROW * step;
+    const last = a + Math.floor((Math.min(view.end, 1439) - drag.dur - a) / step) * step;   // the latest start that still ends inside the grid (and by 23:59)
+    const start = Math.max(a, Math.min(a + Math.round((raw - a) / step) * step, last));
+    return { col, day: Number(col.dataset.day), start, end: start + drag.dur };
+  };
+  const dragPaint = () => {
+    const d = drag, copy = isCopy();
+    const gr = d.grid.getBoundingClientRect();
+    // The ghost stays inside the grid. If it could hang over the bottom or the right edge it would make the grid longer, so the scrolling
+    // that follows the pointer would never reach an end.
+    const room = (inner, size) => Math.max(0, inner - size);
+    d.ghost.style.left = `${Math.min(Math.max(d.cx - gr.left - d.grabX, 0), room(d.grid.clientWidth, d.w))}px`;
+    d.ghost.style.top = `${Math.min(Math.max(d.cy - gr.top - d.grabY, 0), room(d.grid.clientHeight, d.h))}px`;
+    d.tag.textContent = copy ? 'Copy' : 'Move';
+    d.el.classList.toggle('ttg-lifted', !copy); d.grip.classList.toggle('ttg-lifted', !copy);
+    const t = dropAt(d.cx, d.cy);
+    d.target = t;
+    if (!t) { d.drop.remove(); return; }
+    const { start: a, step } = view;
+    d.drop.style.top = `${(t.start - a) / step * TTG_ROW + 1}px`;
+    d.drop.style.height = `${Math.max((t.end - t.start) / step * TTG_ROW - 2, 22)}px`;
+    d.drop.textContent = `${copy ? 'Copy to ' : ''}${TT_NAMES[t.day]} ${ttgClock(t.start)}–${ttgClock(t.end)}`;
+    if (d.drop.parentNode !== t.col) t.col.append(d.drop);
+  };
+  const dragScroll = () => {
+    const d = drag;
+    if (!d || !d.active) return;
+    const wr = d.wrap.getBoundingClientRect();
+    const dy = d.cy < wr.top + 72 ? -1 : d.cy > wr.bottom - 48 ? 1 : 0, dx = d.cx < wr.left + 72 ? -1 : d.cx > wr.right - 48 ? 1 : 0;
+    const before = [d.wrap.scrollTop, d.wrap.scrollLeft];
+    if (dx || dy) { d.wrap.scrollTop += dy * 12; d.wrap.scrollLeft += dx * 12; if (d.wrap.scrollTop !== before[0] || d.wrap.scrollLeft !== before[1]) dragPaint(); }   // at the end there is nothing more to do
+    d.raf = requestAnimationFrame(dragScroll);
+  };
+  const dragLift = () => {
+    const d = drag;
+    d.active = true;
+    d.grid = d.wrap.querySelector('.ttg');
+    d.cols = [...d.wrap.querySelectorAll('.ttg-col')];
+    d.ghost = d.el.cloneNode(true);
+    d.ghost.classList.add('ttg-ghost');
+    d.ghost.removeAttribute('data-id'); d.ghost.removeAttribute('aria-label');
+    d.ghost.setAttribute('aria-hidden', 'true'); d.ghost.tabIndex = -1;
+    d.ghost.style.width = `${d.w}px`; d.ghost.style.height = `${d.h}px`;
+    d.tag = h('span', { class: 'ttg-tag' });
+    d.ghost.append(d.tag);
+    d.grid.append(d.ghost);
+    d.drop = h('div', { class: 'ttg-drop', 'aria-hidden': 'true' });
+    box.classList.add('ttg-dragging');
+    try { getSelection().removeAllRanges(); } catch {}
+    if (d.touch && navigator.vibrate) navigator.vibrate(12);
+    dragPaint();
+    d.raf = requestAnimationFrame(dragScroll);
+  };
+  const dragEnd = () => {
+    const d = drag;
+    if (!d) return;
+    drag = null;
+    cancelAnimationFrame(d.raf);
+    document.removeEventListener('pointermove', dragMove); document.removeEventListener('pointerup', dragUp);
+    document.removeEventListener('pointercancel', dragCancel); document.removeEventListener('keydown', dragKey, true);
+    if (d.active) {
+      d.ghost.remove(); d.drop.remove(); d.el.classList.remove('ttg-lifted'); d.grip.classList.remove('ttg-lifted'); box.classList.remove('ttg-dragging');
+      // The click that follows letting go must not open the form, and must not close the Timetable when it is let go on the dimmed page
+      // beside it (that click lands on the page behind, which closes a sheet).
+      const stop = e => { e.stopPropagation(); e.preventDefault(); };
+      document.addEventListener('click', stop, true); setTimeout(() => document.removeEventListener('click', stop, true), 80);
+    }
+    return d;
+  };
+  const dragMove = e => {
+    const d = drag;
+    if (!d || e.pointerId !== d.id) return;
+    d.cx = e.clientX; d.cy = e.clientY; d.mod = e.altKey || e.ctrlKey;
+    if (!d.active) {
+      if (Math.hypot(d.cx - d.sx, d.cy - d.sy) <= SLOP) return;   // a click on the handle, not a drag
+      dragLift();
+    }
+    dragPaint();
+  };
+  const dragUp = e => {
+    const d = drag;
+    if (!d || e.pointerId !== d.id) return;
+    d.mod = e.altKey || e.ctrlKey;
+    if (d.active) { d.cx = e.clientX; d.cy = e.clientY; }
+    const copy = isCopy(), t = d.active ? d.target : null, was = d.active;
+    dragEnd();
+    if (was && t) dragDrop(d.x, d.day, t, copy);
+  };
+  const dragCancel = e => { if (drag && e.pointerId === drag.id) dragEnd(); };
+  const dragKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); dragEnd(); } };
+  const dragDown = (e, x, day, el, grip) => {
+    if (drag || busy || !e.isPrimary) return;
+    const mouse = e.pointerType === 'mouse';
+    if (e.button !== 0 && !(mouse && e.button === 2)) return;
+    e.preventDefault();   // no text selection, no focus change, no native drag, while it is held
+    const r = el.getBoundingClientRect();
+    drag = { x, day, el, grip, id: e.pointerId, touch: !mouse, right: e.button === 2, mod: e.altKey || e.ctrlKey, active: false,
+      sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY, grabX: e.clientX - r.left, grabY: e.clientY - r.top, w: r.width, h: r.height,
+      dur: ttgMin(x.end) - ttgMin(x.start), wrap: el.closest('.ttg-wrap') };
+    document.addEventListener('pointermove', dragMove); document.addEventListener('pointerup', dragUp);
+    document.addEventListener('pointercancel', dragCancel); document.addEventListener('keydown', dragKey, true);
+  };
+  // What is saved when something is let go: x is the entry, day the column it came from, t where it landed.
+  const dragDrop = async (x, day, t, copy) => {
+    const start = ttgClock(t.start), end = ttgClock(t.end), where = `${TT_FULL[t.day]} at ${start}`;
+    if (t.day === day && start === x.start) return copy ? toast('That is where it already is. Drop the copy somewhere else') : undefined;
+    const fields = { start, end, title: x.title, note: x.note, color: x.color || '', bold: !!x.bold, italic: !!x.italic, strike: !!x.strike };
+    busy = true;
+    let last = null;
+    try {
+      let r;
+      if (copy) r = last = await api('/api/admin/timetable', { item: { ...fields, days: [t.day] } });
+      else if (x.days.length === 1) r = last = await api('/api/admin/timetable', { item: { ...fields, id: x.id, days: [t.day] } });
+      else if (start === x.start) r = last = await api('/api/admin/timetable', { item: { ...fields, id: x.id, days: [...new Set(x.days.map(v => v === day ? t.day : v))] } });
+      else {   // a different time for one day of several: it becomes its own entry, and the others keep the old time
+        const made = last = await api('/api/admin/timetable', { item: { ...fields, days: [t.day] } });
+        r = last = await api('/api/admin/timetable', { item: { ...x, days: x.days.filter(v => v !== day) } });
+        r = { ...r, id: made.id };
+      }
+      saved(r.config);
+      toast(`${copy ? 'Copied' : 'Moved'} to ${where}`); sfx('done');
+      remember(); paintGrid(`[data-id="${r.id}"]`);
+    } catch (err) {
+      if (last) saved(last.config);
+      toast(err.message); remember(); paintGrid();
+    } finally { busy = false; }
+  };
+
   const paintGrid = focusSel => {
     const startIn = h('input', { type: 'time', required: true }), endIn = h('input', { type: 'time', required: true });
     const stepIn = h('select', {}, TTG_STEPS.map(n => h('option', { value: String(n) }, `${n} minutes`)));
     const holder = h('div', { class: 'ttg-holder' });
+    const weekNote = h('p', { class: 'muted ttg-modenote', hidden: true });
+    const modeRow = () => {
+      const pick = copy => { copyMode = copy; for (const b of seg.querySelectorAll('button')) b.setAttribute('aria-pressed', String((b.dataset.mode === 'copy') === copy)); };
+      const seg = h('div', { class: 'seg', role: 'group', 'aria-labelledby': 'ttg-mode-label' },
+        [['move', 'Move'], ['copy', 'Copy']].map(([m, label]) => h('button', { type: 'button', 'data-mode': m, 'aria-pressed': String((m === 'copy') === copyMode), onclick: () => pick(m === 'copy') }, label)));
+      const wpick = on => {
+        weekend = on; ls.set('vttgwe', on ? 'show' : 'hide');
+        for (const b of wseg.querySelectorAll('button')) b.setAttribute('aria-pressed', String((b.dataset.weekend === 'show') === on));
+        remember(); draw();
+        const only = items.filter(x => x.days.every(d => d === 0 || d === 6)).length;
+        if (!on && only) toast(`${only === 1 ? '1 thing is' : only + ' things are'} only on Saturday or Sunday, so ${only === 1 ? 'it is' : 'they are'} hidden`);
+      };
+      const wseg = h('div', { class: 'seg', role: 'group', 'aria-labelledby': 'ttg-weekend-label' },
+        [['show', 'Show'], ['hide', 'Hide']].map(([m, label]) => h('button', { type: 'button', 'data-weekend': m, 'aria-pressed': String((m === 'show') === weekend), onclick: () => wpick(m === 'show') }, label)));
+      return h('div', { class: 'ttg-mode' }, h('div', { class: 'ttg-group' }, h('span', { id: 'ttg-mode-label' }, 'Dragging:'), seg),
+        h('div', { class: 'ttg-group' }, h('span', { id: 'ttg-weekend-label' }, 'Weekend:'), wseg), weekNote,
+        h('p', { class: 'muted ttg-modenote' }, 'Drag a block by its handle (top right corner; always shown on a touch screen) to move it. To copy, choose Copy, or drag with the right mouse button, or hold Alt (Option).'));
+    };
     const add = h('button', { class: 'btn primary ttg-add', type: 'button', onclick: () => { remember(); paintEdit(null, null); } }, 'Add something');
 
     const cellBlock = (x, col) => {
       const { start: a, step } = view, s = ttgMin(x.start), e = ttgMin(x.end), { lane, lanes } = col.lanes.get(x.id);
-      const el = h('button', { class: 'ttg-block', type: 'button', 'data-id': x.id,
+      const el = h('button', { class: 'ttg-block ' + ttColour(x), type: 'button', 'data-id': x.id,
         'aria-label': `Change ${x.title}, ${TT_FULL[col.d]}, ${x.start} to ${x.end}${x.days.length > 1 ? `. It is on ${ttDaysText(x.days)}, and changing it changes all of those days` : ''}`,
         onclick: () => { remember(); paintEdit(x, null); } },
-        h('b', {}, x.title), h('small', {}, `${x.start}–${x.end}`));
+        h('b', { class: ttText(x) }, x.title), h('small', {}, `${x.start}–${x.end}`));
       el.style.top = `${(s - a) / step * TTG_ROW + 1}px`;
       el.style.height = `${Math.max((e - s) / step * TTG_ROW - 2, 22)}px`;
       el.style.left = `calc(${lane / lanes * 100}% + 2px)`;
       el.style.width = `calc(${100 / lanes}% - 4px)`;
-      return el;
+      // The handle comes straight after its block (the CSS shows it while the block is pointed at) and overhangs the block's corner a little.
+      const grip = h('div', { class: 'ttg-grip', 'aria-hidden': 'true', 'data-for': x.id, title: 'Drag to move. Drag with the right mouse button, or hold Alt, to copy.',
+        onpointerdown: e => dragDown(e, x, col.d, el, grip), oncontextmenu: e => e.preventDefault() }, ic('grip'));
+      grip.style.top = `max(0px, calc(${(s - a) / step * TTG_ROW}px - var(--ttg-t)))`;
+      grip.style.left = `calc(${(lane + 1) / lanes * 100}% - 2px - var(--ttg-g) + var(--ttg-o))`;
+      return [el, grip];
     };
     const draw = () => {
       fit();
       startIn.value = ttgClock(view.start); endIn.value = ttgClock(Math.min(view.end, 1439)); stepIn.value = String(view.step);
       const { start: a, end: b, step } = view, rows = Math.ceil((b - a) / step);
-      const cols = TT_ORDER.map(d => {
+      const days = shownDays();
+      const hiddenOnly = weekend ? 0 : items.filter(x => x.days.every(d => d === 0 || d === 6)).length;
+      weekNote.hidden = !hiddenOnly;
+      weekNote.textContent = hiddenOnly ? `${hiddenOnly === 1 ? '1 thing is' : hiddenOnly + ' things are'} only on Saturday or Sunday and not shown. Choose Show to see ${hiddenOnly === 1 ? 'it' : 'them'}.` : '';
+      const cols = days.map(d => {
         const list = items.filter(x => x.days.includes(d)).sort((p, q) => p.start.localeCompare(q.start) || p.end.localeCompare(q.end) || p.title.localeCompare(q.title));
         return { d, list, lanes: ttgLanes(list), els: [] };
       });
@@ -2065,7 +2393,7 @@ function timetableSheet() {
         const m = a + r * step, hr = m % 60 === 0 ? ' hr' : '';
         times.push(h('div', { class: 'ttg-time' + hr }, ttgClock(m)));
         for (const col of cols) {
-          for (const x of col.list) { const s = ttgMin(x.start); if (s >= m && s < m + step) col.els.push(cellBlock(x, col)); }
+          for (const x of col.list) { const s = ttgMin(x.start); if (s >= m && s < m + step) col.els.push(...cellBlock(x, col)); }
           // A row with something in it is not a button (the thing itself is), so there is nothing to tab to that is hidden underneath.
           const busy = col.list.some(x => ttgMin(x.start) < m + step && ttgMin(x.end) > m);
           col.els.push(busy ? h('div', { class: 'ttg-busy' + hr })
@@ -2077,11 +2405,11 @@ function timetableSheet() {
       const old = holder.firstChild;
       const keep = old ? { top: old.scrollTop, left: old.scrollLeft } : scroll;
       const wrap = h('div', { class: 'ttg-wrap' },
-        h('div', { class: 'ttg', role: 'group', 'aria-label': 'Weekly timetable. Each row starts at the time shown.' },
+        h('div', { class: 'ttg' + (days.length === 5 ? ' ttg-5' : ''), role: 'group', 'aria-label': 'Weekly timetable. Each row starts at the time shown.' },
           h('div', { class: 'ttg-corner' }),
-          TT_ORDER.map(d => h('div', { class: 'ttg-head' }, TT_NAMES[d])),
+          days.map(d => h('div', { class: 'ttg-head' }, TT_NAMES[d])),
           h('div', { class: 'ttg-times', 'aria-hidden': 'true' }, times),
-          cols.map(col => h('div', { class: 'ttg-col' }, col.els))));
+          cols.map(col => h('div', { class: 'ttg-col', 'data-day': col.d }, col.els))));
       holder.replaceChildren(wrap);
       if (keep) { wrap.scrollTop = keep.top; wrap.scrollLeft = keep.left; }
       else if (items.length) wrap.scrollTop = Math.max(0, (Math.min(...items.map(x => ttgMin(x.start))) - a) / step * TTG_ROW - TTG_ROW);
@@ -2100,8 +2428,10 @@ function timetableSheet() {
     box.replaceChildren(h('div', { class: 'ttg-main' },
       h('h3', {}, 'Timetable'),
       h('p', { class: 'muted', style: 'margin:4px 0 10px' }, `What ${who === 'they' ? 'they do' : who + ' does'} each week. Tap an empty slot to add something at that time, or tap something to change or remove it. Visitors see it under each day. It is for information only and does not stop anyone booking.`),
-      h('div', { class: 'ttg-bar' },
-        h('label', {}, 'Grid starts', startIn), h('label', {}, 'Grid ends', endIn), h('label', {}, 'Slot length', stepIn)),
+      h('div', { class: 'ttg-tools' },
+        h('div', { class: 'ttg-bar' },
+          h('label', {}, 'Grid starts', startIn), h('label', {}, 'Grid ends', endIn), h('label', {}, 'Slot length', stepIn)),
+        modeRow()),
       ...(items.length ? [] : [h('p', { class: 'empty-note' }, 'Nothing added yet. Tap a slot to add things like physiotherapy, meals or rest time.')]),
       holder,
       h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'), add)));
@@ -2114,14 +2444,25 @@ function timetableSheet() {
   const paintEdit = (item, preset) => {
     const src = item || preset;
     const f = {
-      title: h('input', { value: item ? item.title : '', maxlength: 60, required: true, autocomplete: 'off', placeholder: 'e.g. Physiotherapy' }),
+      title: h('input', { value: item ? item.title : preset && preset.title || '', maxlength: 60, required: true, autocomplete: 'off', placeholder: 'e.g. Physiotherapy' }),
       start: h('input', { type: 'time', required: true, value: src ? src.start : '' }),
       end: h('input', { type: 'time', required: true, value: src ? src.end : '' }),
-      note: h('input', { value: item ? item.note || '' : '', maxlength: 120, autocomplete: 'off', placeholder: 'e.g. Gym, ground floor' }),
+      note: h('input', { value: item ? item.note || '' : preset && preset.note || '', maxlength: 120, autocomplete: 'off', placeholder: 'e.g. Gym, ground floor' }),
     };
     const boxes = TT_ORDER.map(d => h('input', { type: 'checkbox', value: String(d), checked: !!src && src.days.includes(d) }));
+    // How it looks: one of six colours and any of bold, italic and strikethrough. The preview is what a visitor sees in the slot list.
+    const look = { color: src && src.color || '', bold: !!(src && src.bold), italic: !!(src && src.italic), strike: !!(src && src.strike) };
+    const pvTime = h('time', {}), pvName = h('b', {}), pvLi = h('li', {}, pvTime, h('span', { class: 'tt-what' }, pvName));
+    const preview = () => {
+      pvLi.className = ttColour(look); pvName.className = ttText(look);
+      pvTime.textContent = `${f.start.value || '10:00'}–${f.end.value || '11:00'}`;
+      pvName.textContent = f.title.value.trim() || 'What is happening';
+    };
+    for (const el of [f.title, f.start, f.end]) el.addEventListener('input', preview);
+    const colourBoxes = TT_COLORS.map(([v]) => h('input', { type: 'radio', name: 'ttcolour', value: v, checked: look.color === v, onchange: () => { look.color = v; preview(); } }));
+    const styleBoxes = [['bold', 'Bold', 'tx-b'], ['italic', 'Italic', 'tx-i'], ['strike', 'Strikethrough', 'tx-s']].map(([k]) => h('input', { type: 'checkbox', checked: look[k], onchange: e => { look[k] = e.target.checked; preview(); } }));
     const go = h('button', { class: 'btn primary', type: 'submit' }, 'Save');
-    const back = id => paintGrid(id ? `[data-id="${id}"]` : preset ? `[data-cell="${preset.cell}"]` : '.ttg-add');
+    const back = id => paintGrid(id ? `[data-id="${id}"]` : preset && preset.cell ? `[data-cell="${preset.cell}"]` : '.ttg-add');
     box.replaceChildren(h('form', { class: 'ttg-form', onsubmit: async e => {
       e.preventDefault();
       const days = boxes.filter(b => b.checked).map(b => Number(b.value));
@@ -2129,20 +2470,27 @@ function timetableSheet() {
       if (!f.start.value || !f.end.value || f.end.value <= f.start.value) return toast('The end time must be after the start time');
       go.disabled = true;
       try {
-        const r = await api('/api/admin/timetable', { item: { id: item && item.id, days, start: f.start.value, end: f.end.value, title: f.title.value, note: f.note.value } });
+        const r = await api('/api/admin/timetable', { item: { id: item && item.id, days, start: f.start.value, end: f.end.value, title: f.title.value, note: f.note.value, color: look.color, bold: look.bold, italic: look.italic, strike: look.strike } });
         saved(r.config);
         toast('Saved'); sfx('done'); back(r.id);
       } catch (err) { toast(err.message); go.disabled = false; }
     } },
-      h('h3', {}, item ? 'Change this' : 'Add to the timetable'),
+      h('h3', {}, item ? 'Change this' : preset && preset.copy ? 'Add a copy' : 'Add to the timetable'),
       h('label', {}, 'What is happening', f.title),
       h('fieldset', { class: 'tt-days' }, h('legend', {}, 'Which days'),
         TT_ORDER.map((d, n) => h('label', { class: 'tt-chip' }, boxes[n], h('span', {}, TT_NAMES[d])))),
       h('div', { class: 'grid2' }, h('label', {}, 'Starts', f.start), h('label', {}, 'Ends', f.end)),
       h('label', {}, 'More detail ', h('span', { class: 'muted' }, '(optional)'), f.note),
+      h('fieldset', { class: 'tt-looks' }, h('legend', {}, 'Colour'),
+        TT_COLORS.map(([v, name], n) => h('label', { class: 'tt-chip ' + (v ? 'tc-' + v : '') }, colourBoxes[n], h('span', {}, h('i', { class: 'tt-dot' }), name)))),
+      h('fieldset', { class: 'tt-looks' }, h('legend', {}, 'Style'),
+        [['Bold', 'tx-b'], ['Italic', 'tx-i'], ['Strikethrough', 'tx-s']].map(([name, cls], n) => h('label', { class: 'tt-chip' }, styleBoxes[n], h('span', { class: cls }, name)))),
+      h('div', { class: 'tt-preview' }, h('small', { class: 'muted' }, 'How visitors will see it'), h('ul', { class: 'tt-list' }, pvLi)),
       h('div', { class: 'actions' },
         h('button', { class: 'btn', type: 'button', onclick: () => back(item && item.id) }, 'Back'), go),
+      item ? h('button', { class: 'btn', type: 'button', style: 'margin-top:10px;width:100%', onclick: () => paintEdit(null, { ...item, copy: true }) }, 'Make a copy…') : null,
       item ? h('button', { class: 'btn danger', type: 'button', style: 'margin-top:10px;width:100%', onclick: () => paintRemove(item) }, 'Remove…') : null));
+    preview();
     f.title.focus({ preventScroll: true });
   };
   const paintRemove = item => {
@@ -6260,7 +6608,7 @@ function adminView() {
       S.adminRoles ? null : h('button', { class: 'btn', onclick: adminSignOut }, 'Sign out')),   // with admin accounts, signing out of the account is the way out
     h('div', { class: 'tt-bar' },
       h('p', { class: 'muted', style: 'margin:0;font-size:14px' }, 'Tap any slot to block it or cancel a booking. Contact details are only shown here.'),
-      ttToggle()),
+      ttControls()),
     weekView(true),
     versionNote);
 }
