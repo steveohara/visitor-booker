@@ -1,0 +1,28 @@
+public/index.html
+  h_32373f709924d7 276-286,317,357-361,475-485,1359-1415,2305-2307,2309-2310,2341-2344,2359,2385,2387,2389,2446-2449,2451-2452,2521,2528
+.kiro/steering/tech.md
+  h_32373f709924d7 63
+README.md
+  h_32373f709924d7 274,348-350
+help/src/content/docs/admin-guide.mdx
+  h_32373f709924d7 110,120-123,131,172-177,180,195
+help/src/content/docs/booking-a-visit.mdx
+  h_32373f709924d7 18-19
+tests/timetable-drag.test.js
+  h_32373f709924d7 63-64,110-133,256-265
+tests/timetable-ui.test.js
+  h_32373f709924d7 208,282,304,343-344,346-347
+tests/tooltips.test.js
+  h_32373f709924d7 1-102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bd0fdd54df8d75aaddab1d4757ad78f01edf1fe5",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
