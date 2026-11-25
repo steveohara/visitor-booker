@@ -52,7 +52,7 @@ export default defineConfig({
             { label: 'Starting and joining games', slug: 'playing-together' },
             { label: 'Word game', slug: 'word-game' },
             { label: 'Letters and Numbers', slug: 'countdown-games' },
-            { label: 'Boggle', slug: 'boggle' },
+            { label: 'Wordz', slug: 'wordz' },
             { label: 'Annagram', slug: 'annagram' },
             { label: 'Connections', slug: 'connections' },
             { label: 'Wordcross', slug: 'wordcross' },

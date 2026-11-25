@@ -47,7 +47,7 @@ const t = suite('Word game: race to finish');
     await sam.waitForSelector('.sheet .kind-seg');
     t.ok(await sam.locator('.sheet label.switch', { hasText: 'End the round as soon as someone finishes it' }).isVisible(), 'the New game sheet offers the setting when Word game is chosen (the default kind)');
     t.ok(await sam.locator('.sheet label.switch', { hasText: 'End the round as soon as someone finishes it' }).locator('input').isChecked(), 'and it is ticked by default');
-    await sam.click('.sheet .kind-seg button:has-text("Boggle")'); await wait(200);
+    await sam.click('.sheet .kind-seg button:has-text("Wordz")'); await wait(200);
     t.ok(!(await sam.locator('.sheet label.switch', { hasText: 'End the round as soon as someone finishes it' }).isVisible()), 'and hides it for a game that is not the word game');
     await sam.click('.sheet .kind-seg button:has-text("Word game")'); await wait(200);
     await sam.locator('.sheet label.switch', { hasText: 'End the round as soon as someone finishes it' }).locator('input').check();

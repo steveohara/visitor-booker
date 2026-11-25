@@ -36,7 +36,7 @@ Put the `import` lines directly under the page's front matter, with a blank line
 | Wordcross | `wordcross-new-game`, `wordcross-lobby`, `wordcross-board`, `wordcross-rules` (made by `tests/screenshots/wordcross.js`) |
 | Starting and joining games | `new-game-search`, `play-games`, `games-you-can-join`, `join-request`, `leave-game`, `game-invites` |
 | Letters and Numbers | `countdown-new-game`, `countdown-lobby`, `letters-live`, `letters-results`, `numbers-live`, `numbers-results`, `countdown-league` |
-| Boggle | `boggle-new-game`, `boggle-board`, `boggle-menu`, `boggle-board-phone`, `boggle-game-screen`, `boggle-results`, `boggle-league` |
+| Wordz | `wordz-new-game`, `wordz-board`, `wordz-menu`, `wordz-board-phone`, `wordz-game-screen`, `wordz-results`, `wordz-league` |
 | Talk board | `talk-tab`, `talk-board`, `talk-history`, `talk-invite`, `talk-invite-role`, `talk-menu` (made by `tests/screenshots/talk-menu.js`), `talk-helper-phone` |
 | Settings (Accounts and email page) | `account-settings`, `settings-sounds` (made by `tests/screenshots/settings.js`) |
 | Face gestures and head pointer | `settings-gestures`, `talk-head-pointer`, `talk-head-pointer-parked` (made by `tests/screenshots/gestures.js`, which also retakes the word game's `game-board-menu`) |
@@ -48,7 +48,7 @@ project root (Chrome and `npm install` needed). By default they write straight i
 write somewhere else first and look at the pictures before keeping them.
 
 ```bash
-node tests/screenshots/boggle.js   # the Boggle pictures
+node tests/screenshots/wordz.js   # the Wordz pictures
 node tests/screenshots/word-game.js # game-screen, game-board, game-board-newgame, game-finished
 node tests/screenshots/games.js    # new-game-sheet, countdown-new-game, league, countdown-league, admin-clear-league
 node tests/screenshots/messaging.js # admin-settings, admin-check-messages, admin-check-messages-problem, admin-users, admin-message-user, admin-make-admin

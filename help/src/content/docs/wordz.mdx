@@ -1,19 +1,19 @@
 ---
-title: Boggle
+title: Wordz
 description: Find as many words as you can in a grid of 16 letters before the time runs out.
 ---
 
 import {Aside, Steps} from '@astrojs/starlight/components';
 import Screenshot from '../../components/Screenshot.astro';
-import board from '../../assets/screenshots/boggle-board.png';
-import boardPhone from '../../assets/screenshots/boggle-board-phone.png';
-import boardMenu from '../../assets/screenshots/boggle-menu.png';
-import gameScreen from '../../assets/screenshots/boggle-game-screen.png';
-import newGame from '../../assets/screenshots/boggle-new-game.png';
-import results from '../../assets/screenshots/boggle-results.png';
-import leagueShot from '../../assets/screenshots/boggle-league.png';
+import board from '../../assets/screenshots/wordz-board.png';
+import boardPhone from '../../assets/screenshots/wordz-board-phone.png';
+import boardMenu from '../../assets/screenshots/wordz-menu.png';
+import gameScreen from '../../assets/screenshots/wordz-game-screen.png';
+import newGame from '../../assets/screenshots/wordz-new-game.png';
+import results from '../../assets/screenshots/wordz-results.png';
+import leagueShot from '../../assets/screenshots/wordz-league.png';
 
-Boggle sits beside the [word game](/help/word-game/) and [Letters and Numbers](/help/countdown-games/) in the **Play** tab.
+Wordz sits beside the [word game](/help/word-game/) and [Letters and Numbers](/help/countdown-games/) in the **Play** tab.
 The game makes a grid of 16 letters, four across and four down. Everyone gets the same grid. You make words by joining
 tiles that touch, and you find as many as you can before the time runs out.
 
@@ -23,7 +23,7 @@ Like the other games, you need to be signed in (see [Accounts and email](/help/a
 
 <Steps>
 
-1. Open **Play → Games → New game** and choose **Boggle**. (If you were looking at the Boggle league, it is
+1. Open **Play → Games → New game** and choose **Wordz**. (If you were looking at the Wordz league, it is
    already chosen.)
 2. Choose how many **minutes** the game runs. It starts at **1**. You can pick anything from 1 minute up to 3 hours.
 3. Tick the people to invite and choose **Start game**. (You can also leave everyone unticked: other people can see the game
@@ -35,15 +35,15 @@ There is no waiting room. The grid is made and the clock starts straight away, a
 invited find the game in their **Play → Games** list within a few seconds. They open it and choose **Join and start finding
 words**. Someone who joins late gets whatever time is left.
 
-<Screenshot src={newGame} alt="The New game sheet with Boggle chosen, the minutes set to 1 and the people to invite" caption="The New game sheet, with Boggle chosen and 1 minute." />
+<Screenshot src={newGame} alt="The New game sheet with Wordz chosen, the minutes set to 1 and the people to invite" caption="The New game sheet, with Wordz chosen and 1 minute." />
 
 ## Making words
 
-Boggle uses the same big-key board as the [word game](/help/word-game/#the-alphabet-board), but here the keys are the 16
+Wordz uses the same big-key board as the [word game](/help/word-game/#the-alphabet-board), but here the keys are the 16
 tiles of the grid. The word you are making, the number of words and points you have so far, and the list of words you have
 found are on the left.
 
-<Screenshot src={board} alt="The Boggle board on a tablet: the word being made and the list of found words on the left, the 4 by 4 grid of letter tiles on the right, with Delete and Clear underneath" caption="The Boggle board part-way through a word. The tiles in the word are shaded, and the last one is darker." width={640} />
+<Screenshot src={board} alt="The Wordz board on a tablet: the word being made and the list of found words on the left, the 4 by 4 grid of letter tiles on the right, with Delete and Clear underneath" caption="The Wordz board part-way through a word. The tiles in the word are shaded, and the last one is darker." width={640} />
 
 - **Touch a tile** to start a word. Then touch a tile next to it, up, down, across or diagonally. Each tile can be used
   **once** in a word. Tiles that do not touch the last one you chose are greyed out, so you cannot press them by mistake.
@@ -67,7 +67,7 @@ That one is new, so it is added and the tiles clear.
 
 A word that is not in the dictionary is not added and nothing is said. Keep going or take a tile back.
 
-<Screenshot src={boardPhone} alt="The Boggle board on a phone, with the word being made and the found words at the top and the grid below" caption="On a phone the word and the list sit above the grid." width={320} />
+<Screenshot src={boardPhone} alt="The Wordz board on a phone, with the word being made and the found words at the top and the grid below" caption="On a phone the word and the list sit above the grid." width={320} />
 
 ## The grid
 
@@ -89,7 +89,7 @@ found until the game ends. You can see how many words each person has.
 
 ## Switches, face gestures and the head pointer
 
-The Boggle board works in all the same ways as the word game's board.
+The Wordz board works in all the same ways as the word game's board.
 
 - **Touching:** touch a tile to choose it. The tiles are large and spaced apart.
 - **Scanning with one switch:** the board highlights each row, then each tile in the row. Touch anywhere, or press
@@ -101,7 +101,7 @@ The Boggle board works in all the same ways as the word game's board.
   Face gestures and head pointer section (shared with the word game's board), and a gesture can be set to this board's own
   **Clear the word** instead of its general action, just while this board is open.
 
-<Screenshot src={boardMenu} alt="The Boggle board's menu, with how tiles are chosen, the camera switch, Tracking speed and the head pointer controls" caption="Menu on the Boggle board. The settings are shared with the word game's board." width={640} />
+<Screenshot src={boardMenu} alt="The Wordz board's menu, with how tiles are chosen, the camera switch, Tracking speed and the head pointer controls" caption="Menu on the Wordz board. The settings are shared with the word game's board." width={640} />
 
 Closing the board takes two presses (it says **Tap again to close**), so a stray glance cannot shut it. The browser's
 **Back** button counts as a press of **Close game**. The board keeps the screen awake, and the
@@ -112,7 +112,7 @@ time left is shown at the top.
 The normal game screen shows who is playing and how many words each person has. **Open the board** brings the board back if
 you closed it.
 
-<Screenshot src={gameScreen} alt="The Boggle game screen: the time left, who is playing, the small grid, the Open the board button and the words found so far" caption="The Boggle game screen." width={320} />
+<Screenshot src={gameScreen} alt="The Wordz game screen: the time left, who is playing, the small grid, the Open the board button and the words found so far" caption="The Wordz game screen." width={320} />
 
 ## When the time is up
 
@@ -122,7 +122,7 @@ board says **Time is up**, and tells you how many words and points you got and w
 The game screen then shows the grid and **everyone's words**, longest first, with the points for each. The winner is the
 person with the most points. If two or more are level, they all win. If nobody found a word, there is no winner.
 
-<Screenshot src={results} alt="The results of a Boggle game: the grid, and each player's words with their points, with the winner marked" caption="The results. Everyone's words are shown once the game has ended." width={320} />
+<Screenshot src={results} alt="The results of a Wordz game: the grid, and each player's words with their points, with the winner marked" caption="The results. Everyone's words are shown once the game has ended." width={320} />
 
 A big **Next round** key replaces Delete and Clear on the board when the game is over. It starts another round with the same
 people and the same number of minutes, as part of the same game. The key ignores presses for a moment after it appears, so a press meant for
@@ -130,10 +130,10 @@ people and the same number of minutes, as part of the same game. The key ignores
 
 ## The league
 
-Boggle has its own league on the **Play → League** page. Choose **Boggle** above the table. Points from different games are
+Wordz has its own league on the **Play → League** page. Choose **Wordz** above the table. Points from different games are
 never added together.
 
-<Screenshot src={leagueShot} alt="The Boggle league table, with a panel explaining how it is scored" caption="The Boggle league. The panel under the table explains the scoring." />
+<Screenshot src={leagueShot} alt="The Wordz league table, with a panel explaining how it is scored" caption="The Wordz league. The panel under the table explains the scoring." />
 
 Unlike Letters and Numbers, **everyone scores the points for the words they found**, not only the winner. The columns are:
 

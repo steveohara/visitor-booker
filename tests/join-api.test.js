@@ -23,10 +23,10 @@ const { suite, startApp, call, makeUsers, asUser } = require('./helpers');
     // ---------- finding games in progress
     t.ok([401, 403].includes((await call(S, '/api/game/open')).status), 'the list of games in progress needs a signed-in account');
     t.ok((await open('tom')).length === 0, 'with no games, there is nothing to join');
-    const g = (await post('sam', '/api/game/create', { type: 'boggle', invited: [id('priya')] })).j;
+    const g = (await post('sam', '/api/game/create', { type: 'wordz', invited: [id('priya')] })).j;
     await S.patchDb(d => { d.games.find(x => x.id === g.id).grid = ['Q', 'u', 'X', 'Z', 'J', 'K', 'V', 'W', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']; });
     let list = await open('tom');
-    t.ok(list.length === 1 && list[0].id === g.id && list[0].type === 'boggle' && list[0].hostName === 'Sam Okafor' && list[0].status === 'live', 'someone who was not invited sees the game in progress, its kind and who started it');
+    t.ok(list.length === 1 && list[0].id === g.id && list[0].type === 'wordz' && list[0].hostName === 'Sam Okafor' && list[0].status === 'live', 'someone who was not invited sees the game in progress, its kind and who started it');
     t.ok(list[0].players.join() === 'Sam Okafor', 'and who is in it (only people who have joined, not those who are only invited)');
     t.ok(list[0].requested === false && list[0].deadline > Date.now(), 'and whether they have asked, and when it ends');
     t.ok(!/"grid"|"words"|"word"|"letters"|"numbers"|"target"|"guesses"/.test(JSON.stringify(list)), 'but nothing that gives the game away');
@@ -74,9 +74,9 @@ const { suite, startApp, call, makeUsers, asUser } = require('./helpers');
     await post('zed', '/api/game/unrequest', { id: g.id });
 
     // ---------- in one game at a time
-    r = await post('sam', '/api/game/create', { type: 'boggle', invited: [] });
+    r = await post('sam', '/api/game/create', { type: 'wordz', invited: [] });
     t.ok(r.status === 409 && /already in a game/.test(r.j.error), 'someone playing cannot start another game: ' + r.j.error);
-    const other = (await post('dev', '/api/game/create', { type: 'boggle', invited: [id('priya')] })).j;
+    const other = (await post('dev', '/api/game/create', { type: 'wordz', invited: [id('priya')] })).j;
     r = await post('priya', '/api/game/join', { id: other.id });
     t.ok(r.status === 409 && /already in a game/.test(r.j.error), 'or join another one they were invited to');
     await post('zed', '/api/game/request', { id: g.id });
@@ -97,7 +97,7 @@ const { suite, startApp, call, makeUsers, asUser } = require('./helpers');
     await post('zed', '/api/game/leave', { id: g.id });
     await post('zed', '/api/game/request', { id: g.id });
     await post('zed', '/api/game/leave', { id: other.id });
-    const third = (await post('zed', '/api/game/create', { type: 'boggle', invited: [] })).j;
+    const third = (await post('zed', '/api/game/create', { type: 'wordz', invited: [] })).j;
     r = await post('sam', '/api/game/admit', { id: g.id, userId: id('zed') });
     t.ok(r.status === 409 && /another game/.test(r.j.error) && await asks('sam', g.id) === 0, 'a person who started or joined another game while waiting is not let in, and the request is dropped');
     await post('zed', '/api/game/leave', { id: third.id });
@@ -109,7 +109,7 @@ const { suite, startApp, call, makeUsers, asUser } = require('./helpers');
     t.ok(r.ok && r.j.left === true && (await state('tom', g.id)).status === 404 && !(await mine('tom')).some(x => x.id === g.id), 'leaving takes someone out of the game: they can no longer see it or play in it');
     t.ok((await players('sam', g.id)).join() === 'Priya Nair,Sam Okafor' && (await open('tom')).some(x => x.id === g.id), 'the others see them gone, and they can ask to join again');
     t.ok((await post('tom', '/api/game/word', { id: g.id, path: [8, 9, 10] })).status === 404, 'and cannot keep playing');
-    t.ok((await post('tom', '/api/game/create', { type: 'boggle', invited: [] })).ok, 'and can now start a game of their own');
+    t.ok((await post('tom', '/api/game/create', { type: 'wordz', invited: [] })).ok, 'and can now start a game of their own');
     await post('tom', '/api/game/leave', { id: (await mine('tom'))[0].id });
 
     // the host leaves: the person who has been in the longest takes over
@@ -121,7 +121,7 @@ const { suite, startApp, call, makeUsers, asUser } = require('./helpers');
     t.ok((await state('priya', g.id)).status === 404 && !(await open('tom')).some(x => x.id === g.id), 'when the last person leaves, the game is removed');
 
     // invited but never joined: leaving turns the invitation down
-    const inv = (await post('sam', '/api/game/create', { type: 'boggle', invited: [id('priya'), id('tom')] })).j;
+    const inv = (await post('sam', '/api/game/create', { type: 'wordz', invited: [id('priya'), id('tom')] })).j;
     await post('priya', '/api/game/leave', { id: inv.id });
     t.ok(!(await mine('priya')).some(x => x.id === inv.id) && (await mine('tom')).some(x => x.id === inv.id), 'someone who was only invited can turn the invitation down; the others still have theirs');
     t.ok((await post('sam', '/api/game/word', { id: inv.id, path: [0, 1, 2] })).ok, 'the game carries on');
@@ -132,7 +132,7 @@ const { suite, startApp, call, makeUsers, asUser } = require('./helpers');
     t.ok(r.ok && r.j.left === false && (await mine('sam')).some(x => x.id === inv.id), 'a game that has ended is not left: it stays in their games with its results');
     t.ok(!(await open('tom')).some(x => x.id === inv.id), 'and an ended game is not offered to join');
     t.ok((await post('tom', '/api/game/request', { id: inv.id })).status === 404, 'or asked about');
-    t.ok((await post('sam', '/api/game/create', { type: 'boggle', invited: [] })).ok, 'a finished game does not stop someone starting the next');
+    t.ok((await post('sam', '/api/game/create', { type: 'wordz', invited: [] })).ok, 'a finished game does not stop someone starting the next');
     await leaveAll('sam');
 
     // a word game: someone who has solved it is free to join another game while the others carry on
@@ -140,7 +140,7 @@ const { suite, startApp, call, makeUsers, asUser } = require('./helpers');
     await S.patchDb(d => { d.games.find(x => x.id === wg.id).word = 'crane'; });
     await post('priya', '/api/game/join', { id: wg.id });
     await post('sam', '/api/game/guess', { id: wg.id, word: 'crane' });
-    r = await post('sam', '/api/game/create', { type: 'boggle', invited: [] });
+    r = await post('sam', '/api/game/create', { type: 'wordz', invited: [] });
     t.ok(r.ok, 'someone who has finished their own round of a word game can start another game while the others play on');
     r = await post('sam', '/api/game/leave', { id: wg.id });
     t.ok(r.j.left === false && (await mine('sam')).some(x => x.id === wg.id), 'and leaving a game they have finished leaves their result in place');
@@ -163,7 +163,7 @@ const { suite, startApp, call, makeUsers, asUser } = require('./helpers');
 
     // ---------- the league only counts people who stayed
     await leaveAll('sam'); await leaveAll('tom'); await leaveAll('dev'); await leaveAll('priya'); await leaveAll('zed');
-    const lb = (await post('sam', '/api/game/create', { type: 'boggle', invited: [id('priya'), id('tom')] })).j;
+    const lb = (await post('sam', '/api/game/create', { type: 'wordz', invited: [id('priya'), id('tom')] })).j;
     await S.patchDb(d => { d.games.find(x => x.id === lb.id).grid = ['P', 'L', 'A', 'N', 'S', 'R', 'E', 'T', 'O', 'D', 'I', 'C', 'X', 'Y', 'Z', 'Qu']; });
     await post('priya', '/api/game/join', { id: lb.id }); await post('tom', '/api/game/join', { id: lb.id });
     await post('tom', '/api/game/word', { id: lb.id, path: [0, 1, 2, 3] });
@@ -171,7 +171,7 @@ const { suite, startApp, call, makeUsers, asUser } = require('./helpers');
     await post('sam', '/api/game/word', { id: lb.id, path: [0, 1, 2, 3] });
     await endGame(lb.id);
     await state('sam', lb.id);   // looking at a finished game is what scores it
-    const rows = (await get('sam', '/api/game/league')).j.leagues.boggle.rows.map(x => x.name).sort();
+    const rows = (await get('sam', '/api/game/league')).j.leagues.wordz.rows.map(x => x.name).sort();
     t.ok(rows.join() === 'Priya Nair,Sam Okafor', 'a person who left before the end is not counted in the league: ' + rows.join());
     t.ok(Object.keys((await state('sam', lb.id)).j.players).length === 2, 'or shown in the results');
 
@@ -186,13 +186,13 @@ const { suite, startApp, call, makeUsers, asUser } = require('./helpers');
     await S.patchDb(d => {
       const u = d.users.find(x => x.id === id('dev'));
       u.gameStats = { played: 3, wins: 1, points: 200, guesses: 9 };
-      u.leagueStats = { boggle: { played: 2, wins: 1, points: 10, sum: 8, n: 2 }, numbers: { played: 1, wins: 0, points: 0, sum: 5, n: 1 } };
+      u.leagueStats = { wordz: { played: 2, wins: 1, points: 10, sum: 8, n: 2 }, numbers: { played: 1, wins: 0, points: 0, sum: 5, n: 1 } };
     });
     pr = await row('sam', 'dev');
     t.ok(pr.played === 6 && pr.wins === 2, 'games played and won add up across the word game and the other leagues (the same totals the league tables show): ' + pr.played + ' played, ' + pr.wins + ' won');
     t.ok(pr.busy === false, 'someone who is not in a game is not marked as busy');
     const togetherBefore = (await row('sam', 'priya')).together;
-    const tg = (await post('sam', '/api/game/create', { type: 'boggle', invited: [id('priya')] })).j;
+    const tg = (await post('sam', '/api/game/create', { type: 'wordz', invited: [id('priya')] })).j;
     await post('priya', '/api/game/join', { id: tg.id });
     pr = await row('sam', 'priya');
     t.ok(pr.together === togetherBefore + 1 && pr.busy === true, 'a game played with the caller adds one to "together", and being in a game now shows as busy');
@@ -205,7 +205,7 @@ const { suite, startApp, call, makeUsers, asUser } = require('./helpers');
 
     // ---------- an account that is deleted takes its request away
     await leaveAll('sam');
-    const dg = (await post('sam', '/api/game/create', { type: 'boggle', invited: [] })).j;
+    const dg = (await post('sam', '/api/game/create', { type: 'wordz', invited: [] })).j;
     await post('zed', '/api/game/request', { id: dg.id });
     t.ok((await state('sam', dg.id)).j.requests.length === 1, 'a request is waiting');
     await call(S, '/api/admin/users/delete', { id: id('zed'), confirm: 'DELETE' }, { ...S.adminHeaders, ...as('sam') });

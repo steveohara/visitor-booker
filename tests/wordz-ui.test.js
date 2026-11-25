@@ -1,5 +1,5 @@
 'use strict';
-// Boggle in a real browser: starting a game from the sheet, playing on the board (touch, keyboard, scanning), the found list,
+// Wordz in a real browser: starting a game from the sheet, playing on the board (touch, keyboard, scanning), the found list,
 // what other players can and cannot see, the end of the round, and the ordinary game screen. Chrome first, then the core flow in WebKit.
 const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, until, wait } = require('./helpers');
 
@@ -20,23 +20,23 @@ async function run(t, S, users, browser, label) {
   // ---------- starting from the New game sheet; the sheet offers the game picked on the League page
   const sam = await openAs(browser, S, users.sam);
   await goPlay(sam, 'League');
-  await sam.evaluate(() => [...document.querySelectorAll('.kind-seg button')].find(x => x.textContent === 'Boggle').click()); await wait(300);
-  t.ok(/How the Boggle league is scored/.test(await sam.innerText('.wg-score')), `${label}: the League page has a Boggle league`);
+  await sam.evaluate(() => [...document.querySelectorAll('.kind-seg button')].find(x => x.textContent === 'Wordz').click()); await wait(300);
+  t.ok(/How the Wordz league is scored/.test(await sam.innerText('.wg-score')), `${label}: the League page has a Wordz league`);
   await sam.evaluate(() => [...document.querySelectorAll('button')].find(x => /New game/.test(x.textContent)).click()); await wait(500);
-  t.ok(await sam.$eval('.sheet .kind-seg button[aria-pressed=true]', e => e.textContent) === 'Boggle', `${label}: New game starts on the game chosen on the League page`);
+  t.ok(await sam.$eval('.sheet .kind-seg button[aria-pressed=true]', e => e.textContent) === 'Wordz', `${label}: New game starts on the game chosen on the League page`);
   t.ok(await sam.$eval('.sheet input[type=number]', e => e.value === '1' && e.offsetParent !== null), `${label}: the length defaults to 1 minute and can be changed`);
   await sam.fill('.sheet input[type=number]', '7');
   await sam.evaluate(() => [...document.querySelectorAll('.sheet label.check')].find(x => /Priya/.test(x.textContent)).querySelector('input').click());
   await sam.click('.sheet button[type=submit]');
   t.ok(await sam.waitForSelector('.gk .tk-key.bogtile', { timeout: 8000 }).then(() => true).catch(() => false), `${label}: the board opens by itself with the tiles`);
-  t.ok((await sam.$$('.gk .tk-key.bogtile')).length === 16 && /Boggle/.test(await sam.innerText('.gk .tk-title')), `${label}: sixteen tiles on a Boggle board`);
-  const first = (await call(S, '/api/game/mine', undefined, as('sam'))).j.games.find(x => x.type === 'boggle');
+  t.ok((await sam.$$('.gk .tk-key.bogtile')).length === 16 && /Wordz/.test(await sam.innerText('.gk .tk-title')), `${label}: sixteen tiles on a Wordz board`);
+  const first = (await call(S, '/api/game/mine', undefined, as('sam'))).j.games.find(x => x.type === 'wordz');
   t.ok(Math.abs((first.deadline - first.createdAt) - 7 * 60_000) < 100, `${label}: the length chosen (7 minutes) is used`);
   await sam.ctx.close();
 
   // ---------- a game with a known grid (the first one made above is dropped: a person is in one game at a time)
   await dropGames(S, users.sam);
-  const g = (await call(S, '/api/game/create', { type: 'boggle', invited: [users.priya.id], minutes: 5 }, as('sam'))).j;
+  const g = (await call(S, '/api/game/create', { type: 'wordz', invited: [users.priya.id], minutes: 5 }, as('sam'))).j;
   await S.patchDb(d => { d.games.find(x => x.id === g.id).grid = GRID; });
   const open = async (u, extra = {}) => {
     const p = await openAs(browser, S, users[u], { viewport: { width: 1180, height: 820 }, scale: 1, ...extra });
@@ -109,10 +109,10 @@ async function run(t, S, users, browser, label) {
   // what is saved on the server is what is shown
   const mine = (await call(S, '/api/game/state?id=' + g.id, undefined, as('sam'))).j.players[users.sam.id];
   t.ok(mine.words.map(w => w.word).sort().join() === 'plan,plane,planet' && mine.score === 6, `${label}: the server has the same list and score`);
-  // the menu has what a Boggle player needs, and not the word game's keyboard choices
+  // the menu has what a Wordz player needs, and not the word game's keyboard choices
   await p.click('.gk >> text=Menu'); await p.waitForSelector('.gk .tk-menu');
   const menuText = await p.innerText('.gk .tk-menu');
-  t.ok(/Boggle board/.test(menuText) && /Face gestures and head pointer/.test(menuText) && !/Key order/.test(menuText) && !/Use the device keyboard/.test(menuText), `${label}: the menu has the camera switch and the way keys are chosen, not the letter-key choices`);
+  t.ok(/Wordz board/.test(menuText) && /Face gestures and head pointer/.test(menuText) && !/Key order/.test(menuText) && !/Use the device keyboard/.test(menuText), `${label}: the menu has the camera switch and the way keys are chosen, not the letter-key choices`);
   t.ok(/Delete takes back the last tile and Escape clears the word/.test(menuText), `${label}: the menu says what the keys do here`);
   t.ok(/Tracking speed/.test(menuText) && (await p.$$('.gk .tk-menu .tk-gest')).length === 6, `${label}: the menu has the gesture quick controls, including the full per-gesture action list and the board's own overrides`);
   await p.click('.gk .tk-menu >> text=Back to the board'); await wait(300);
@@ -140,17 +140,17 @@ async function run(t, S, users, browser, label) {
   t.ok(await p.$('.gk [data-act=newgame]') !== null, `${label}: one big New game key is offered`);
   await wait(1700);
   await p.click('.gk [data-act=newgame]');
-  await until(async () => (await call(S, '/api/game/mine', undefined, as('sam'))).j.games.filter(x => x.type === 'boggle').length >= 3, 6000);
-  const games = (await call(S, '/api/game/mine', undefined, as('sam'))).j.games.filter(x => x.type === 'boggle');
+  await until(async () => (await call(S, '/api/game/mine', undefined, as('sam'))).j.games.filter(x => x.type === 'wordz').length >= 3, 6000);
+  const games = (await call(S, '/api/game/mine', undefined, as('sam'))).j.games.filter(x => x.type === 'wordz');
   const newest = games.sort((a, b) => b.createdAt - a.createdAt)[0];
-  t.ok(newest.id !== g.id && Math.abs((newest.deadline - newest.createdAt) - 5 * 60_000) < 100 && newest.invited.some(i => i.id === users.priya.id), `${label}: New game starts another Boggle round with the same people and length`);
+  t.ok(newest.id !== g.id && Math.abs((newest.deadline - newest.createdAt) - 5 * 60_000) < 100 && newest.invited.some(i => i.id === users.priya.id), `${label}: New game starts another Wordz round with the same people and length`);
   t.ok(await until(async () => (await p.$$('.gk .tk-key.bogtile:not(:disabled)')).length === 16, 6000), `${label}: and the board carries straight on into it`);
   t.ok(p.errs.length === 0, `${label}: no page errors ${p.errs.join(' | ')}`);
   await p.ctx.close();
 }
 
 (async () => {
-  const t = suite('Boggle UI');
+  const t = suite('Wordz UI');
   const S = await startApp({ accounts: true });
   const browsers = [];
   try {
@@ -160,7 +160,7 @@ async function run(t, S, users, browser, label) {
 
     // ---------- scanning with a single switch: pick tile P by scan
     await dropGames(S, users.sam);
-    const g = (await call(S, '/api/game/create', { type: 'boggle', invited: [], minutes: 5 }, asUser(users.sam))).j;
+    const g = (await call(S, '/api/game/create', { type: 'wordz', invited: [], minutes: 5 }, asUser(users.sam))).j;
     await S.patchDb(d => { d.games.find(x => x.id === g.id).grid = GRID; });
     const sp = await openAs(chrome, S, users.sam, { viewport: { width: 1180, height: 820 }, scale: 1, init: () => { try { localStorage.setItem('vgamekeys', JSON.stringify({ mode: 'scan', scanMs: 400 })); } catch {} } });
     await sp.click('.tabs button[aria-label="Play"]'); await wait(900);
@@ -180,7 +180,7 @@ async function run(t, S, users, browser, label) {
     t.ok((await sp.$eval('.bog-now', e => e.querySelector('.bog-hint') ? '' : e.textContent.trim())) === '', 'Scan: Escape clears the word');
     await sp.ctx.close();
 
-    // ---------- the length offered on the New game sheet: 1 minute for Boggle, 5 for the word game, and a length the host typed is kept
+    // ---------- the length offered on the New game sheet: 1 minute for Wordz, 5 for the word game, and a length the host typed is kept
     const sh = await openAs(chrome, S, users.sam, { viewport: { width: 430, height: 900 }, scale: 1 });
     await sh.click('.tabs button[aria-label="Play"]'); await wait(900);
     await sh.evaluate(() => [...document.querySelectorAll('.seg button')].find(x => x.textContent.includes('League')).click()); await wait(500);
@@ -188,11 +188,11 @@ async function run(t, S, users, browser, label) {
     const mins = () => sh.$eval('.sheet input[type=number]', e => e.value);
     await sh.evaluate(() => [...document.querySelectorAll('button')].find(x => /^New .*game/.test(x.textContent.trim())).click()); await wait(600);
     t.ok((await mins()) === '5', 'New game sheet: the word game starts at 5 minutes');
-    await kind('Boggle');
-    t.ok((await mins()) === '1', 'New game sheet: choosing Boggle offers 1 minute');
+    await kind('Wordz');
+    t.ok((await mins()) === '1', 'New game sheet: choosing Wordz offers 1 minute');
     await kind('Word game');
     t.ok((await mins()) === '5', 'New game sheet: and the word game goes back to 5');
-    await sh.fill('.sheet input[type=number]', '7'); await kind('Boggle');
+    await sh.fill('.sheet input[type=number]', '7'); await kind('Wordz');
     t.ok((await mins()) === '7', 'New game sheet: a length the host typed is kept when the game is changed');
     await sh.ctx.close();
 
@@ -211,7 +211,7 @@ async function run(t, S, users, browser, label) {
     try {
       const wk = await launch('webkit'); browsers.push(wk);
       await dropGames(S, users.sam);
-      const g2 = (await call(S, '/api/game/create', { type: 'boggle', invited: [users.priya.id], minutes: 5 }, asUser(users.sam))).j;
+      const g2 = (await call(S, '/api/game/create', { type: 'wordz', invited: [users.priya.id], minutes: 5 }, asUser(users.sam))).j;
       await S.patchDb(d => { d.games.find(x => x.id === g2.id).grid = GRID; });
       const w = await openAs(wk, S, users.sam, { viewport: { width: 1180, height: 820 }, scale: 1 });
       await w.click('.tabs button[aria-label="Play"]'); await wait(900);

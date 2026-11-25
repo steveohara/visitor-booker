@@ -1,9 +1,9 @@
 'use strict';
-// Boggle on the server: the grid, recognising words from the tiles pressed, scoring, who can see what, the league.
+// Wordz on the server: the grid, recognising words from the tiles pressed, scoring, who can see what, the league.
 const { suite, startApp, call, makeUsers, asUser } = require('./helpers');
 
 (async () => {
-  const t = suite('Boggle API');
+  const t = suite('Wordz API');
   const S = await startApp({ accounts: true });
   try {
     const users = await makeUsers(S, { sam: 'Sam Okafor', priya: 'Priya Nair', tom: 'Tom Becker', dev: 'Dev Shah' });
@@ -15,17 +15,17 @@ const { suite, startApp, call, makeUsers, asUser } = require('./helpers');
     const side = async body => { await drop('dev'); return post('dev', '/api/game/create', body); };
 
     // ---- making a game
-    let r = await post('sam', '/api/game/create', { type: 'boggle', invited: [users.priya.id, users.tom.id] });
+    let r = await post('sam', '/api/game/create', { type: 'wordz', invited: [users.priya.id, users.tom.id] });
     let g = r.j;
-    t.ok(r.ok && g.type === 'boggle' && g.status === 'live', 'a Boggle game is live as soon as it is made');
+    t.ok(r.ok && g.type === 'wordz' && g.status === 'live', 'a Wordz game is live as soon as it is made');
     t.ok(Array.isArray(g.grid) && g.grid.length === 16 && g.grid.every(c => /^([A-Z]|Qu)$/.test(c)), 'the grid is 16 tiles, each a letter or Qu: ' + g.grid.join(' '));
     t.ok(Math.abs((g.deadline - g.createdAt) - 1 * 60_000) < 50, 'with no length chosen it runs for 1 minute');
-    r = await side({ type: 'boggle', invited: [], minutes: 12 });
+    r = await side({ type: 'wordz', invited: [], minutes: 12 });
     t.ok(Math.abs((r.j.deadline - r.j.createdAt) - 12 * 60_000) < 50, 'the host can choose the number of minutes (12)');
     const grids = new Set();
-    for (let i = 0; i < 25; i++) grids.add((await side({ type: 'boggle', invited: [] })).j.grid.join(''));
+    for (let i = 0; i < 25; i++) grids.add((await side({ type: 'wordz', invited: [] })).j.grid.join(''));
     t.ok(grids.size > 20, 'grids differ from game to game');
-    t.ok((await post('sam', '/api/game/guess', { id: g.id, word: 'crane' })).j.error, 'the word-game guess route refuses a Boggle game');
+    t.ok((await post('sam', '/api/game/guess', { id: g.id, word: 'crane' })).j.error, 'the word-game guess route refuses a Wordz game');
 
     // ---- the rules for making a grid, checked on many grids
     const VOWELS = new Set(['A', 'E', 'I', 'O', 'U']), AWKWARD = new Set(['J', 'K', 'Qu', 'V', 'W', 'X', 'Z']);
@@ -33,7 +33,7 @@ const { suite, startApp, call, makeUsers, asUser } = require('./helpers');
     const N = 400, problems = {}, note = (rule, grid) => { (problems[rule] ||= []).push(grid.join(' ')); };
     const vowelCounts = { 5: 0, 6: 0, 7: 0 }; let withS = 0;
     for (let n = 0; n < N; n++) {
-      const grid = (await side({ type: 'boggle', invited: [] })).j.grid;
+      const grid = (await side({ type: 'wordz', invited: [] })).j.grid;
       const count = {}; for (const c of grid) count[c] = (count[c] || 0) + 1;
       const v = grid.filter(c => VOWELS.has(c)).length;
       if (v < 5 || v > 7) note('5 to 7 vowels (Y is not one)', grid); else vowelCounts[v]++;
@@ -103,7 +103,7 @@ const { suite, startApp, call, makeUsers, asUser } = require('./helpers');
     t.ok((await word('tom', [0, 1, 2, 3])).status === 403, 'an invited person must join before finding words');
     t.ok((await post('sam', '/api/game/word', { id: 'nope', path: [0, 1, 2] })).status === 404, 'unknown game');
     const wordGame = (await side({ invited: [], minutes: 5 })).j;
-    t.ok((await word('dev', [0, 1, 2], wordGame.id)).status === 404, 'the word route only works on a Boggle game');
+    t.ok((await word('dev', [0, 1, 2], wordGame.id)).status === 404, 'the word route only works on a Wordz game');
 
     // ---- the end: highest score wins, every player scores what they found
     await post('tom', '/api/game/join', { id: g.id });
@@ -113,41 +113,46 @@ const { suite, startApp, call, makeUsers, asUser } = require('./helpers');
     t.ok(r.j.status === 'ended' && P('sam').won && P('sam').points === 22 && !P('priya').won && P('priya').points === 1 && !P('tom').won && P('tom').points === 0, 'the top score wins; everyone scores their own words');
     t.ok(P('priya').words.map(w => w.word).join() === 'plan' && P('sam').words.length === 5, "everyone's words are shown at the end");
     t.ok((await word('priya', [0, 1, 2, 3, 6])).status === 400, 'no words after the clock is up');
-    let lg = (await get('sam', '/api/game/league')).j.leagues.boggle;
+    let lg = (await get('sam', '/api/game/league')).j.leagues.wordz;
     const row = n => lg.rows.find(x => x.name === n);
-    t.ok(row('Sam Okafor').points === 22 && row('Sam Okafor').wins === 1 && row('Sam Okafor').avg === 5 && row('Priya Nair').points === 1 && row('Priya Nair').wins === 0 && row('Tom Becker').played === 1 && row('Tom Becker').points === 0, 'Boggle league: ' + JSON.stringify(lg.rows));
+    t.ok(row('Sam Okafor').points === 22 && row('Sam Okafor').wins === 1 && row('Sam Okafor').avg === 5 && row('Priya Nair').points === 1 && row('Priya Nair').wins === 0 && row('Tom Becker').played === 1 && row('Tom Becker').points === 0, 'Wordz league: ' + JSON.stringify(lg.rows));
     t.ok(lg.scoring.points.length === 5 && lg.scoring.minLength === 3 && !lg.rows.some(x => x.name === 'Dev Shah'), 'the rules are sent with the league, and people who never joined are not in it');
     const others = (await get('sam', '/api/game/league')).j.leagues;
     t.ok(others.word.rows.length === 0 && others.letters.rows.length === 0 && others.numbers.rows.length === 0, 'the other leagues are untouched');
     r = await get('sam', '/api/game/state?id=' + g.id);
-    lg = (await get('sam', '/api/game/league')).j.leagues.boggle; t.ok(row('Sam Okafor').played === 1, 'looking again does not score it a second time');
+    lg = (await get('sam', '/api/game/league')).j.leagues.wordz; t.ok(row('Sam Okafor').played === 1, 'looking again does not score it a second time');
 
     // ---- a tie is a shared win; nobody finding anything is no winner
-    const g2 = (await post('sam', '/api/game/create', { type: 'boggle', invited: [users.priya.id] })).j;
+    const g2 = (await post('sam', '/api/game/create', { type: 'wordz', invited: [users.priya.id] })).j;
     await S.patchDb(d => { d.games.find(x => x.id === g2.id).grid = GRID; });
     await post('priya', '/api/game/join', { id: g2.id });
     await word('sam', [0, 1, 2, 3], g2.id); await word('priya', [0, 1, 2, 3], g2.id);
     await S.patchDb(d => { d.games.find(x => x.id === g2.id).deadline = Date.now() - 1000; });
-    const g3 = (await post('sam', '/api/game/create', { type: 'boggle', invited: [] })).j;
+    const g3 = (await post('sam', '/api/game/create', { type: 'wordz', invited: [] })).j;
     await S.patchDb(d => { d.games.find(x => x.id === g3.id).deadline = Date.now() - 1000; });
     r = await get('sam', '/api/game/state?id=' + g2.id);
     t.ok(r.j.players[users.sam.id].won && r.j.players[users.priya.id].won, 'equal scores both win');
     r = await get('sam', '/api/game/state?id=' + g3.id);
     t.ok(!r.j.players[users.sam.id].won && r.j.players[users.sam.id].points === 0, 'a round where nothing was found has no winner');
-    lg = (await get('sam', '/api/game/league')).j.leagues.boggle;
+    lg = (await get('sam', '/api/game/league')).j.leagues.wordz;
     t.ok(row('Sam Okafor').played === 3 && row('Sam Okafor').wins === 2 && row('Sam Okafor').points === 23 && row('Sam Okafor').avg === 2, 'the league adds the rounds up: ' + JSON.stringify(row('Sam Okafor')));
 
+    // ---- data saved under the game's old name is carried over when the server starts
+    await S.patchDb(d => { d.games.find(x => x.id === g3.id).type = 'boggle'; d.users.find(u => u.id === users.dev.id).leagueStats = { boggle: { played: 2, wins: 1, points: 9, sum: 6, n: 2 } }; });
+    t.ok((await get('sam', '/api/game/mine')).j.games.find(x => x.id === g3.id)?.type === 'wordz', 'a game saved under the old name is a Wordz game after a restart');
+    lg = (await get('sam', '/api/game/league')).j.leagues.wordz;
+    t.ok(lg.rows.find(x => x.name === 'Dev Shah')?.played === 2, 'league records saved under the old name show in the Wordz league');
     // ---- the lists and the admin
     const mine = (await get('tom', '/api/game/mine')).j.games;
-    t.ok(mine.some(x => x.id === g.id && x.type === 'boggle'), 'the game appears in the list of games');
+    t.ok(mine.some(x => x.id === g.id && x.type === 'wordz'), 'the game appears in the list of games');
     const adm = { ...S.adminHeaders, cookie: users.sam.cookie };
     r = await call(S, '/api/admin/league/reset', {}, adm);
-    t.ok(r.ok && (await get('sam', '/api/game/league')).j.leagues.boggle.rows.length === 0, 'clearing the leagues clears Boggle too');
+    t.ok(r.ok && (await get('sam', '/api/game/league')).j.leagues.wordz.rows.length === 0, 'clearing the leagues clears Wordz too');
     r = await call(S, '/api/admin/users', undefined, adm);
-    t.ok(r.j.users.find(u => u.id === users.sam.id).gamesHosted >= 3, "the Users list counts Boggle games a person started");
+    t.ok(r.j.users.find(u => u.id === users.sam.id).gamesHosted >= 3, "the Users list counts Wordz games a person started");
     r = await call(S, '/api/admin/users/delete', { id: users.priya.id, confirm: 'DELETE' }, adm);
     const after = (await get('sam', '/api/game/state?id=' + g.id)).j;
-    t.ok(r.ok && !after.players[users.priya.id] && !after.invited.some(i => i.id === users.priya.id), "deleting an account takes the person out of Boggle games they were only playing in");
+    t.ok(r.ok && !after.players[users.priya.id] && !after.invited.some(i => i.id === users.priya.id), "deleting an account takes the person out of Wordz games they were only playing in");
   } catch (e) { console.error(e); t.ok(false, 'unexpected error: ' + e.message); }
   finally { await S.close(); }
   process.exit(t.done() ? 1 : 0);

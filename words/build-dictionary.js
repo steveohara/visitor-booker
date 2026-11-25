@@ -13,7 +13,7 @@
 //     (color, center) are not included. SCOWL sizes up to 70, i.e. the common and the fairly common words and not the
 //     rare ones, which keeps out most of the oddities of the larger sizes.
 //   - abbreviations, proper names, capitalised words and contractions are separate SCOWL files and are never read.
-//   - only words of 3 to 17 letters (Letters uses 9 letters, and the longest word a Boggle grid of 16 tiles can spell, with a Qu tile, is 17), plain a-z.
+//   - only words of 3 to 17 letters (Letters uses 9 letters, and the longest word a Wordz grid of 16 tiles can spell, with a Qu tile, is 17), plain a-z.
 //   - letter-and-abbreviation leftovers: a word with no vowel (a, e, i, o, u or y) is dropped unless it is on a short list of
 //     real ones (brr, hmm, nth, psst...).
 //   - strong profanity and slurs are left out, so they are not accepted as answers (same choice as the Talk board's word list).

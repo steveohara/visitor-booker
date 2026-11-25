@@ -125,7 +125,7 @@ const { suite, startApp, call, makeUsers, asUser } = require('./helpers');
     t.ok(row('Sam Okafor') && row('Sam Okafor').played === 2 && row('Sam Okafor').wins === 2 && row('Sam Okafor').points === 3 + 75, 'Sam is in the Wordcross league with both rounds played, won, and the points added up');
     t.ok(lg.scoring.size === 15 && lg.scoring.rackSize === 7 && lg.scoring.players.min === 2 && lg.scoring.players.max === 4, 'the rules (board size, rack size, player limits) are sent with the league');
     const others = (await get('sam', '/api/game/league')).j.leagues;
-    t.ok(others.word.rows.length === 0 && others.boggle.rows.length === 0, 'the other leagues are untouched');
+    t.ok(others.word.rows.length === 0 && others.wordz.rows.length === 0, 'the other leagues are untouched');
 
     // ---- leaving mid-game: tiles go back in the bag, and too few players left ends the round
     let g6 = (await post('sam', '/api/game/create', { type: 'wordcross', invited: [users.priya.id, users.tom.id] })).j;

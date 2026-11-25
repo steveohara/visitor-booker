@@ -89,12 +89,12 @@ const VAPID = webpush.generateVAPIDKeys();
     const priyaDevice = pushSubscriptionFor(push, '/push/priya-phone');
     await call(S, '/api/push/subscribe', { subscription: priyaDevice.subscription }, as('priya'));
     const beforeInvite = { emails: emailCount(), pushes: push.seen.length };
-    r = await call(S, '/api/game/create', { type: 'boggle', invited: [users.priya.id] }, as('sam'));
+    r = await call(S, '/api/game/create', { type: 'wordz', invited: [users.priya.id] }, as('sam'));
     t.ok(r.ok, 'making a game with Priya invited succeeds');
     await until(() => push.seen.length > beforeInvite.pushes);
     t.ok(emailCount() === beforeInvite.emails, 'no email at all for a game invitation');
     payload = decryptPush(priyaDevice, lastPush().body);
-    t.ok(/new game invitation/i.test(payload.title) && /Sam Okafor/.test(payload.body) && /Boggle/.test(payload.body) && new RegExp('/play/game/' + r.j.id + '$').test(payload.url), `Priya gets a push naming Sam and the game: ${JSON.stringify(payload)}`);
+    t.ok(/new game invitation/i.test(payload.title) && /Sam Okafor/.test(payload.body) && /Wordz/.test(payload.body) && new RegExp('/play/game/' + r.j.id + '$').test(payload.url), `Priya gets a push naming Sam and the game: ${JSON.stringify(payload)}`);
     await call(S, '/api/game/leave', { id: r.j.id }, as('sam'));
     await call(S, '/api/game/leave', { id: r.j.id }, as('priya'));
 

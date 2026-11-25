@@ -258,7 +258,7 @@ same frame budget.
   speaks the Talk board's sentence; in a text field, the browser's own editing behaviour is replicated manually
   because a synthetic key event does not trigger it).
 - **Delete** (`gxDeleteKey`): presses the board's own visible Delete key (`[data-act="back"]` on the Talk board,
-  `[data-act="delete"]` on the word game, Boggle and Annagram) exactly as a Tap on it would, via the same `click()`
+  `[data-act="delete"]` on the word game, Wordz and Annagram) exactly as a Tap on it would, via the same `click()`
   a real tap on it would receive, so it gets that key's own press flash, sound and haptic (`press()`) instead of a
   silent `keydown` the board quietly acts on behind the scenes. Falls back to the plain `gxKey('Backspace')` path
   when there is no such key on screen at all, such as deleting a letter typed into a text field in Settings.

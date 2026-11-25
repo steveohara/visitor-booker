@@ -1,7 +1,7 @@
 'use strict';
 // A slider's own value text can read very differently at different settings (for example "1 of 20, very slow" against "8 of
 // 20", or "400%/s, needs a fast, vigorous movement" against "0%/s, a gentle movement is enough"). Settings → Gestures, the
-// Talk board's menu and the alphabet/Boggle board's menu all share this slider control (see headRows and gestureCard in
+// Talk board's menu and the alphabet/Wordz board's menu all share this slider control (see headRows and gestureCard in
 // public/index.html). Before this fix, that growing or shrinking text changed how much room the slider got, or flipped
 // whether its row fit beside its label, so the slider itself visibly moved as its value changed (worst on an iPad,
 // dragging the slider with a finger). The fix reserves a constant box for a slider's value text (CSS, .tk-set .tk-range

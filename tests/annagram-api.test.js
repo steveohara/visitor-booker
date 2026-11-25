@@ -64,7 +64,7 @@ const { suite, startApp, call, makeUsers, asUser, ROOT } = require('./helpers');
 
     // ---------- the other routes refuse an Annagram
     t.ok((await post('sam', '/api/game/guess', { id: g.id, word: 'crane' })).status === 400, 'the word-game guess route refuses it');
-    t.ok((await post('sam', '/api/game/word', { id: g.id, path: [0, 1, 2] })).status === 404, 'so does the Boggle route');
+    t.ok((await post('sam', '/api/game/word', { id: g.id, path: [0, 1, 2] })).status === 404, 'so does the Wordz route');
     t.ok((await post('sam', '/api/game/submit', { id: g.id, word: 'plan' })).status === 404, 'and the Letters route');
 
     // ---------- solving
@@ -107,7 +107,7 @@ const { suite, startApp, call, makeUsers, asUser, ROOT } = require('./helpers');
     await state('sam', g.id);
     t.ok((await get('sam', '/api/game/league')).j.leagues.anagram.rows.find(x => x.name === 'Sam Okafor').played === 1, 'looking again does not count it twice');
     const others = (await get('sam', '/api/game/league')).j.leagues;
-    t.ok(others.word.rows.length === 0 && others.boggle.rows.length === 0, 'the other leagues are untouched');
+    t.ok(others.word.rows.length === 0 && others.wordz.rows.length === 0, 'the other leagues are untouched');
 
     // ---------- everyone solves it: the round ends at once
     const g2 = await make('sam', { theme: 'history', invited: [id('priya')] });

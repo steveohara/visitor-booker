@@ -31,7 +31,7 @@ To stop a word being accepted, add it to `not-guesses.txt` and rebuild. To check
 
 ## `wordcross-extra.txt`
 Two-letter words accepted by the Wordcross game, in addition to `uk-dictionary.txt` (which only keeps words of three
-letters or more, for Letters and Boggle). One word per line, lower case; lines starting with `#` are ignored. A
+letters or more, for Letters and Wordz). One word per line, lower case; lines starting with `#` are ignored. A
 reasonably complete set of the two-letter words accepted by standard tile-game word lists, written for this app
 rather than copied from any one source. To add a word, add the line and restart the server; there is no build step.
 
@@ -72,7 +72,7 @@ categories produces the same file. To add a category, add a key with a `label` a
 groups of 4 words, no word repeated within a puzzle, and every label is sensible.
 
 ## `uk-dictionary.txt`
-British English words of 3 to 17 letters, one per line (about 113,000), which the Letters and Boggle games check players' words against.
+British English words of 3 to 17 letters, one per line (about 113,000), which the Letters and Wordz games check players' words against.
 
 **Source:** [SCOWL](http://wordlist.aspell.net/) (Spell Checker Oriented Word Lists) by Kevin Atkinson, release 2020.12.07.
 SCOWL's licence allows copying, modifying and distributing the lists for any purpose provided its copyright notice is kept, and

@@ -1,34 +1,43 @@
-# Caddy in front of Visit booker: automatic HTTPS, compression, and the app on 127.0.0.1:3000.
-# Put the site's name in SITE_ADDRESS in /etc/caddy/caddy.env (for example visits.example.org) and point its DNS at this server.
-# (This file has not been run through `caddy validate` in the repository's tests: run it on the server before you rely on it.)
-{$SITE_ADDRESS} {
+{
+	email sohara@pivotal-solutions.co.uk
+}
+
+(common) {
 	encode zstd gzip
-
-	# Pictures are the biggest thing sent in; the app limits them too (about 2.5 MB each).
-	request_body {
-		max_size 8MB
+	header {
+		-Server
+		-X-Powered-By
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(self), microphone=(self), geolocation=(self)"
 	}
+}
 
-	reverse_proxy 127.0.0.1:3000 {
-		# Talk board streams must not be held back and joined up.
-		flush_interval -1
-		# Caddy sets X-Forwarded-For and X-Forwarded-Proto itself, replacing anything the visitor sent, so TRUST_PROXY=1 in the app's
-		# environment is safe here and the app's limits and lockouts count real visitors.
-	}
-
-	# A log for finding faults, with no addresses of pages (they hold a board's address) and no headers (they hold cookies).
-	log {
-		output file /var/log/caddy/visit-booker.log {
-			roll_size 10mb
-			roll_keep 5
-		}
-		format filter {
-			wrap json
-			fields {
-				request>uri delete
-				request>headers delete
-				resp_headers delete
-			}
-		}
-	}
+visitingtime.org, amie.4ng.co.uk {
+        import common
+        reverse_proxy localhost:3000 {
+                flush_interval -1
+                lb_try_duration 5s
+        }
+        handle_errors 502 503 504 {
+                root * /home/fourng/visit-booker/public
+                rewrite * /down.html
+                file_server
+        }
+        log {
+                output file /var/log/caddy/visit-booker.log {
+                        roll_size 10mb
+                        roll_keep 5
+                }
+                format filter {
+                        wrap json
+                        fields {
+                                request>uri delete
+                                request>headers delete
+                                resp_headers delete
+                        }
+                }
+        }
 }

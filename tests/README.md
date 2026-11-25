@@ -36,7 +36,7 @@ it runs several `*.test.js` files at once with a small worker pool, instead of o
   runs pass cleanly).
 - **`npm test -- --serial`** runs one file at a time, closest to the old behaviour, useful if the machine is busy with
   something else or you are trying to tell a real failure apart from a resource one.
-- **`npm test -- boggle`** still runs only the files whose name contains "boggle" (any filter works with any of the above).
+- **`npm test -- wordz`** still runs only the files whose name contains "wordz" (any filter works with any of the above).
 - A file's own `ok`/`FAIL` lines are printed as one block as soon as that file finishes, so two files running at once never
   interleave their output. Blocks appear in whichever order files finish, not alphabetical; the final Summary is
   alphabetical, same as before.

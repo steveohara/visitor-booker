@@ -16,7 +16,7 @@ const { suite, startApp, call, makeUsers, asUser, launch, openAs, wait, until } 
     const asking = async (k, id) => { const g = (await call(S, '/api/game/mine', undefined, as(k))).j.games.find(x => x.id === id); return ((g && g.requests) || []).length; };
 
     for (const [label, body, board, vp] of [
-      ['Boggle, wide', { type: 'boggle', invited: [users.adam.id], minutes: 30 }, '.gk .tk-key.bogtile', { width: 1180, height: 820 }],
+      ['Wordz, wide', { type: 'wordz', invited: [users.adam.id], minutes: 30 }, '.gk .tk-key.bogtile', { width: 1180, height: 820 }],
       ['Word game, phone', { invited: [users.adam.id], minutes: 30 }, '.gk .tk-key.letter', { width: 430, height: 900 }],
     ]) {
       await S.patchDb(d => { d.games = []; });

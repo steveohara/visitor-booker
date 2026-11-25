@@ -31,7 +31,7 @@ const closeBoard = async page => { await page.click('.gk .tk-btn:has-text("Close
     await call(S, '/api/admin/config', { config: { title: 'Visit Margaret', personName: 'Margaret', location: "Rowan Ward, St Helen's Hospital" } }, { ...S.adminHeaders, ...as('sam') });
 
     // an earlier game that has finished: Sam, Priya and Tom played it
-    const old = (await post('sam', '/api/game/create', { type: 'boggle', invited: [id('priya'), id('tom')], minutes: 5 })).j;
+    const old = (await post('sam', '/api/game/create', { type: 'wordz', invited: [id('priya'), id('tom')], minutes: 5 })).j;
     await post('priya', '/api/game/join', { id: old.id }); await post('tom', '/api/game/join', { id: old.id });
     await S.patchDb(d => { const x = d.games.find(y => y.id === old.id); x.createdAt = Date.now() - 40 * 60_000; x.deadline = Date.now() - 35 * 60_000; });
     await call(S, '/api/game/state?id=' + old.id, undefined, as('sam'));
@@ -52,7 +52,7 @@ const closeBoard = async page => { await page.click('.gk .tk-btn:has-text("Close
     await sheet.ctx.close();
 
     // Sam's game is under way with Priya in it; Dev has a Letters lobby; Margaret has asked to join Sam's game
-    const live = (await post('sam', '/api/game/create', { type: 'boggle', invited: [id('priya')], minutes: 5 })).j;
+    const live = (await post('sam', '/api/game/create', { type: 'wordz', invited: [id('priya')], minutes: 5 })).j;
     await post('priya', '/api/game/join', { id: live.id });
     await post('margaret', '/api/game/request', { id: live.id });
     const lobby = (await call(S, '/api/game/open', undefined, as('tom'))).j.games.find(x => x.type === 'letters');
@@ -73,7 +73,7 @@ const closeBoard = async page => { await page.click('.gk .tk-btn:has-text("Close
     await shot(sam, 'play-games', { clip: { x: 0, y: 0, width: 430, height: 880 } });
 
     // the game screen behind the board: who is asking, and the two answers
-    await sam.evaluate(() => [...document.querySelectorAll('.wg-card')].find(c => /Your Boggle/.test(c.innerText) && /Live/.test(c.innerText)).click());
+    await sam.evaluate(() => [...document.querySelectorAll('.wg-card')].find(c => /Your Wordz/.test(c.innerText) && /Live/.test(c.innerText)).click());
     await sam.waitForSelector('.gk .tk-key.bogtile'); await wait(800);
     await closeBoard(sam);
     await sam.waitForSelector('.jn-requests'); await wait(500);
@@ -83,7 +83,7 @@ const closeBoard = async page => { await page.click('.gk .tk-btn:has-text("Close
     // Priya closes the game she is playing: she is asked first
     const priya = await openAs(browser, S, users.priya, { viewport: { width: 430, height: 900 }, scale: 2 });
     await goGames(priya);
-    await priya.evaluate(() => [...document.querySelectorAll('.wg-card')].find(c => /Boggle/.test(c.innerText) && /Live/.test(c.innerText)).click());
+    await priya.evaluate(() => [...document.querySelectorAll('.wg-card')].find(c => /Wordz/.test(c.innerText) && /Live/.test(c.innerText)).click());
     await priya.waitForSelector('.gk .tk-key.bogtile'); await wait(800);
     await closeBoard(priya);
     await priya.click('button:has-text("All games")');
@@ -93,7 +93,7 @@ const closeBoard = async page => { await page.click('.gk .tk-btn:has-text("Close
 
     // the invitations tab: Margaret, who is not in anything yet, is invited to a fresh game and the drawer slides out by itself
     // (Tom only asked to join Dev's lobby above, so he is still free to start one of his own)
-    await post('tom', '/api/game/create', { type: 'boggle', invited: [id('margaret')], minutes: 5 });
+    await post('tom', '/api/game/create', { type: 'wordz', invited: [id('margaret')], minutes: 5 });
     const mg = await openAs(browser, S, users.margaret, { viewport: { width: 430, height: 900 }, scale: 2 });
     await mg.goto(S.base + '/photos');
     await until(async () => (await mg.$('.jn-drawer')) !== null, 12000);

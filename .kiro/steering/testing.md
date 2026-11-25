@@ -48,10 +48,10 @@ in parallel with 4 workers (do not raise this; more workers cause false failures
 - To control randomness (the secret word, the letters, the numbers, the target), stop the server (SIGTERM saves), edit
   `db.json`, and start it again. Put that in a helper.
 - **A game's length is a request parameter, not a fixed wait.** `minutes` on `/api/game/create` is whatever the test
-  passes (Boggle defaults to 1 minute, Connections to 10, the word game to 5, if a test does not set it); a test is never
+  passes (Wordz defaults to 1 minute, Connections to 10, the word game to 5, if a test does not set it); a test is never
   sitting through a real round just because a default is longer than it needs. To test what happens when time runs out,
   rig it: either pass a short `minutes`, or use `S.patchDb` to move `deadline` (and, for the word game, `createdAt`) to a
-  couple of seconds from now, then `until()` the screen that follows, with a sensible ceiling (`boggle-ui.test.js` and
+  couple of seconds from now, then `until()` the screen that follows, with a sensible ceiling (`wordz-ui.test.js` and
   `game-newgame.test.js` do this; copy that pattern for a new one). Never add a test that waits out a genuine 30 or 60
   second round in real time.
 - Wait for a condition (`until`), not a fixed sleep. But some guards are time-based on purpose: dwell/settle guards ignore

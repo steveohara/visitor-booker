@@ -1,7 +1,7 @@
 'use strict';
-// Takes the Help screenshots for Boggle.
-//   node tests/screenshots/boggle.js                       writes into help/src/assets/screenshots/
-//   OUT=/tmp/shots node tests/screenshots/boggle.js        writes somewhere else, to look at them first
+// Takes the Help screenshots for Wordz.
+//   node tests/screenshots/wordz.js                       writes into help/src/assets/screenshots/
+//   OUT=/tmp/shots node tests/screenshots/wordz.js        writes somewhere else, to look at them first
 // Everything is made up, in a throwaway copy of the app: a ward called Rowan Ward, and Sam, Priya and Tom.
 const fs = require('fs');
 const path = require('path');
@@ -47,7 +47,7 @@ const openCard = (page, re) => page.evaluate(src => [...document.querySelectorAl
     let best = null;
     for (let i = 0; i < 40; i++) {
       await dropGames(S, users.sam);
-      const grid = (await call(S, '/api/game/create', { type: 'boggle', invited: [] }, as('sam'))).j.grid, f = solve(grid);
+      const grid = (await call(S, '/api/game/create', { type: 'wordz', invited: [] }, as('sam'))).j.grid, f = solve(grid);
       const long = [...f.keys()].filter(w => w.length >= 6 && !w.includes('qu')).length;
       if (f.size >= 50 && long >= 2 && (!best || long > best.long)) best = { grid, f, long };
     }
@@ -59,7 +59,7 @@ const openCard = (page, re) => page.evaluate(src => [...document.querySelectorAl
 
     // the game people are playing: Sam hosts, Priya and Tom are in it
     await dropGames(S, users.sam);
-    const g = (await call(S, '/api/game/create', { type: 'boggle', invited: [users.priya.id, users.tom.id], minutes: 5 }, as('sam'))).j;
+    const g = (await call(S, '/api/game/create', { type: 'wordz', invited: [users.priya.id, users.tom.id], minutes: 5 }, as('sam'))).j;
     await S.patchDb(d => { d.games.find(x => x.id === g.id).grid = grid; });
     for (const k of ['priya', 'tom']) await call(S, '/api/game/join', { id: g.id }, as(k));
     const give = async (k, words) => { for (const w of words) await call(S, '/api/game/word', { id: g.id, path: f.get(w) }, as(k)); };
@@ -75,35 +75,35 @@ const openCard = (page, re) => page.evaluate(src => [...document.querySelectorAl
     // ---- a tablet on its side: the board part-way through a word
     const tablet = await openAs(browser, S, users.sam, { viewport: { width: 1180, height: 820 }, scale: 1.5, init: () => { try { localStorage.setItem('vgamekeys', JSON.stringify({ mode: 'grid' })); } catch {} } });
     await goGames(tablet);
-    await openCard(tablet, 'Your Boggle');
+    await openCard(tablet, 'Your Wordz');
     await tablet.waitForSelector('.gk .tk-key.bogtile'); await wait(800);
     for (const i of trail.slice(0, trail.length - 2)) { await tablet.locator(`.gk .tk-key.bogtile[data-tile="${i}"]`).click(); await wait(350); }
     await wait(1200);
     await tablet.mouse.move(1180, 820); await wait(300);
-    await shot(tablet, 'boggle-board');
+    await shot(tablet, 'wordz-board');
     await tablet.click('.gk >> text=Menu'); await tablet.waitForSelector('.gk .tk-menu'); await wait(600);
-    await shot(tablet, 'boggle-menu');
+    await shot(tablet, 'wordz-menu');
     await tablet.ctx.close();
 
     // ---- a phone held upright: the board, then the ordinary game screen
     const phone = await openAs(browser, S, users.sam, { viewport: { width: 430, height: 900 }, scale: 2 });
     await goGames(phone);
-    await openCard(phone, 'Your Boggle');
+    await openCard(phone, 'Your Wordz');
     await phone.waitForSelector('.gk .tk-key.bogtile'); await wait(800);
     for (const i of trail.slice(0, 3)) { await phone.locator(`.gk .tk-key.bogtile[data-tile="${i}"]`).click(); await wait(350); }
     await wait(900);
-    await shot(phone, 'boggle-board-phone');
+    await shot(phone, 'wordz-board-phone');
     await phone.click('.gk .tk-btn:has-text("Close game")'); await wait(900); await phone.click('.gk .tk-btn.armed'); await wait(900);
-    await shot(phone, 'boggle-game-screen');
+    await shot(phone, 'wordz-game-screen');
     await phone.ctx.close();
 
-    // ---- the New game sheet with Boggle chosen (it opens on the game picked on the League page)
+    // ---- the New game sheet with Wordz chosen (it opens on the game picked on the League page)
     const sheet = await openAs(browser, S, users.sam, { viewport: { width: 430, height: 900 }, scale: 2 });
     await sheet.click('.tabs button[aria-label="Play"]'); await wait(900);
-    await sheet.evaluate(() => [...document.querySelectorAll('.kind-seg button')].find(x => x.textContent === 'Boggle').click()); await wait(300);
+    await sheet.evaluate(() => [...document.querySelectorAll('.kind-seg button')].find(x => x.textContent === 'Wordz').click()); await wait(300);
     await sheet.evaluate(() => [...document.querySelectorAll('button')].find(x => /New game/.test(x.textContent)).click()); await wait(700);
     await sheet.evaluate(() => { for (const b of [...document.querySelectorAll('.sheet label.check')]) if (/Priya|Tom/.test(b.textContent) && !b.querySelector('input').checked) b.querySelector('input').click(); });   // they are usually ticked already: they were in the last game
-    await sheet.locator('.sheet').screenshot({ path: path.join(OUT, 'boggle-new-game.png') }); console.log('shot boggle-new-game');
+    await sheet.locator('.sheet').screenshot({ path: path.join(OUT, 'wordz-new-game.png') }); console.log('shot wordz-new-game');
     await sheet.ctx.close();
 
     // ---- the round ends: everyone's words
@@ -112,13 +112,13 @@ const openCard = (page, re) => page.evaluate(src => [...document.querySelectorAl
     const res = await openAs(browser, S, users.sam, { viewport: { width: 430, height: 1500 }, scale: 2 });
     await goGames(res);
     await openCard(res, 'Finished'); await wait(900);
-    await shot(res, 'boggle-results', { clip: { x: 0, y: 0, width: 430, height: 1100 } });
+    await shot(res, 'wordz-results', { clip: { x: 0, y: 0, width: 430, height: 1100 } });
     // ---- the league
     await res.click('button:has-text("All games")'); await wait(800);
     await res.evaluate(() => [...document.querySelectorAll('.seg button')].find(x => x.textContent.includes('League')).click()); await wait(400);
-    await res.evaluate(() => [...document.querySelectorAll('.kind-seg button')].find(x => x.textContent === 'Boggle').click()); await wait(400);
+    await res.evaluate(() => [...document.querySelectorAll('.kind-seg button')].find(x => x.textContent === 'Wordz').click()); await wait(400);
     await res.click('.wg-score summary'); await wait(400);
-    await shot(res, 'boggle-league', { clip: { x: 0, y: 0, width: 430, height: 1100 } });
+    await shot(res, 'wordz-league', { clip: { x: 0, y: 0, width: 430, height: 1100 } });
     await res.ctx.close();
   } catch (e) { console.error(e); process.exitCode = 1; }
   finally { await browser.close(); await S.close(); }

@@ -75,7 +75,7 @@ async function run(t, S, users, browser, label) {
   await sam.evaluate(() => document.querySelector('.sheet .jn-list label.check:not([hidden]) input').click());
   await sam.fill('.sheet .jn-search', 'zoe');
   t.ok((await ticked(sam)).join() === 'Adam Brown,bea Clarke,Charlie Day', `${label}: people ticked while the list was filtered are still ticked`);
-  await sam.click('.sheet .kind-seg button:has-text("Boggle")'); await sam.fill('.sheet input[type=number]', '30');
+  await sam.click('.sheet .kind-seg button:has-text("Wordz")'); await sam.fill('.sheet input[type=number]', '30');
   await sam.click('.sheet button[type=submit]');
   await sam.waitForSelector('.gk .tk-key.bogtile', { timeout: 8000 });
   const first = (await mine('sam'))[0];
@@ -89,7 +89,7 @@ async function run(t, S, users, browser, label) {
   // ---------- the next game starts with the same people
   const again = await openAs(browser, S, users.sam, { viewport: view, scale: 1 });
   await post('dev', '/api/game/create', { type: 'letters', invited: [] });   // Dev is in a game now
-  await S.patchDb(d => { const u = d.users.find(x => x.id === users.charlie.id); u.gameStats = { played: 12, wins: 5, points: 400, guesses: 40 }; });   // plus the one Boggle game he has just played with Sam makes 13
+  await S.patchDb(d => { const u = d.users.find(x => x.id === users.charlie.id); u.gameStats = { played: 12, wins: 5, points: 400, guesses: 40 }; });   // plus the one Wordz game he has just played with Sam makes 13
   await goPlay(again);
   await newGameSheet(again);
   const adam = await facts(again, 'Adam Brown'), charlie = await facts(again, 'Charlie Day'), devFacts = await facts(again, 'Dev Shah');
@@ -104,7 +104,7 @@ async function run(t, S, users, browser, label) {
   t.ok((await ticked(again)).join() === 'Charlie Day', `${label}: any of them can be unticked`);
   await again.click('.sheet button:has-text("Cancel")'); await wait(500);
   // the New game button on a finished game does the same
-  await card(again, 'Your Boggle'); await again.waitForSelector('.gk, .wg-game'); await wait(800);
+  await card(again, 'Your Wordz'); await again.waitForSelector('.gk, .wg-game'); await wait(800);
   if (await again.$('.gk')) { await closeBoard(again); }
   await again.waitForSelector('button:has-text("Next round, same players")');
   await again.click('button:has-text("Next round, same players")');
@@ -115,14 +115,14 @@ async function run(t, S, users, browser, label) {
 
   // ---------- finding a game and asking to join
   await dropGames(S, users.sam); await dropGames(S, users.adam); await dropGames(S, users.charlie);
-  const g = (await post('sam', '/api/game/create', { type: 'boggle', invited: [id('adam')], minutes: 30 })).j;
+  const g = (await post('sam', '/api/game/create', { type: 'wordz', invited: [id('adam')], minutes: 30 })).j;
   await post('adam', '/api/game/join', { id: g.id });
   const zoe = await openAs(browser, S, users.zoe, { viewport: view, scale: 1 });
   await goPlay(zoe);
   const open = () => zoe.$$eval('.jn-open', e => e.map(x => x.innerText));
   t.ok(await until(async () => (await open()).length === 1, 6000), `${label}: someone who was not invited sees the game in progress`);
   const text = (await open())[0];
-  t.ok(/Sam Okafor's Boggle game/.test(text) && /2 people in it: Adam Brown, Sam Okafor/.test(text) && /left/.test(text) && /Ask to join/.test(text), `${label}: with who started it, who is in it (alphabetical), how long is left and a button to ask: ${text.replace(/\n+/g, ' / ')}`);
+  t.ok(/Sam Okafor's Wordz game/.test(text) && /2 people in it: Adam Brown, Sam Okafor/.test(text) && /left/.test(text) && /Ask to join/.test(text), `${label}: with who started it, who is in it (alphabetical), how long is left and a button to ask: ${text.replace(/\n+/g, ' / ')}`);
   await zoe.click('.jn-open button:has-text("Ask to join")');
   t.ok(await until(async () => /Asked\. Waiting for someone in the game to let you in/.test((await open())[0] || ''), 6000), `${label}: asking says it is waiting for someone to let them in`);
   t.ok(await zoe.$('.jn-open button:has-text("Cancel request")') !== null, `${label}: and the request can be cancelled`);
@@ -132,7 +132,7 @@ async function run(t, S, users, browser, label) {
 
   // Sam is on the board: it says someone is asking, and the answer is on the game screen behind it
   const host = await openAs(browser, S, users.sam, { viewport: { width: 1180, height: 820 }, scale: 1 });
-  await goPlay(host); await card(host, 'Your Boggle'); await host.waitForSelector('.gk .tk-key.bogtile');
+  await goPlay(host); await card(host, 'Your Wordz'); await host.waitForSelector('.gk .tk-key.bogtile');
   t.ok(await until(async () => /1 asking to join/.test(await host.$eval('.gk .tk-who', e => e.innerText)), 8000), `${label}: someone playing on the board sees a note that one person is asking to join`);
   await closeBoard(host);
   await host.waitForSelector('.jn-requests');
@@ -163,7 +163,7 @@ async function run(t, S, users, browser, label) {
   t.ok(await zoe.$('.wg-game') !== null && (await names('sam', g.id)).includes('zoe lane'), `${label}: staying keeps them in the game`);
 
   // the games list while in a game
-  const other = (await post('dev', '/api/game/create', { type: 'boggle', invited: [] })).j;
+  const other = (await post('dev', '/api/game/create', { type: 'wordz', invited: [] })).j;
   await zoe.click('.wg-game button:has-text("All games")'); await zoe.waitForSelector('.sheet h3:has-text("Leave this game?")');
   await zoe.click('.sheet button:has-text("Leave the game")');
   await zoe.waitForSelector('.jn-open'); await wait(700);
@@ -177,7 +177,7 @@ async function run(t, S, users, browser, label) {
   t.ok(await until(async () => /You are in a game, so you cannot join another one until you leave it/.test(await zoe.innerText('body')), 8000), `${label}: while in a game, the list says you cannot join another one`);
   t.ok(await zoe.$$eval('.jn-open button', e => e.length > 0 && e.every(b => b.disabled)), `${label}: and the Ask to join buttons are switched off`);
   await newGameSheet(zoe);
-  await zoe.click('.sheet .kind-seg button:has-text("Boggle")');
+  await zoe.click('.sheet .kind-seg button:has-text("Wordz")');
   await zoe.click('.sheet button[type=submit]'); await wait(800);
   t.ok(/already in a game/.test(await zoe.innerText('.sheet .auth-err')), `${label}: starting a new game says you are already in one: ${await zoe.innerText('.sheet .auth-err')}`);
   await zoe.ctx.close();

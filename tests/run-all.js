@@ -3,7 +3,7 @@
 // dir -- see helpers.js), so files never touch each other and can run at the same time.
 //
 // Usage: npm test                 (everything, in parallel)
-//        npm test -- boggle       (only the tests whose file name contains "boggle")
+//        npm test -- wordz       (only the tests whose file name contains "wordz")
 //        npm test -- --serial     (one at a time, e.g. if the machine is under other load)
 //        VB_TEST_WORKERS=8 npm test   (use a specific number of workers instead of the default of 4)
 //

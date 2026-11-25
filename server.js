@@ -276,6 +276,9 @@ function normalizeDb(d) {
   d.games ||= [];
   d.talk ||= [];
   for (const b of d.talk) migrateTalkSettings(b);
+  // The grid game was first saved under its old name. Carry its games and league records over to 'wordz' so nothing is lost.
+  for (const g of d.games) if (g.type === 'boggle') g.type = 'wordz';
+  for (const u of d.users) if (u.leagueStats && u.leagueStats.boggle) { u.leagueStats.wordz ||= u.leagueStats.boggle; delete u.leagueStats.boggle; }
   return d;
 }
 const newTenantId = () => 't' + crypto.randomBytes(6).toString('hex');
@@ -639,7 +642,7 @@ function gameStatus(g) {
   if (isTimed(g)) return timedStatus(g);
   if (g.type === 'connections') return connectionsStatus(g);
   if (g.type === 'wordcross') return wordcrossStatus(g);
-  if (g.type === 'boggle') return Date.now() >= g.deadline ? 'ended' : 'live';   // a Boggle round simply runs until the clock is up
+  if (g.type === 'wordz') return Date.now() >= g.deadline ? 'ended' : 'live';   // a Wordz round simply runs until the clock is up
   if (Date.now() >= g.deadline) return 'ended';
   // With "race to finish", the first person to actually solve it (not just run out of guesses) ends the round there and then, for everyone.
   if (g.raceToFinish && Object.values(g.players).some(p => p.won)) return 'ended';
@@ -655,7 +658,7 @@ function finalizeGame(g) {
   if (isTimed(g)) return finalizeTimed(g);
   if (g.type === 'connections') return finalizeConnections(g);
   if (g.type === 'wordcross') return finalizeWordcross(g);
-  if (g.type === 'boggle') return finalizeBoggle(g);
+  if (g.type === 'wordz') return finalizeWordz(g);
   if (g.type === 'anagram') return finalizeAnagram(g);
   if (g.finalized || gameStatus(g) !== 'ended') return;
   for (const [uid, p] of Object.entries(g.players)) {
@@ -673,7 +676,7 @@ function finalizeGame(g) {
 const MAX_REQUESTS = 20;
 const IN_A_GAME = 'You are already in a game. Leave it first (open it, then choose All games), then you can start or join another.';
 const nameOf = id => (db.users.find(u => u.id === id) || {}).name || 'Former member';
-const newPlayerRecord = g => isTimed(g) || (g.type === 'connections' && !g.competitive) ? { joinedAt: Date.now() } : g.type === 'connections' ? { joinedAt: Date.now(), guesses: 0, solved: [], mistakes: 0 } : g.type === 'boggle' ? { joinedAt: Date.now(), words: [] } : g.type === 'anagram' ? { joinedAt: Date.now() } : g.type === 'wordcross' ? { joinedAt: Date.now(), rack: [], points: 0 } : { joinedAt: Date.now(), guesses: [] };
+const newPlayerRecord = g => isTimed(g) || (g.type === 'connections' && !g.competitive) ? { joinedAt: Date.now() } : g.type === 'connections' ? { joinedAt: Date.now(), guesses: 0, solved: [], mistakes: 0 } : g.type === 'wordz' ? { joinedAt: Date.now(), words: [] } : g.type === 'anagram' ? { joinedAt: Date.now() } : g.type === 'wordcross' ? { joinedAt: Date.now(), rack: [], points: 0 } : { joinedAt: Date.now(), guesses: [] };
 // A game is really a series of rounds played by the same people, one after another: starting fresh begins a new series at
 // round 1 (its own id becomes the seriesId, since there is nothing earlier to point back to); "Play again" (or the
 // alphabet board's New game key) sends `fromId`, the round just finished, and the next one carries that round's seriesId
@@ -694,7 +697,7 @@ function seriesRounds(g) {
     if (isTimed(r)) finalizeTimed(r);
     else if (r.type === 'connections') finalizeConnections(r);
     else if (r.type === 'wordcross') finalizeWordcross(r);
-    else if (r.type === 'boggle') finalizeBoggle(r);
+    else if (r.type === 'wordz') finalizeWordz(r);
     else if (r.type === 'anagram') finalizeAnagram(r);
     else finalizeGame(r);
   };
@@ -763,7 +766,7 @@ function publicGameCore(g, viewerId) {
   if (isTimed(g)) return publicTimedGame(g, viewerId);
   if (g.type === 'connections') return publicConnectionsGame(g, viewerId);
   if (g.type === 'wordcross') return publicWordcrossGame(g, viewerId);
-  if (g.type === 'boggle') return publicBoggleGame(g, viewerId);
+  if (g.type === 'wordz') return publicWordzGame(g, viewerId);
   if (g.type === 'anagram') return publicAnagramGame(g, viewerId);
   finalizeGame(g);
   const status = gameStatus(g);
@@ -786,7 +789,7 @@ function gamesInvolving(userId) {
 }
 // Game invitations are push-only: there is no email for this today, and the whole point is to reach someone who does
 // not have the Play tab open to notice it by polling. One push per newly invited person, naming the host and the game.
-const PUSH_GAME_LABEL = { letters: 'Letters', numbers: 'Numbers', boggle: 'Boggle', anagram: 'Annagram', connections: 'Connections', wordcross: 'Wordcross' };
+const PUSH_GAME_LABEL = { letters: 'Letters', numbers: 'Numbers', wordz: 'Wordz', anagram: 'Annagram', connections: 'Connections', wordcross: 'Wordcross' };
 function pushGameInvites(host, g) {
   for (const uid of g.invited) {
     const u = db.users.find(x => x.id === uid);
@@ -831,7 +834,7 @@ function leagueTable(type = 'word') {
     return { name: u.name, played: s.played, wins: s.wins, points: s.points, avg: s.n ? round1(s.sum / s.n) : null };
   }).sort(rank);
 }
-const LEAGUE_TYPES = ['word', 'letters', 'numbers', 'boggle', 'anagram', 'connections', 'wordcross'];
+const LEAGUE_TYPES = ['word', 'letters', 'numbers', 'wordz', 'anagram', 'connections', 'wordcross'];
 const leagues = () => Object.fromEntries(LEAGUE_TYPES.map(t => [t, { rows: leagueTable(t), scoring: scoringRules(t) }]));
 
 // ---------- the Countdown games: Letters and Numbers ----------
@@ -841,9 +844,9 @@ const TIMED_MS = 60_000, LOBBY_MS = 30 * 60_000;
 const UK_FILE = path.join(__dirname, 'words', 'uk-dictionary.txt');
 let UK_WORDS = new Set();
 try { UK_WORDS = new Set(fs.readFileSync(UK_FILE, 'utf8').split('\n').map(w => w.trim()).filter(w => /^[a-z]{3,17}$/.test(w))); }
-catch (e) { console.warn('dictionary missing or unreadable (' + UK_FILE + '): the Letters and Boggle games are disabled', e.message); }
+catch (e) { console.warn('dictionary missing or unreadable (' + UK_FILE + '): the Letters and Wordz games are disabled', e.message); }
 // Wordcross also accepts two-letter words, which the main dictionary leaves out (it only keeps words of three letters
-// or more, for Letters and Boggle); words/wordcross-extra.txt makes up the difference, written for this app.
+// or more, for Letters and Wordz); words/wordcross-extra.txt makes up the difference, written for this app.
 const WC_EXTRA_FILE = path.join(__dirname, 'words', 'wordcross-extra.txt');
 const WC_WORDS = new Set(UK_WORDS);
 try { for (const line of fs.readFileSync(WC_EXTRA_FILE, 'utf8').split('\n')) { const w = line.trim().toLowerCase(); if (/^[a-z]{2}$/.test(w)) WC_WORDS.add(w); } }
@@ -979,119 +982,119 @@ function publicTimedGame(g, viewerId) {
     ...(ended && g.type === 'letters' && g.startedAt ? { longestPossible: g.longestPossible || null } : {}),
   };
 }
-// ---------- Boggle ----------
+// ---------- Wordz ----------
 // A 4 x 4 grid of letters, and the players find as many words as they can by joining touching tiles (up and down, across and
 // diagonally), each tile at most once in a word. It runs like the word game: the grid exists from the moment the game is made, the
 // host chooses how many minutes, and the round ends when the clock does. The server finds the word from the tiles the player pressed
 // and checks it against the dictionary, so a word is recognised and kept the moment it is spelled.
-const BOGGLE_SIDE = 4, BOGGLE_MIN = 3;
+const WORDZ_SIDE = 4, WORDZ_MIN = 3;
 // Points for a word of this many letters or more: 3 or 4 letters 1, 5 letters 2, 6 letters 3, 7 letters 5, 8 or more 11.
-const BOGGLE_POINTS = [[3, 1], [5, 2], [6, 3], [7, 5], [8, 11]];
-const boggleWordPoints = len => len < BOGGLE_MIN ? 0 : BOGGLE_POINTS.reduce((pts, [from, p]) => len >= from ? p : pts, 0);
-const boggleTouching = (a, b) => a !== b && Math.abs((a % BOGGLE_SIDE) - (b % BOGGLE_SIDE)) <= 1 && Math.abs(Math.floor(a / BOGGLE_SIDE) - Math.floor(b / BOGGLE_SIDE)) <= 1;
+const WORDZ_POINTS = [[3, 1], [5, 2], [6, 3], [7, 5], [8, 11]];
+const wordzWordPoints = len => len < WORDZ_MIN ? 0 : WORDZ_POINTS.reduce((pts, [from, p]) => len >= from ? p : pts, 0);
+const wordzTouching = (a, b) => a !== b && Math.abs((a % WORDZ_SIDE) - (b % WORDZ_SIDE)) <= 1 && Math.abs(Math.floor(a / WORDZ_SIDE) - Math.floor(b / WORDZ_SIDE)) <= 1;
 // ---- Making the grid ----
 // The letters are chosen by how often they turn up in English, with limits so a grid is fair and has words in it; then they are placed so
 // the vowels are spread out. A Q is always the one tile "Qu" (two letters in a word). Y is a consonant when counting, but it breaks up
 // a run of consonants when placing, because it often works as a vowel.
-const BOGGLE_VOWELS = { E: 12, A: 8, O: 7.5, I: 7, U: 3 };
-const BOGGLE_CONSONANTS = { T: 9, N: 6.7, S: 6.3, R: 6, H: 5, D: 4.3, L: 4, C: 2.8, M: 2.4, W: 2.4, F: 2.2, G: 2, Y: 2, P: 1.9, B: 1.5, V: 1, K: 0.8, J: 0.2, X: 0.2, Qu: 0.2, Z: 0.1 };
-const BOGGLE_VOWEL_COUNTS = { 5: 45, 6: 45, 7: 10 };       // how many of the 16 tiles are vowels: mostly 5 or 6, now and then 7
-const BOGGLE_AWKWARD = new Set(['J', 'K', 'Qu', 'V', 'W', 'X', 'Z']);
-const BOGGLE_MAX_SAME = 3, BOGGLE_MAX_U = 2, BOGGLE_MAX_AWKWARD = 2;
-const BOGGLE_S_REJECT = 70;                                 // % of letter sets with no S that are thrown away and drawn again
-const BOGGLE_RESHUFFLES = 100, BOGGLE_LETTER_SETS = 50;
-const BOGGLE_VOWEL_SET = new Set(Object.keys(BOGGLE_VOWELS));
+const WORDZ_VOWELS = { E: 12, A: 8, O: 7.5, I: 7, U: 3 };
+const WORDZ_CONSONANTS = { T: 9, N: 6.7, S: 6.3, R: 6, H: 5, D: 4.3, L: 4, C: 2.8, M: 2.4, W: 2.4, F: 2.2, G: 2, Y: 2, P: 1.9, B: 1.5, V: 1, K: 0.8, J: 0.2, X: 0.2, Qu: 0.2, Z: 0.1 };
+const WORDZ_VOWEL_COUNTS = { 5: 45, 6: 45, 7: 10 };       // how many of the 16 tiles are vowels: mostly 5 or 6, now and then 7
+const WORDZ_AWKWARD = new Set(['J', 'K', 'Qu', 'V', 'W', 'X', 'Z']);
+const WORDZ_MAX_SAME = 3, WORDZ_MAX_U = 2, WORDZ_MAX_AWKWARD = 2;
+const WORDZ_S_REJECT = 70;                                 // % of letter sets with no S that are thrown away and drawn again
+const WORDZ_RESHUFFLES = 100, WORDZ_LETTER_SETS = 50;
+const WORDZ_VOWEL_SET = new Set(Object.keys(WORDZ_VOWELS));
 // One key of `weights` chosen at random in proportion to its weight, from those `ok` allows.
-function boggleWeighted(weights, ok = () => true) {
+function wordzWeighted(weights, ok = () => true) {
   const keys = Object.keys(weights).filter(ok), total = keys.reduce((n, k) => n + weights[k], 0);
   let r = crypto.randomInt(0, 1_000_000) / 1_000_000 * total;
   for (const k of keys) { r -= weights[k]; if (r < 0) return k; }
   return keys[keys.length - 1];
 }
 // 16 letters (in no particular order) that follow the rules for how many vowels, which letters and how often.
-function boggleLetterSet() {
-  const total = BOGGLE_SIDE * BOGGLE_SIDE, vowels = +boggleWeighted(BOGGLE_VOWEL_COUNTS);
+function wordzLetterSet() {
+  const total = WORDZ_SIDE * WORDZ_SIDE, vowels = +wordzWeighted(WORDZ_VOWEL_COUNTS);
   const used = {}, letters = []; let awkward = 0;
   const take = (weights, ok) => {
-    const c = boggleWeighted(weights, l => (used[l] || 0) < BOGGLE_MAX_SAME && ok(l));
-    used[c] = (used[c] || 0) + 1; if (BOGGLE_AWKWARD.has(c)) awkward++;
+    const c = wordzWeighted(weights, l => (used[l] || 0) < WORDZ_MAX_SAME && ok(l));
+    used[c] = (used[c] || 0) + 1; if (WORDZ_AWKWARD.has(c)) awkward++;
     letters.push(c);
   };
-  for (let n = 0; n < vowels; n++) take(BOGGLE_VOWELS, l => l !== 'U' || (used.U || 0) < BOGGLE_MAX_U);
+  for (let n = 0; n < vowels; n++) take(WORDZ_VOWELS, l => l !== 'U' || (used.U || 0) < WORDZ_MAX_U);
   if (!used.E) {                                            // every grid has an E: swap one vowel for it
     const at = crypto.randomInt(0, vowels);
     used[letters[at]]--; letters[at] = 'E'; used.E = 1;
   }
-  while (letters.length < total) take(BOGGLE_CONSONANTS, l => !BOGGLE_AWKWARD.has(l) || (awkward < BOGGLE_MAX_AWKWARD && !used[l]));
+  while (letters.length < total) take(WORDZ_CONSONANTS, l => !WORDZ_AWKWARD.has(l) || (awkward < WORDZ_MAX_AWKWARD && !used[l]));
   return letters;
 }
-const BOGGLE_NEIGHBOURS = Array.from({ length: BOGGLE_SIDE * BOGGLE_SIDE }, (_, i) => Array.from({ length: BOGGLE_SIDE * BOGGLE_SIDE }, (_, j) => j).filter(j => boggleTouching(i, j)));
+const WORDZ_NEIGHBOURS = Array.from({ length: WORDZ_SIDE * WORDZ_SIDE }, (_, i) => Array.from({ length: WORDZ_SIDE * WORDZ_SIDE }, (_, j) => j).filter(j => wordzTouching(i, j)));
 // Are the letters, in this order, well spread? Every consonant touches a vowel (or a Y); no 2 x 2 block is all consonants or all vowels;
 // no row or column is all vowels. For the consonant rules a Y counts as a vowel; for the all-vowels rules only A, E, I, O and U do.
-function boggleLayoutOk(g) {
-  const vowel = i => BOGGLE_VOWEL_SET.has(g[i]), soft = i => vowel(i) || g[i] === 'Y';
-  for (let i = 0; i < g.length; i++) if (!soft(i) && !BOGGLE_NEIGHBOURS[i].some(soft)) return false;
-  for (let r = 0; r < BOGGLE_SIDE - 1; r++) for (let c = 0; c < BOGGLE_SIDE - 1; c++) {
-    const block = [r * BOGGLE_SIDE + c, r * BOGGLE_SIDE + c + 1, (r + 1) * BOGGLE_SIDE + c, (r + 1) * BOGGLE_SIDE + c + 1];
+function wordzLayoutOk(g) {
+  const vowel = i => WORDZ_VOWEL_SET.has(g[i]), soft = i => vowel(i) || g[i] === 'Y';
+  for (let i = 0; i < g.length; i++) if (!soft(i) && !WORDZ_NEIGHBOURS[i].some(soft)) return false;
+  for (let r = 0; r < WORDZ_SIDE - 1; r++) for (let c = 0; c < WORDZ_SIDE - 1; c++) {
+    const block = [r * WORDZ_SIDE + c, r * WORDZ_SIDE + c + 1, (r + 1) * WORDZ_SIDE + c, (r + 1) * WORDZ_SIDE + c + 1];
     if (block.every(i => !soft(i)) || block.every(vowel)) return false;
   }
-  for (let a = 0; a < BOGGLE_SIDE; a++) {
-    if (Array.from({ length: BOGGLE_SIDE }, (_, b) => a * BOGGLE_SIDE + b).every(vowel)) return false;
-    if (Array.from({ length: BOGGLE_SIDE }, (_, b) => b * BOGGLE_SIDE + a).every(vowel)) return false;
+  for (let a = 0; a < WORDZ_SIDE; a++) {
+    if (Array.from({ length: WORDZ_SIDE }, (_, b) => a * WORDZ_SIDE + b).every(vowel)) return false;
+    if (Array.from({ length: WORDZ_SIDE }, (_, b) => b * WORDZ_SIDE + a).every(vowel)) return false;
   }
   return true;
 }
-function boggleShuffle(list) {
+function wordzShuffle(list) {
   const a = list.slice();
   for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(0, i + 1); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
 // A new grid: choose the letters (a set with no S is mostly thrown away), try several arrangements of them, and if none is well spread
 // draw new letters. The last resort, after many tries, is any arrangement, so a game can always be made.
-function drawBoggle() {
+function drawWordz() {
   let last = null;
-  for (let n = 0; n < BOGGLE_LETTER_SETS; n++) {
-    const letters = boggleLetterSet();
-    if (!letters.includes('S') && crypto.randomInt(0, 100) < BOGGLE_S_REJECT) continue;
-    for (let k = 0; k < BOGGLE_RESHUFFLES; k++) { last = boggleShuffle(letters); if (boggleLayoutOk(last)) return last; }
+  for (let n = 0; n < WORDZ_LETTER_SETS; n++) {
+    const letters = wordzLetterSet();
+    if (!letters.includes('S') && crypto.randomInt(0, 100) < WORDZ_S_REJECT) continue;
+    for (let k = 0; k < WORDZ_RESHUFFLES; k++) { last = wordzShuffle(letters); if (wordzLayoutOk(last)) return last; }
   }
-  return last || boggleShuffle(boggleLetterSet());
+  return last || wordzShuffle(wordzLetterSet());
 }
 // The word a path of tile numbers spells, or null if the path is not a legal one (a tile twice, or two tiles that do not touch).
-function boggleWordFor(grid, path) {
+function wordzWordFor(grid, path) {
   if (!Array.isArray(path) || !path.length || path.length > grid.length) return null;
   for (let i = 0; i < path.length; i++) {
     if (!Number.isInteger(path[i]) || path[i] < 0 || path[i] >= grid.length || path.indexOf(path[i]) !== i) return null;
-    if (i && !boggleTouching(path[i - 1], path[i])) return null;
+    if (i && !wordzTouching(path[i - 1], path[i])) return null;
   }
   return path.map(i => grid[i].toLowerCase()).join('');
 }
-const boggleScore = p => (p.words || []).reduce((n, w) => n + boggleWordPoints(w.word.length), 0);
+const wordzScore = p => (p.words || []).reduce((n, w) => n + wordzWordPoints(w.word.length), 0);
 // When the clock runs out: the highest score wins (a tie is a shared win), and every player scores what they found.
-function finalizeBoggle(g) {
+function finalizeWordz(g) {
   if (g.finalized || gameStatus(g) !== 'ended') return;
   g.finalized = true;
-  const entries = Object.entries(g.players), top = Math.max(0, ...entries.map(([, p]) => boggleScore(p)));
+  const entries = Object.entries(g.players), top = Math.max(0, ...entries.map(([, p]) => wordzScore(p)));
   for (const [uid, p] of entries) {
     p.finishedAt ||= g.deadline;
-    p.points = boggleScore(p); p.won = top > 0 && p.points === top;
-    applyTimedResult(uid, 'boggle', p.won, p.points, p.words.length);
+    p.points = wordzScore(p); p.won = top > 0 && p.points === top;
+    applyTimedResult(uid, 'wordz', p.won, p.points, p.words.length);
   }
   save();
 }
-function publicBoggleGame(g, viewerId) {
-  finalizeBoggle(g);
+function publicWordzGame(g, viewerId) {
+  finalizeWordz(g);
   const status = gameStatus(g), ended = status === 'ended';
   const names = id => (db.users.find(u => u.id === id) || {}).name || 'Former member';
   const players = Object.fromEntries(Object.entries(g.players).map(([uid, p]) => [uid, {
     name: names(uid), joinedAt: p.joinedAt, finishedAt: p.finishedAt || null, wordCount: p.words.length,
     ...(ended ? { won: !!p.won, points: p.points || 0 } : {}),
     // Everyone's words stay hidden until the round ends; you always see your own.
-    words: (ended || uid === viewerId) ? p.words.map(w => ({ word: w.word, points: boggleWordPoints(w.word.length) })) : undefined,
-    score: (ended || uid === viewerId) ? boggleScore(p) : undefined,
+    words: (ended || uid === viewerId) ? p.words.map(w => ({ word: w.word, points: wordzWordPoints(w.word.length) })) : undefined,
+    score: (ended || uid === viewerId) ? wordzScore(p) : undefined,
   }]));
   return {
-    id: g.id, type: 'boggle', hostId: g.hostId, hostName: names(g.hostId), createdAt: g.createdAt, deadline: g.deadline, status, seriesId: g.seriesId, roundNo: g.roundNo || 1, series: seriesRounds(g),
+    id: g.id, type: 'wordz', hostId: g.hostId, hostName: names(g.hostId), createdAt: g.createdAt, deadline: g.deadline, status, seriesId: g.seriesId, roundNo: g.roundNo || 1, series: seriesRounds(g),
     grid: g.grid, invited: g.invited.map(uid => ({ id: uid, name: names(uid), joined: !!g.players[uid] })), players,
   };
 }
@@ -1114,7 +1117,7 @@ try {
 function scrambleWord(word) {
   const letters = word.split('');
   for (let tries = 0; tries < 200; tries++) {
-    const s = boggleShuffle(letters);
+    const s = wordzShuffle(letters);
     if (s.join('') !== word && s.filter((c, i) => c === word[i]).length <= Math.floor(word.length / 3)) return s;
   }
   const rotated = letters.slice(1).concat(letters[0]);
@@ -1186,7 +1189,7 @@ function drawConnections() {
   const index = (free.length ? free : CONNECTIONS_PUZZLES.map((p, i) => i))[crypto.randomInt(0, (free.length || CONNECTIONS_PUZZLES.length))];
   const puzzle = CONNECTIONS_PUZZLES[index];
   const words = puzzle.groups.flatMap((g, gi) => g.words.map(w => ({ word: w, group: gi })));
-  const grid = boggleShuffle(words);
+  const grid = wordzShuffle(words);
   return { puzzleIndex: index, labels: puzzle.groups.map(g => g.label), grid: grid.map(w => w.word), answer: grid.map(w => w.group) };
 }
 // Which group (0 to 3) these four words belong to, or -1 if the four are real tiles but not all the same group (a wrong guess), or null if the
@@ -1299,7 +1302,7 @@ function publicConnectionsGame(g, viewerId) {
 // tiles, which suits a player who can only act by looking or dwelling and may need time to choose and place each tile.
 // Placing a tile never needs a drag: a player picks a tile from their rack, then either taps the square they want (for
 // anyone pointing or touching) or nudges a cursor there with four big arrow keys and presses Place (for anyone who
-// cannot point precisely), the same "pick up, then put down" pattern Boggle and Annagram already use.
+// cannot point precisely), the same "pick up, then put down" pattern Wordz and Annagram already use.
 const WC_SIZE = 15, WC_CENTER = 7, WC_RACK = 7, WC_MIN_PLAYERS = 2, WC_MAX_PLAYERS = 4, WC_BONUS = 50;
 const WC_LETTER_VALUES = { A: 1, B: 3, C: 3, D: 2, E: 1, F: 4, G: 2, H: 4, I: 1, J: 8, K: 5, L: 1, M: 3, N: 1, O: 1, P: 3, Q: 10, R: 1, S: 1, T: 1, U: 1, V: 4, W: 4, X: 8, Y: 4, Z: 10, '?': 0 };
 const WC_LETTER_COUNTS = { A: 9, B: 2, C: 2, D: 4, E: 12, F: 2, G: 3, H: 2, I: 9, J: 1, K: 1, L: 4, M: 2, N: 6, O: 8, P: 2, Q: 1, R: 6, S: 4, T: 6, U: 4, V: 2, W: 2, X: 1, Y: 2, Z: 1, '?': 2 };
@@ -1474,7 +1477,7 @@ function publicWordcrossGame(g, viewerId) {
 }
 const scoringRules = (type = 'word') => {
   if (type === 'anagram') return { type, minLength: ANAGRAM_MIN, base: ANAGRAM_BASE, speedMax: ANAGRAM_SPEED };
-  if (type === 'boggle') return { type, minLength: BOGGLE_MIN, points: BOGGLE_POINTS.map(([from, pts]) => ({ from, pts })) };
+  if (type === 'wordz') return { type, minLength: WORDZ_MIN, points: WORDZ_POINTS.map(([from, pts]) => ({ from, pts })) };
   if (type === 'letters') return { type, minLength: LETTERS_MIN, nine: LETTERS_NINE_POINTS, seconds: TIMED_MS / 1000 };
   if (type === 'numbers') return { type, ...NUMBERS_POINTS, seconds: TIMED_MS / 1000 };
   if (type === 'connections') return { type, groups: CONNECTIONS_GROUPS, groupPoints: CONNECTIONS_GROUP_POINTS, solveBonus: CONNECTIONS_SOLVE_BONUS, speedMax: CONNECTIONS_SPEED_MAX };
@@ -3602,7 +3605,7 @@ async function route(req, res) {
       if (currentGameOf(me.id)) return send(res, 409, { error: IN_A_GAME });
       const invited = [...new Set((Array.isArray(b.invited) ? b.invited : []).map(String))]
         .filter(uid => uid !== me.id && db.users.some(u => u.id === uid && u.verified && !u.blocked));
-      const minutes = Math.min(Math.max(parseInt(b.minutes) || (b.type === 'boggle' ? 1 : b.type === 'connections' ? CONNECTIONS_DEFAULT_MINUTES : 5), 1), 180);   // Boggle runs for 1 minute, Connections for 10, unless the host chooses, the word game for 5
+      const minutes = Math.min(Math.max(parseInt(b.minutes) || (b.type === 'wordz' ? 1 : b.type === 'connections' ? CONNECTIONS_DEFAULT_MINUTES : 5), 1), 180);   // Wordz runs for 1 minute, Connections for 10, unless the host chooses, the word game for 5
       const now = Date.now();
       if (b.type === 'letters' || b.type === 'numbers') {
         if (b.type === 'letters' && !UK_WORDS.size) return send(res, 503, { error: 'The Letters game is not available right now.' });
@@ -3643,10 +3646,10 @@ async function route(req, res) {
         pushGameInvites(me, g);
         return send(res, 200, publicGame(g, me.id));
       }
-      if (b.type === 'boggle') {
-        if (!UK_WORDS.size) return send(res, 503, { error: 'Boggle is not available right now.' });
-        const newId = id(), { seriesId, roundNo } = nextRound(b, newId, p => p.type === 'boggle');
-        const g = { id: newId, type: 'boggle', hostId: me.id, grid: drawBoggle(), createdAt: now, deadline: now + minutes * 60_000, seriesId, roundNo,
+      if (b.type === 'wordz') {
+        if (!UK_WORDS.size) return send(res, 503, { error: 'Wordz is not available right now.' });
+        const newId = id(), { seriesId, roundNo } = nextRound(b, newId, p => p.type === 'wordz');
+        const g = { id: newId, type: 'wordz', hostId: me.id, grid: drawWordz(), createdAt: now, deadline: now + minutes * 60_000, seriesId, roundNo,
           invited, players: { [me.id]: { joinedAt: now, words: [] } } };
         db.games.push(g);
         save();
@@ -3738,7 +3741,7 @@ async function route(req, res) {
     if (req.method === 'POST' && p === '/api/game/guess') {
       const g = db.games.find(x => x.id === b.id);
       if (!g) return send(res, 404, { error: 'Game not found' });
-      if (isTimed(g) || g.type === 'boggle' || g.type === 'anagram') return send(res, 400, { error: 'This game is not played by guessing a word.' });
+      if (isTimed(g) || g.type === 'wordz' || g.type === 'anagram') return send(res, 400, { error: 'This game is not played by guessing a word.' });
       const player = g.players[me.id];
       if (!player) return send(res, 403, { error: 'Join the game before guessing.' });
       if (gameStatus(g) === 'ended' || player.finishedAt) return send(res, 400, { error: 'This game has ended for you.' });
@@ -3758,7 +3761,7 @@ async function route(req, res) {
       save();
       return send(res, 200, publicGame(g, me.id));
     }
-    // ---- Boggle: the player has pressed these tiles, in this order. Is it a new word? ----
+    // ---- Wordz: the player has pressed these tiles, in this order. Is it a new word? ----
     // Annagram: the player has put every letter in order; the server says whether that is the word, and scores it if so.
     if (req.method === 'POST' && p === '/api/game/solve') {
       const g = db.games.find(x => x.id === b.id);
@@ -3779,18 +3782,18 @@ async function route(req, res) {
     }
     if (req.method === 'POST' && p === '/api/game/word') {
       const g = db.games.find(x => x.id === b.id);
-      if (!g || g.type !== 'boggle' || (g.hostId !== me.id && !g.invited.includes(me.id))) return send(res, 404, { error: 'Game not found' });
+      if (!g || g.type !== 'wordz' || (g.hostId !== me.id && !g.invited.includes(me.id))) return send(res, 404, { error: 'Game not found' });
       const player = g.players[me.id];
       if (!player) return send(res, 403, { error: 'Join the game first.' });
       if (gameStatus(g) === 'ended') return send(res, 400, { error: 'This game has ended.' });
-      const word = boggleWordFor(g.grid, b.path);
+      const word = wordzWordFor(g.grid, b.path);
       if (word === null) return send(res, 400, { error: 'Those tiles do not make a path.' });
       let result = 'none';
-      if (word.length >= BOGGLE_MIN && UK_WORDS.has(word)) {
+      if (word.length >= WORDZ_MIN && UK_WORDS.has(word)) {
         if (player.words.some(w => w.word === word)) result = 'dup';
         else { player.words.push({ word, at: Date.now() }); result = 'new'; save(); }
       }
-      return send(res, 200, { ...publicGame(g, me.id), result: { kind: result, word, points: result === 'none' ? 0 : boggleWordPoints(word.length) } });
+      return send(res, 200, { ...publicGame(g, me.id), result: { kind: result, word, points: result === 'none' ? 0 : wordzWordPoints(word.length) } });
     }
     // Connections: the host starts the shared clock, same as Letters and Numbers.
     if (req.method === 'POST' && p === '/api/game/connections/start') {

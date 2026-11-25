@@ -1064,7 +1064,7 @@ textarea{min-height:70px;resize:vertical}
 .gk-msg{flex:none;min-height:1.5em;font-size:clamp(16px,2.5vmin,24px);font-weight:650}
 .gk-msg.err{color:var(--danger)}
 .gk-msg.good{color:var(--aqua-ink)}
-/* Boggle */
+/* Wordz */
 .gk-grid.bog{justify-content:flex-start;gap:6px;min-height:0}
 .bog-now{font-size:clamp(30px,6.5vmin,64px);font-weight:850;letter-spacing:.06em;min-height:1.2em;line-height:1.1;overflow-wrap:anywhere}
 .bog-hint{font-size:clamp(14px,2.2vmin,20px);font-weight:600;letter-spacing:0;color:var(--muted)}
@@ -1079,7 +1079,7 @@ textarea{min-height:70px;resize:vertical}
 /* Wordcross */
 .tk-main.wc{flex-direction:column;gap:10px}
 /* On a wide screen (a PC or laptop) there is room to put the rack and controls beside the board instead of under
-   it, the same side-by-side layout the word game and Boggle already get from .tk-main's plain flex row. Both sides
+   it, the same side-by-side layout the word game and Wordz already get from .tk-main's plain flex row. Both sides
    are left at their natural content height (not stretched to fill the tall column), so there is no empty band of
    blank space below the board or below the last row of keys. The media query is kept after the plain rules below
    so it wins the cascade at a matching width, instead of being overridden back by them. */
@@ -1925,7 +1925,7 @@ async function openGame(id) {
   }, 2500);
 }
 // The alphabet board is the default; the only way off it is the explicit "Use the device keyboard instead" in its menu.
-const gameBoardWanted = () => (S.game && S.game.type === 'anagram' ? false : S.game && S.game.type === 'boggle' ? true : S.game && S.game.type === 'wordcross' ? S.game.status === 'live' : ls.get('vgameboard') !== 'off') && gActive();   // Boggle and (once it is live) Wordcross are only played on the board
+const gameBoardWanted = () => (S.game && S.game.type === 'anagram' ? false : S.game && S.game.type === 'wordz' ? true : S.game && S.game.type === 'wordcross' ? S.game.status === 'live' : ls.get('vgameboard') !== 'off') && gActive();   // Wordz and (once it is live) Wordcross are only played on the board
 // Closing a game you are playing is leaving it, so it asks first. A finished game, or one you have only been invited to, just closes.
 function closeGame() {
   const g = S.game, me = g && S.user && g.players && g.players[S.user.id];
@@ -3041,13 +3041,13 @@ const GAME_BLURBS = {
   word: 'Everyone guesses the same word before time runs out.',
   letters: 'Nine random letters, and one minute to make the longest word you can. You start the round when everyone has joined.',
   numbers: 'Six numbers and a target. One minute to get as close to the target as you can with + − × ÷. You start the round when everyone has joined.',
-  boggle: 'A grid of 16 letters. Join touching tiles to spell as many words as you can before time runs out. Every word is recognised as you spell it.',
+  wordz: 'A grid of 16 letters. Join touching tiles to spell as many words as you can before time runs out. Every word is recognised as you spell it.',
   anagram: 'A jumbled word of 8 letters or more from a theme you choose, with a hint. Put the letters back in order before time runs out. The quicker you solve it, the more points you get.',
   connections: 'A grid of 16 words that sort into 4 groups of 4. Race to find them all first, or untick below to play as one team instead.',
   wordcross: 'A tile-and-board word game for 2 to 4 people, in turn: build words on a shared board from the letters you hold, with no clock on your turn. You start the round when everyone has joined.',
 };
-const GAME_MINUTES = { word: 5, boggle: 1, anagram: 5, connections: 10 };   // the length offered when starting a game that runs for a chosen time
-const timesLength = k => k === 'word' || k === 'boggle' || k === 'anagram' || k === 'connections';   // these run for a length of time chosen by whoever starts them
+const GAME_MINUTES = { word: 5, wordz: 1, anagram: 5, connections: 10 };   // the length offered when starting a game that runs for a chosen time
+const timesLength = k => k === 'word' || k === 'wordz' || k === 'anagram' || k === 'connections';   // these run for a length of time chosen by whoever starts them
 // A few playing facts about someone, as small symbols with the numbers beside them: games played, games won, games played with me, and whether
 // they are in a game right now. The words are there too (for screen readers and as a tooltip), so the symbols are never the only clue.
 function jnFacts(p) {
@@ -3157,7 +3157,7 @@ function inviteSheet() {
 function guessRow(word, result) {
   return h('div', { class: 'wg-row' }, [...word.toUpperCase()].map((ch, i) => h('span', { class: 'wg-tile ' + (result ? result[i] : '') }, ch)));
 }
-const GAME_KINDS = { word: 'Word game', letters: 'Letters', numbers: 'Numbers', boggle: 'Boggle', anagram: 'Annagram', connections: 'Connections', wordcross: 'Wordcross' };
+const GAME_KINDS = { word: 'Word game', letters: 'Letters', numbers: 'Numbers', wordz: 'Wordz', anagram: 'Annagram', connections: 'Connections', wordcross: 'Wordcross' };
 const FULL_GAMES = ['letters', 'numbers', 'anagram', 'connections'];   // the games played in the page that take the whole screen (see .app-game)
 const isTimedGame = g => !!g && (g.type === 'letters' || g.type === 'numbers' || g.type === 'connections');
 function gameCard(g) {
@@ -3770,7 +3770,7 @@ function jnStop() {
   JN.scrim?.remove(); JN.scrim = null;
 }
 
-const LEAGUE_COLUMNS = { word: 'Avg guesses', letters: 'Avg letters', numbers: 'Avg distance', boggle: 'Avg words', anagram: 'Avg seconds', connections: 'Avg groups', wordcross: 'Avg points' };
+const LEAGUE_COLUMNS = { word: 'Avg guesses', letters: 'Avg letters', numbers: 'Avg distance', wordz: 'Avg words', anagram: 'Avg seconds', connections: 'Avg groups', wordcross: 'Avg points' };
 function leagueView() {
   const game = S.leagueGame || 'word', L = (S.leagues || {})[game] || { rows: [], scoring: null }, rows = L.rows;
   const pick = h('div', { class: 'seg kind-seg', role: 'group', 'aria-label': 'League for' }, Object.entries(GAME_KINDS).map(([k, label]) =>
@@ -3799,8 +3799,8 @@ function leagueScoring(game, sc, rowCount) {
     h('p', {}, h('b', {}, 'The quicker you solve it, the more points you get. '), `Solving it earns ${sc.base} points, plus up to ${sc.speedMax} more for speed. The speed bonus is ${sc.speedMax} the moment you join and shrinks steadily to 0 at the deadline, measured against the whole length of the round.`),
     h('p', {}, h('b', {}, 'Whoever scores most in a round wins it. '), 'If two people are level, they both win. If you do not solve it you score 0, but the round still counts as one you played.'),
     h('p', { class: 'muted' }, h('b', {}, 'Columns. '), 'Played is the rounds you were in. Wins is the rounds you won. Avg seconds is how long you took, in the rounds you solved. Points is the total. Players are ranked by points, then by wins.'));
-  if (game === 'boggle') return h('details', { class: 'wg-score', open },
-    h('summary', {}, 'How the Boggle league is scored'),
+  if (game === 'wordz') return h('details', { class: 'wg-score', open },
+    h('summary', {}, 'How the Wordz league is scored'),
     h('p', {}, `Everyone gets the same grid of 16 letters and the same time to find words in it. A word is made by joining tiles that touch, up, down, across or diagonally, using each tile once. It needs at least ${sc.minLength} letters and has to be in our UK English dictionary. The Qu tile counts as two letters.`),
     h('p', {}, h('b', {}, 'Longer words score more: ')),
     h('table', { class: 'wg-league pts' }, h('tbody', {},
@@ -3849,7 +3849,7 @@ async function clearLeagueSheet() {
   confirmSheet({
     title: 'Clear the league tables?',
     preview: h('div', { class: 'confirm-card' }, lines.length ? lines.map((l, i) => h('div', { class: i ? 'muted' : '' }, l)) : h('b', {}, 'The tables are already empty')),
-    body: ["Everyone's totals in the Word game, Letters, Numbers, Boggle, Annagram, Connections and Wordcross leagues go back to nothing, for everybody.", 'Past games stay as they are, and rounds still in progress count once they finish. A copy of the data as it is now is saved in the backups folder on the server.'],
+    body: ["Everyone's totals in the Word game, Letters, Numbers, Wordz, Annagram, Connections and Wordcross leagues go back to nothing, for everybody.", 'Past games stay as they are, and rounds still in progress count once they finish. A copy of the data as it is now is saved in the backups folder on the server.'],
     confirmLabel: 'Clear the leagues', keepLabel: 'Cancel',
     onConfirm: async () => {
       const r = await api('/api/admin/league/reset', {});
@@ -3942,7 +3942,7 @@ function liveGameView() {
   const g = S.game;
   if (!g) return h('p', { class: 'muted loading-pulse' }, 'Loading…');
   if (isTimedGame(g)) return tgView();
-  if (g.type === 'boggle') return boggleScreen();
+  if (g.type === 'wordz') return wordzScreen();
   if (g.type === 'wordcross') return wordcrossScreen();
   if (g.type === 'anagram') return agScreen();
   const back = h('button', { class: 'btn small', onclick: closeGame }, '‹ All games');
@@ -4693,7 +4693,7 @@ const GX_ACTIONS = { none: 'Do nothing', tap: 'Tap (what the pointer is over)', 
 // is open right now; GX.set.over[screen][gesture] is 'use' (the general setting, the default) or one of that screen's own action keys.
 const GX_SCREENS = {
   talk: { title: 'On this Talk board', actions: { speak: 'Say the sentence', clearWord: 'Clear the word' } },
-  word: { title: 'On this board', actions: { clear: 'Clear the word' } },   // the word game and Boggle share one set of board settings already
+  word: { title: 'On this board', actions: { clear: 'Clear the word' } },   // the word game and Wordz share one set of board settings already
   annagram: { title: 'On this board', actions: { clear: 'Clear the word' } },
 };
 function gxScreen() {
@@ -4911,7 +4911,7 @@ function gxFlash(text, ms = 1400) { CAM.flash = text; clearTimeout(GX.flashT); G
 // A board's own action (not one of the general ones): calls the real function the board's own button for it uses, so it behaves exactly the same way.
 const GX_SCREEN_FIRE = {
   talk: { speak: () => talkAct('speak'), clearWord: () => talkAct('clearWord') },
-  word: { clear: () => gameClear() },   // gameClear already calls boggleClear for a Boggle game
+  word: { clear: () => gameClear() },   // gameClear already calls wordzClear for a Wordz game
   annagram: { clear: () => agClear() },
 };
 function gxAct(a, label, screen) {
@@ -4955,7 +4955,7 @@ function gxKey(key) {
   else if (key === ' ') edit(' ');
   else if (key === 'Enter' && t.form && t.tagName === 'INPUT') t.form.requestSubmit ? t.form.requestSubmit() : t.form.submit();
 }
-// The Delete gesture: presses the board's own visible Delete key (the Talk board's ⌫, or the word game, Boggle and Annagram's Delete
+// The Delete gesture: presses the board's own visible Delete key (the Talk board's ⌫, or the word game, Wordz and Annagram's Delete
 // key) exactly as a Tap on it would, with its own press flash, sound and haptic (see press()), rather than only sending a bare
 // Backspace that the board quietly acts on behind the scenes while the key itself never looks pressed. A focused text field (where
 // there is no such key to press) still just gets an ordinary Backspace, as before.
@@ -5710,10 +5710,10 @@ function gameAboutFit() {
 }
 function buildGameBoard() {
   const ui = G.ui;
-  const bog = S.game && S.game.type === 'boggle';
+  const bog = S.game && S.game.type === 'wordz';
   const wc = S.game && S.game.type === 'wordcross';
   ui.round = h('span', {});
-  ui.title = h('b', { class: 'tk-title' }, bog ? 'Boggle' : wc ? 'Wordcross' : 'Word game', ' · ', ui.round);
+  ui.title = h('b', { class: 'tk-title' }, bog ? 'Wordz' : wc ? 'Wordcross' : 'Word game', ' · ', ui.round);
   ui.time = h('span', { class: 'tk-chip', role: 'timer' });
   ui.cam = h('span', { class: 'tk-chip', hidden: true, role: 'status' });
   ui.ask = h('button', { class: 'tk-chip tk-ask', type: 'button', hidden: true, onclick: () => gameAskSheet() });
@@ -5733,7 +5733,7 @@ function buildGameBoard() {
     ui.closeBtn);
   ui.top = top;
   // Everyone playing's progress, live, as a count only (never which letters), exactly as the full game screen shows it --
-  // only built up for the word game itself: Boggle and Wordcross score differently and show their own standings instead.
+  // only built up for the word game itself: Wordz and Wordcross score differently and show their own standings instead.
   ui.standings = h('div', { class: 'gk-standings', role: 'group', 'aria-label': "Everyone's progress" });
   ui.grid = h('div', { class: 'gk-grid' + (bog ? ' bog' : wc ? ' wc' : ''), role: 'group', 'aria-label': bog ? 'Your word and the words you have found' : wc ? 'The board' : 'Your guesses' });
   ui.result = h('p', { class: 'gk-result', hidden: true });
@@ -5743,7 +5743,7 @@ function buildGameBoard() {
   ui.select = h('button', { class: 'tk-select', type: 'button', 'aria-label': 'Select the highlighted item', onclick: () => scanSelect() });
   ui.hidden = h('div', { class: 'tk-hidden' });
   ui.main = h('div', { class: 'tk-main gk-main' + (wc ? ' wc' : '') }, ui.grid, h('div', { class: 'tk-boardwrap' }, ui.board, ui.select));
-  G.el = h('div', { class: 'tk gk', role: 'region', 'aria-label': bog ? 'Boggle board' : wc ? 'Wordcross board' : 'Word game alphabet board' }, top, ui.standings, ui.main, ui.hidden);
+  G.el = h('div', { class: 'tk gk', role: 'region', 'aria-label': bog ? 'Wordz board' : wc ? 'Wordcross board' : 'Word game alphabet board' }, top, ui.standings, ui.main, ui.hidden);
   // The how-to-play text is only shown when all of it fits beside the title and chips; a sentence cut off mid-way is worse than none.
   if (window.ResizeObserver) { G.fit = new ResizeObserver(gameAboutFit); G.fit.observe(G.el); G.fit.observe(ui.title.parentNode); }
   document.body.append(G.el);
@@ -5757,9 +5757,9 @@ function renderGameKeys() {
   ui.keys.replaceChildren();
   const act = (cls, glyph, label, aria, fn, name) => key('act ' + cls, [h('span', { class: 'g' }, glyph), h('small', {}, label)], aria, fn, { 'data-act': name });
   const row = (cls, order, cols, kids, label) => h('div', { class: 'tk-row ' + cls, 'data-row': '', 'data-order': String(order), style: `--cols:${cols}`, role: 'group', 'aria-label': label }, kids);
-  if (S.game && S.game.type === 'boggle') {   // sixteen tiles, then Delete and Clear (or, once the round is over, one big New game key)
+  if (S.game && S.game.type === 'wordz') {   // sixteen tiles, then Delete and Clear (or, once the round is over, one big New game key)
     const grid = S.game.grid;
-    for (let r = 0; r < 4; r++) ui.keys.append(row('letters bog', 1 + r, 4, [0, 1, 2, 3].map(c => { const i = r * 4 + c; return key('ch letter bogtile', h('span', { class: 'bl' }, grid[i]), `Tile ${grid[i]}`, () => bogglePress(i), { 'data-tile': String(i) }); }), `Tiles, row ${r + 1}`));
+    for (let r = 0; r < 4; r++) ui.keys.append(row('letters bog', 1 + r, 4, [0, 1, 2, 3].map(c => { const i = r * 4 + c; return key('ch letter bogtile', h('span', { class: 'bl' }, grid[i]), `Tile ${grid[i]}`, () => wordzPress(i), { 'data-tile': String(i) }); }), `Tiles, row ${r + 1}`));
     if (G.over) ui.keys.append(row('main over', 5, 1, [act('say', '▶', 'Next round', 'Start the next round with the same players and the same time', gameNewGame, 'newgame')], 'Next round'));
     else ui.keys.append(row('main', 5, 2, [act('del', '⌫', 'Delete', 'Take back the last tile', gameDelete, 'delete'), act('', '✕', 'Clear', 'Clear the word and start again', gameClear, 'clear')], 'Main controls'));
     return;
@@ -5789,10 +5789,10 @@ function gameLetter(ch) {
   if (!G.open || !gActive() || G.busy || G.word.length >= 5) return;
   G.word += ch; G.msg = ''; renderGameBoard();
 }
-function gameDelete() { if (G.open && S.game && S.game.type === 'boggle') return boggleDelete(); if (!G.open || G.busy || !G.word) return; G.word = G.word.slice(0, -1); G.msg = ''; renderGameBoard(); }
-function gameClear() { if (G.open && S.game && S.game.type === 'boggle') return boggleClear(); if (!G.open || G.busy || !G.word) return; G.word = ''; G.msg = ''; renderGameBoard(); }
+function gameDelete() { if (G.open && S.game && S.game.type === 'wordz') return wordzDelete(); if (!G.open || G.busy || !G.word) return; G.word = G.word.slice(0, -1); G.msg = ''; renderGameBoard(); }
+function gameClear() { if (G.open && S.game && S.game.type === 'wordz') return wordzClear(); if (!G.open || G.busy || !G.word) return; G.word = ''; G.msg = ''; renderGameBoard(); }
 async function gameEnter() {
-  if (!G.open || G.busy || !gActive() || (S.game && S.game.type === 'boggle')) return;   // Boggle has no Guess: a word is recognised as it is spelled
+  if (!G.open || G.busy || !gActive() || (S.game && S.game.type === 'wordz')) return;   // Wordz has no Guess: a word is recognised as it is spelled
   if (G.word.length !== 5) { G.msg = 'A guess needs 5 letters.'; G.msgErr = true; renderGameBoard(); return; }
   G.busy = true; G.msg = ''; renderGameBoard();
   const gid = G.id;
@@ -5807,37 +5807,37 @@ async function gameEnter() {
   G.busy = false;
   if (G.open) { renderGameBoard(); scanRefresh(); }
 }
-// ----- Boggle on the board -----
+// ----- Wordz on the board -----
 // The tiles pressed so far are G.path (tile numbers 0 to 15). After every tile the server is asked whether the letters so far are a new
 // word; if they are it is added to the list at once and the path is cleared, ready for the next word. A word already in the list is not
 // added again and the path is NOT cleared: the player keeps going to make a longer word that is new, or clears the path (Clear, the Escape
 // key, or the gesture) and starts again.
-const boggleTouching = (a, b) => a !== b && Math.abs((a % 4) - (b % 4)) <= 1 && Math.abs(Math.floor(a / 4) - Math.floor(b / 4)) <= 1;
-const boggleLetters = path => path.map(i => S.game.grid[i].toLowerCase()).join('');
-const boggleWordPoints = n => n < 3 ? 0 : n >= 8 ? 11 : n === 7 ? 5 : n === 6 ? 3 : n === 5 ? 2 : 1;
+const wordzTouching = (a, b) => a !== b && Math.abs((a % 4) - (b % 4)) <= 1 && Math.abs(Math.floor(a / 4) - Math.floor(b / 4)) <= 1;
+const wordzLetters = path => path.map(i => S.game.grid[i].toLowerCase()).join('');
+const wordzWordPoints = n => n < 3 ? 0 : n >= 8 ? 11 : n === 7 ? 5 : n === 6 ? 3 : n === 5 ? 2 : 1;
 // Which tiles can be pressed right now: any to begin; then only a tile touching the last one that is not already in the word. The last
 // tile can be pressed to take it back.
-function boggleAllowed(i) {
+function wordzAllowed(i) {
   if (!gActive()) return false;
   const p = G.path;
   if (!p.length) return true;
   const last = p[p.length - 1];
-  return i === last || (!p.includes(i) && boggleTouching(last, i));
+  return i === last || (!p.includes(i) && wordzTouching(last, i));
 }
-function bogglePress(i) {
-  if (!G.open || !boggleAllowed(i)) return;
+function wordzPress(i) {
+  if (!G.open || !wordzAllowed(i)) return;
   const p = G.path;
   G.seq++; G.msg = ''; G.msgErr = false; G.good = false;
   if (p.length && i === p[p.length - 1]) p.pop(); else p.push(i);
-  renderBoggleBoard();
-  if (p.length && p[p.length - 1] === i) boggleCheck();
+  renderWordzBoard();
+  if (p.length && p[p.length - 1] === i) wordzCheck();
 }
-function boggleDelete() { if (!G.open || !G.path.length) return; G.seq++; G.path.pop(); G.msg = ''; G.good = false; renderBoggleBoard(); }
-function boggleClear() { if (!G.open || !G.path.length) return; G.seq++; G.path = []; G.msg = ''; G.good = false; renderBoggleBoard(); }
+function wordzDelete() { if (!G.open || !G.path.length) return; G.seq++; G.path.pop(); G.msg = ''; G.good = false; renderWordzBoard(); }
+function wordzClear() { if (!G.open || !G.path.length) return; G.seq++; G.path = []; G.msg = ''; G.good = false; renderWordzBoard(); }
 const bogCount = g => { const me = g && g.players[S.user.id]; return me && me.words ? me.words.length : 0; };
-async function boggleCheck() {
+async function wordzCheck() {
   const path = G.path.slice(), id = G.id, seq = G.seq;
-  if (boggleLetters(path).length < 3) return;
+  if (wordzLetters(path).length < 3) return;
   try {
     const r = await api('/api/game/word', { id, path });
     if (!G.open || G.id !== id) return;
@@ -5851,7 +5851,7 @@ async function boggleCheck() {
     }
     G.msgErr = false;
   } catch (ex) { if (G.open && seq === G.seq) { G.msg = ex.message; G.msgErr = true; } }
-  if (G.open) { renderBoggleBoard(); scanRefresh(); }
+  if (G.open) { renderWordzBoard(); scanRefresh(); }
 }
 // While the board is open, a small note says someone is asking to join (the answer is given on the game screen, behind the board).
 function gameAskChip() {
@@ -5874,7 +5874,7 @@ function gameAskSheet() {
   [...document.querySelectorAll('.scrim')].pop().classList.add('top');   // above the board
   draw();
 }
-function renderBoggleBoard() {
+function renderWordzBoard() {
   const { ui } = G, g = S.game;
   if (!G.open || !ui || !g) return;
   gameAskChip();
@@ -5882,7 +5882,7 @@ function renderBoggleBoard() {
   const over = me ? !active : (g.status === 'ended' || Date.now() >= g.deadline);
   if (over !== G.over) { G.over = over; G.readyAt = over ? Date.now() + 1500 : 0; renderGameKeys(); scanRefresh(); }
   if (!active && G.path.length) G.path = [];
-  const word = boggleLetters(G.path);
+  const word = wordzLetters(G.path);
   // left: the word being made, the count, and the list of words found (newest first)
   const score = words.reduce((n, w) => n + (w.points || 0), 0);
   ui.grid.replaceChildren(
@@ -5901,7 +5901,7 @@ function renderBoggleBoard() {
   const order = {}; G.path.forEach((i, n) => { order[i] = n + 1; });
   ui.keys.querySelectorAll('.tk-key.bogtile').forEach(k => {
     const i = +k.dataset.tile, n = order[i], letter = g.grid[i], last = n && n === G.path.length;
-    k.disabled = !boggleAllowed(i);
+    k.disabled = !wordzAllowed(i);
     k.classList.toggle('sel', !!n); k.classList.toggle('last', !!last);
     k.setAttribute('aria-label', `Tile ${letter}, row ${Math.floor(i / 4) + 1} column ${(i % 4) + 1}` + (n ? `, number ${n} in your word${last ? ', press to take it back' : ''}` : ''));
   });
@@ -5915,7 +5915,7 @@ function renderBoggleBoard() {
 // A standard 15 x 15 board, played in turn. Placing a tile never needs a drag: tap a tile in your rack to hold it,
 // then either tap the square you want (anyone pointing or touching can), or move the highlighted square with the four
 // arrow keys and press the one button that places or picks a tile up (anyone who cannot point precisely can, the same
-// choice Boggle gives). A tile placed this turn stays "pending", shown differently, and still yours to take back,
+// choice Wordz gives). A tile placed this turn stays "pending", shown differently, and still yours to take back,
 // until Play word sends the whole move to the server at once; Clear puts everything pending back in your rack. None
 // of this lives on the server until Play word: G.wcStaged, G.wcHeld and G.wcCursor are this device's own idea of what
 // is being built, same as Annagram's AG.picked.
@@ -6360,11 +6360,11 @@ function agContent() {
   }
   return out;
 }
-// ----- Boggle on the ordinary game screen: who is playing, your list, the results. The playing itself happens on the board. -----
-function boggleScreen() {
+// ----- Wordz on the ordinary game screen: who is playing, your list, the results. The playing itself happens on the board. -----
+function wordzScreen() {
   const g = S.game, me = g.players[S.user.id], ended = g.status === 'ended';
   const back = h('button', { class: 'btn small', onclick: closeGame }, '‹ All games');
-  const out = [h('div', { class: 'nav' }, back, h('div', { class: 'wg-head' }, h('b', {}, `Round ${g.roundNo || 1} · ${g.hostId === S.user.id ? 'your Boggle game' : `${g.hostName}'s Boggle game`}`),
+  const out = [h('div', { class: 'nav' }, back, h('div', { class: 'wg-head' }, h('b', {}, `Round ${g.roundNo || 1} · ${g.hostId === S.user.id ? 'your Wordz game' : `${g.hostName}'s Wordz game`}`),
     ended ? h('span', { class: 'muted' }, ' · finished') : countdownSpan(g.deadline, ' · ')))];
   const rows = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p })).sort((a, b) => (b.points || 0) - (a.points || 0) || String(a.name).localeCompare(b.name));
   out.push(jnRequests(g));
@@ -6399,7 +6399,7 @@ function renderGameBoard() {
   const { ui } = G, g = S.game;
   if (!G.open || !ui || !g) return;
   if (ui.round) ui.round.textContent = `Round ${g.roundNo || 1}`;
-  if (g.type === 'boggle') return renderBoggleBoard();
+  if (g.type === 'wordz') return renderWordzBoard();
   if (g.type === 'wordcross') return renderWordcrossBoard();
   gameAskChip();
   const me = gMe(), done = g.players ? (me ? me.guesses : []) : [], active = gActive(), cur = done.length;
@@ -6474,8 +6474,8 @@ function gameKeydown(e) {
   if (G.menu && e.key === 'Escape' && !document.querySelector('.scrim')) { e.preventDefault(); gameMenuClose(); return; }
   if (G.menu || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
-  const bog = S.game && S.game.type === 'boggle';
-  if (bog && e.key === 'Escape') { e.preventDefault(); boggleClear(); return; }   // clears the whole word and starts again
+  const bog = S.game && S.game.type === 'wordz';
+  if (bog && e.key === 'Escape') { e.preventDefault(); wordzClear(); return; }   // clears the whole word and starts again
   if (G.set.mode === 'scan') { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); scanSelect(); } return; }
   if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;   // let a focused key work normally
   if (S.game && S.game.type === 'wordcross') {   // arrow keys move the cursor; placing, passing and so on are the on-screen buttons only
@@ -6484,7 +6484,7 @@ function gameKeydown(e) {
     else if (e.key === 'Enter') { e.preventDefault(); wcPlaceOrPickup(); } else if (e.key === 'Escape') { e.preventDefault(); wcClearStaged(); }
     return;
   }
-  if (bog) { if (e.key === 'Backspace') { e.preventDefault(); boggleDelete(); } return; }
+  if (bog) { if (e.key === 'Backspace') { e.preventDefault(); wordzDelete(); } return; }
   if (/^[a-z]$/i.test(e.key)) { e.preventDefault(); gameLetter(e.key.toLowerCase()); }
   else if (e.key === 'Backspace') { e.preventDefault(); gameDelete(); }
   else if (e.key === 'Enter') { e.preventDefault(); gameEnter(); }
@@ -6512,7 +6512,7 @@ function gameMenu(refresh) {
   const wasScroll = ui.menu ? ui.menu.scrollTop : 0;
   ui.menu?.remove();
   G.menu = true; stopScan();
-  const s = G.set, bog = S.game && S.game.type === 'boggle';
+  const s = G.set, bog = S.game && S.game.type === 'wordz';
   const seg = (opts, cur, set) => h('div', { class: 'seg', role: 'group' }, opts.map(([v, label]) => h('button', { type: 'button', 'aria-pressed': cur === v, onclick: () => set(v) }, label)));
   const range = (min, max, step, val, fmt, set, label) => {
     const out = h('output', {}, fmt(val));
@@ -6524,7 +6524,7 @@ function gameMenu(refresh) {
   ui.camStatus = h('p', { class: 'muted', style: 'margin:6px 0' }, CAM.note || (CAM.on ? '' : 'Off'));
   ui.menu = h('div', { class: 'tk-menu', role: 'dialog', 'aria-label': 'Alphabet board settings' },
     h('div', { class: 'tk-menu-in' },
-      h('div', { class: 'tk-menu-head' }, h('h2', {}, bog ? 'Boggle board' : 'Alphabet board'), h('div', { class: 'tk-menu-btns' },
+      h('div', { class: 'tk-menu-head' }, h('h2', {}, bog ? 'Wordz board' : 'Alphabet board'), h('div', { class: 'tk-menu-btns' },
         h('button', { class: 'btn', type: 'button', onclick: () => closeGameBoard() }, 'Close game'),
         h('button', { class: 'btn primary', type: 'button', onclick: gameMenuClose }, 'Back to the board'))),
       h('p', { class: 'muted tk-note' }, bog ? 'These settings are kept on this device, and are the same ones the word game uses. The board has the 16 tiles, Delete and Clear. A word is added the moment it is spelled, so there is no Guess.' : 'These settings are kept on this device. The board has the letters A to Z, Delete, Clear and Guess, and nothing else.'),
@@ -6875,7 +6875,7 @@ function deleteUserSheet(u) {
     h('li', {}, 'Their account and sign-in'),
     u.visits ? h('li', {}, `${plural(u.visits, 'visit', 'visits')}${u.pictures ? `, and the ${plural(u.pictures, 'picture', 'pictures')} on them` : ''}`) : null,
     u.leagueGames ? h('li', {}, `Their league records (${plural(u.leagueGames, 'game', 'games')} played, ${u.points} points in all)`) : null,
-    u.gamesHosted ? h('li', {}, `${plural(u.gamesHosted, 'game', 'games')} they started (word, Letters, Numbers, Boggle or Annagram), with every player's answers in them`) : null,
+    u.gamesHosted ? h('li', {}, `${plural(u.gamesHosted, 'game', 'games')} they started (word, Letters, Numbers, Wordz or Annagram), with every player's answers in them`) : null,
     u.boardsOwned ? h('li', {}, `${plural(u.boardsOwned, 'Talk board', 'Talk boards')} they own, with all ${plural(u.ownedBoardMessages, 'message', 'messages')} in ${u.boardsOwned === 1 ? 'it' : 'them'}, including what other people said. Everyone on ${u.boardsOwned === 1 ? 'it' : 'them'} loses ${u.boardsOwned === 1 ? 'it' : 'them'}`) : null,
   ].filter(Boolean);
   const stays = [
@@ -7176,7 +7176,7 @@ function settingsSheet() {
       h('b', {}, 'Danger zone'),
       h('p', { class: 'muted', style: 'margin:4px 0 8px' }, 'Delete every booking and its pictures. Settings, hours, the timetable and blocked slots are kept.'),
       h('button', { class: 'btn danger', type: 'button', onclick: () => resetBookingsSheet(close) }, 'Reset all bookings…'),
-      h('p', { class: 'muted', style: 'margin:12px 0 8px' }, "Take everyone's league totals (Word game, Letters, Numbers, Boggle and Annagram) back to nothing. Past games are kept."),
+      h('p', { class: 'muted', style: 'margin:12px 0 8px' }, "Take everyone's league totals (Word game, Letters, Numbers, Wordz and Annagram) back to nothing. Past games are kept."),
       h('button', { class: 'btn danger', type: 'button', onclick: () => clearLeagueSheet() }, 'Clear the league tables…')),
     h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), saveBtn)));
 }

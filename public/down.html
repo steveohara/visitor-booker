@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <title>Visit booker is taking a short break</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23d9775b'/%3E%3Cpath d='M32 47s-14-8.6-14-18.2C18 23.6 21.8 20 26.2 20c2.7 0 4.6 1.4 5.8 3.3 1.2-1.9 3.1-3.3 5.8-3.3 4.4 0 8.2 3.6 8.2 8.8C46 38.4 32 47 32 47z' fill='%23fff8f0'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #fbf6ef;
+      --bg-glow: #fde9d7;
+      --card: #ffffff;
+      --ink: #3a2f28;
+      --ink-soft: #6e6058;
+      --accent: #d9775b;
+      --accent-ink: #ffffff;
+      --accent-soft: #f6dccf;
+      --sage: #8fae8b;
+      --sage-soft: #e3ede0;
+      --line: #eadfd3;
+      --shadow: 0 1px 2px rgba(58, 47, 40, .05), 0 12px 40px rgba(58, 47, 40, .08);
+
+      /* illustration */
+      --wall: #fde9d7;
+      --sky: #cfe4ee;
+      --frame: #ffffff;
+      --sill: #e8d3bd;
+      --cup: #ffffff;
+      --cup-line: #c9b5a3;
+      --tea: #b9805a;
+      --steam: #c9b5a3;
+      --sun: #f6c76b;
+      --cloud: #ffffff;
+      --vase: #8fae8b;
+      --petal-a: #e89a7f;
+      --petal-b: #f2c46d;
+      --petal-c: #c7a3d6;
+      --stem: #6f9a6a;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1f1a17;
+        --bg-glow: #2b211c;
+        --card: #2a2320;
+        --ink: #f3e9df;
+        --ink-soft: #c2b3a7;
+        --accent: #e88d70;
+        --accent-ink: #2a1a12;
+        --accent-soft: #4a3026;
+        --sage: #9fbe9b;
+        --sage-soft: #2e3a2d;
+        --line: #3b322d;
+        --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 40px rgba(0, 0, 0, .35);
+
+        --wall: #33281f;
+        --sky: #26344a;
+        --frame: #4a3e36;
+        --sill: #5a4a3e;
+        --cup: #efe5da;
+        --cup-line: #9d8b7d;
+        --tea: #8a5a3c;
+        --steam: #8d7d71;
+        --sun: #f2e3b3;   /* becomes a moon */
+        --cloud: #3a4a63;
+        --vase: #7f9e7b;
+        --stem: #7fa77a;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { margin: 0; }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+      background:
+        radial-gradient(ellipse 80% 60% at 50% 0%, var(--bg-glow), transparent 70%),
+        var(--bg);
+      color: var(--ink);
+      font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 17px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      padding: 28px 28px 32px;
+      text-align: center;
+    }
+
+    .art {
+      display: block;
+      width: 100%;
+      max-width: 340px;
+      height: auto;
+      margin: 0 auto 8px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 10px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: .01em;
+    }
+
+    .eyebrow svg { width: 14px; height: 14px; flex: none; }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 6vw, 32px);
+      line-height: 1.2;
+      font-weight: 700;
+      letter-spacing: -.01em;
+      text-wrap: balance;
+    }
+
+    .lead {
+      margin: 0 auto 24px;
+      max-width: 44ch;
+      color: var(--ink-soft);
+      text-wrap: pretty;
+    }
+
+    .reassure {
+      list-style: none;
+      margin: 0 0 26px;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .reassure li {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: var(--sage-soft);
+    }
+
+    .reassure .icon {
+      flex: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: var(--card);
+    }
+
+    .reassure .icon svg { width: 20px; height: 20px; }
+
+    .reassure strong { display: block; font-weight: 650; }
+    .reassure span { color: var(--ink-soft); font-size: 15px; }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    button {
+      appearance: none;
+      border: 0;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 650;
+      color: var(--accent-ink);
+      background: var(--accent);
+      padding: 14px 28px;
+      min-height: 52px;
+      border-radius: 999px;
+      box-shadow: 0 6px 18px rgba(217, 119, 91, .28);
+      transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+    }
+
+    button:hover { filter: brightness(1.05); transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+    .countdown {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-soft);
+      min-height: 1.6em;
+    }
+
+    .signoff {
+      margin: 26px 0 0;
+      padding-top: 20px;
+      border-top: 1px dashed var(--line);
+      font-size: 15px;
+      color: var(--ink-soft);
+    }
+
+    .signoff .heart { color: var(--accent); }
+
+    /* gentle motion */
+    .steam path {
+      animation: rise 3.6s ease-in-out infinite;
+      transform-box: fill-box;
+      transform-origin: center bottom;
+    }
+    .steam path:nth-child(2) { animation-delay: 1.2s; }
+    .steam path:nth-child(3) { animation-delay: 2.4s; }
+
+    @keyframes rise {
+      0%   { opacity: 0; transform: translateY(6px) scaleY(.85); }
+      30%  { opacity: .9; }
+      100% { opacity: 0; transform: translateY(-10px) scaleY(1.05); }
+    }
+
+    .cloud { animation: drift 14s ease-in-out infinite alternate; }
+    @keyframes drift { from { transform: translateX(-6px); } to { transform: translateX(10px); } }
+
+    .flowers { transform-origin: 268px 196px; animation: sway 6s ease-in-out infinite alternate; }
+    @keyframes sway { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+
+    @media (max-width: 420px) {
+      main { padding: 22px 18px 26px; border-radius: 22px; }
+      body { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <!-- Illustration: a window, a cup of tea and some flowers on the sill -->
+    <svg class="art" viewBox="0 0 360 240" role="img" aria-labelledby="art-title">
+      <title id="art-title">A cup of tea and a small vase of flowers on a sunny windowsill</title>
+
+      <!-- wall -->
+      <rect x="0" y="0" width="360" height="240" rx="24" fill="var(--wall)"/>
+
+      <!-- window -->
+      <rect x="70" y="22" width="220" height="160" rx="14" fill="var(--frame)"/>
+      <rect x="80" y="32" width="200" height="140" rx="8" fill="var(--sky)"/>
+      <circle cx="232" cy="72" r="20" fill="var(--sun)"/>
+      <g class="cloud">
+        <path d="M110 104c0-9 7-16 16-16 6 0 11 3 14 8 2-1 4-1 6-1 8 0 14 6 14 14H110z" fill="var(--cloud)"/>
+        <path d="M188 134c0-6 5-11 11-11 4 0 8 2 10 6l4-1c6 0 10 4 10 10h-35z" fill="var(--cloud)" opacity=".85"/>
+      </g>
+      <rect x="177" y="32" width="6" height="140" fill="var(--frame)"/>
+      <rect x="80" y="99" width="200" height="6" fill="var(--frame)"/>
+
+      <!-- sill -->
+      <rect x="52" y="178" width="256" height="16" rx="6" fill="var(--sill)"/>
+
+      <!-- cup of tea -->
+      <g>
+        <g class="steam" fill="none" stroke="var(--steam)" stroke-width="3" stroke-linecap="round">
+          <path d="M112 128c-6 6 6 10 0 18"/>
+          <path d="M126 122c-6 7 6 12 0 22"/>
+          <path d="M140 128c-6 6 6 10 0 18"/>
+        </g>
+        <path d="M152 160h6a10 10 0 0 1 0 20h-6" fill="none" stroke="var(--cup-line)" stroke-width="4"/>
+        <path d="M98 152h56v14a22 22 0 0 1-22 22h-12a22 22 0 0 1-22-22z" fill="var(--cup)" stroke="var(--cup-line)" stroke-width="2.5"/>
+        <ellipse cx="126" cy="152" rx="28" ry="5" fill="var(--tea)" stroke="var(--cup-line)" stroke-width="2.5"/>
+        <path d="M120 168c-2.4-3 0-6 3-6 1.6 0 2.6.8 3 1.8.4-1 1.4-1.8 3-1.8 3 0 5.4 3 3 6l-6 5.5z" fill="var(--accent)"/>
+        <ellipse cx="126" cy="190" rx="40" ry="3.5" fill="var(--cup-line)" opacity=".35"/>
+      </g>
+
+      <!-- flowers -->
+      <g class="flowers">
+        <path d="M268 178c-2-20-10-38-22-52" stroke="var(--stem)" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M268 178c0-24 2-44 6-64" stroke="var(--stem)" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M268 178c4-18 14-32 26-42" stroke="var(--stem)" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M262 150c-10-2-16 4-16 4s8 6 16 2z" fill="var(--stem)"/>
+        <path d="M276 146c10-4 16 2 16 2s-7 7-16 4z" fill="var(--stem)"/>
+
+        <g transform="translate(246 124)">
+          <circle r="7" cx="0" cy="-8" fill="var(--petal-a)"/><circle r="7" cx="8" cy="0" fill="var(--petal-a)"/>
+          <circle r="7" cx="0" cy="8" fill="var(--petal-a)"/><circle r="7" cx="-8" cy="0" fill="var(--petal-a)"/>
+          <circle r="5" fill="var(--petal-b)"/>
+        </g>
+        <g transform="translate(274 110)">
+          <circle r="7.5" cx="0" cy="-9" fill="var(--petal-b)"/><circle r="7.5" cx="9" cy="0" fill="var(--petal-b)"/>
+          <circle r="7.5" cx="0" cy="9" fill="var(--petal-b)"/><circle r="7.5" cx="-9" cy="0" fill="var(--petal-b)"/>
+          <circle r="5.5" fill="var(--petal-a)"/>
+        </g>
+        <g transform="translate(296 134)">
+          <circle r="6" cx="0" cy="-7" fill="var(--petal-c)"/><circle r="6" cx="7" cy="0" fill="var(--petal-c)"/>
+          <circle r="6" cx="0" cy="7" fill="var(--petal-c)"/><circle r="6" cx="-7" cy="0" fill="var(--petal-c)"/>
+          <circle r="4.5" fill="var(--petal-b)"/>
+        </g>
+
+        <path d="M252 170h32l-4 18a6 6 0 0 1-6 5h-12a6 6 0 0 1-6-5z" fill="var(--vase)"/>
+        <rect x="249" y="166" width="38" height="7" rx="3.5" fill="var(--vase)"/>
+      </g>
+    </svg>
+
+    <p class="eyebrow">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s-8-4.9-8-10.4C4 7.5 6.2 5.5 8.7 5.5c1.5 0 2.6.8 3.3 1.9.7-1.1 1.8-1.9 3.3-1.9 2.5 0 4.7 2 4.7 5.1C20 16.1 12 21 12 21z"/></svg>
+      Visit booker
+    </p>
+
+    <h1>We're taking a short break</h1>
+
+    <p class="lead">
+      Sorry, Visit booker isn't available just now. We know there's probably a lot on your mind,
+      and this is the last thing you need. We're working on it and should be back soon.
+    </p>
+
+    <ul class="reassure">
+      <li>
+        <span class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--sage)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/></svg>
+        </span>
+        <div>
+          <strong>Your bookings should be safe</strong>
+          <span>Visits you've already arranged should still be there when we're back. You don't need to book them again.</span>
+        </div>
+      </li>
+      <li>
+        <span class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--sage)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.4c1.8.8 3 2.6 3 4.6"/></svg>
+        </span>
+        <div>
+          <strong>Need to sort out a visit today?</strong>
+          <span>Get in touch with whoever manages the visiting schedule, or contact the ward or care home directly.</span>
+        </div>
+      </li>
+      <li>
+        <span class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--sage)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>
+        </span>
+        <div>
+          <strong>No need to do anything</strong>
+          <span>This page will keep checking and take you back as soon as Visit booker is up again.</span>
+        </div>
+      </li>
+    </ul>
+
+    <div class="actions">
+      <button type="button" id="retry">Try again</button>
+      <p class="countdown" id="countdown" aria-live="polite"></p>
+    </div>
+
+    <p class="signoff">
+      Thank you for your patience, and for being there for someone. <span class="heart" aria-hidden="true">&hearts;</span>
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      var button = document.getElementById('retry');
+      var label = document.getElementById('countdown');
+      var wait = 30;           // seconds between automatic checks
+      var left = wait;
+
+      function reload() {
+        label.textContent = 'Checking…';
+        window.location.reload();
+      }
+
+      function tick() {
+        if (document.hidden) return;        // pause while the tab isn't visible
+        left -= 1;
+        if (left <= 0) { reload(); return; }
+        label.textContent = 'We’ll check again in ' + left + ' second' + (left === 1 ? '' : 's') + '.';
+      }
+
+      button.addEventListener('click', reload);
+      label.textContent = 'We’ll check again in ' + left + ' seconds.';
+      setInterval(tick, 1000);
+    })();
+  </script>
+</body>
+</html>
