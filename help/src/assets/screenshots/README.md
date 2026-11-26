@@ -29,7 +29,10 @@ Put the `import` lines directly under the page's front matter, with a blank line
 | SMS reminders | `book-sheet-sms-optin` |
 | Accounts and email | `sign-in`, `create-account`, `confirm-code`, `account-settings` |
 | Push notifications | `settings-notifications` (made by `tests/screenshots/settings.js`) |
-| Admin guide | `admin-schedule`, `admin-slot-detail`, `admin-slot-message`, `admin-settings`, `admin-map-location` (made by `tests/screenshots/map-link.js`), `admin-timetable`, `admin-timetable-drag`, `admin-timetable-handle`, `admin-timetable-weekdays`, `admin-timetable-add`, `admin-timetable-edit` (made by `tests/screenshots/timetable.js`), `admin-users`, `admin-make-admin`, `admin-delete-user`, `admin-clear-league`, `admin-insights`, `admin-check-messages`, `admin-check-messages-problem`, `admin-message-user` |
+| Admin: Schedule, visits and timetable (`admin-schedule`) | `admin-schedule`, `admin-slot-detail`, `admin-slot-message`, `admin-timetable`, `admin-timetable-drag`, `admin-timetable-handle`, `admin-timetable-weekdays`, `admin-timetable-add`, `admin-timetable-edit` (the timetable ones made by `tests/screenshots/timetable.js`) |
+| Admin: Settings and messaging checks (`admin-settings`) | `admin-settings`, `admin-map-location` (made by `tests/screenshots/map-link.js`), `admin-check-messages`, `admin-check-messages-problem` |
+| Admin: Users and insights (`admin-users`) | `admin-users`, `admin-make-admin`, `admin-delete-user`, `admin-message-user`, `admin-insights` |
+| Admin: Resets and running the whole site (`admin-site`) | `admin-clear-league`, `operator-site`, `operator-boards`, `operator-delete` (the last three made by `tests/screenshots/operator.js`) |
 | Word game | `play-games`, `league`, `new-game-sheet`, `game-screen`, `game-board`, `game-board-menu`, `game-board-newgame`, `game-finished` |
 | Annagram | `annagram-new-game`, `annagram-playing`, `annagram-results`, `annagram-league` |
 | Connections | `connections-new-game`, `connections-lobby`, `connections-board`, `connections-results`, `connections-league` |

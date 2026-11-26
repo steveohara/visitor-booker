@@ -24,7 +24,7 @@ The Help is for ordinary visitors, carers and the admin, not developers.
 - **Every user-visible feature or change is in the Help in the same change:** a new page or a new/updated section, with plain
   UK English, short sentences and numbered steps for tasks. No em dashes, and no ` -- ` either (it is rendered as one); see `writing-style.md`. Say what happens, what the person sees and what to do if it goes wrong.
   No code, no jargon, no internal names.
-- Admin-only features go in the Admin guide, and say what is deleted or kept for anything destructive.
+- Admin-only features go in the Admin pages (an overview, `admin-guide`, and four others: `admin-schedule`, `admin-settings`, `admin-users`, `admin-site`; pick the one that matches where the feature lives in the app), and say what is deleted or kept for anything destructive.
 - Update any other page that mentions the changed behaviour (search the Help for it). Stale text is a bug.
 - Build it (`cd help && npm run build`) and make sure it passes. Then check the pages open and every image loads: serve the
   app on a test port and fetch `/help/<page>/`.

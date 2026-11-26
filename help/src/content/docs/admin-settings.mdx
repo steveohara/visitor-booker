@@ -1,0 +1,84 @@
+---
+title: Settings and messaging checks
+description: Settings and hours, putting a map link on the page, and checking that email and text messages work.
+---
+
+import Screenshot from '../../components/Screenshot.astro';
+import adminSettings from '../../assets/screenshots/admin-settings.png';
+import adminMapLocation from '../../assets/screenshots/admin-map-location.png';
+import checkMessages from '../../assets/screenshots/admin-check-messages.png';
+import checkProblem from '../../assets/screenshots/admin-check-messages-problem.png';
+import {Steps} from '@astrojs/starlight/components';
+
+## Settings
+
+<Screenshot src={adminSettings} alt="The Settings sheet: name, photo, title, location, notice, slot rules and visiting hours" caption="Settings & hours, opened from the Schedule tab." />
+
+Under **Admin → Settings** you can set:
+
+- the name of the person being visited (shown throughout the site, with an optional photo),
+- the site title, ward/location and a notice (ward rules, what to bring),
+- a map for the ward (see [Adding a map for the ward](#adding-a-map-for-the-ward)),
+- a custom browser-tab favicon,
+- slot length, bookings allowed per slot, max people per booking, and how far ahead people can book, and
+- visiting hours for each day of the week.
+
+The same sheet has **Check email and text settings…**, which sends a test message (see [Checking your email and text settings](#checking-your-email-and-text-settings) below).
+
+## Adding a map for the ward
+
+You can add a Google Maps link, so visitors can tap a small pin beside the ward name and find their way there. Nothing is loaded from Google while you do this. You find the place in Google Maps yourself and paste its link back here.
+
+<Screenshot src={adminMapLocation} alt="The Map location sheet: three steps, an Open Google Maps button, a box holding a pasted link, and Cancel and Use this link buttons" caption="The Map location sheet, opened from the pin beside Location / ward." />
+
+<Steps>
+
+1. In **Settings & hours**, type the ward or hospital in **Location / ward**. Then tap the **pin** button beside it.
+2. Tap **Open Google Maps**. A new tab opens and searches for what you typed.
+3. Pick the right place. If you can, zoom in to the entrance visitors should use. Tap **Share**, then **Copy link**.
+4. Go back to the site and paste the link into the **Google Maps link** box. Tap **Use this link**.
+5. The pin fills with colour and the note under **Location / ward** says visitors will see a map pin. Use **Check where it goes** to open the link and make sure it is the right place.
+6. Tap **Save**. Nothing is kept until you do.
+
+</Steps>
+
+Good to know:
+
+- A link from your phone's Share button (it starts `maps.app.goo.gl`) works, and so does one copied from the address bar of Google Maps on a computer. If your phone adds the place's name before the link, that is fine.
+- You can also paste a latitude and longitude, such as `51.5014, -0.1195`.
+- Only Google Maps links are accepted. Anything else gets a message saying so and nothing is changed.
+- To change the map, tap the pin again and paste a new link. To take it away, tap the pin, choose **Remove the map link**, then **Save**.
+- The text in **Location / ward** still shows as before. The map is an extra.
+- Pressing Escape on the map sheet closes only that sheet, so what you typed in Settings is kept.
+
+## Checking your email and text settings
+
+The email and text services are set up on the server, not in the app, so the way to know they work is to send one. Open
+**Settings & hours** and choose **Check email and text settings…**.
+
+<Screenshot src={checkMessages} alt="The Check email and text settings sheet after a test email and a test text were sent, each with a green message saying it was sent" caption="A test email and a test text, both sent." />
+
+<Steps>
+
+1. Under **Email**, check the address in the box (it starts as your own) and choose **Send test email**. Look in that inbox,
+   and in the spam folder if it does not turn up. The email says which address it was sent from.
+2. Under **Text messages**, type a UK mobile number and choose **Send test text**. The text says it is a test.
+3. Read the message under each button. It says **Sent** (or **Handed to** the text service) when the service took the
+   message. It says **Not sent**, with the reason, when it did not.
+
+</Steps>
+
+Each part also says what is set up: who email is sent from, and which text service is used and its sender name. It never
+shows the keys or passwords. If email or text messages are not set up, it says so and names the missing settings.
+
+<Screenshot src={checkProblem} alt="A test text that was not sent, with a red message explaining that the text service only texts verified numbers on a trial account" caption="When a service refuses, the message says why in plain words, then quotes the service." />
+
+- **A test text is a real text.** It may cost a few pence. To stop a mistake costing more, you can send ten test messages
+  in ten minutes. After that, wait a few minutes.
+- **"Handed to" is not "arrived".** The text service tells the site it accepted the text. It does not tell the site
+  whether the phone received it, so check the phone. If the text service accepted it but nothing arrives, look at the
+  delivery reports in the text service's own dashboard.
+- **Email in the spam folder** usually means the sender's domain has not been fully verified with Resend.
+- **A trial account** with Resend, Vonage or Twilio can often only message addresses or numbers you have verified with them.
+  The message says so when that is the reason.
+- Nothing is saved. The address and number you type are used once and not kept.

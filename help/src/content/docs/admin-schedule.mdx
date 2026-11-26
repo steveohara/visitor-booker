@@ -1,0 +1,172 @@
+---
+title: Schedule, visits and timetable
+description: Blocking and managing slots, messaging a visitor, booking on someone's behalf, the weekly timetable and the calendar feed.
+---
+
+import Screenshot from '../../components/Screenshot.astro';
+import adminSchedule from '../../assets/screenshots/admin-schedule.png';
+import adminSlot from '../../assets/screenshots/admin-slot-detail.png';
+import adminSlotMessage from '../../assets/screenshots/admin-slot-message.png';
+import adminTimetable from '../../assets/screenshots/admin-timetable.png';
+import adminTimetableHandle from '../../assets/screenshots/admin-timetable-handle.png';
+import adminTimetableDrag from '../../assets/screenshots/admin-timetable-drag.png';
+import adminTimetableWeekdays from '../../assets/screenshots/admin-timetable-weekdays.png';
+import adminTimetableAdd from '../../assets/screenshots/admin-timetable-add.png';
+import adminTimetableEdit from '../../assets/screenshots/admin-timetable-edit.png';
+import {Steps} from '@astrojs/starlight/components';
+
+## Managing a slot
+
+<Screenshot src={adminSchedule} alt="The admin schedule: each day's slots with the visitor names, each with small buttons to message that visitor by text or email (hover or focus a button to see the number or address)" caption="The Schedule. The buttons above, the hint and the date nav stay in view; only the days and their slots scroll beneath them." />
+
+<Screenshot src={adminSlot} alt="A slot's sheet showing the visitor, buttons to message them by text or email, and a note, with Cancel, Block this slot and Book for someone" caption="Tap a booked slot to see their note and any pictures too, and to message the visitor directly from here as well." />
+
+Tap any slot to:
+
+- see who's booked it, their contact details, notes and any pictures,
+- **message the visitor** by email or text, straight from their contact details (also offered right in the list, see below),
+- cancel a booking (or a whole repeating series),
+- **block** the slot (or the whole day) with a reason visitors will see, or
+- book it on someone's behalf (see below).
+
+The tab fills the window: the buttons above, the hint and the date nav (**← Earlier** / **Later →**) stay in view, and
+only the days and their slots scroll beneath them, instead of the whole page scrolling. When you have moved to another week, a **Back to today** button appears under the date nav. It takes you straight back to the week that starts today, and it goes away once you are there.
+
+### Messaging a visitor from the Schedule
+
+Right there in the schedule list, and again in a slot's own sheet, there is the same small button as in
+[Admin → Users](/help/admin-users/#writing-to-someone): an envelope to email a visitor, and a speech bubble to text them. The visitor's
+phone number and email are not printed in the list itself, to keep it uncluttered; hover or focus a button to see the
+number or address it goes to, and the box that opens (below) always says it too. It goes to the phone **that visitor
+gave for that visit**. The email goes to the address given for that visit if there is one, or otherwise to the email
+on the visitor's own account, for an ordinary booking where no separate email was typed.
+
+<Screenshot src={adminSlotMessage} alt="The Email Pat Gentle box opened from the schedule, showing the address it goes to, a subject and a message" caption="Writing to a visitor directly from their slot. The box is identical to writing to an account." />
+
+- The **email** button shows whenever email is set up and there is an address to use: one typed for a guest visit, or
+  the address on the visitor's account for an ordinary booking by someone signed in.
+- The **text** button shows whenever text messages are set up **and** the number given is a valid UK mobile, the
+  same test as the Users list. It does not need the separate SMS-reminder tick-box: a landline gets no text button,
+  because the service can only reach UK mobiles, but a mobile that never opted in to reminders still gets one.
+- Sending works exactly as it does from Users: the box says who it goes to, **Send** waits until something is
+  written, and afterwards it says **Sent** (or **Handed to** the text service) or **Not sent** with the reason.
+  Nothing you write is kept.
+
+## Book on someone's behalf
+
+<Steps>
+
+1. Open a free slot and choose **Book for someone**.
+2. If accounts are switched on, you can pick an existing, confirmed account to book against, so that
+   visitor gets the normal confirmation email and reminders just as if they'd booked it themselves.
+3. Otherwise (or if you leave it as a guest), fill in their name and, optionally, a phone number and
+   email. Typing a guest email here never creates an account, it's just contact information.
+
+</Steps>
+
+## The weekly timetable
+
+If the person is somewhere with a timetable of their own (a rehab unit, for example), you can add it so visitors can see what they are doing and when. It is **for information only**. It never stops anyone booking a slot, even when a visit overlaps something on it. Each thing shows in the slot list, for visitors and for you, under the slot where it starts and under the slot where it ends, with its start or end time. Anything that does not start or end in a slot is listed at the bottom of that day. A **Timetable** button above the slots (it says **On** or **Off**) hides or shows these lines in your own slot list. It is remembered on that device, and it does not change what visitors see.
+
+<Screenshot src={adminTimetable} alt="The Timetable sheet: a week as a grid with Monday to Sunday across and times down, with blocks for physiotherapy, lunch and other things, and boxes above for when the grid starts and ends and how long each slot is" caption="The Timetable, opened from the Schedule tab. Each column is a day and each row is a slot of time." />
+
+The timetable is a grid, like a paper timetable. The days run across (Monday to Sunday) and the times run down. Things that are already on the timetable are the coloured blocks.
+
+<Steps>
+
+1. On the **Schedule** tab, choose **Timetable**.
+2. Tap an empty slot in the grid, on the day and at the time you want. (Or choose the round **+** button at the top right of the Timetable window to start with a blank form.)
+3. Type what is happening, such as *Physiotherapy*. The day you tapped is already ticked and the start time is the time you tapped. The end time is one slot later, so change it if it lasts longer.
+4. Tick any other days it happens on. A tick shows the days you have chosen.
+5. You can add a bit more detail, such as *Gym, ground floor*.
+6. Choose **Save**. It is stored straight away and shows in the grid and under each of those days.
+
+</Steps>
+
+<Screenshot src={adminTimetableAdd} alt="Adding to the timetable after tapping the Thursday 09:00 slot: the name box, Thursday ticked, the start time 09:00 and end time 09:30, a detail box, and Back and Save buttons" caption="After tapping Thursday at 09:00. The day and start time are filled in for you." width={320} />
+
+### The buttons at the top right
+
+The Timetable window has two round buttons in its top right corner: **+** (**Add something**), and **X** (**Close**) in the right most place. Point at a button with a mouse, or move to it with the keyboard, and a small label says what it is. Escape also closes the window.
+
+### Choosing what the grid shows
+
+Above the grid, three boxes set how it looks:
+
+- **Grid starts** and **Grid ends** are the first and last times shown, for example 08:00 and 18:00.
+- **Slot length** is how much time each row stands for: 10, 15, 30 or 60 minutes. It starts at 15 minutes.
+
+The **Dragging** (Move or Copy) and **Weekend** (Show or Hide) switches sit together against the right edge, on the same line as these boxes when there is room. These only change what you see. They do not change the timetable or what visitors see. They are remembered on the device you are using, so another device starts again at 08:00 to 18:00 with 15 minutes. If something on the timetable falls outside the times you choose, the grid is made wider so that nothing is hidden, and a message tells you. On a phone the grid scrolls sideways and up and down, with the days and times staying in view.
+
+### Colour and style
+
+Each thing on the timetable can have a **colour** and a **style**, so the important ones stand out. Open it (tap its block) and choose from the two sections under **More detail**.
+
+- **Colour:** **Standard**, **Red**, **Orange**, **Green**, **Teal**, **Purple** or **Grey**. Standard is how things looked before colours were added. Grey is a quiet choice for things that matter less: in the slot list it is written in a light grey.
+- **Style:** any of **Bold**, **Italic** and **Strikethrough** on the name. For example, you could strike through something that is cancelled this week.
+- A line headed **How visitors will see it** shows the result as you choose, so you can try things out before you save.
+
+Choose **Save** and it is stored straight away. Where it shows:
+
+- **In your grid and the week pop-up:** the block takes the colour as its background and edge, and the name takes the style.
+- **On the Book a visit page, in the slot list:** the colour becomes the colour of the writing for that entry (its time and its name, not the detail line), and the style is applied to the name. Visitors never see the colour names, only the colours. The colours are lighter in dark mode so they stay easy to read.
+- **Dragging and copying:** a thing keeps its colour and style when you move it, copy it or use **Make a copy…**.
+
+The colours are only for making things easier to spot. Nothing is said by colour alone, because the name and times are always written out too.
+
+### Hiding Saturday and Sunday
+
+If nothing happens at the weekend, choose **Hide** next to **Weekend**. The grid then shows Monday to Friday only, with wider columns, and on a phone all five days fit across without scrolling sideways. Choose **Show** to bring the weekend back.
+
+<Screenshot src={adminTimetableWeekdays} alt="The Timetable on a phone with the weekend hidden: the Saturday and Sunday switch is set to Hide and the grid shows Monday to Friday" caption="With Hide chosen, the grid shows Monday to Friday." width={320} />
+
+- This only changes what you see. Nothing is deleted, visitors still see weekend things on their weekend days, and a thing that is on several days still shows on the weekdays it covers.
+- If something is only on Saturday or Sunday, a message says so and tells you how many are hidden, so it never seems to have gone missing.
+- Like the grid's times, the choice is remembered on the device you are using. Another device shows the weekend to begin with.
+
+### Moving and copying by dragging
+
+You can drag a block to another time or another day instead of changing it in the form. Every block has a round **drag handle** (a grip of six dots) at its top right corner. You drag by the handle. Tapping or clicking the block itself only opens the form, so the two are never mixed up.
+
+<Screenshot src={adminTimetableHandle} alt="Part of the Timetable grid with the pointer over the Wednesday physiotherapy block: a round blue handle with six dots appears at the block's top right corner" caption="Point at a block and its handle appears at the top right corner." />
+
+- **On a computer,** the handle only shows while you point at a block. On a **tablet or phone** there is no pointing, so the handle is always shown. A finger on the handle drags straight away, with no waiting. A finger anywhere else still scrolls the grid.
+- **To move it,** drag the handle to the slot you want and let go. A dashed box shows where it will land, with the day and times, and the block keeps its length.
+- **To copy it,** drag the handle the same way but make a copy instead of moving it. The original stays where it is. Any of these works:
+  - Choose **Copy** next to **Dragging** above the grid. This is the way to copy on a tablet. Choose **Move** to go back.
+  - Drag with the **right mouse button**.
+  - Hold <kbd>Alt</kbd> (<kbd>Option</kbd> on a Mac) while you drag.
+- The ghost and the dashed box say **Copy** in words while a copy is being made.
+- **To change your mind and not place it,** you have four ways. They all leave everything exactly as it was, and a message says where the thing is, for example "Cancelled. Physiotherapy is still on Monday at 10:00."
+  - While you are carrying something, a bar appears just above the grid that says how to cancel. **Drop it on that bar** and let go. The bar turns red and says "Let go now to cancel" when you are over it. This works with a finger too.
+  - Move off the grid altogether and let go.
+  - Press <kbd>Escape</kbd>.
+  - Let go exactly where it started.
+- **You can always see where it came from.** While you carry a block, the place it came from stays in the grid, dashed and marked **Was here**.
+- A copy is its own entry, so changing it later does not change the original. You can have up to 100 things, and a copy is refused if the timetable is full.
+
+<Screenshot src={adminTimetableDrag} alt="The Timetable grid part way through dragging Occupational therapy with Copy chosen: a lifted block marked Copy follows the pointer, a dashed box in the Friday column at 09:30 shows where the copy will go, and a dashed bar above the grid says to drop on a slot to place it, or drop on the bar to cancel" caption="Dragging with Copy chosen. The dashed box shows where it will land: Friday at 09:30. The bar above the grid is where to drop it to cancel." />
+
+If a thing is on **several days**, dragging only moves or copies the one you dragged. For example, dragging the Wednesday block of a Monday, Wednesday and Friday thing to Thursday makes it Monday, Thursday and Friday. If you give just that day a different time, that day becomes its own entry and the other days keep the old time. To change the time of every day at once, use the form.
+
+If you can't drag, tap the block, choose **Make a copy…** and choose the days and times. That makes a new entry and leaves the first one alone.
+
+### Changing or removing something
+
+Tap a block in the grid. It opens the same form, filled in.
+
+<Screenshot src={adminTimetableEdit} alt="Changing a timetable entry: the name, the days Monday to Friday ticked, start and end times, a detail box, Back and Save buttons and a Remove button" caption="Changing one entry. Its days are all ticked together, so one entry covers a whole week." width={320} />
+
+- **One entry can cover several days.** Tick Monday, Wednesday and Friday once, rather than adding it three times. Changing it changes all of those days.
+- **To change something**, tap or click its block (not the handle), make the change and choose **Save**. **Back** leaves it as it was. **Make a copy…** starts a new entry from it.
+- **To remove something**, tap it, choose **Remove…**, then choose **Remove** to confirm. Visitors stop seeing it on all of its days. Bookings are not affected.
+- Things can overlap each other and the visiting hours. Two things at the same time sit side by side in their day's column. To add one over the top of another, choose the round **+** button at the top right, because tapping a block changes it. You can add up to 100 things.
+- Visitors can also open the whole week as a read only pop-up, from the round button beside the **Timetable On/Off** button (the same button is on your Schedule tab). They see every day as a column, so they do not have to look through the days one at a time. See [Booking a visit](/help/booking-a-visit/).
+- Visitors see it at the bottom of each day, in time order, headed with the person's name. It also shows on days that are closed or have no visiting.
+- Do not put private details in it. Everyone who can see the schedule can see the timetable.
+- **Reset all bookings** and changing the visiting hours leave the timetable alone.
+
+## Calendar feed
+
+A private calendar feed under **Admin** lets you subscribe, on your own phone, to every visit on the
+schedule, not just your own.

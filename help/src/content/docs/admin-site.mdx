@@ -1,0 +1,64 @@
+---
+title: Resets and running the whole site
+description: Clearing the league tables, resetting all bookings, and the master admin's Operator tab.
+---
+
+import Screenshot from '../../components/Screenshot.astro';
+import clearLeague from '../../assets/screenshots/admin-clear-league.png';
+import operatorSite from '../../assets/screenshots/operator-site.png';
+import operatorBoards from '../../assets/screenshots/operator-boards.png';
+import operatorDelete from '../../assets/screenshots/operator-delete.png';
+import {Aside} from '@astrojs/starlight/components';
+
+## Clearing the league tables
+
+To start the leagues again, choose **Clear the league tables…**. It is at the bottom of the **Play → League**
+page while you are signed in as admin, and in **Settings & hours → Danger zone** beside *Reset all bookings*.
+
+<Screenshot src={clearLeague} alt="The Clear the league tables sheet, showing how many players are on each table and who leads" caption="The confirmation shows who is on each table and who leads." />
+
+- **What it does:** it clears the Word game, Letters, Numbers, Wordz, Annagram and Connections leagues together. Everyone's games played, wins, average
+  and points go back to nothing, for everybody. Each League page then says *Counting rounds finished since* the date you
+  cleared it.
+- **What stays:** the games themselves, with their guesses and answers and the points each player scored in them. A round
+  that is still in progress counts, from scratch, once it finishes.
+- **Safety copy:** a copy of the data as it was is saved in the `backups` folder on the server first
+  (`db-before-league-reset-…`), so it can be restored if you cleared it by mistake.
+
+## Resetting all bookings
+
+<Aside type="danger">
+  Under **Settings → Danger zone**, **Reset all bookings** deletes every booking and its pictures (but
+  keeps your settings, hours, timetable and blocked slots). You must type `RESET` to confirm, and a backup is saved
+  automatically first.
+</Aside>
+
+## Running the whole site (master admin only)
+
+If this site holds many boards, the **master admin** (the account named in `MASTER_ACCOUNT`, signed in on the original board) has an extra **Operator** tab in Admin. Nobody else sees it. It shows
+every board by its address and a few numbers. It never shows a board's name, what is on it, or anyone's email address.
+
+<Screenshot src={operatorSite} alt="The Operator tab's site card, showing how many boards are open or archived, the texts used this month, a monthly budget box, and buttons to save the budget or pause all texts" caption="The site card: boards, texts and the budget." />
+
+- **Monthly budget** is the most texts all boards together may send in a month. 0 means no limit. You are emailed at 50%, 80% and 100% if an operator address is set.
+- **Pause all texts** stops every text on every board at once. Email reminders carry on. **Resume texts** lets them go out again.
+- **Recent warnings from the server** lists the latest problems it logged, with email addresses taken out.
+
+<Screenshot src={operatorBoards} alt="The Boards card, with a search box, a filter, and for each board its address, status, when it was made and last used, how many accounts, visits and pictures it has, and buttons to disable, archive, message the owners, change texts or delete it" caption="Every board, and what you can do to each." />
+
+Type part of a board's address in the search box to find it (the address is in the web link). The filter shows only open, disabled, archived or waiting boards. Each board has:
+
+- **Disable**: nobody can open it, live boards close and reminders stop. Everything is kept. **Open again** brings it back.
+- **Archive**: the same closing, listed as archived, for a board that is finished with but may be wanted again. **Open again** brings it back.
+- **Message owners**: sends an email to the people who own the board. The server finds their addresses, so you never see them.
+- **Texts…**: how many texts the board may send a month, and whether texts are on.
+- **Delete…**: removes the board and everything on it, for good.
+
+<Screenshot src={operatorDelete} alt="The Delete this board for everyone sheet, asking for your password and the word DELETE" caption="Deleting asks for your password and the word DELETE." />
+
+<Aside type="caution">
+  Deleting cannot be undone, and no copy is kept. The owners are not told. If you only want a board closed, disable or archive it.
+</Aside>
+
+**Erase someone on request.** If a person asks by email or post to be removed from every board, check that they really are who they say, then enter their address and a short reference (a ticket number, not a name)
+and tick the box. It runs the same erasure as "Erase me from every board". The record keeps only that it came from you, the reference and the date.

@@ -69,6 +69,10 @@ export default defineConfig({
           label: 'For the admin',
           items: [
             { label: 'Admin guide', slug: 'admin-guide' },
+            { label: 'Schedule, visits and timetable', slug: 'admin-schedule' },
+            { label: 'Settings and messaging checks', slug: 'admin-settings' },
+            { label: 'Users and insights', slug: 'admin-users' },
+            { label: 'Resets and running the whole site', slug: 'admin-site' },
           ],
         },
       ],

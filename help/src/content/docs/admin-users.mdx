@@ -1,0 +1,124 @@
+---
+title: Users and insights
+description: Looking after accounts (making admins, writing to people, deleting an account) and reading the Insights charts.
+---
+
+import Screenshot from '../../components/Screenshot.astro';
+import adminUsers from '../../assets/screenshots/admin-users.png';
+import deleteUser from '../../assets/screenshots/admin-delete-user.png';
+import adminInsights from '../../assets/screenshots/admin-insights.png';
+import messageUser from '../../assets/screenshots/admin-message-user.png';
+import makeAdmin from '../../assets/screenshots/admin-make-admin.png';
+import {Aside, Steps} from '@astrojs/starlight/components';
+
+## Users
+
+<Screenshot src={adminUsers} alt="The Users list: cards marked Admin, Master admin and You, each with buttons such as Make admin, Stop being admin, Block and Delete" caption="Admin → Users, here sorted by visits. Each card shows the email, the phone number from their latest booking, and what they have contributed." />
+
+With accounts switched on, **Admin → Users** lists every account. Each one shows:
+
+- their **name and email**, and whether the account is unconfirmed or blocked,
+- their **phone number**, taken from the most recent booking where they gave one (accounts don't have a phone
+  number of their own, so it says *No phone number given* if they never entered one),
+- when they **joined** and when they **last signed in**, and
+- **what they have contributed**: their visits (how many are still coming up, and how many pictures), their games
+  (rounds played, won and points across the leagues, and games they started) and their Talk activity (boards they own, other boards they are on, and
+  messages they have sent).
+
+The list is sorted by **name**, A to Z, ignoring capital letters. Use **Sort by** to order it by name, email, when they
+joined, last sign-in, visits, games played or Talk messages, and the **↕** button to reverse the order. The tab fills
+the window and only the cards scroll, so the summary and **Sort by** bar always stay in view above them.
+
+From a card you can:
+
+- **Write to them** with the envelope and speech-bubble buttons (see below).
+- **Resend code**: email a fresh confirmation code to someone who hasn't confirmed yet.
+- **Reset password…**: email a password-reset code (you never set or see the password itself).
+- **Block…** / **Unblock**: immediately sign someone out and stop them signing back in, or reverse
+  that. Their bookings are kept either way. A blocked person also loses access to any
+  [Talk board](/help/talk-board/) they were on, and a board they have open closes within about twenty seconds.
+- **Delete…**: remove the account for good, with everything it owns. See below.
+- **Make admin…** / **Stop being admin…**: with admin accounts, choose who else can use the admin section. See below.
+
+With admin accounts, your own card says **You** and the master admin's says **Master admin**. Neither has **Block…**, **Delete…** or an admin button, so there is always an admin who can get in.
+
+### Making someone an admin
+
+<Screenshot src={makeAdmin} alt="The Make Tom Becker an admin? box, saying he will be able to do everything you can and will get emails about bookings, with Cancel and Make admin buttons" caption="Making someone an admin asks first." width={320} />
+
+<Steps>
+
+1. In **Admin → Users**, find the person and choose **Make admin…**. Only a confirmed account that is not blocked can be made an admin.
+2. Read the box: they will be able to do everything you can here, including making and removing admins, and they will get the emails about bookings.
+3. Choose **Make admin**. Their card now says **Admin**. They see the **Admin** tab the next time they open or reload the app.
+
+</Steps>
+
+To take it away, choose **Stop being admin…** on their card. They can no longer open the admin section (straight away) and stop
+getting the emails. Their account and visits are not changed.
+
+- You cannot make yourself an admin, or stop being one yourself. Ask another admin.
+- Nobody can stop the master admin being an admin.
+- A blocked admin cannot sign in, so cannot use the admin section. If they are unblocked they are an admin again.
+
+### Writing to someone
+
+If email is set up, a small envelope button sits beside each person's email address. If text messages are set up too, a small speech-bubble button sits beside a phone number that is a UK mobile. Choose one to write to that person.
+
+<Screenshot src={messageUser} alt="The Text Priya Nair box, showing the number it goes to, the message typed, a character count and a Send text button" caption="Writing a text. An email box also has a Subject." width={320} />
+
+- The box says who the message goes to. **Send** stays switched off until you have written something.
+- An **email** goes to the address on the account, with the subject you give it (or a plain one), greeting them by name.
+- A **text** goes to the number from their most recent booking, and starts with the site's name. It can be up to 300 characters, and the box counts them. It is a real text and may cost a few pence.
+- Afterwards the box says **Sent** (or **Handed to** the text service), or **Not sent** with the reason in plain words. The box empties, so a message cannot go twice by mistake.
+- The buttons are not shown when that service is not set up. There is no text button for someone with no number, or whose number is a landline or not from the UK, because the text service can only reach UK mobiles. There is no email button if email is off, but then there are no accounts either.
+- The message goes only to that person. Nothing you write is saved on the site. You can send up to 30 messages in ten minutes.
+
+<Aside type="caution">
+  People give their phone number so the ward can contact them about a visit, and some have also ticked the box to get reminder texts. Only text people about things they would expect to hear about.
+</Aside>
+
+### Deleting an account
+
+On a board that someone made for themselves, the owner also has a **Board** section (invitations, space, download and delete), see [Running your board](/help/running-your-board/). The only owner of a board cannot be deleted from this list.
+
+Blocking keeps everything. **Delete…** is for when an account, and what it has put into the site, must really go.
+The sheet that opens lists exactly what will be removed for that person, using the numbers from their card, and the
+**Delete for good** button stays disabled until you type `DELETE`.
+
+<Screenshot src={deleteUser} alt="The Delete for good sheet: what is deleted, what stays, the tick-box for erasing the saved backups and the box to type DELETE" caption="The delete sheet for an account with visits, a game and a Talk board." />
+
+**What is deleted**
+
+- the account and its sign-in (the person is signed out straight away),
+- all of their visits, and the pictures attached to them,
+- their league records (word game, Letters, Numbers, Wordz, Annagram and Connections),
+- the games they started (word game, Letters, Numbers, Wordz, Annagram or Connections), including every player's guesses or answers in them, and
+- the Talk boards they own, with their whole history. Everyone on those boards loses them, including the patient.
+
+**What stays, because it belongs to other people**
+
+- In games that someone else started, they are only taken out of the player list.
+- On Talk boards that someone else owns, they are taken off the board. The messages they sent there stay in the
+  conversation, shown as **Former member**, because they are also part of what that board's owner said and heard.
+
+**Backups.** The server keeps a dated copy of its data every day, and those copies contain the account too. The tick-box
+**Also erase them from the saved daily backups** is on by default and removes the account from every saved copy, so no
+trace is left on the server. That means the deletion can't be undone. If you untick it, a copy of the data as it was is
+saved first (in the `backups` folder on the server, named `db-before-delete-user-…`), so you can restore it if you
+deleted the wrong person, but the account then also stays in the older backups. Copies of the data that you have made
+yourself, elsewhere, are not touched.
+
+<Aside type="caution">
+  If you are not sure, **Block** instead. A blocked account can be unblocked at any time; a deleted one can't be brought back
+  from the app.
+</Aside>
+
+## Insights
+
+<Screenshot src={adminInsights} alt="The Insights tab with headline numbers and a visits-per-week chart" caption="Admin → Insights." />
+
+**Admin → Insights** gives you headline numbers (upcoming visits, visits this week, distinct visitors,
+how full the next two weeks are, pictures shared), a chart of visits per week, a busiest-times heat map,
+your most frequent visitors, and a recent/upcoming timeline. Like Schedule and Users, the tab fills the window:
+the Schedule/Insights/Users tabs stay in view and only the KPIs and charts scroll beneath them.
