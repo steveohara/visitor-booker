@@ -1,0 +1,42 @@
+.kiro/steering/docs-and-screenshots.md
+  h_32373f709924d7 27
+help/astro.config.mjs
+  h_32373f709924d7 72-75
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 32-35
+help/src/content/docs/admin-guide.mdx
+  h_32373f709924d7 3,18,33,35,37-40
+help/src/content/docs/admin-schedule.mdx
+  h_32373f709924d7 1-172
+help/src/content/docs/admin-settings.mdx
+  h_32373f709924d7 1-84
+help/src/content/docs/admin-site.mdx
+  h_32373f709924d7 1-64
+help/src/content/docs/admin-users.mdx
+  h_32373f709924d7 1-124
+help/src/content/docs/annagram.mdx
+  h_32373f709924d7 91
+help/src/content/docs/connections.mdx
+  h_32373f709924d7 106
+help/src/content/docs/countdown-games.mdx
+  h_32373f709924d7 136
+help/src/content/docs/index.mdx
+  h_32373f709924d7 75
+help/src/content/docs/talk-board.mdx
+  h_32373f709924d7 248
+help/src/content/docs/wordcross.mdx
+  h_32373f709924d7 106
+help/src/content/docs/wordz.mdx
+  h_32373f709924d7 145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "803c1353f547351a5c8d6c082bc00966f8dea3a9",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
