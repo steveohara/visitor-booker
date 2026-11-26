@@ -7,6 +7,7 @@ import Screenshot from '../../components/Screenshot.astro';
 import weekList from '../../assets/screenshots/week-list-view.png';
 import timetableDay from '../../assets/screenshots/timetable-day.png';
 import timetableWeek from '../../assets/screenshots/timetable-week.png';
+import timetableWeekdays from '../../assets/screenshots/timetable-week-weekdays.png';
 import timetableSwitch from '../../assets/screenshots/timetable-switch.png';
 import weekOverview from '../../assets/screenshots/week-overview.png';
 import bookSheet from '../../assets/screenshots/book-sheet.png';
@@ -74,6 +75,10 @@ Next to the **Timetable** button there is a round button with a small calendar-g
 - **Only the hours that have something in them are shown,** and an hour with nothing at all on any day is squeezed thin, so there is as little scrolling up and down as possible. On a tablet or a computer the whole week usually fits without any scrolling. On a phone you may need to scroll a little. The hours are always labelled down the left side.
 - **Each block shows the name, the times and any detail line,** as far as it fits. On a very small phone a long name or detail may be cut short. On a computer, point at a block and a tooltip shows all of it.
 - **The colours and styles show here too.** Each block takes its colour as a tint, and its name has the same bold, italic or strikethrough.
+- **Today's column is tinted.** The column for today has a soft background colour, and its day name at the top is picked out too, so you can find today at a glance. Screen readers hear it as today.
+- **You can hide Saturday and Sunday.** At the top, to the left of the **X**, there is a **Weekends** button that says **On** or **Off**. Tap it to hide or show the weekend. With the weekend hidden the pop-up has five wider columns, and the hours are trimmed if only the weekend used them. If nothing at all is on the timetable for the days shown, it says so. Your choice is remembered on this device, so the pop-up opens the same way next time. It does not change the **Timetable** button on the page.
+
+<Screenshot src={timetableWeekdays} alt="The same pop-up with the Weekends button set to Off: five wider columns, Monday to Friday, with Thursday's column and heading softly tinted" caption="With Weekends Off. Today (Thursday here) has the soft tint." width={320} />
 - **It is only for looking.** Nothing in it can be changed, and it does not change the **On** or **Off** choice for the timetable lines. It works even when they are switched off.
 - Things at the same time on a day sit side by side. A very short thing (ten minutes, say) is drawn a little taller than its real length so that its words can be read, and moved down a little if something is just above it. Its real times are written on it.
 - Choose the round **X** in the top right corner (or press <kbd>Escape</kbd>) to go back to the slots.

@@ -255,7 +255,12 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .ttv-box{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
 .ttv-box>h3,.ttv-box>p{padding:0 8px}
 .ttv-wrap{flex:1 1 auto;min-height:0;margin-top:8px;overflow-y:auto;overflow-x:hidden;border:1px solid var(--line-strong);border-radius:14px;background:var(--card);overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.ttv{display:grid;grid-template-columns:34px repeat(7,minmax(0,1fr))}
+.ttv{display:grid;grid-template-columns:34px repeat(var(--ttv-n,7),minmax(0,1fr))}
+/* The popup's Weekends On/Off switch (the same pill as the Timetable switch, left of the X), and today's column, tinted softly (its heading a little more, so it can be found). */
+.ttv-ctl{flex:none;display:flex;align-items:flex-start;gap:8px}
+.ttv-ctl .tt-toggle{margin-top:-6px}
+.ttv-col.ttv-today{background:rgba(var(--accent-rgb),.07)}
+.ttv-head.ttv-today{background:color-mix(in srgb,var(--accent) 12%,var(--card));color:var(--accent)}
 .ttv-corner,.ttv-head{position:sticky;top:0;z-index:3;box-sizing:border-box;padding:8px 0;background:var(--card);border-bottom:1px solid var(--line-strong);text-align:center;font-size:12px;font-weight:700}
 .ttv-head{border-left:1px solid var(--line)}
 .ttv-times{position:relative;border-right:1px solid var(--line-strong)}
@@ -284,7 +289,7 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .ttg-ibs .ttg-ib{margin:0}
 .ttg-ib.primary{background:var(--grad);border-color:transparent;color:#fff;box-shadow:var(--glow)}
 .ttg-ib.primary:hover{background:var(--grad);filter:brightness(1.08)}
-@media (min-width:700px){.ttv{grid-template-columns:48px repeat(7,minmax(0,1fr))}.ttv-head{font-size:14px}.ttv-time{font-size:11px}.ttv-block{font-size:13px;padding:3px 6px}.ttv-block small{font-size:11.5px}}
+@media (min-width:700px){.ttv{grid-template-columns:48px repeat(var(--ttv-n,7),minmax(0,1fr))}.ttv-head{font-size:14px}.ttv-time{font-size:11px}.ttv-block{font-size:13px;padding:3px 6px}.ttv-block small{font-size:11.5px}}
 .tt-what{flex:1;min-width:0}
 .tt-list .tt-what b,.tt-slot .tt-what b{font-weight:500}
 .tt-list .tt-what small,.tt-slot .tt-what small{font-size:12px}
@@ -2019,10 +2024,20 @@ function ttControls() {
 // The whole weekly timetable in a popup, read only. All seven days are columns that share the width, so it never scrolls sideways; it is cut down
 // to the hours that have something in them and drawn as tall as the window allows, so it scrolls up and down as little as it can. Things that
 // overlap sit side by side. A thing too short to hold its words still gets a readable minimum height and is pushed below the one above it,
-// never drawn over it; every block carries its real times. Nothing in it can be pressed: a block shows the name, the times and the detail line as far as
+// never drawn over it; every block carries its real times. Nothing in the grid can be pressed: a block shows the name, the times and the detail line as far as
 // it fits, all of it is in the block's text for a screen reader, and pointing at one shows it all as a tooltip. A round X at the top right closes it.
+// A Weekends On / Off switch in the popup hides Saturday and Sunday (kept in localStorage as 'vttwe', on by default, like the Timetable switch), and the
+// column for today gets a soft background (and aria-current on its heading), worked out from the board's own "today" so it follows its time zone.
+// Only the switch and the X can be pressed.
 function timetableWeekSheet() {
-  const c = S.data.config, items = c.timetable || [], who = c.personName;
+  const c = S.data.config, all = c.timetable || [], who = c.personName;
+  let weekends = ls.get('vttwe') !== 'off';
+  const todayDay = S.data.today ? D(S.data.today).getUTCDay() : -1;   // 0 = Sunday, like an entry's days
+  const draw = () => {
+  const order = weekends ? TT_ORDER : TT_ORDER.filter(d => d >= 1 && d <= 5);
+  // Only what shows on a visible day counts, so hiding the weekend also trims the hours that only the weekend used.
+  const items = all.filter(x => x.days.some(d => order.includes(d)));
+  if (!items.length) return h('p', { class: 'muted', style: 'margin:0;padding:16px' }, 'Nothing is on the timetable for the days shown.');
   const MIN_H = 22;
   const first = Math.max(0, Math.floor(Math.min(...items.map(x => ttgMin(x.start))) / 60) * 60);
   let last = Math.min(1440, Math.ceil(Math.max(...items.map(x => ttgMin(x.end))) / 60) * 60);
@@ -2033,12 +2048,12 @@ function timetableWeekSheet() {
   for (let m = first; m < last; m += 60) hours.push(m);
   const busy = m => items.some(x => ttgMin(x.start) < m + 60 && ttgMin(x.end) > m);
   const nBusy = hours.filter(busy).length, nIdle = hours.length - nBusy;
-  const ppm = Math.min(2.6, Math.max(wide ? 0.95 : 1.2, (innerHeight * 0.92 - 200) / (60 * (nBusy + IDLE * nIdle))));   // pixels for a minute in a busy hour
+  const ppm = Math.min(2.6, Math.max(wide ? 0.95 : 1.2, (innerHeight * 0.92 - 252) / (60 * (nBusy + IDLE * nIdle))));   // pixels for a minute in a busy hour
   const heights = hours.map(m => 60 * ppm * (busy(m) ? 1 : IDLE)), tops = [];
   heights.reduce((sum, hgt, i) => (tops[i] = sum, sum + hgt), 0);
   const Y = m => { const k = Math.floor(m / 60) - first / 60; return k >= hours.length ? tops[hours.length - 1] + heights[hours.length - 1] : tops[k] + (m % 60) / 60 * heights[k]; };
   let tall = Y(last);
-  const cols = TT_ORDER.map(d => {
+  const cols = order.map(d => {
     const list = items.filter(x => x.days.includes(d)).sort((p, q) => p.start.localeCompare(q.start) || p.end.localeCompare(q.end) || p.title.localeCompare(q.title));
     const lanes = ttgLanes(list), bottoms = [];
     const els = list.map(x => {
@@ -2053,21 +2068,34 @@ function timetableWeekSheet() {
       el.style.left = `calc(${lane / n * 100}% + 1px)`; el.style.width = `calc(${100 / n}% - 2px)`;
       return el;
     });
-    return h('div', { class: 'ttv-col', role: 'list', 'aria-label': TT_FULL[d] }, hours.map((m, i) => { const l = h('div', { class: 'ttv-line', 'aria-hidden': 'true' }); l.style.top = `${tops[i]}px`; return l; }), els);
+    return h('div', { class: 'ttv-col' + (d === todayDay ? ' ttv-today' : ''), role: 'list', 'aria-label': TT_FULL[d] + (d === todayDay ? ' (today)' : '') }, hours.map((m, i) => { const l = h('div', { class: 'ttv-line', 'aria-hidden': 'true' }); l.style.top = `${tops[i]}px`; return l; }), els);
   });
   const times = [];
   hours.forEach((m, i) => { const t = h('div', { class: 'ttv-time' }, ttgClock(m)); t.style.top = `${tops[i]}px`; times.push(t); });
   for (const el of cols) el.style.height = `${tall}px`;
   const gutter = h('div', { class: 'ttv-times', 'aria-hidden': 'true' }, times); gutter.style.height = `${tall}px`;
-  const grid = h('div', { class: 'ttv' }, h('div', { class: 'ttv-corner' }), TT_ORDER.map(d => h('div', { class: 'ttv-head' }, TT_NAMES[d])), gutter, cols);
+  const grid = h('div', { class: 'ttv' }, h('div', { class: 'ttv-corner' }),
+    order.map(d => h('div', { class: 'ttv-head' + (d === todayDay ? ' ttv-today' : ''), 'aria-current': d === todayDay ? 'date' : null, title: d === todayDay ? 'Today' : null }, TT_NAMES[d])), gutter, cols);
+  grid.style.setProperty('--ttv-n', order.length);
+  return grid;
+  };
+  const wrap = h('div', { class: 'ttv-wrap' }, draw());
+  const weState = h('span', { class: 'tt-state' }, weekends ? 'On' : 'Off');
+  const weBtn = h('button', { class: 'tt-toggle', type: 'button', 'aria-pressed': weekends, title: weekends ? 'Hide Saturday and Sunday' : 'Show Saturday and Sunday',
+    onclick: () => {
+      weekends = !weekends; ls.set('vttwe', weekends ? 'on' : 'off');
+      weBtn.setAttribute('aria-pressed', weekends); weBtn.title = weekends ? 'Hide Saturday and Sunday' : 'Show Saturday and Sunday'; weState.textContent = weekends ? 'On' : 'Off';
+      wrap.replaceChildren(draw());
+    } }, ic('cal'), 'Weekends', weState);
   const xBtn = h('button', { class: 'ttv-x', type: 'button', 'aria-label': 'Close', title: 'Close', onclick: () => close() }, ic('x'));
   const box = h('div', { class: 'ttv-box' },
-    h('div', { class: 'ttv-top' }, h('h3', {}, who ? `${who}'s timetable` : 'Timetable'), xBtn),
+    h('div', { class: 'ttv-top' }, h('h3', {}, who ? `${who}'s timetable` : 'Timetable'), h('div', { class: 'ttv-ctl' }, weBtn, xBtn)),
     h('p', { class: 'muted', style: 'margin:2px 0 0;font-size:13.5px' }, 'The same every week. For information only, it does not stop anyone booking.'),
-    h('div', { class: 'ttv-wrap' }, grid));
+    wrap);
   const close = sheet(box);
   box.closest('.sheet').classList.add('ttv-sheet');
-  xBtn.focus({ preventScroll: true });   // sheet() would put focus on its first button a moment later, which is this one anyway
+  xBtn.focus({ preventScroll: true });
+  setTimeout(() => { if (xBtn.isConnected && document.activeElement === weBtn) xBtn.focus({ preventScroll: true }); }, 80);   // sheet() focuses its first button after 50 ms, which is now the Weekends switch; focus starts on the X as before
   return close;
 }
 function weekView(admin) {

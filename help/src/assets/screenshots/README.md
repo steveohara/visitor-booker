@@ -23,7 +23,7 @@ Put the `import` lines directly under the page's front matter, with a blank line
 
 | Page | Screenshots |
 |---|---|
-| Booking a visit | `week-list-view`, `week-overview`, `book-sheet`, `header-collapsed`, `header-expanded` (the last two made by `tests/screenshots/header.js`), `header-map` (made by `tests/screenshots/map-link.js`), `timetable-day`, `timetable-switch`, `timetable-week` (made by `tests/screenshots/timetable.js`) |
+| Booking a visit | `week-list-view`, `week-overview`, `book-sheet`, `header-collapsed`, `header-expanded` (the last two made by `tests/screenshots/header.js`), `header-map` (made by `tests/screenshots/map-link.js`), `timetable-day`, `timetable-switch`, `timetable-week`, `timetable-week-weekdays` (made by `tests/screenshots/timetable.js`) |
 | Managing your visits | `my-visits`, `manage-visit` |
 | Pictures and memories | `photos-tab` |
 | SMS reminders | `book-sheet-sms-optin` |
@@ -63,7 +63,7 @@ node tests/screenshots/playing-together.js  # new-game-search, play-games, games
 node tests/screenshots/settings.js # account-settings, settings-sounds, settings-notifications
 node tests/screenshots/header.js    # header-collapsed, header-expanded
 node tests/screenshots/map-link.js  # admin-map-location, header-map
-node tests/screenshots/timetable.js # timetable-day, timetable-switch, timetable-week, admin-timetable, admin-timetable-drag, admin-timetable-handle, admin-timetable-weekdays, admin-timetable-add, admin-timetable-edit
+node tests/screenshots/timetable.js # timetable-day, timetable-switch, timetable-week, timetable-week-weekdays, admin-timetable, admin-timetable-drag, admin-timetable-handle, admin-timetable-weekdays, admin-timetable-add, admin-timetable-edit
 node tests/screenshots/talk-menu.js # talk-menu
 ```
 

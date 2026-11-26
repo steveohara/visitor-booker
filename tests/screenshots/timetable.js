@@ -1,5 +1,5 @@
 'use strict';
-// Takes the Help screenshots for the weekly timetable: timetable-day, timetable-switch, timetable-week, admin-timetable, admin-timetable-drag, admin-timetable-handle, admin-timetable-weekdays, admin-timetable-add, admin-timetable-edit
+// Takes the Help screenshots for the weekly timetable: timetable-day, timetable-switch, timetable-week, timetable-week-weekdays, admin-timetable, admin-timetable-drag, admin-timetable-handle, admin-timetable-weekdays, admin-timetable-add, admin-timetable-edit
 //   node tests/screenshots/timetable.js                    writes into help/src/assets/screenshots/
 //   OUT=/tmp/shots node tests/screenshots/timetable.js     writes somewhere else, to look at them first
 //   SCHEME=dark                                            takes them in dark mode (look at them; the Help uses light)
@@ -39,6 +39,10 @@ const scheme = process.env.SCHEME || 'light';
     await v.click('.tt-week'); await v.waitForSelector('.ttv-block'); await wait(900);
     await v.evaluate(() => document.activeElement && document.activeElement.blur());
     await v.locator('.sheet').last().screenshot({ path: path.join(OUT, 'timetable-week.png') }); console.log('shot timetable-week');
+    // The same with the Weekends switch Off (it is kept on the device, so this context ends here).
+    await v.click('.ttv-ctl .tt-toggle'); await wait(500);
+    await v.evaluate(() => document.activeElement && document.activeElement.blur());
+    await v.locator('.sheet').last().screenshot({ path: path.join(OUT, 'timetable-week-weekdays.png') }); console.log('shot timetable-week-weekdays');
     await v.ctx.close();
 
     // The admin's grid, on a tablet. The grid is only as tall as the window allows and scrolls inside the sheet, so for the picture it is let

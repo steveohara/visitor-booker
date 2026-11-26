@@ -99,6 +99,84 @@ async function run(t, S, browser, label) {
   await a.ctx.close();
 
   t.ok(JSON.stringify(await stored()) === before, `${label}: and none of it changed the timetable`);
+
+  // ---------- the Weekends switch (kept on the device) and today's soft column
+  const today = (await call(S, '/api/week', undefined, VISITOR)).j.today;
+  const tDay = new Date(today + 'T12:00:00Z').getUTCDay();
+  const NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  await add({ title: 'Weekend walk', days: [6], start: '18:00', end: '19:00' });
+  const heads = () => w.$$eval('.ttv-head', e => e.map(x => x.innerText).join());
+  const lastHour = () => w.$$eval('.ttv-time', e => e[e.length - 1].innerText);
+  const open = async () => { await w.waitForSelector('.tt-week'); await w.click('.tt-week'); await w.waitForSelector('.ttv-block'); await wait(500); };
+  const shut = async () => { await w.click('.ttv-x'); await wait(600); };
+  let w = await openAs(browser, S, null, { viewport: { width: 430, height: 900 }, scale: 1 });
+  await open();
+  const sw = w.locator('.ttv-ctl .tt-toggle');
+  t.ok(await sw.count() === 1 && /Weekends\s*On/.test(await sw.innerText()) && await sw.getAttribute('aria-pressed') === 'true', `${label}: the popup has a Weekends switch, On to begin with, with its state in words`);
+  const sb = await sw.boundingBox();
+  t.ok(sb.height >= 44, `${label}: the Weekends switch is a full size target (${Math.round(sb.height)}px)`);
+  t.ok(await heads() === 'Mon,Tue,Wed,Thu,Fri,Sat,Sun' && await lastHour() === '18:00', `${label}: with weekends On there are seven columns, and the hours run to the weekend walk`);
+  // today
+  const hl = await w.$$eval('.ttv-head.ttv-today', e => e.map(x => ({ t: x.innerText, c: x.getAttribute('aria-current') })));
+  t.ok(hl.length === 1 && hl[0].t === NAMES[tDay] && hl[0].c === 'date', `${label}: today's heading (${NAMES[tDay]}) is marked, and says so to a screen reader`);
+  const colLabels = await w.$$eval('.ttv-col.ttv-today', e => e.map(x => x.getAttribute('aria-label')));
+  t.ok(colLabels.length === 1 && /\(today\)$/.test(colLabels[0]), `${label}: and so is today's column (${colLabels.join()})`);
+  const bg = await w.$$eval('.ttv-col', e => e.map(x => getComputedStyle(x).backgroundColor));
+  const alpha = s => { const m = /rgba\(.*,\s*([\d.]+)\)$/.exec(s); return m ? Number(m[1]) : (s === 'rgba(0, 0, 0, 0)' ? 0 : 1); };
+  const tinted = bg.map(alpha).filter(a => a > 0);
+  t.ok(tinted.length === 1 && tinted[0] > 0 && tinted[0] <= 0.12, `${label}: only today's column has a background, and it is soft (${bg.join(' | ')})`);
+  // hide the weekend
+  await sw.click(); await wait(300);
+  t.ok(await heads() === 'Mon,Tue,Wed,Thu,Fri' && await lastHour() === '16:00', `${label}: Off leaves Monday to Friday, and the hours drop the weekend only things`);
+  t.ok(/Weekends\s*Off/.test(await sw.innerText()) && await sw.getAttribute('aria-pressed') === 'false', `${label}: the switch says Off`);
+  // by keyboard (WebKit does not focus a button on a click): the switch works with Space and keeps focus, because only the grid is redrawn
+  await sw.focus(); await w.keyboard.press('Space'); await wait(300);
+  t.ok(await heads() === 'Mon,Tue,Wed,Thu,Fri,Sat,Sun' && await w.evaluate(() => document.activeElement && document.activeElement.classList.contains('tt-toggle')), `${label}: the keyboard works the switch and focus stays on it`);
+  await w.keyboard.press('Space'); await wait(300);
+  t.ok(await heads() === 'Mon,Tue,Wed,Thu,Fri', `${label}: and back again`);
+  const cols5 = await w.$$eval('.ttv-col', e => e.map(c => c.getBoundingClientRect().width));
+  t.ok(cols5.length === 5 && Math.max(...cols5) - Math.min(...cols5) < 2 && await w.locator('.ttv-block').count() === 2 + 5 + 5 + 2 + 1 + 1, `${label}: five equal columns, and every weekday entry is there`);
+  t.ok(await w.locator('.ttv-head.ttv-today').count() === (tDay >= 1 && tDay <= 5 ? 1 : 0), `${label}: today is still marked when it is a weekday, and not drawn when it is hidden`);
+  await shut(); await open();
+  t.ok(await heads() === 'Mon,Tue,Wed,Thu,Fri', `${label}: closing and opening again keeps weekends hidden`);
+  await shut();
+  await w.reload(); await open();
+  t.ok(await heads() === 'Mon,Tue,Wed,Thu,Fri' && await w.locator('.ttv-ctl .tt-toggle').getAttribute('aria-pressed') === 'false', `${label}: and so does reloading the page (kept on the device)`);
+  t.ok(await w.locator('.tt-toggle').first().getAttribute('aria-pressed') === 'true', `${label}: the slot list's own Timetable switch is not touched`);
+  await w.locator('.ttv-ctl .tt-toggle').click(); await wait(300);
+  t.ok(await heads() === 'Mon,Tue,Wed,Thu,Fri,Sat,Sun', `${label}: On brings the weekend back`);
+  await shut(); await w.reload(); await open();
+  t.ok(await heads() === 'Mon,Tue,Wed,Thu,Fri,Sat,Sun', `${label}: and that is kept too`);
+  t.ok(w.errs.length === 0, `${label}: no page errors ${w.errs.join(' | ')}`);
+  await w.ctx.close();
+  // the switch sits in the heading row, to the left of the X, and a wide window (a tablet, a computer) gets five columns too, not seven
+  for (const [name, vp] of [['phone', { width: 430, height: 900 }], ['tablet', { width: 1180, height: 820 }], ['wide', { width: 1974, height: 1082 }]]) {
+    const q = await openAs(browser, S, null, { viewport: vp, scale: 1 });
+    await q.evaluate(() => localStorage.setItem('vttwe', 'off')); await q.reload();
+    await q.waitForSelector('.tt-week'); await q.click('.tt-week'); await q.waitForSelector('.ttv-block'); await wait(600);
+    const sb2 = await q.locator('.ttv-ctl .tt-toggle').boundingBox(), xb2 = await q.locator('.ttv-x').boundingBox(), h3 = await q.locator('.ttv-top h3').boundingBox();
+    t.ok(sb2.x + sb2.width <= xb2.x && Math.abs(sb2.y + sb2.height / 2 - (xb2.y + xb2.height / 2)) < 12 && sb2.x > h3.x, `${label}, ${name}: the Weekends switch is in the top row, left of the X`);
+    const g = await q.$eval('.ttv', e => ({ cols: getComputedStyle(e).gridTemplateColumns.split(' ').length, w: e.getBoundingClientRect().width }));
+    const widths = await q.$$eval('.ttv-col', e => e.map(c => c.getBoundingClientRect().width));
+    const heads2 = await q.$$eval('.ttv-head', e => e.map(c => Math.round(c.getBoundingClientRect().width)));
+    t.ok(g.cols === 6 && widths.length === 5 && Math.max(...widths) - Math.min(...widths) < 2, `${label}, ${name}: with weekends hidden the grid has a time column and five equal day columns (${g.cols} tracks, ${widths.map(Math.round).join(', ')})`);
+    t.ok(heads2.every((w, i) => Math.abs(w - widths[i]) < 3), `${label}, ${name}: each heading sits over its column`);
+    const tops = await q.$$eval('.ttv-times, .ttv-col', e => e.map(c => Math.round(c.getBoundingClientRect().top)));
+    t.ok(new Set(tops).size === 1, `${label}, ${name}: the times and the columns start on the same row`);
+    t.ok(await q.$eval('.ttv-wrap', e => e.scrollWidth <= e.clientWidth + 1), `${label}, ${name}: no sideways scrolling`);
+    await q.ctx.close();
+  }
+
+  // a timetable with only weekend things, weekends hidden
+  for (const x of await stored()) if (!/Weekend walk/.test(x.title)) await call(S, '/api/admin/timetable/remove', { id: x.id }, ADMIN);
+  w = await openAs(browser, S, null, { viewport: { width: 430, height: 900 }, scale: 1 });
+  await w.evaluate(() => localStorage.setItem('vttwe', 'off')); await w.reload();
+  await w.waitForSelector('.tt-week'); await w.click('.tt-week'); await w.waitForSelector('.ttv-wrap'); await wait(500);
+  t.ok(/Nothing is on the timetable for the days shown/.test(await w.$eval('.ttv-wrap', e => e.innerText)) && await w.locator('.ttv-ctl .tt-toggle').count() === 1, `${label}: with only weekend things and weekends hidden it says so, and the switch is still there`);
+  await w.locator('.ttv-ctl .tt-toggle').click(); await wait(300);
+  t.ok(await w.locator('.ttv-block').count() === 1, `${label}: turning weekends On shows them`);
+  await w.ctx.close();
+
   for (const x of await stored()) await call(S, '/api/admin/timetable/remove', { id: x.id }, ADMIN);
 }
 
