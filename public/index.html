@@ -233,8 +233,18 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .tt-dot{display:inline-block;width:14px;height:14px;margin-right:6px;border-radius:50%;background:var(--tc,var(--accent));box-shadow:0 0 0 2px #fff;vertical-align:-2px}
 .tt-preview{margin:14px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--taken)}
 .tt-preview .tt-list li{padding:0;font-size:14px}
-.view-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;margin:0 0 10px}
+.view-row{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:6px 10px;margin:0 0 10px}
+.view-row>*{flex:none}
 .view-row .seg{margin:0}
+/* The List / Overview switch and the Timetable buttons stay on one row. When they do not fit (a narrow phone, or large text), fitViewRow() adds
+   vr-tight and the Timetable switch gives up its words and shows only its icon. Its state is then still given by a slash across the icon when it is
+   Off (so it never rests on colour), by aria-pressed, and by its words, which stay in the button for a screen reader. */
+.view-row.vr-tight .tt-toggle{position:relative;justify-content:center;width:44px;padding:0}
+.view-row.vr-tight .tt-toggle .tt-lbl,.view-row.vr-tight .tt-toggle .tt-state{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+.view-row.vr-tighter{column-gap:6px}
+.view-row.vr-tighter .seg button{padding-left:9px;padding-right:9px}
+.view-row.vr-tighter .tt-ctl{gap:4px}
+.view-row.vr-tight .tt-toggle[aria-pressed=false]::after{content:'';position:absolute;left:50%;top:50%;width:26px;height:2px;border-radius:2px;background:currentColor;transform:translate(-50%,-50%) rotate(-45deg)}
 @media (max-width:640px){.view-row{margin-bottom:7px}}
 .tt-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;margin:0 0 8px}
 .tt-bar p{flex:1 1 220px}
@@ -2012,8 +2022,16 @@ function ttToggle() {
   if (!(S.data.config.timetable || []).length) return null;
   return h('button', { class: 'tt-toggle', type: 'button', 'aria-pressed': S.ttOn, title: S.ttOn ? 'Hide the timetable lines in the slot list' : 'Show the timetable lines in the slot list',
     onclick: () => { S.ttOn = !S.ttOn; ls.set('vtt', S.ttOn ? 'on' : 'off'); render(); } },
-    ic('cal'), 'Timetable', h('span', { class: 'tt-state' }, S.ttOn ? 'On' : 'Off'));
+    ic('cal'), h('span', { class: 'tt-lbl' }, 'Timetable'), h('span', { class: 'tt-state' }, S.ttOn ? 'On' : 'Off'));
 }
+// Keeps the List / Overview switch and the Timetable buttons on one row: if the row is too narrow for them, the Timetable switch shows only its icon
+// (see .vr-tight). Measured, not guessed, so it also copes with a different font or larger text. Run again whenever the row changes width.
+const fitViewRow = row => {
+  row.classList.remove('vr-tight', 'vr-tighter');
+  if (row.scrollWidth > row.clientWidth) row.classList.add('vr-tight');
+  if (row.scrollWidth > row.clientWidth) row.classList.add('vr-tighter');   // a very narrow screen: the gaps and the List / Overview padding shrink too
+};
+const viewRowWatch = typeof ResizeObserver === 'function' ? new ResizeObserver(es => es.forEach(e => fitViewRow(e.target))) : null;
 // The On / Off switch with, beside it, the button that opens the whole week as a read only picture (see timetableWeekSheet).
 function ttControls() {
   const sw = ttToggle();
@@ -2105,6 +2123,7 @@ function weekView(admin) {
     h('button', { 'aria-pressed': S.view === 'grid', onclick: () => setView('grid') }, ic('grid'), 'Overview'));
   const rules = h('p', { class: 'rules' }, ic('info'), h('span', {}, visitRules(S.data.config)));
   const viewRow = h('div', { class: 'view-row' }, seg, ttControls());
+  if (viewRowWatch) viewRowWatch.observe(viewRow);
   if (!admin && S.view === 'grid') return h('div', {}, rules, viewRow, gridView());
   const prev = h('button', { class: 'btn small', onclick: () => { S.from = addDays(from, -7); load(); } }, '← Earlier');
   const next = h('button', { class: 'btn small', disabled: !admin && addDays(from, 7) > maxDate, onclick: () => { S.from = addDays(from, 7); load(); } }, 'Later →');

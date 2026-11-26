@@ -100,6 +100,37 @@ async function run(t, S, browser, label) {
 
   t.ok(JSON.stringify(await stored()) === before, `${label}: and none of it changed the timetable`);
 
+  // ---------- the Book a visit page: List / Overview and the Timetable buttons stay on one row; the Timetable switch drops its words when short of room
+  const rowInfo = p => p.$eval('.view-row', e => {
+    const r = s => e.querySelector(s).getBoundingClientRect(), g = r('.seg'), tg = r('.tt-toggle'), wk = r('.tt-week'), lb = r('.tt-lbl');
+    return { tight: e.classList.contains('vr-tight'), oneRow: Math.abs(g.top + g.height / 2 - (tg.top + tg.height / 2)) < 12 && Math.abs(tg.top - wk.top) < 3, fits: e.scrollWidth <= e.clientWidth, w: Math.round(tg.width), h: Math.round(tg.height),
+      lblW: Math.round(lb.width), text: e.querySelector('.tt-toggle').textContent, slash: getComputedStyle(e.querySelector('.tt-toggle'), '::after').content !== 'none', pressed: e.querySelector('.tt-toggle').getAttribute('aria-pressed'), wkW: Math.round(wk.width) };
+  });
+  const narrow = await openAs(browser, S, null, { viewport: { width: 360, height: 800 }, scale: 1 });
+  await narrow.waitForSelector('.view-row .tt-toggle'); await wait(400);
+  for (const w of [320, 360, 390, 430]) {
+    await narrow.setViewportSize({ width: w, height: 800 }); await wait(400);
+    const r = await rowInfo(narrow);
+    t.ok(r.oneRow && r.fits, `${label}, ${w}px: List, Overview, the Timetable switch and the week button are on one row, nothing hanging out (${JSON.stringify(r)})`);
+    t.ok(r.tight && r.w === 44 && r.h >= 44 && r.wkW === 44, `${label}, ${w}px: short of room, the Timetable switch shows only its icon, still a full size target (${r.w}x${r.h})`);
+    t.ok(r.lblW <= 1 && /Timetable\s*On/.test(r.text), `${label}, ${w}px: its words are not shown but stay in the button for a screen reader`);
+    t.ok(!r.slash && r.pressed === 'true', `${label}, ${w}px: On has no slash and says so with aria-pressed`);
+  }
+  await narrow.click('.view-row .tt-toggle'); await wait(300);
+  let ri = await rowInfo(narrow);
+  t.ok(ri.tight && ri.slash && ri.pressed === 'false' && /Timetable\s*Off/.test(ri.text) && ri.oneRow, `${label}: Off in the icon only form has a slash across the icon (not just a colour), aria-pressed false, and stays on the row`);
+  await narrow.click('button:has-text("Overview")'); await narrow.waitForSelector('.cal-day:not(.blank)'); await wait(300);
+  ri = await rowInfo(narrow);
+  t.ok(ri.tight && ri.oneRow && ri.fits, `${label}: the Overview has the same one row`);
+  await narrow.click('.view-row .tt-toggle'); await wait(200);
+  await narrow.setViewportSize({ width: 800, height: 800 }); await wait(400);
+  ri = await rowInfo(narrow);
+  t.ok(!ri.tight && ri.oneRow && ri.lblW > 30 && ri.w > 100, `${label}: with room again (resized to 800px wide) the words come back (${ri.w}px wide)`);
+  await narrow.setViewportSize({ width: 360, height: 800 }); await wait(400);
+  t.ok((await rowInfo(narrow)).tight, `${label}: and go again when it narrows`);
+  t.ok(narrow.errs.length === 0, `${label}: no page errors ${narrow.errs.join(' | ')}`);
+  await narrow.ctx.close();
+
   // ---------- the Weekends switch (kept on the device) and today's soft column
   const today = (await call(S, '/api/week', undefined, VISITOR)).j.today;
   const tDay = new Date(today + 'T12:00:00Z').getUTCDay();
