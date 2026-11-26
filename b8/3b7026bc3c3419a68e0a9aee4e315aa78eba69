@@ -1,0 +1,20 @@
+README.md
+  h_32373f709924d7 58
+help/src/content/docs/booking-a-visit.mdx
+  h_32373f709924d7 88,90
+public/index.html
+  h_32373f709924d7 236-237,239-247,2025,2027-2034,2126
+tests/timetable-week.test.js
+  h_32373f709924d7 103-133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b83b7026bc3c3419a68e0a9aee4e315aa78eba69",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
