@@ -1648,6 +1648,15 @@ function cleanImage(s, maxLen) {
 const MAX_FAILS = 8, FAIL_WINDOW = 15 * 60_000;
 const FAILS = new Map();
 const clientIp = req => (process.env.TRUST_PROXY && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '?';
+// A reverse proxy adds X-Forwarded-For. If one is in front of this app but TRUST_PROXY is not set, every visitor looks like the
+// proxy's own address, so the lockouts above (MAX_FAILS, limited()) become one shared bucket: one person failing 8 times would lock everyone
+// out. Say so once in the log, loudly, the first time such a request arrives, rather than leaving it to be found the hard way.
+let warnedNoTrustProxy = false;
+function warnIfProxyUntrusted(req) {
+  if (warnedNoTrustProxy || process.env.TRUST_PROXY || !req.headers['x-forwarded-for']) return;
+  warnedNoTrustProxy = true;
+  console.warn('WARNING: requests carry X-Forwarded-For but TRUST_PROXY is not set, so every visitor shares the proxy\'s address and one person\'s failed sign-ins lock everyone out. Set TRUST_PROXY=1 when the app is behind Caddy or another reverse proxy.');
+}
 const blocked = req => { const f = FAILS.get(clientIp(req)); return !!f && f.until > Date.now() && f.n >= MAX_FAILS; };
 function noteFail(req) {
   const ip = clientIp(req), now = Date.now();
@@ -1694,6 +1703,40 @@ const VAPID_SUBJECT = process.env.VAPID_SUBJECT || '';
 const PUSH_ENABLED = !!(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY && VAPID_SUBJECT);
 if (PUSH_ENABLED) webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
 const PUSH_MAX_SUBS = 10;   // devices kept per account; the oldest is dropped first if a new one would go over
+// A push subscription's endpoint is a URL the server itself POSTs to when it sends a notification (via web-push). A
+// signed-in account supplies it, so it is accepted only if it is a real, public https push service: not plain http,
+// and not a loopback, private or link-local address, so the notification sender cannot be turned into a probe of the
+// server's own network (a blind SSRF). A public name that resolves to a private address (DNS rebinding) is out of
+// scope: web-push verifies TLS, so an internal host would need a valid certificate for that name. Tests point at a
+// stub on 127.0.0.1, so PUSH_ENDPOINT_ALLOW_LOCAL=1 lifts the private-address block; never set it in production.
+const PUSH_ALLOW_LOCAL = process.env.PUSH_ENDPOINT_ALLOW_LOCAL === '1';
+function isPrivateHost(host) {
+  const h = String(host).replace(/^\[|\]$/g, '').toLowerCase();   // an IPv6 literal arrives wrapped in [ ]
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+  if (v4) {
+    const a = +v4[1], b = +v4[2];
+    return a === 0 || a === 10 || a === 127                    // this host, private, loopback
+      || (a === 169 && b === 254)                              // link-local
+      || (a === 172 && b >= 16 && b <= 31)                     // private
+      || (a === 192 && b === 168)                              // private
+      || (a === 100 && b >= 64 && b <= 127);                   // carrier-grade NAT
+  }
+  if (h === '::1' || h === '::') return true;
+  if (h.startsWith('::ffff:')) return isPrivateHost(h.slice(7));   // IPv4 mapped into IPv6
+  if (/^f[cd][0-9a-f]{2}:/.test(h)) return true;                // unique local fc00::/7
+  if (/^fe[89ab][0-9a-f]:/.test(h)) return true;               // link-local fe80::/10
+  return false;
+}
+function pushEndpointOk(raw) {
+  if (typeof raw !== 'string' || raw.length > 500) return false;   // 500: the most we keep (see cleanSub below)
+  let u;
+  try { u = new URL(raw); } catch { return false; }
+  if (u.protocol !== 'https:') return false;
+  if (PUSH_ALLOW_LOCAL) return true;
+  const h = u.hostname.toLowerCase();
+  if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local')) return false;
+  return !isPrivateHost(u.hostname);
+}
 const MAX_NEW_BOARDS_PER_DAY = Math.max(0, parseInt(process.env.MAX_NEW_BOARDS_PER_DAY || '20', 10) || 0);
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
 const CODE_TTL = 30 * 60_000, CODE_COOLDOWN = 60_000, CODE_TRIES = 5, SESSION_DAYS = 30;
@@ -3377,11 +3420,12 @@ async function operatorRoute(req, res, p) {
 //   /api/platform/...  belongs to no board
 //   anything else      the original ward, served at the root
 async function handle(req, res) {
+  warnIfProxyUntrusted(req);
   res.setHeader('Referrer-Policy', 'no-referrer');   // a board's address is not a secret, but it should not be passed on to other sites
   res.setHeader('X-Content-Type-Options', 'nosniff');   // an uploaded picture is never run as a page or script
   res.setHeader('X-Frame-Options', 'DENY');
   // Behind HTTPS (the proxy says so), tell browsers to use only HTTPS for this site for a year. Not sent over plain HTTP, where browsers ignore it.
-  if (req.headers['x-forwarded-proto'] === 'https') res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+  if (req.headers['x-forwarded-proto'] === 'https') res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');   // same as the proxy's header (ops/Caddyfile), so it holds even if the app is reached without it. No 'preload': that is a separate, hard-to-undo commitment
   const q = req.url.indexOf('?'), pathPart = q < 0 ? req.url : req.url.slice(0, q), qs = q < 0 ? '' : req.url.slice(q);
   // Nobody who is not signed in needs to send more than a few lines, so they may not send more (everything else may send a picture).
   if (pathPart.startsWith('/api/platform/') || pathPart.startsWith('/api/operator/') || /\/api\/auth\//.test(pathPart)) req._maxBody = 20_000;
@@ -3608,6 +3652,7 @@ async function route(req, res) {
       if (!PUSH_ENABLED) return send(res, 400, { error: 'Notifications are not set up on this server.' });
       const sub = b.subscription;
       if (!sub || typeof sub.endpoint !== 'string' || !sub.endpoint || !sub.keys || typeof sub.keys.p256dh !== 'string' || typeof sub.keys.auth !== 'string') return send(res, 400, { error: 'That does not look like a push subscription.' });
+      if (!pushEndpointOk(sub.endpoint)) return send(res, 400, { error: 'That does not look like a push subscription.' });   // a real, public https push service only, never the server's own network (SSRF)
       const cleanSub = { endpoint: sub.endpoint.slice(0, 500), keys: { p256dh: sub.keys.p256dh.slice(0, 200), auth: sub.keys.auth.slice(0, 200) }, addedAt: Date.now(), ua: String(req.headers['user-agent'] || '').slice(0, 200) };
       me.pushSubs = (me.pushSubs || []).filter(s => s.endpoint !== cleanSub.endpoint);
       me.pushSubs.push(cleanSub);

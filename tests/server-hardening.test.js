@@ -100,7 +100,7 @@ fs.fsyncSync = function (fd) { fs.appendFileSync(process.env.FSYNC_LOG, (names.g
     // ================= 4. Strict-Transport-Security
     const https = await raw(S, '/healthz', { headers: { 'x-forwarded-proto': 'https' } });
     const http_ = await raw(S, '/healthz');
-    t.ok(https.headers['strict-transport-security'] === 'max-age=31536000', 'behind HTTPS the site tells browsers to use HTTPS for a year');
+    t.ok(https.headers['strict-transport-security'] === 'max-age=31536000; includeSubDomains', 'behind HTTPS the site tells browsers to use HTTPS for a year, subdomains included, the same as the proxy does');
     t.ok(!http_.headers['strict-transport-security'], 'over plain HTTP it says nothing (browsers ignore it there)');
 
     // ================= 5. data is flushed to disk before it is renamed into place

@@ -198,7 +198,7 @@ async function startApp({ env = {}, accounts = false, seed = null } = {}) {
   // The email and text services are switched off unless a test turns them on (pointing at a stand-in), so a key in the developer's own
   // environment can never make a test send a real email or text.
   const noServices = { RESEND_API_KEY: '', RESEND_API_URL: '', VONAGE_API_KEY: '', VONAGE_API_SECRET: '', VONAGE_SMS_URL: '', TWILIO_ACCOUNT_SID: '', TWILIO_AUTH_TOKEN: '', TWILIO_FROM_NUMBER: '', TWILIO_API_URL: '' };
-  const full = { ...process.env, ...noServices, PORT: String(port), DATA_DIR: DATA, PICTURES_DIR: path.join(DATA, 'pictures'), ADMIN_PASSWORD: 'test-admin', SESSION_SECRET: 'test-session-secret', ...env };
+  const full = { ...process.env, ...noServices, PUSH_ENDPOINT_ALLOW_LOCAL: '1', PORT: String(port), DATA_DIR: DATA, PICTURES_DIR: path.join(DATA, 'pictures'), ADMIN_PASSWORD: 'test-admin', SESSION_SECRET: 'test-session-secret', ...env };
   if (accounts) Object.assign(full, { RESEND_API_KEY: 'fake', RESEND_API_URL: mail.url, PUBLIC_URL: 'https://visits.example.org', MAIL_FROM: 'Visits <visits@example.org>' });
   const S = { base: `http://127.0.0.1:${port}`, port, DATA, mail, srv: null, log: '', adminHeaders: { 'x-admin': 'test-admin' } };
   const spawnIt = async () => {

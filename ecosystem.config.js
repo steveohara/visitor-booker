@@ -28,9 +28,6 @@
 //
 // .env files are read once, when pm2 loads this config. After editing one, apply it with:
 //   pm2 restart ecosystem.config.js --update-env && pm2 save
-//
-// Copy this file to ecosystem.config.js (gitignored -- see .gitignore) and create whichever .env files
-// you need at the paths below. None of these files should ever be committed.
 'use strict';
 const fs = require('fs');
 const path = require('path');
