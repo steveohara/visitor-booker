@@ -1,0 +1,22 @@
+server.js
+  h_32373f709924d7 1651-1659,1706-1739,3423,3428,3655
+tests/helpers.js
+  h_32373f709924d7 201
+tests/push-ssrf.test.js
+  h_32373f709924d7 1-70
+tests/server-hardening.test.js
+  h_32373f709924d7 103
+tests/trust-proxy.test.js
+  h_32373f709924d7 1-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "46f9df9887d673a39611bfd6dbea304cfa5dfe26",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
