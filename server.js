@@ -515,14 +515,18 @@ function week(from, days, key, admin) {
   if (!DATE_RE.test(from || '')) from = now.date;
   days = Math.min(Math.max(Number(days) || 7, 1), 31);
   const out = [];
-  for (let i = 0; i < days; i++) {
-    const date = addDays(from, i);
+  // Every booking ever made is looked at once, to sort the ones in this window by day. (Looking through all of them for each slot of each day
+  // took longer with every year of visits: 28 days of a ward with 20,000 past bookings is thousands of passes.)
+  const dates = Array.from({ length: days }, (_, i) => addDays(from, i)), want = new Set(dates), byDate = new Map();
+  for (const b of db.bookings) if (want.has(b.date)) { const a = byDate.get(b.date); if (a) a.push(b); else byDate.set(b.date, [b]); }
+  for (const date of dates) {
+    const onDay = byDate.get(date) || [];
     const starts = new Set(scheduleFor(date));
-    for (const b of db.bookings) if (b.date === date) starts.add(b.start); // keep orphans visible if hours change
+    for (const b of onDay) starts.add(b.start); // keep orphans visible if hours change
     const dayBlock = db.blocks.find(b => b.date === date && !b.start);
     const slots = [...starts].sort().map(start => {
       const block = blockFor(date, start);
-      const bookings = db.bookings.filter(b => b.date === date && b.start === start).map(b => publicBooking(b, key, admin));
+      const bookings = onDay.filter(b => b.start === start).map(b => publicBooking(b, key, admin));
       const past = date < now.date || (date === now.date && toMin(start) <= now.min);
       return { start, end: endOf(start), bookings, past, full: bookings.length >= db.config.capacity,
         block: block ? { id: block.id, reason: block.reason, wholeDay: !block.start } : null };
@@ -531,9 +535,25 @@ function week(from, days, key, admin) {
   }
   return { from, today: now.date, maxDate: addDays(now.date, db.config.windowDays), days: out };
 }
+// The person's photo and the website icon are kept in the board's settings as data: URLs, but they are not sent that way. The settings go out with
+// every refresh of every open page (once a minute), and a photo can be over a megabyte of text that hardly compresses. They are served from
+// /config-image/<kind> instead, at an address that changes when the picture does (?v= is a fingerprint of it), so a browser keeps each one for a year and
+// asks again only when it has changed. The sign-in screen shows the photo before anyone has signed in, as it always did, so that address needs no sign-in.
+const CONFIG_IMAGES = { person: 'personPhotoUrl', favicon: 'faviconUrl' };
+function configImage(kind) {
+  const src = db.config[CONFIG_IMAGES[kind]];
+  if (typeof src !== 'string' || !src) return null;
+  const seen = cur().imageTags ||= {};   // kept on the board's own record, so it goes when the board does
+  let e = seen[kind];
+  if (!e || e.src !== src) e = seen[kind] = { src, v: crypto.createHash('sha256').update(src).digest('hex').slice(0, 16) };
+  return e;
+}
+const configImageUrl = kind => { const e = configImage(kind); return e ? tenantBase() + '/config-image/' + kind + '?v=' + e.v : ''; };
+// What the admin's form sends back for a picture they did not change (it holds the address it was given), which must not be read as a new picture.
+const isConfigImageUrl = v => typeof v === 'string' && /^(?:\/b\/[a-z0-9]+)?\/config-image\/(?:person|favicon)\?v=[0-9a-f]{16}$/.test(v);
 function publicConfig() {
-  const { title, personName, faviconUrl, personPhotoUrl, location, mapUrl, notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone, timetable } = db.config;
-  return { title, personName, faviconUrl, personPhotoUrl, location, mapUrl: mapUrl || '', notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone, timetable: timetable || [], smsReminders: smsAvailable(), pushPublicKey: PUSH_ENABLED ? VAPID_PUBLIC_KEY : '' };
+  const { title, personName, location, mapUrl, notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone, timetable } = db.config;
+  return { title, personName, faviconUrl: configImageUrl('favicon'), personPhotoUrl: configImageUrl('person'), location, mapUrl: mapUrl || '', notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone, timetable: timetable || [], smsReminders: smsAvailable(), pushPublicKey: PUSH_ENABLED ? VAPID_PUBLIC_KEY : '' };
 }
 
 const thumbJobs = new Map(); // picture path -> in-flight promise, so a thumbnail is never built twice at once
@@ -1564,12 +1584,38 @@ function icsFeed(bookings, name) {
 function send(res, status, obj) { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); }
 function html(res, body) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(body); }
 // The app page is over half a megabyte of text, so it goes out compressed when the browser accepts it (see ZIPPED).
+// It carries an ETag (a fingerprint of the page, one for each way of compressing it) and `no-cache`, so a browser asks each time but an unchanged page
+// costs a 304 with no body instead of about 150 KB, and a new deploy is still picked up at once. Any headers already set on `res` (the policy) go on the 304 too.
+const PAGE_TAGS = new WeakMap();
 async function htmlZipped(req, res, buf) {
   const enc = pickEncoding(req);
-  if (!enc) return html(res, buf);
+  let tag = PAGE_TAGS.get(buf); if (!tag) PAGE_TAGS.set(buf, tag = crypto.createHash('sha256').update(buf).digest('base64url').slice(0, 22));
+  const etag = `"${tag}${enc ? '-' + enc : ''}"`;
+  const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ETag: etag, Vary: 'Accept-Encoding' };
+  if (notModified(req, etag)) { res.writeHead(304, headers); return res.end(); }
+  if (!enc) { res.writeHead(200, { ...headers, 'Content-Length': buf.length }); return res.end(buf); }
   let z; try { z = await zipped('app-page', buf.length, enc, () => buf); } catch { return html(res, buf); }
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Encoding': enc, Vary: 'Accept-Encoding', 'Content-Length': z.length });
+  res.writeHead(200, { ...headers, 'Content-Encoding': enc, 'Content-Length': z.length });
   res.end(z);
+}
+// Conditional GET: true when the browser already holds this version (its If-None-Match names our ETag, or with no ETag sent, its copy is at least as
+// new as the file), so a 304 with no body is enough. A weak ETag matches its strong twin, as the HTTP rules say.
+function notModified(req, etag, mtimeMs) {
+  const inm = req.headers['if-none-match'];
+  if (inm) { const bare = x => x.trim().replace(/^W\//, ''); return inm.split(',').some(x => x.trim() === '*' || bare(x) === bare(etag)); }
+  const since = Date.parse(req.headers['if-modified-since'] || '');
+  return mtimeMs != null && since >= Math.floor(mtimeMs / 1000) * 1000;
+}
+// A file's ETag comes from its size and modified time (as the Help site's does), and `kind` tells apart the copies of one file we may send
+// (the gzipped one is a different thing from the plain one).
+const fileEtag = (stat, kind = '') => `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}${kind}"`;
+// Streams a file with an ETag and Last-Modified, or answers 304 with no body when the browser's copy is current. `headers` are the caller's own
+// (Content-Type, Cache-Control). Without this a picture or model file that the browser's cache had let go of was downloaded again in full.
+function sendFile(req, res, file, stat, headers) {
+  const h = { ...headers, ETag: fileEtag(stat), 'Last-Modified': stat.mtime.toUTCString() };
+  if (notModified(req, h.ETag, stat.mtimeMs)) { res.writeHead(304, h); return res.end(); }
+  res.writeHead(200, { ...h, 'Content-Length': stat.size });
+  fs.createReadStream(file).pipe(res);
 }
 function body(req) {
   return new Promise((resolve, reject) => {
@@ -2207,7 +2253,7 @@ async function authRoute(req, res, p) {
   if (!ACCOUNTS) return p === '/api/auth/me' ? send(res, 200, { enabled: false }) : send(res, 404, { error: 'not found' });
   if (req.method === 'GET' && p === '/api/auth/me') {
     const u = sessionUser(req);
-    return send(res, 200, { enabled: true, adminRoles: accountAdmins(), user: u ? publicUser(u) : null, title: db.config.title, personName: db.config.personName, personPhotoUrl: db.config.personPhotoUrl, needsAccessCode: !!accessCode(), slug: PLATFORM.tenants[cur().id].slug });
+    return send(res, 200, { enabled: true, adminRoles: accountAdmins(), user: u ? publicUser(u) : null, title: db.config.title, personName: db.config.personName, personPhotoUrl: configImageUrl('person'), needsAccessCode: !!accessCode(), slug: PLATFORM.tenants[cur().id].slug });
   }
   if (req.method !== 'POST') return send(res, 404, { error: 'not found' });
   const b = await body(req);
@@ -3013,7 +3059,7 @@ function takeCode(req, res, email, purpose, given) {
 // ---------- vendored browser libraries (public/vendor, fetched by `npm run vendor`) ----------
 // Holds the face-tracking runtime (WebAssembly) and model the Talk board uses for camera gestures. Served from this
 // server rather than a CDN so it works on a hospital network and no page load depends on a third party.
-const VENDOR_DIR = path.join(__dirname, 'public', 'vendor');
+const VENDOR_DIR = process.env.VENDOR_DIR || path.join(__dirname, 'public', 'vendor');   // VENDOR_DIR is for tests only
 const VENDOR_MIME = { '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm', '.task': 'application/octet-stream', '.txt': 'text/plain; charset=utf-8' };
 const vendorGz = new Map();   // compressed copies are made once and kept: the runtime is 13 MB, about a quarter of that gzipped
 async function serveVendor(req, res, reqPath) {
@@ -3024,8 +3070,12 @@ async function serveVendor(req, res, reqPath) {
   let stat;
   try { stat = fs.statSync(file); } catch { return send(res, 404, { error: 'not found' }); }
   if (!stat.isFile()) return send(res, 404, { error: 'not found' });
-  const headers = { 'Content-Type': VENDOR_MIME[ext], 'Cache-Control': 'public, max-age=86400', Vary: 'Accept-Encoding' };
-  if (['.wasm', '.mjs', '.js'].includes(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+  // The runtime and model are megabytes, and a day after a device fetched them it asked for all of it again. With an ETag and Last-Modified the
+  // second ask is a 304. The gzipped copy has its own ETag, and a 304 is answered before anything is compressed.
+  const gz = ['.wasm', '.mjs', '.js'].includes(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+  const headers = { 'Content-Type': VENDOR_MIME[ext], 'Cache-Control': 'public, max-age=86400', Vary: 'Accept-Encoding', ETag: fileEtag(stat, gz ? '-gz' : ''), 'Last-Modified': stat.mtime.toUTCString() };
+  if (notModified(req, headers.ETag, stat.mtimeMs)) { res.writeHead(304, headers); return res.end(); }
+  if (gz) {
     let gz = vendorGz.get(file);
     if (!gz || gz.mtime !== stat.mtimeMs) {
       gz = { mtime: stat.mtimeMs, buf: await new Promise((ok, no) => zlib.gzip(fs.readFileSync(file), { level: 6 }, (e, b) => e ? no(e) : ok(b))) };
@@ -3499,6 +3549,20 @@ async function route(req, res) {
     return html(res, lockPage(!!code, me));
   }
 
+  // The person's photo and the website icon (see configImage). Before the sign-in gate below, like the app page, because the sign-in screen shows the photo.
+  const ci = p.match(/^\/config-image\/(person|favicon)$/);
+  if (req.method === 'GET' && ci) {
+    const e = configImage(ci[1]), m = e && /^data:(image\/(?:png|jpe?g|webp|gif));base64,(.+)$/.exec(e.src);
+    if (!m) return send(res, 404, { error: 'not found' });
+    const etag = `"${e.v}"`;
+    // An address that carries the picture's current fingerprint can be kept for ever; any other is checked again each time (and answered with the current picture).
+    const headers = { 'Content-Type': m[1], ETag: etag, 'Cache-Control': url.searchParams.get('v') === e.v ? 'public, max-age=31536000, immutable' : 'no-cache' };
+    if (notModified(req, etag)) { res.writeHead(304, headers); return res.end(); }
+    const buf = Buffer.from(m[2], 'base64');
+    res.writeHead(200, { ...headers, 'Content-Length': buf.length });
+    return res.end(buf);
+  }
+
   // The app's own addresses (see routeTo in public/index.html), so a bookmark or a reload of any screen opens it. Anything else is still a 404.
   if (req.method === 'GET' && APP_PATH.test(p)) { res.setHeader('Content-Security-Policy', APP_CSP); return htmlZipped(req, res, INDEX_HTML); }
 
@@ -3526,8 +3590,8 @@ async function route(req, res) {
     if (name.includes('..') || !isPictureFile(name)) return send(res, 404, { error: 'not found' });
     return makeThumb(name).then(ok => {
       if (!ok) return send(res, 404, { error: 'not found' });
-      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' });
-      fs.createReadStream(thumbFile(name)).pipe(res);
+      let stat; try { stat = fs.statSync(thumbFile(name)); } catch { return send(res, 404, { error: 'not found' }); }
+      sendFile(req, res, thumbFile(name), stat, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' });
     });
   }
 
@@ -3537,8 +3601,8 @@ async function route(req, res) {
     if (!BOOKING_PHOTO_RE.test(name) || !fs.existsSync(path.join(bookingPhotoDir(), name))) return send(res, 404, { error: 'not found' });
     const file = await bookingThumb(name);
     if (!file) { res.writeHead(302, { Location: '/booking-photos/' + encodeURIComponent(name) }); return res.end(); }
-    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' });
-    return fs.createReadStream(file).pipe(res);
+    let stat; try { stat = fs.statSync(file); } catch { return send(res, 404, { error: 'not found' }); }
+    return sendFile(req, res, file, stat, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' });
   }
 
   const bp = p.match(/^\/booking-photos\/([^/]+)$/);
@@ -3548,8 +3612,7 @@ async function route(req, res) {
     const filePath = path.join(bookingPhotoDir(), name);
     let stat;
     try { stat = fs.statSync(filePath); } catch { return send(res, 404, { error: 'not found' }); }
-    res.writeHead(200, { 'Content-Type': BOOKING_PHOTO_MIME[name.split('.').pop()], 'Content-Length': stat.size, 'Cache-Control': 'public, max-age=86400' });
-    return fs.createReadStream(filePath).pipe(res);
+    return sendFile(req, res, filePath, stat, { 'Content-Type': BOOKING_PHOTO_MIME[name.split('.').pop()], 'Cache-Control': 'public, max-age=86400' });
   }
 
   const pic = p.match(/^\/pictures\/([^/]+)$/);
@@ -3560,8 +3623,7 @@ async function route(req, res) {
     let stat;
     try { stat = fs.statSync(filePath); } catch { return send(res, 404, { error: 'not found' }); }
     if (!stat.isFile()) return send(res, 404, { error: 'not found' });
-    res.writeHead(200, { 'Content-Type': PICTURE_MIME[path.extname(name).toLowerCase()], 'Content-Length': stat.size, 'Cache-Control': 'public, max-age=86400' });
-    return fs.createReadStream(filePath).pipe(res);
+    return sendFile(req, res, filePath, stat, { 'Content-Type': PICTURE_MIME[path.extname(name).toLowerCase()], 'Cache-Control': 'public, max-age=86400' });
   }
 
   if (req.method === 'GET' && p === '/api/week') {
@@ -4195,8 +4257,8 @@ async function route(req, res) {
     if (req.method === 'POST' && p === '/api/admin/config') {
       const c = db.config, n = b.config || {};
       let favicon, photo, mapUrl;
-      if ('faviconUrl' in n) { favicon = cleanImage(n.faviconUrl, 400_000); if (favicon === null) return send(res, 400, { error: 'Favicon image is invalid or too large' }); }
-      if ('personPhotoUrl' in n) { photo = cleanImage(n.personPhotoUrl, 1_500_000); if (photo === null) return send(res, 400, { error: 'Photo is invalid or too large' }); }
+      if ('faviconUrl' in n && !isConfigImageUrl(n.faviconUrl)) { favicon = cleanImage(n.faviconUrl, 400_000); if (favicon === null) return send(res, 400, { error: 'Favicon image is invalid or too large' }); }
+      if ('personPhotoUrl' in n && !isConfigImageUrl(n.personPhotoUrl)) { photo = cleanImage(n.personPhotoUrl, 1_500_000); if (photo === null) return send(res, 400, { error: 'Photo is invalid or too large' }); }
       if ('mapUrl' in n) { mapUrl = cleanMapUrl(n.mapUrl); if (mapUrl === null) return send(res, 400, { error: MAP_LINK_PROBLEM }); }
       // `title` is the board's name: what emails, texts and the page title call it. It can be changed at any time (the board's address and id never change)
       // but not emptied, as every message would then have a blank where the name goes.

@@ -72,7 +72,7 @@ fs.fsyncSync = function (fd) { fs.appendFileSync(process.env.FSYNC_LOG, (names.g
     t.ok(br.headers['content-encoding'] === 'br' && unzip(br).equals(page) && br.body.length < page.length / 3, `asked for brotli, it is brotli and decompresses to the same page (${br.body.length} bytes)`);
     const gz = await raw(S, '/', { headers: { 'accept-encoding': 'gzip' } });
     t.ok(gz.headers['content-encoding'] === 'gzip' && unzip(gz).equals(page) && gz.body.length < page.length / 3, `asked for gzip only, it is gzip (${gz.body.length} bytes)`);
-    t.ok(/Accept-Encoding/i.test(br.headers.vary || '') && /script-src/.test(br.headers['content-security-policy'] || '') && br.headers['cache-control'] === 'no-store', 'it says the answer varies by encoding, and still carries the content security policy and no-store');
+    t.ok(/Accept-Encoding/i.test(br.headers.vary || '') && /script-src/.test(br.headers['content-security-policy'] || '') && br.headers['cache-control'] === 'no-cache' && !!br.headers.etag, 'it says the answer varies by encoding, and still carries the content security policy, with no-cache and an ETag so it is revalidated rather than kept (see conditional-get.test.js)');
     const noGz = await raw(S, '/', { headers: { 'accept-encoding': 'gzip;q=0, br;q=0' } });
     t.ok(!noGz.headers['content-encoding'] && noGz.body.equals(page), 'an encoding refused with q=0 is not used');
     t.ok((await raw(S, '/play/games', { headers: { 'accept-encoding': 'br' } })).headers['content-encoding'] === 'br', 'other app addresses (a bookmark of /play/games) are compressed too');
