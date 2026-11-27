@@ -1,0 +1,24 @@
+README.md
+  h_32373f709924d7 285,374,422-423,502-506,534
+server.js
+  h_32373f709924d7 518-523,525,529,538-553,555-556,1587-1589,1592-1596,1598,1601-1619,2256,3062,3073-3078,3552-3565,3593-3594,3604-3605,3615,3626,4260-4261
+tests/conditional-get.test.js
+  h_32373f709924d7 1-114
+tests/config-image.test.js
+  h_32373f709924d7 1-125
+tests/server-hardening.test.js
+  h_32373f709924d7 75
+tests/week-single-pass.test.js
+  h_32373f709924d7 1-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "800c02eeab2c28971e88422a301c8bff07cbedef",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
