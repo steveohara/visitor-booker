@@ -57,8 +57,15 @@ DATA_DIR/
 
 - **Making** (when `ALLOW_NEW_BOARDS` is on): name, email, password; a code is emailed; the board opens when the owner confirms it. Limits per address and
   per day. A board nobody confirms is deleted after 7 days.
-- **Joining:** open the invitation link or use the join code, then make an account on that board. The owner can block or remove anyone, change roles, and make
+- **Naming:** a board's name is `config.title` in its own `db.json` (used in emails, texts and the page title) and can be changed at any time from Admin → Board.
+  The id and slug never change, and the registry (`platform.json`) holds no name.
+- **Joining:** open the invitation link made for you, or use the join code, then make an account on that board. The owner can block or remove anyone, change roles, and make
   a new join code (the slug does not change, so nobody is signed out).
+  On the original ward the sign-up code is `ACCESS_CODE` until its owner makes a new code; after that it uses a join code like any board (`codeCycled` in
+  `platform.json`). The owner can also make a link for one email address (`POST /api/admin/board/invite-link`) or have it emailed
+  (`POST /api/admin/board/invite`). The link carries a signed token (board id, email address, expiry of 24 hours, the board's current join code, signed with the
+  board's own key), so it works for that address on that board only, runs out by itself, and is cancelled by a new join code. Nothing about an invitation is
+  stored, and the email never holds the join code. A board can send `MAX_INVITES_PER_DAY` emails a day (counted in the board's own `db.json`).
 
 ## Board lifecycle
 

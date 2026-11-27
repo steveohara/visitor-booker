@@ -30,7 +30,7 @@ Put the `import` lines directly under the page's front matter, with a blank line
 | Accounts and email | `sign-in`, `create-account`, `confirm-code`, `account-settings` |
 | Push notifications | `settings-notifications` (made by `tests/screenshots/settings.js`) |
 | Admin: Schedule, visits and timetable (`admin-schedule`) | `admin-schedule`, `admin-slot-detail`, `admin-slot-message`, `admin-timetable`, `admin-timetable-drag`, `admin-timetable-handle`, `admin-timetable-weekdays`, `admin-timetable-add`, `admin-timetable-edit` (the timetable ones made by `tests/screenshots/timetable.js`) |
-| Admin: Settings and messaging checks (`admin-settings`) | `admin-settings`, `admin-map-location` (made by `tests/screenshots/map-link.js`), `admin-check-messages`, `admin-check-messages-problem` |
+| Admin: Schedule settings and board details (`admin-settings`) | `admin-settings`, `admin-board-details`, `admin-map-location` (made by `tests/screenshots/map-link.js`), `admin-check-messages`, `admin-check-messages-problem` |
 | Admin: Users and insights (`admin-users`) | `admin-users`, `admin-make-admin`, `admin-delete-user`, `admin-message-user`, `admin-insights` |
 | Admin: Resets and running the whole site (`admin-site`) | `admin-clear-league`, `operator-site`, `operator-boards`, `operator-delete` (the last three made by `tests/screenshots/operator.js`) |
 | Word game | `play-games`, `league`, `new-game-sheet`, `game-screen`, `game-board`, `game-board-menu`, `game-board-newgame`, `game-finished` |
@@ -54,7 +54,7 @@ write somewhere else first and look at the pictures before keeping them.
 node tests/screenshots/wordz.js   # the Wordz pictures
 node tests/screenshots/word-game.js # game-screen, game-board, game-board-newgame, game-finished
 node tests/screenshots/games.js    # new-game-sheet, countdown-new-game, league, countdown-league, admin-clear-league
-node tests/screenshots/messaging.js # admin-settings, admin-check-messages, admin-check-messages-problem, admin-users, admin-message-user, admin-make-admin
+node tests/screenshots/messaging.js # admin-settings, admin-board-details, admin-check-messages, admin-check-messages-problem, admin-users, admin-message-user, admin-make-admin
 node tests/screenshots/schedule.js  # admin-schedule, admin-slot-detail, admin-slot-message
 node tests/screenshots/booking.js   # week-list-view, week-overview
 node tests/screenshots/numbers.js   # numbers-live
@@ -95,7 +95,10 @@ site), but the compiled site under `help/dist/` is not (see `help/README.md`).
 | `boards-signin.png` | The sign-in screen on a phone, with the Board box and the + button |
 | `boards-signin-desktop.png` | The sign-in screen on a computer, with the information and erase links beside Need help? |
 | `boards-make.png` | The Make a new board sheet |
+| `boards-about-board.png` | Admin, Board: the About this board card with every detail set |
 | `boards-owner-invite.png` | Admin, Board: the Invite people card |
+| `boards-signup-invited.png` | The Create your account screen for a person who opened an invitation link |
+| `boards-owner-invite-email.png` | Admin, Board: the Email the invitation sheet |
 | `boards-owner-space.png` | Admin, Board: the Space and texts card |
 | `boards-delete-board.png` | The Delete this board sheet |
 | `boards-leave.png` | The Delete my account sheet |

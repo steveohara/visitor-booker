@@ -130,7 +130,8 @@ async function req(S, url, { body, headers = {}, method } = {}) {
     t.ok((await find(inv.j.joinCode)).status === 404 && (await find(rot.j.joinCode)).j.slug === B, 'and no longer finds the board, while the new one does');
     t.ok((await req(S, `/b/${B}/api/auth/me`, { headers: asVic })).j.user.id === vic.j.user.id, 'people who already have accounts carry on, signed in');
     t.ok((await join('Una Boyd', 'una@example.com', rot.j.joinCode)).ok, 'the new code works');
-    t.ok((await req(S, `/api/admin/board/rotate`, { body: {}, headers: { cookie: users.sam.cookie } })).status === 400, 'the original ward\'s sign-up code stays ACCESS_CODE on the server, so it is not changed here');
+    const wardRot = await req(S, `/api/admin/board/rotate`, { body: {}, headers: { cookie: users.sam.cookie } });
+    t.ok(wardRot.ok && wardRot.j.joinCode !== home.joinCode && (await req(S, '/api/auth/me')).j.needsAccessCode === true, 'the original ward\'s owner can make a new code too, and from then on a code is needed there (see board-invite.test.js)');
 
     // ---------- one board cannot reach another ----------
     // Sam has an account on the original ward (and is its master admin). Sam also joins board B with the same email and a different password.

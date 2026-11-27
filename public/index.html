@@ -661,8 +661,9 @@ textarea{min-height:70px;resize:vertical}
 .badge.um-admin{background:var(--grad);color:#fff;border-color:transparent}
 .um-btn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;margin:2px 0;border-radius:10px;border:1px solid var(--line-strong);background:var(--card);color:var(--accent);cursor:pointer;vertical-align:middle}
 .um-btn .ic{width:19px;height:19px}
+/* Admin → Board: a card's action buttons sit side by side at their own width (the same compact buttons as the Users list), not stretched across the card. */
+.bd-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
 .um-btn.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 55%,transparent)}
-.ms-box{margin:16px 0 6px;padding:14px;border:1px solid var(--line,rgba(120,130,170,.35));border-radius:16px;background:color-mix(in srgb,var(--card) 70%,transparent)}
 .ms-sec{margin:0 0 18px}.ms-sec:last-of-type{margin-bottom:6px}
 .ms-sec h4{margin:0 0 6px;font-size:17px}
 .ms-status{margin:0 0 8px;font-size:14.5px}
@@ -1282,6 +1283,10 @@ const U = p => BASE + p;
 const relPath = () => location.pathname.slice(BASE.length) || '/';   // this page's address without the board prefix, for the router
 if (/^[A-Za-z0-9_-]{16,64}$/.test(qs.get('me') || '')) { ls.set('vkey', qs.get('me')); history.replaceState(null, '', location.pathname); }
 if (qs.get('code') || qs.get('j')) { ss.set('acode', qs.get('code') || qs.get('j')); history.replaceState(null, '', location.pathname); } // an invitation link (/?code=...) pre-fills the sign-up access code
+// A link made for one person (?i=<token>&e=<their email>, from Admin → Board): kept for this tab only and taken out of the address bar. The sign-in screen
+// then offers Create an account with their email filled in, and the sign-up sends the token in place of a join code.
+if (qs.get('i') && qs.get('e')) { ss.set('ainv', JSON.stringify({ t: qs.get('i').slice(0, 80), e: qs.get('e').slice(0, 254) })); history.replaceState(null, '', location.pathname); }
+const invitation = () => { try { const v = JSON.parse(ss.get('ainv') || 'null'); return v && typeof v.t === 'string' && typeof v.e === 'string' ? v : null; } catch { return null; } };
 let KEY = ls.get('vkey');
 if (!KEY) { const a = new Uint8Array(18); crypto.getRandomValues(a); KEY = btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); ls.set('vkey', KEY); }
 
@@ -1361,6 +1366,8 @@ const ICONS = {
   mic: '<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>',
   chevron: '<path d="M6 9l6 6 6-6"/>',
   trash: '<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/><path d="M10 11v6M14 11v6"/>',
+  copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  cycle: '<path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>',
   bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
 };
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -1697,7 +1704,7 @@ async function load(quiet) {
   }
   if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'insights') S.stats = await api('/api/admin/stats');
   if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'users') S.users = await api('/api/admin/users');
-  if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'board' && ownerNow()) S.boardInfo = await loadBoardInfo();
+  if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'board' && ownerNow()) S.boardInfo = await loadBoardInfo();   // the owner-only cards; every admin gets the About card
   if (S.tab === 'admin' && S.adminInfo && S.adminTab === 'operator' && operatorNow()) { const keep = S.op && { q: S.op.q, filter: S.op.filter }; S.op = { ...await loadOperator(), ...keep }; }
   // the schedule's slot sheet and the Users list both offer a message button, so both tabs need to know what is set up
   if (S.tab === 'admin' && S.adminInfo && (S.adminTab === 'users' || S.adminTab === 'schedule')) S.messaging = await api('/api/admin/messaging').catch(() => null);
@@ -1870,7 +1877,7 @@ async function routeTo(r, first) {
   try {
     if (r.tab === 'play') S.playTab = r.playTab;
     if (r.tab === 'settings') S.setTab = r.setTab;
-    if (r.tab === 'admin') S.adminTab = (r.adminTab === 'users' && !S.accounts) || (r.adminTab === 'board' && !ownerNow()) || (r.adminTab === 'operator' && !operatorNow()) ? 'schedule' : r.adminTab;
+    if (r.tab === 'admin') S.adminTab = (r.adminTab === 'users' && !S.accounts) || (r.adminTab === 'operator' && !operatorNow()) ? 'schedule' : r.adminTab;
     // The first time, the page has just been drawn for this tab, so only the tabs with their own data load it. After that every move loads afresh.
     if (!first || ['photos', 'play', 'talk'].includes(r.tab)) await selectTab(r.tab);
     if (r.gameId && r.gameId !== S.openGameId) {
@@ -6758,7 +6765,7 @@ function adminView() {
     h('button', { 'aria-pressed': S.adminTab === 'schedule', onclick: () => { S.adminTab = 'schedule'; load(); } }, ic('cal'), 'Schedule'),
     h('button', { 'aria-pressed': S.adminTab === 'insights', onclick: () => { S.adminTab = 'insights'; load(); } }, ic('chart'), 'Insights'),
     S.accounts ? h('button', { 'aria-pressed': S.adminTab === 'users', onclick: () => { S.adminTab = 'users'; load(); } }, ic('users'), 'Users') : null,
-    ownerNow() ? h('button', { 'aria-pressed': S.adminTab === 'board', onclick: () => { S.adminTab = 'board'; load(); } }, ic('gear'), 'Board') : null,
+    h('button', { 'aria-pressed': S.adminTab === 'board', onclick: () => { S.adminTab = 'board'; load(); } }, ic('gear'), 'Board'),
     operatorNow() ? h('button', { 'aria-pressed': S.adminTab === 'operator', onclick: () => { S.adminTab = 'operator'; load(); } }, ic('list'), 'Operator') : null);
   // A small, easy-to-miss line so an admin can check a deploy really landed (see deploy.sh and the README's Hosting section),
   // without it meaning anything to an ordinary visitor (it's admin-only, and never shown to them).
@@ -6767,11 +6774,11 @@ function adminView() {
   // (the days for Schedule, the cards for Users, the KPIs/charts for Insights), with the build line pinned below it.
   if (S.adminTab === 'insights') return h('div', { class: 'admin-fill' }, seg, insightsView(), versionNote);
   if (S.adminTab === 'users') return h('div', { class: 'admin-fill' }, seg, usersView(), versionNote);
-  if (S.adminTab === 'board' && ownerNow()) return h('div', { class: 'admin-fill' }, seg, boardView(), versionNote);
+  if (S.adminTab === 'board') return h('div', { class: 'admin-fill' }, seg, boardView(), versionNote);
   if (S.adminTab === 'operator' && operatorNow()) return h('div', { class: 'admin-fill' }, seg, operatorView(), versionNote);
   return h('div', { class: 'admin-fill' }, seg,
     h('div', { class: 'actions', style: 'margin:0 0 14px' },
-      h('button', { class: 'btn', onclick: settingsSheet }, 'Settings & hours'),
+      h('button', { class: 'btn', onclick: settingsSheet }, 'Schedule settings'),
       h('button', { class: 'btn', onclick: () => timetableSheet() }, 'Timetable'),
       h('button', { class: 'btn', onclick: () => sheet(h('h3', {}, 'Calendar feed'),
         h('p', { class: 'muted' }, 'Subscribe to this in Google/Apple/Outlook calendar to see every visit. Keep it private.'),
@@ -7143,15 +7150,70 @@ function blockSheet(date, start) {
 }
 async function unblock(id) { try { await api('/api/admin/unblock', { id }); toast('Reopened'); sfx('done'); load(); } catch (e) { toast(e.message); } }
 
+// A picture chooser for a sheet: a preview, a file box and a Remove button. The picture is resized in the browser and handed to onPick (a data: URL, or '' when removed).
+function imageRow(initial, maxDim, quality, cls, onPick) {
+  const preview = h('img', { class: `img-preview ${cls}`, src: initial, style: initial ? '' : 'visibility:hidden' });
+  const file = h('input', { type: 'file', accept: 'image/*' });
+  const remove = h('button', { class: 'btn small', type: 'button', style: initial ? '' : 'display:none' }, 'Remove');
+  file.addEventListener('change', async () => {
+    const picked = file.files[0];
+    if (!picked) return;
+    try {
+      const url = await resizeImage(picked, maxDim, quality);
+      preview.src = url; preview.style.visibility = ''; remove.style.display = '';
+      onPick(url);
+    } catch (err) { toast(err.message); }
+  });
+  remove.addEventListener('click', () => { preview.src = ''; preview.style.visibility = 'hidden'; remove.style.display = 'none'; file.value = ''; onPick(''); });
+  return h('div', { class: 'img-row' }, preview, file, remove);
+}
+// Admin → Schedule → Schedule settings: only what is about the schedule (slots, who can book and when, visiting hours) and clearing the bookings.
+// The board's name, the person visited, the place and the notice are in Admin → Board (boardDetailsSheet).
 function settingsSheet() {
   const c = S.data.config;
   const f = {};
   const inp = (k, attrs = {}) => (f[k] = h('input', { value: c[k], ...attrs }));
-  const notice = f.notice = h('textarea', { rows: 4 }); notice.value = c.notice;
   const show = f.showNames = h('input', { type: 'checkbox', checked: c.showNames });
   const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const hourInputs = [1, 2, 3, 4, 5, 6, 0].map(d => [d, h('input', { value: (c.hours[d] || []).map(w => w.join('-')).join(', '), placeholder: 'closed' })]);
+  const saveBtn = h('button', { class: 'btn primary' }, 'Save');
 
+  const close = sheet(h('form', { onsubmit: async e => {
+    e.preventDefault();
+    const hours = {};
+    for (const [d, el] of hourInputs) hours[d] = el.value.split(',').map(x => x.trim().split(/\s*-\s*/)).filter(w => w.length === 2)
+      .map(w => w.map(t => /^\d{1,2}(:\d{2})?$/.test(t) ? (t.includes(':') ? t : t + ':00').padStart(5, '0') : t));
+    const config = { slotMinutes: f.slotMinutes.value, capacity: f.capacity.value,
+      maxPartySize: f.maxPartySize.value, windowDays: f.windowDays.value, maxRepeatWeeks: f.maxRepeatWeeks.value, showNames: show.checked, hours };
+    try {
+      await api('/api/admin/config', { config });
+      await successMorph(saveBtn, 'Saved');
+      close(); toast('Saved'); sfx('done'); load();
+    } catch (err) { toast(err.message); }
+  } },
+    h('h3', {}, 'Schedule Settings'),
+    h('div', { class: 'grid2' },
+      h('label', {}, 'Slot length (min)', inp('slotMinutes', { type: 'number', min: 15, step: 15 })),
+      h('label', {}, 'Bookings per slot', inp('capacity', { type: 'number', min: 1 })),
+      h('label', {}, 'Max people per booking', inp('maxPartySize', { type: 'number', min: 1 })),
+      h('label', {}, 'Bookable days ahead', inp('windowDays', { type: 'number', min: 1 })),
+      h('label', {}, 'Max repeat weeks', inp('maxRepeatWeeks', { type: 'number', min: 1 }))),
+    h('label', { class: 'check' }, show, 'Show visitor names to everyone'),
+    h('label', {}, 'Visiting hours ', h('span', { class: 'muted' }, '(e.g. 11-13, 15:00-19:00)')),
+    h('div', { class: 'hours' }, hourInputs.map(([d, el]) => h('label', {}, names[d], el))),
+    h('div', { class: 'danger-zone' },
+      h('b', {}, 'Danger zone'),
+      h('p', { class: 'muted', style: 'margin:4px 0 8px' }, 'Delete every booking and its pictures. Settings, hours, the timetable and blocked slots are kept.'),
+      h('button', { class: 'btn danger', type: 'button', onclick: () => resetBookingsSheet(close) }, 'Reset all bookings…')),
+    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), saveBtn)));
+}
+// Admin → Board → Edit board details: the board's name (used in emails, texts and the page title), the person being visited, the place and a map link,
+// the notice for visitors and the website icon. Renaming never touches the board's address or id.
+function boardDetailsSheet() {
+  const c = S.data.config;
+  const f = {};
+  const inp = (k, attrs = {}) => (f[k] = h('input', { value: c[k], ...attrs }));
+  const notice = f.notice = h('textarea', { rows: 4 }); notice.value = c.notice;
   // Image uploads: resized client-side, held in these vars (not plain input values) until Save.
   let faviconUrl = c.faviconUrl || '', photoUrl = c.personPhotoUrl || '';
   // The Google Maps link for the place: held here until Save, like the pictures. The pin button beside the location opens the sheet that sets it.
@@ -7165,66 +7227,28 @@ function settingsSheet() {
     mapNote.replaceChildren(...(mapUrl ? ['Visitors see a map pin. ', h('a', { href: mapUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Check where it goes'), mapUrl !== (c.mapUrl || '') ? ' (not saved yet, press Save)' : ''] : ['No map link. Tap the pin to add one.']));
   };
   paintMap();
-  const imageRow = (initial, maxDim, quality, cls, onPick) => {
-    const preview = h('img', { class: `img-preview ${cls}`, src: initial, style: initial ? '' : 'visibility:hidden' });
-    const file = h('input', { type: 'file', accept: 'image/*' });
-    const remove = h('button', { class: 'btn small', type: 'button', style: initial ? '' : 'display:none' }, 'Remove');
-    file.addEventListener('change', async () => {
-      const picked = file.files[0];
-      if (!picked) return;
-      try {
-        const url = await resizeImage(picked, maxDim, quality);
-        preview.src = url; preview.style.visibility = ''; remove.style.display = '';
-        onPick(url);
-      } catch (err) { toast(err.message); }
-    });
-    remove.addEventListener('click', () => { preview.src = ''; preview.style.visibility = 'hidden'; remove.style.display = 'none'; file.value = ''; onPick(''); });
-    return h('div', { class: 'img-row' }, preview, file, remove);
-  };
   const faviconRow = imageRow(faviconUrl, 128, 0.85, 'favicon', url => faviconUrl = url);
   const photoRow = imageRow(photoUrl, 480, 0.85, 'photo', url => photoUrl = url);
   const saveBtn = h('button', { class: 'btn primary' }, 'Save');
 
   const close = sheet(h('form', { onsubmit: async e => {
     e.preventDefault();
-    const hours = {};
-    for (const [d, el] of hourInputs) hours[d] = el.value.split(',').map(x => x.trim().split(/\s*-\s*/)).filter(w => w.length === 2)
-      .map(w => w.map(t => /^\d{1,2}(:\d{2})?$/.test(t) ? (t.includes(':') ? t : t + ':00').padStart(5, '0') : t));
-    const config = { title: f.title.value, personName: f.personName.value, faviconUrl, personPhotoUrl: photoUrl, location: f.location.value, mapUrl, notice: notice.value, slotMinutes: f.slotMinutes.value, capacity: f.capacity.value,
-      maxPartySize: f.maxPartySize.value, windowDays: f.windowDays.value, maxRepeatWeeks: f.maxRepeatWeeks.value, showNames: show.checked, hours };
+    const config = { title: f.title.value, personName: f.personName.value, faviconUrl, personPhotoUrl: photoUrl, location: f.location.value, mapUrl, notice: notice.value };
     try {
       await api('/api/admin/config', { config });
       await successMorph(saveBtn, 'Saved');
       close(); toast('Saved'); sfx('done'); load();
     } catch (err) { toast(err.message); }
   } },
-    h('h3', {}, 'Settings'),
+    h('h3', {}, 'Board details'),
+    h('label', {}, 'Board name', inp('title', { required: true, maxlength: 120 })),
+    h('p', { class: 'muted', style: 'margin:-2px 0 10px;font-size:13.5px' }, 'Used in emails, texts and the page title. You can change it whenever you like: the board\'s address stays the same.'),
     h('label', {}, 'Name of person being visited', inp('personName', { placeholder: 'e.g. Grandma Jane' })),
     h('label', {}, 'Photo of them ', h('span', { class: 'muted' }, '(shown next to their name)'), photoRow),
-    h('label', {}, 'Title', inp('title')),
     h('div', { class: 'loc-field' }, h('label', {}, 'Location / ward', inp('location')), mapBtn),
     mapNote,
     h('label', {}, 'Notice for visitors', notice),
     h('label', {}, 'Website icon ', h('span', { class: 'muted' }, '(browser tab favicon)'), faviconRow),
-    h('div', { class: 'grid2' },
-      h('label', {}, 'Slot length (min)', inp('slotMinutes', { type: 'number', min: 15, step: 15 })),
-      h('label', {}, 'Bookings per slot', inp('capacity', { type: 'number', min: 1 })),
-      h('label', {}, 'Max people per booking', inp('maxPartySize', { type: 'number', min: 1 })),
-      h('label', {}, 'Bookable days ahead', inp('windowDays', { type: 'number', min: 1 })),
-      h('label', {}, 'Max repeat weeks', inp('maxRepeatWeeks', { type: 'number', min: 1 }))),
-    h('label', { class: 'check' }, show, 'Show visitor names to everyone'),
-    h('label', {}, 'Visiting hours ', h('span', { class: 'muted' }, '(e.g. 11-13, 15:00-19:00)')),
-    h('div', { class: 'hours' }, hourInputs.map(([d, el]) => h('label', {}, names[d], el))),
-    h('div', { class: 'ms-box' },
-      h('b', {}, 'Email and text messages'),
-      h('p', { class: 'muted', style: 'margin:4px 0 8px' }, 'Send yourself a test to check the email and text settings are right.'),
-      h('button', { class: 'btn', type: 'button', onclick: () => messagingSheet() }, 'Check email and text settings…')),
-    h('div', { class: 'danger-zone' },
-      h('b', {}, 'Danger zone'),
-      h('p', { class: 'muted', style: 'margin:4px 0 8px' }, 'Delete every booking and its pictures. Settings, hours, the timetable and blocked slots are kept.'),
-      h('button', { class: 'btn danger', type: 'button', onclick: () => resetBookingsSheet(close) }, 'Reset all bookings…'),
-      h('p', { class: 'muted', style: 'margin:12px 0 8px' }, "Take everyone's league totals (Word game, Letters, Numbers, Wordz and Annagram) back to nothing. Past games are kept."),
-      h('button', { class: 'btn danger', type: 'button', onclick: () => clearLeagueSheet() }, 'Clear the league tables…')),
     h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), saveBtn)));
 }
 // Sets (or removes) the Google Maps link for the place. No map or key is loaded here: the admin opens Google Maps in another tab, finds the
@@ -7573,22 +7597,67 @@ async function loadBoardInfo() {
   return { board, usage, summary };
 }
 function boardView() {
-  const info = S.boardInfo;
-  if (!info) return h('p', { class: 'muted' }, 'Loading…');
-  const { board, usage, summary } = info, invite = location.origin + board.invitePath;
+  const owner = ownerNow(), info = S.boardInfo;
+  if (owner && !info) return h('p', { class: 'muted' }, 'Loading…');
+  const { board, usage, summary } = info || {};
   const copy = (text, what) => async () => { try { await navigator.clipboard.writeText(text); toast(what + ' copied'); } catch { toast('Could not copy. Select it and copy it by hand.'); } };
   const card = (title, ...kids) => h('div', { class: 'help', style: 'margin:0 0 14px' }, h('b', {}, title), ...kids);
   const line = (a, b) => h('div', { style: 'display:flex;justify-content:space-between;gap:10px;margin:6px 0' }, h('span', { class: 'muted' }, a), h('b', {}, b));
+  // A row showing a picture the admin chose (the photo, the website icon), or 'Not set'. The picture is a data: URL the server has already checked.
+  const pic = (label, url, cls) => url ? h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0' }, h('span', { class: 'muted' }, label), h('img', { class: `img-preview ${cls}`, src: url, alt: label === 'Photo' ? 'Their photo' : 'The website icon', style: cls === 'photo' ? 'width:40px;height:40px' : 'width:28px;height:28px' })) : line(label, 'Not set');
+  // The small icon button at the end of a value's row (copy the join code, copy the board address, make a new code): the same um-btn the Users list uses.
+  const rowBtn = (what, icon, onclick) => h('button', { class: 'um-btn', type: 'button', title: what, 'aria-label': what, onclick }, ic(icon));
+  const rowCopy = (what, label, text) => rowBtn(`Copy the ${what}`, 'copy', copy(text, label));
+  // A card's action buttons, side by side at their own width, like the Users list.
+  const acts = (...kids) => h('div', { class: 'bd-actions' }, ...kids);
+  // One person's own invitation link: the box takes their email address, the copy button makes the link and copies it, the envelope emails it.
+  const inviteTo = h('input', { type: 'email', 'aria-label': 'Email address to invite', placeholder: 'name@example.com', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', style: 'flex:1 1 auto;width:auto;min-width:0;margin:0',
+    onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); copyInviteLink(); } } });
+  const inviteNote = h('div', { class: 'muted', role: 'status', 'aria-live': 'polite', style: 'margin:8px 0 0;font-size:13.5px' });
+  async function copyInviteLink() {
+    const to = inviteTo.value.trim();
+    inviteNote.replaceChildren();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) { inviteNote.textContent = 'Type the email address of the person you are inviting first.'; inviteTo.focus(); return; }
+    let r;
+    try { r = await api('/api/admin/board/invite-link', { email: to }); } catch (err) { inviteNote.textContent = err.message; return; }
+    const until = new Date(r.expires).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    try { await navigator.clipboard.writeText(r.link); toast('Invitation link copied'); inviteNote.textContent = `Copied. The link works for ${r.email} only, until ${until}.`; }
+    catch { inviteNote.replaceChildren(`The link works for ${r.email} only, until ${until}. Select it and copy it by hand:`, h('input', { readonly: true, value: r.link, 'aria-label': 'Invitation link', style: 'margin-top:6px', onclick: e => e.target.select() })); }
+  }
   const cards = [];
-  cards.push(card('Invite people',
-    h('div', { class: 'muted', style: 'margin:2px 0 10px' }, 'Anyone with the join code can make an account on this board. Send the link, or tell them the code.'),
-    line('Join code', board.joinCode), line('Board address', board.path),
-    h('input', { readonly: true, value: invite, 'aria-label': 'Invitation link', onclick: e => e.target.select() }),
-    h('div', { class: 'actions' },
-      h('button', { class: 'btn primary', type: 'button', onclick: copy(invite, 'Invitation link') }, 'Copy the invitation link'),
-      board.codeSetOnServer ? null : h('button', { class: 'btn', type: 'button', onclick: () => confirmSheet({ title: 'Make a new join code?', body: ['The old code and link stop working at once.', 'People who already have an account are not affected.'], confirmLabel: 'Make a new code', keepLabel: 'Keep it',
-        onConfirm: async () => { await api('/api/admin/board/rotate', {}); await load(); } }) }, 'Make a new code'))));
-  if (usage) {
+  const cfg = S.data.config;
+  // For every admin: the board's name and details, and the check that email and text messages work. The cards after that are the owner's.
+  cards.push(card('About this board',
+    h('div', { class: 'muted', style: 'margin:2px 0 10px' }, 'The name and details visitors see, and that go in emails and texts. Renaming the board never changes its address.'),
+    // Everything that Edit board details changes, so nothing has to be opened to see what is set.
+    line('Board name', cfg.title || 'Not set'),
+    line('Person being visited', cfg.personName || 'Not set'),
+    pic('Photo', cfg.personPhotoUrl, 'photo'),
+    line('Location / ward', cfg.location || 'Not set'),
+    line('Map link', cfg.mapUrl ? h('a', { href: cfg.mapUrl, target: '_blank', rel: 'noopener noreferrer', style: 'color:var(--accent)' }, 'Check where it goes') : 'Not set'),
+    h('div', { style: 'margin:6px 0' }, h('div', { class: 'muted' }, 'Notice for visitors'), h('div', { style: 'margin-top:2px;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere' }, cfg.notice || 'Not set')),
+    pic('Website icon', cfg.faviconUrl, 'favicon'),
+    acts(h('button', { class: 'btn small', type: 'button', onclick: () => boardDetailsSheet() }, 'Edit board details…'))));
+  const hasCode = !!(board && board.joinCode);
+  if (board) cards.push(card('Invite people',
+    h('div', { class: 'muted', style: 'margin:2px 0 10px' }, hasCode ? 'Anyone with the join code can make an account on this board. Tell them the code, or invite them by email address below.' : 'No join code is needed yet, so anyone who finds this board can make an account. Use the round arrows beside the code to ask for one.'),
+    h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0' }, h('span', { class: 'muted' }, 'Join code'),
+      h('span', { style: 'display:inline-flex;align-items:center;gap:8px;min-width:0' }, h('b', { style: 'overflow-wrap:anywhere;text-align:right' }, hasCode ? board.joinCode : 'None needed'),
+        hasCode ? rowCopy('join code', 'Join code', board.joinCode) : null,
+        rowBtn('Make a new code', 'cycle', () => confirmSheet({ title: 'Make a new join code?', body: ['The old code and link stop working at once.', 'People who already have an account are not affected.',
+          board.codeSetOnServer && hasCode ? 'This replaces the code set on the server (ACCESS_CODE). Changing ACCESS_CODE there will no longer change the sign-up code.' : null].filter(Boolean), confirmLabel: 'Make a new code', keepLabel: 'Keep it',
+          onConfirm: async () => { await api('/api/admin/board/rotate', {}); await load(); } })))),
+    // Only while the original ward still uses ACCESS_CODE from the server: making a new code (codeCycled) ends it, and the note goes.
+    board.codeSetOnServer && hasCode ? h('div', { class: 'muted', style: 'margin:2px 0 8px;font-size:13.5px' }, 'This code is set on the server (ACCESS_CODE). Making a new code replaces it.') : null,
+    h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0' }, h('span', { class: 'muted' }, 'Board address'),
+      h('span', { style: 'display:inline-flex;align-items:center;gap:8px;min-width:0' }, h('b', { style: 'overflow-wrap:anywhere;text-align:right' }, board.path), rowCopy('board address', 'Board address', location.origin + board.path), h('span', { 'aria-hidden': 'true', style: 'flex:none;width:36px' }))),
+    h('div', { class: 'muted', style: 'margin:12px 0 0;font-size:13.5px' }, 'To invite one person, type their email address. The link is made for that address only, works for 24 hours, and needs no join code.'),
+    h('div', { style: 'display:flex;align-items:center;gap:8px;margin-top:8px' },
+      inviteTo,
+      h('button', { class: 'loc-btn', type: 'button', title: 'Copy an invitation link for this address', 'aria-label': 'Copy an invitation link', onclick: copyInviteLink }, ic('copy')),
+      h('button', { class: 'loc-btn', type: 'button', title: 'Email the invitation', 'aria-label': 'Email the invitation', onclick: () => inviteEmailSheet(board, inviteTo.value.trim()) }, ic('mail'))),
+    inviteNote));
+  if (owner && usage) {
     const s = usage.storage, x = usage.sms, v = usage.visitPictures;
     cards.push(card('Space and texts',
       line('Pictures', s.capBytes ? `${fmtBytes(s.usedBytes)} of ${fmtBytes(s.capBytes)}` : fmtBytes(s.usedBytes)),
@@ -7596,14 +7665,34 @@ function boardView() {
       v.keepDays ? h('p', { class: 'muted', style: 'margin:8px 0' }, `Visit pictures are removed ${v.keepDays} days after the visit.${v.expiringSoon ? ` ${plural(v.expiringSoon, 'picture goes', 'pictures go')} within two weeks.` : ''}`) : null,
       x.available ? line('Text reminders', x.paused ? 'Paused for everyone' : x.on ? 'On' : 'Off') : null,
       x.available && x.on && x.left != null ? line('Texts left this month', `${x.left} of ${x.allowance}`) : null,
-      x.available && !x.paused ? h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: async () => { await api('/api/admin/sms', { on: !x.on }); await load(); } }, x.on ? 'Turn texts off' : 'Turn texts on')) : null,
+      x.available && !x.paused ? acts(h('button', { class: 'btn small', type: 'button', onclick: async () => { await api('/api/admin/sms', { on: !x.on }); await load(); } }, x.on ? 'Turn texts off' : 'Turn texts on')) : null,
       x.available && x.on ? h('p', { class: 'muted', style: 'margin:8px 0 0' }, 'When the texts run out, people who gave an email address still get their reminder by email.') : null));
   }
-  cards.push(card('Download everything', h('div', { class: 'muted', style: 'margin:2px 0 10px' }, 'A zip file with this board\'s accounts, visits and pictures. It has no passwords.'),
-    h('div', { class: 'actions' }, h('a', { class: 'btn', style: 'text-decoration:none;text-align:center', href: U('/api/admin/board/export'), download: '' }, 'Download the zip'))));
-  if (summary && summary.canDelete) cards.push(card('Delete this board', h('div', { class: 'muted', style: 'margin:2px 0 10px' }, 'Removes the whole board for everyone. Download it first if you may want it.'),
-    h('div', { class: 'actions' }, h('button', { class: 'btn danger', type: 'button', onclick: () => deleteBoardSheet(summary) }, 'Delete this board…'))));
+  cards.push(card('Email and text messages', h('div', { class: 'muted', style: 'margin:2px 0 10px' }, 'Send yourself a test to check the email and text settings are right.'),
+    acts(h('button', { class: 'btn small', type: 'button', onclick: () => messagingSheet() }, 'Check email and text settings…'))));
+  if (owner) cards.push(card('Download everything', h('div', { class: 'muted', style: 'margin:2px 0 10px' }, 'A zip file with this board\'s accounts, visits and pictures. It has no passwords.'),
+    acts(h('a', { class: 'btn small', style: 'text-decoration:none', href: U('/api/admin/board/export'), download: '' }, 'Download the zip'))));
+  if (owner && summary && summary.canDelete) cards.push(card('Delete this board', h('div', { class: 'muted', style: 'margin:2px 0 10px' }, 'Removes the whole board for everyone. Download it first if you may want it.'),
+    acts(h('button', { class: 'btn small danger', type: 'button', onclick: () => deleteBoardSheet(summary) }, 'Delete this board…'))));
   return h('div', {}, ...cards);
+}
+// Email each person the owner types in a link made for them (see makeInvite in server.js). The join code is never sent.
+function inviteEmailSheet(board, prefill = '') {
+  const box = h('textarea', { name: 'emails', rows: 4, required: true, autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', placeholder: 'name@example.com' });
+  box.value = prefill;
+  const left = board.invitesLeft;
+  formSheet({ title: 'Email the invitation', submit: 'Send',
+    intro: ['Each person gets their own email with a link made for them.', 'The link has their email address filled in, works for that address only, and stops working after 24 hours. It does not contain the join code, so there is nothing else to send.'],
+    fields: [h('label', {}, 'Email addresses (one on each line, or separated by commas)', box),
+      left == null ? null : h('p', { class: 'muted', style: 'margin:6px 0 0;font-size:13.5px' }, `This board can send ${left} more ${left === 1 ? 'invitation' : 'invitations'} today.`)].filter(Boolean),
+    fn: async close => {
+      const r = await api('/api/admin/board/invite', { emails: box.value });
+      const bad = r.results.filter(x => !x.ok);
+      if (!bad.length) { toast(r.sent === 1 ? 'Invitation sent' : `${r.sent} invitations sent`); sfx('done'); close(); await load(); return; }
+      box.value = bad.map(x => x.email).join('\n');   // keep only the ones that did not go, so pressing Send again tries just those
+      if (r.sent) { toast(`${r.sent} sent`); load(); }
+      throw new Error(`${r.sent ? `Sent to ${r.sent}. ` : ''}Not sent to ${bad.map(x => x.email).join(', ')}. ${bad[0].problem}`);
+    } });
 }
 function deleteBoardSheet(sum) {
   const pw = textField('Your password', { name: 'password', type: 'password', required: true, autocomplete: 'current-password' });
@@ -7644,8 +7733,9 @@ function showAuth(mode = 'signin', st = {}) {
   if (mode === 'verify' || mode === 'reset') ls.set('vpending' + BASE, JSON.stringify({ mode, email: st.email, sentAt: st.sentAt || Date.now() }));
   else ls.set('vpending' + BASE, '');
   const go = (m, s = {}) => showAuth(m, { email: st.email, ...s });
+  const inv = invitation();   // a link made for one email address: that address is filled in, and no join code is asked for
   const err = h('p', { class: 'auth-err', role: 'alert' });
-  const email = h('input', { type: 'email', name: 'email', autocomplete: 'email', required: true, value: st.email || '', placeholder: 'you@example.com', autocapitalize: 'none', spellcheck: 'false' });
+  const email = h('input', { type: 'email', name: 'email', autocomplete: 'email', required: true, value: st.email || (inv && (mode === 'signin' || mode === 'signup') ? inv.e : ''), readonly: inv && mode === 'signup' ? true : null, placeholder: 'you@example.com', autocapitalize: 'none', spellcheck: 'false' });
   const password = (label, auto) => [h('label', {}, label, h('input', { type: 'password', name: 'password', required: true, minlength: auto === 'new-password' ? 8 : null, autocomplete: auto }))];
   const code = () => h('input', { class: 'code-input', name: 'code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 7, required: true, placeholder: '······', 'aria-label': '6-digit code' });
   const link = (text, m, s) => h('button', { class: 'linkbtn', type: 'button', onclick: () => go(m, s) }, text);
@@ -7655,31 +7745,34 @@ function showAuth(mode = 'signin', st = {}) {
     return h('form', { onsubmit: async e => {
       e.preventDefault();
       const label = btn.textContent; btn.disabled = true; btn.textContent = 'One moment…'; err.textContent = '';
-      try { await fn(new FormData(e.target)); } catch (ex) { ls.set('vpending' + BASE, ''); if (ex.data?.accessDenied) { ss.set('acode', null); go('signin', { notice: ex.message, alert: true }); return; } err.textContent = ex.message; btn.disabled = false; btn.textContent = label; if (ex.data?.needsVerify) go('verify', { email: ex.data.email || email.value.trim(), notice: ex.message, sentAt: Date.now() }); }
+      try { await fn(new FormData(e.target)); } catch (ex) { ls.set('vpending' + BASE, ''); if (ex.data?.accessDenied) { ss.set('acode', null); ss.set('ainv', null); go('signin', { notice: ex.message, alert: true }); return; } err.textContent = ex.message; btn.disabled = false; btn.textContent = label; if (ex.data?.needsVerify) go('verify', { email: ex.data.email || email.value.trim(), notice: ex.message, sentAt: Date.now() }); }
     } }, ...kids, err, btn);
   };
   const signedIn = r => {
-    S.user = r.user; KEY = r.user.key; el.remove(); ls.set('vpending' + BASE, '');
+    S.user = r.user; KEY = r.user.key; el.remove(); ls.set('vpending' + BASE, ''); ss.set('ainv', null);
     sfx('done'); boot();
   };
   const submit = text => h('button', { class: 'btn primary', type: 'submit' }, text);
-  const note = st.notice ? h('p', { class: st.alert ? 'auth-err' : 'auth-note', role: st.alert ? 'alert' : 'status' }, st.notice) : null;
+  const note = st.notice ? h('p', { class: st.alert ? 'auth-err' : 'auth-note', role: st.alert ? 'alert' : 'status' }, st.notice)
+    : mode === 'signin' && inv ? h('p', { class: 'auth-note', role: 'status' }, `You have been invited to ${authInfo.personName || authInfo.title}. Sign in if you already have an account, or choose Create an account to join.`) : null;
   const who = authInfo.personName || authInfo.title;
   let head, body;
 
   if (mode === 'signup') {
-    head = ['Create your account', `So you can book visits${authInfo.personName ? ' with ' + authInfo.personName : ''}. We'll email you a code to confirm it's you.`];
+    head = ['Create your account', `${inv ? 'You have been invited. ' : ''}So you can book visits${authInfo.personName ? ' with ' + authInfo.personName : ''}. We'll email you a code to confirm it's you.`];
     const name = h('input', { name: 'name', autocomplete: 'name', required: true, placeholder: 'e.g. Auntie Jo', value: st.name || '' });
-    const access = authInfo.needsAccessCode ? h('input', { name: 'accessCode', required: true, autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', value: ss.get('acode') || '' }) : null;
+    const access = authInfo.needsAccessCode && !inv ? h('input', { name: 'accessCode', required: true, autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', value: ss.get('acode') || '' }) : null;
     const hp = honeypotField();
     body = [form(async () => {
       st.name = name.value; st.email = email.value.trim();
       ls.set('vpending' + BASE, JSON.stringify({ mode: 'verify', email: st.email.toLowerCase(), sentAt: Date.now() })); // so a reload while the email is slow still lands on the code screen
-      await authApi('signup', { name: name.value, email: email.value, password: $('input[name=password]', el).value, accessCode: access?.value, website: hp.input.value });
+      await authApi('signup', { name: name.value, email: email.value, password: $('input[name=password]', el).value, accessCode: access?.value, invite: inv ? inv.t : undefined, website: hp.input.value });
       go('verify', { email: email.value.trim().toLowerCase(), notice: `We've emailed a 6-digit code to ${email.value.trim()}.`, sentAt: Date.now() });
     }, h('label', {}, 'Your name', name), h('label', {}, 'Email', email), ...password('Choose a password', 'new-password'), h('p', { class: 'muted', style: 'margin:6px 0 0;font-size:13.5px' }, 'At least 8 characters.'),
+      inv ? h('p', { class: 'muted', style: 'margin:6px 0 0;font-size:13.5px' }, 'Your invitation is for this email address.') : null,
       access ? h('label', {}, 'Access code ', h('span', { class: 'muted' }, '(from your invitation)'), access) : null, hp.field, submit('Create account')),
-      h('div', { class: 'auth-links' }, link('I already have an account', 'signin'))];
+      h('div', { class: 'auth-links' }, link('I already have an account', 'signin'),
+        inv ? h('button', { class: 'linkbtn', type: 'button', onclick: () => { ss.set('ainv', null); showAuth('signup', { email: '' }); } }, 'Use a join code instead') : null)];
   } else if (mode === 'verify') {
     head = ['Check your email', `Enter the 6-digit code we sent to ${st.email}.`];
     const c = code();
@@ -7752,10 +7845,10 @@ async function boot() {
       $('#app').replaceChildren();
       let pend = null; try { pend = JSON.parse(ls.get('vpending' + BASE) || 'null'); } catch {}
       if (pend?.email && Date.now() - pend.sentAt < 35 * 60_000) showAuth(pend.mode, { email: pend.email, sentAt: pend.sentAt, notice: 'Enter the code we emailed you. It can take a minute or two to arrive.' });
-      else showAuth('signin');
+      else showAuth(invitation() ? 'signup' : 'signin');   // a link made for one person opens Create your account, with their address filled in
       return;
     }
-    S.user = me.user; KEY = me.user.key;
+    S.user = me.user; KEY = me.user.key; ss.set('ainv', null);   // already signed in: an invitation link has nothing left to do
     if (S.adminRoles && S.user.admin) S.adminInfo = await api('/api/admin/check').catch(() => null);   // an admin account: no password to type
   }
   // The address the page was opened on (a bookmark, a reload, a shared link). The tab is set before the first draw so the right screen appears

@@ -1,29 +1,83 @@
 ---
 title: Running your board
-description: "For board owners: inviting people, space for pictures, text reminders, downloading everything, and deleting a board."
+description: "For board owners: inviting people (by a link made for them, by email or by join code), space for pictures, text reminders, downloading everything, and deleting a board."
 ---
 
 import Screenshot from '../../components/Screenshot.astro';
 import invite from '../../assets/screenshots/boards-owner-invite.png';
+import aboutBoard from '../../assets/screenshots/boards-about-board.png';
+import inviteEmail from '../../assets/screenshots/boards-owner-invite-email.png';
+import signupInvited from '../../assets/screenshots/boards-signup-invited.png';
 import space from '../../assets/screenshots/boards-owner-space.png';
 import deleteBoard from '../../assets/screenshots/boards-delete-board.png';
 import {Aside} from '@astrojs/starlight/components';
 
-If you made a board, you are its **owner**. Owners see an extra **Board** section in Admin. Helpers (people an
-owner has made helpers) can run the schedule, but only owners can do what is on this page.
+If you made a board, you are its **owner**. Admin has a **Board** section. Every admin sees its **About this board** card, where the
+board's name and details are changed, and the check that email and text messages work (see
+[Schedule settings, board details and messaging checks](/help/admin-settings/)). Helpers (people an owner has made helpers) can run the
+schedule and those, but only owners can do the rest of what is on this page.
+
+## Naming your board
+
+<Screenshot src={aboutBoard} alt="The About this board card listing the board name, person being visited, their photo, location, map link, notice for visitors and website icon, with an Edit board details button" caption="The About this board card lists every detail." />
+
+The **About this board** card shows everything you can change: the board name, the person being visited and their photo, the location and its map link, the
+notice for visitors, and the website icon. A detail that has not been set says **Not set**.
+
+Choose **Edit board details…** and change the **Board name**. It is used in emails, texts and the page title, so choose something people will
+know, such as "Grandad Joe's visits". You can change it whenever you like. The board's address never changes, so links people already have keep working.
 
 ## Inviting people
 
-Open **Admin**, then **Board**.
+Open **Admin**, then **Board**. The best way to invite someone is a link made just for them. It works for their email address only, for 24
+hours, and it needs no join code.
 
-<Screenshot src={invite} alt="The Invite people card with the join code, the board address, the invitation link, and buttons to copy the link or make a new code" caption="The Invite people card." />
+<Screenshot src={invite} alt="The Invite people card with the join code and the board address, each with a copy button, a round-arrows button to make a new code, and a box for an email address with a copy button and an envelope button at its end" caption="The Invite people card." />
 
-1. Choose **Copy the invitation link** and send it to the people you want on the board.
-2. Or tell them the **join code**. They type it in the **Board** box on the sign-in screen and choose **Create an account**.
+1. Type the person's **email address** in the box.
+2. Choose the **copy** button at the end of the box. A link made for that address is copied, and a message says who it is for and until when. Send
+   it to them any way you like, such as a text message.
+3. Or choose the **envelope** button to email it for you (see below). Pressing Enter in the box copies the link too.
 
-Anyone with the join code can make an account. If it has gone further than you meant, choose
-**Make a new code**. The old code and link stop working at once. People who already have an account are not
-affected.
+If they open the link after it has run out, or sign up with a different address, it does not work, and they are told to ask you for a new one.
+Making a new join code (see below) also cancels every link you have sent that has not been used yet.
+
+### What the person sees
+
+<Screenshot src={signupInvited} alt="The Create your account screen for an invited person, with their email address already filled in and a note that the invitation is for this address" caption="Their address is filled in, and there is no join code to type." />
+
+They open the link and go straight to **Create your account**, which says they have been invited. Their email address is already filled in and cannot be
+changed, and they are not asked for a join code. They enter their name and a password, then the 6-digit code we email to that address, and they are in.
+Someone who already has an account can choose **I already have an account** to sign in instead. The code step stays, so a link that fell into the wrong hands still cannot make an account for someone else.
+
+### Emailing the invitation
+
+<Screenshot src={inviteEmail} alt="The Email the invitation sheet, with a box for email addresses, a note that each person gets a link made for them and that it works for 24 hours, and Close and Send buttons" caption="Email the invitation." />
+
+1. Choose the **envelope** button at the end of the email box. If you had typed an address, it is already in the sheet.
+2. Type the email addresses, one on each line or separated by commas. You can send to up to 10 at a time.
+3. Choose **Send**. Each person gets their own email, with a button that opens Create your account on their own link.
+
+Their email says the link is for their address only and lasts 24 hours. It does not contain the join code, and there is nothing else for you to send.
+
+A board can send a limited number of invitation emails each day (30 unless the person who runs the site has
+changed it). The sheet shows how many are left. Copying a link does not use any. If an address is refused, the sheet says so and keeps it in the
+box so you can correct it.
+
+### The join code
+
+The **join code** and the **board address** each have a small **copy** button, ready to paste into a message. The board address copy is the whole web
+address, such as `https://your.site/b/abc.../`. Anyone with the join code can make an account: they type it in the **Board** box on the sign-in
+screen and choose **Create an account**. Use it when you want to tell a group in person or on a notice.
+
+If it has gone further than you meant, choose the **round arrows** button at the end of the join code (its tooltip says **Make a new code**). The
+old code stops working at once, and so does every invitation link that is still out. People who already have an account are not affected. You
+can do this as often as you like.
+
+<Aside type="note">
+  If this board was set up with a code on the server, a note under the join code says so. Making a new code replaces that
+  code from then on, and the note goes away.
+</Aside>
 
 To make someone else an owner or a helper, open **Admin**, then **Users**.
 

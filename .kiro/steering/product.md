@@ -55,6 +55,7 @@ sometimes by someone who is paralysed and using only their eyes. Build for that 
   is always an admin and cannot be un-made, blocked or deleted from the app. Admins choose admins in Admin → Users, never for themselves. Every
   admin except the one acting is emailed when a visit is booked or cancelled.
 - **Visit pictures:** stored as files in the tenant's `booking-photos` folder (`DATA_DIR/tenants/<id>/booking-photos`); the booking record points to them.
+- **Where admin settings live** (standing instruction): a screen's settings are only about that screen. **Schedule Settings** (Admin → Schedule) holds schedule settings only. The board's name (`config.title`, changeable at any time, never the board id or address), the person visited, the place, the notice and the website icon are in **Admin → Board → Edit board details**, with the email and text check. When adding a setting, put it where a person would look for it, not in the nearest dialog.
 - **Tenants** (see `docs/multi-tenant.md`): one tenant (a board) is one person being visited and owns all its data in its own folder. Accounts belong to a tenant; there is no
   platform-wide users table. The browser app, the owner's Board section, leaving or deleting a board, "Erase me from every board", the operator and the cost limits are all built.
 

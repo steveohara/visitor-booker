@@ -1,5 +1,5 @@
 'use strict';
-// The map link for the ward in a real browser: the pin button beside Location / ward in Settings, the sheet it opens, and the pin
+// The map link for the ward in a real browser: the pin button beside Location / ward in Board details, the sheet it opens, and the pin
 // visitors get at the top of the page. Google is never contacted: the pages a link would open are answered by a stand-in.
 const { suite, startApp, call, launch, openAs, wait, until } = require('./helpers');
 
@@ -22,15 +22,17 @@ async function run(t, S, browser, label) {
   t.ok(await v.$('.hero-map') === null, `${label}: with no link set, visitors get no pin`);
   await v.ctx.close();
 
-  // ---------- the admin's Settings
+  // the place and its map pin are in Admin → Board → Edit board details (the Board tab stays open after a save, so it is only clicked the first time)
+  const openDetails = async pg => { if (!await pg.$('button:has-text("Edit board details")')) await pg.click('.seg button:has-text("Board")'); await pg.click('button:has-text("Edit board details")'); await pg.waitForSelector('.sheet h3:has-text("Board details")'); };
+  // ---------- the admin's Board details
   const p = await openAs(browser, S, null, { path: '/admin', viewport: { width: 430, height: 900 }, scale: 1 });
   await p.ctx.route(/^https:\/\/(www\.google\.com|maps\.app\.goo\.gl)\//, r => r.fulfill({ contentType: 'text/html', body: '<title>Stand-in for ' + new URL(r.request().url()).hostname + '</title>' }));
   await p.fill('input[placeholder="Admin password"]', 'test-admin'); await p.keyboard.press('Enter'); await wait(1200);
-  await p.click('button:has-text("Settings & hours")'); await p.waitForSelector('.sheet h3:has-text("Settings")');
+  await openDetails(p);
   const top = () => p.locator('.sheet').last();
   const pin = () => p.locator('.sheet .loc-btn');
   const note = () => p.$eval('.sheet .loc-note', e => e.innerText);
-  t.ok(await pin().count() === 1, `${label}: Settings has a pin button beside Location / ward`);
+  t.ok(await pin().count() === 1, `${label}: Board details has a pin button beside Location / ward`);
   t.ok(/Add a Google Maps link/.test(await pin().getAttribute('aria-label')) && await pin().getAttribute('title') === await pin().getAttribute('aria-label'), `${label}: it is named for a screen reader and has a tooltip: "${await pin().getAttribute('aria-label')}"`);
   const box = await pin().boundingBox();
   t.ok(box.width >= 44 && box.height >= 44, `${label}: it is big enough to hit (${box.width} x ${box.height})`);
@@ -39,7 +41,7 @@ async function run(t, S, browser, label) {
 
   // open the sheet
   await pin().click(); await p.waitForSelector('.sheet h3:has-text("Map location")');
-  t.ok(await sheetCount(p) === 2, `${label}: the pin opens a sheet on top of Settings`);
+  t.ok(await sheetCount(p) === 2, `${label}: the pin opens a sheet on top of Board details`);
   const find = p.locator('.sheet a.loc-find');
   const href = await find.getAttribute('href');
   t.ok(href === 'https://www.google.com/maps/search/?api=1&query=Evelina%20ward%203', `${label}: Open Google Maps searches for the place typed in Location / ward: ${href}`);
@@ -61,9 +63,9 @@ async function run(t, S, browser, label) {
 
   // Cancel changes nothing
   await top().locator('button:has-text("Cancel")').click(); await wait(600);
-  t.ok(await sheetCount(p) === 1 && /No map link/.test(await note()), `${label}: Cancel goes back to Settings with nothing changed`);
+  t.ok(await sheetCount(p) === 1 && /No map link/.test(await note()), `${label}: Cancel goes back to Board details with nothing changed`);
 
-  // Escape closes only the sheet on top, so what was typed in Settings underneath is not thrown away
+  // Escape closes only the sheet on top, so what was typed in Board details underneath is not thrown away
   await p.fill('.sheet .loc-field input', 'Evelina ward 3, typed just now');
   await pin().click(); await p.waitForSelector('.sheet h3:has-text("Map location")');
   await p.keyboard.press('Escape'); await wait(600);
@@ -85,7 +87,7 @@ async function run(t, S, browser, label) {
   await p.click('.sheet button:has-text("Save")');
   t.ok(await until(async () => (await call(S, '/api/week', undefined, { 'x-key': 'q'.repeat(20) })).j.config.mapUrl === LINK, 6000), `${label}: Save stores the cleaned link`);
   await wait(900);
-  t.ok(await sheetCount(p) === 0, `${label}: and the Settings sheet closes`);
+  t.ok(await sheetCount(p) === 0, `${label}: and the Board details sheet closes`);
 
   // ---------- what a visitor sees
   v = await visitorHero();
@@ -115,19 +117,19 @@ async function run(t, S, browser, label) {
   await call(S, '/api/admin/config', { config: { location: 'Evelina ward 3' } }, ADMIN);
 
   // ---------- change and remove it
-  await p.click('button:has-text("Settings & hours")'); await p.waitForSelector('.sheet h3:has-text("Settings")');
-  t.ok(await pin().evaluate(e => e.classList.contains('set')) && !/not saved/.test(await note()), `${label}: reopening Settings shows the saved link, as saved`);
+  await openDetails(p);
+  t.ok(await pin().evaluate(e => e.classList.contains('set')) && !/not saved/.test(await note()), `${label}: reopening Board details shows the saved link, as saved`);
   await pin().click(); await p.waitForSelector('.sheet h3:has-text("Map location")');
   t.ok(await p.$eval('.sheet input[aria-label="Google Maps link"]', e => e.value) === LINK, `${label}: the sheet starts with the saved link`);
   await p.click('.sheet button:has-text("Remove the map link")'); await wait(600);
-  t.ok(await sheetCount(p) === 1 && /No map link/.test(await note()), `${label}: removing it goes back to Settings and says no map link`);
+  t.ok(await sheetCount(p) === 1 && /No map link/.test(await note()), `${label}: removing it goes back to Board details and says no map link`);
   t.ok((await call(S, '/api/week', undefined, { 'x-key': 'q'.repeat(20) })).j.config.mapUrl === LINK, `${label}: and the link is still stored until Save`);
   await p.click('.sheet button:has-text("Save")');
   t.ok(await until(async () => (await call(S, '/api/week', undefined, { 'x-key': 'q'.repeat(20) })).j.config.mapUrl === '', 6000), `${label}: Save removes it`);
   await wait(900);
 
   // coordinates are accepted too
-  await p.click('button:has-text("Settings & hours")'); await p.waitForSelector('.sheet h3:has-text("Settings")');
+  await openDetails(p);
   await pin().click(); await p.waitForSelector('.sheet h3:has-text("Map location")');
   t.ok(await p.$('.sheet button:has-text("Remove the map link")') === null, `${label}: with no link there is nothing to remove`);
   await p.fill('.sheet input[aria-label="Google Maps link"]', '51.4988, -0.1183'); await p.keyboard.press('Enter');
@@ -135,7 +137,7 @@ async function run(t, S, browser, label) {
   await p.keyboard.press('Escape'); await wait(600);
 
   // ---------- keyboard only
-  if (await sheetCount(p) === 0) { await p.click('button:has-text("Settings & hours")'); await p.waitForSelector('.sheet h3:has-text("Settings")'); }
+  if (await sheetCount(p) === 0) { await openDetails(p); }
   await pin().focus(); await p.keyboard.press('Enter');
   t.ok(await p.waitForSelector('.sheet h3:has-text("Map location")', { timeout: 3000 }).then(() => true, () => false), `${label}: the pin can be pressed from the keyboard`);
   t.ok(await until(() => p.evaluate(() => document.activeElement && document.activeElement.getAttribute('aria-label') === 'Google Maps link'), 3000), `${label}: focus lands in the link box`);

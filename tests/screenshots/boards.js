@@ -1,6 +1,6 @@
 'use strict';
 // Takes the Help screenshots for boards (see docs/multi-tenant.md):
-//   boards-signin, boards-signin-desktop, boards-make, boards-owner-invite, boards-owner-space, boards-delete-board, boards-leave, boards-erase-ask, boards-erase-confirm
+//   boards-signin, boards-signin-desktop, boards-make, boards-about-board, boards-owner-invite, boards-owner-invite-email, boards-signup-invited, boards-owner-space, boards-delete-board, boards-leave, boards-erase-ask, boards-erase-confirm
 //   node tests/screenshots/boards.js                       writes into help/src/assets/screenshots/
 //   OUT=/tmp/shots node tests/screenshots/boards.js        writes somewhere else, to look at them first
 // Everything is made up, in a throwaway copy of the app.
@@ -49,13 +49,20 @@ async function req(S, url, body, headers = {}) {
     for (let i = 0; i < 3; i++) await req(S, `/b/${made.j.slug}/api/admin/pictures/add`, { photo: PNG }, { cookie: v.cookie });
     const day = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
     await req(S, `/b/${made.j.slug}/api/book`, { name: 'Olive Reid', date: day, start: '15:00' }, { cookie: v.cookie });
+    await req(S, `/b/${made.j.slug}/api/admin/config`, { config: { title: "Grandad Joe's visits", personPhotoUrl: await (async () => { const c = await browser.newContext({ viewport: { width: 200, height: 200 } }); const pg = await c.newPage(); const u = await pg.evaluate(() => { const cv = document.createElement('canvas'); cv.width = cv.height = 160; const x = cv.getContext('2d'); x.fillStyle = '#e8b04a'; x.fillRect(0, 0, 160, 160); x.fillStyle = '#fff'; x.beginPath(); x.arc(80, 62, 30, 0, 7); x.fill(); x.fillRect(40, 100, 80, 60); return cv.toDataURL('image/jpeg', 0.85); }); await c.close(); return u; })(),
+      faviconUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', location: "Rowan Ward, St Helen's Hospital", mapUrl: 'https://maps.app.goo.gl/AbC123xyz', notice: 'Please use the hand gel on the way in.' } }, { cookie: v.cookie });
     const ctx2 = await browser.newContext({ viewport: { width: 430, height: 1100 }, deviceScaleFactor: 2 });
     await ctx2.addCookies([{ name: 'vs', value: v.cookie.slice(3), url: S.base + `/b/${made.j.slug}/` }]);
     const p2 = await ctx2.newPage();
     await p2.goto(S.base + `/b/${made.j.slug}/admin/board`); await p2.waitForSelector('text=Invite people'); await wait(900);
     await p2.evaluate(() => document.activeElement && document.activeElement.blur());
-    await p2.evaluate(() => { const i = document.querySelector('input[aria-label="Invitation link"]'); i.value = i.value.replace(/^https?:\/\/[^\/]+/, 'https://visits.example.org'); });
+    await p2.locator('.help', { hasText: 'About this board' }).screenshot({ path: path.join(OUT, 'boards-about-board.png') }); console.log('shot boards-about-board');
+    await p2.getByRole('textbox', { name: 'Email address to invite' }).fill('anna@example.com');
     await p2.locator('.help', { hasText: 'Invite people' }).screenshot({ path: path.join(OUT, 'boards-owner-invite.png') }); console.log('shot boards-owner-invite');
+    await p2.getByRole('button', { name: 'Email the invitation' }).click(); await wait(600);
+    await p2.locator('.scrim:not(.closing) textarea[name=emails]').fill('anna@example.com\nben@example.com'); await wait(200);
+    await sheetShot(p2, 'boards-owner-invite-email');
+    await p2.keyboard.press('Escape'); await wait(500);
     await p2.locator('.help', { hasText: 'Space and texts' }).screenshot({ path: path.join(OUT, 'boards-owner-space.png') }); console.log('shot boards-owner-space');
     await p2.getByRole('button', { name: 'Delete this board…' }).click(); await wait(600);
     await sheetShot(p2, 'boards-delete-board');
@@ -64,6 +71,16 @@ async function req(S, url, body, headers = {}) {
     await p2.getByRole('button', { name: 'Delete my account…' }).click(); await wait(600);
     await sheetShot(p2, 'boards-leave');
     await ctx2.close();
+
+    // the person who gets an invitation link: Create an account with their address filled in and no join code
+    const inv = await req(S, `/b/${made.j.slug}/api/admin/board/invite-link`, { email: 'anna@example.com' }, { cookie: v.cookie });
+    const il = new URL(inv.j.link);
+    const ctxI = await browser.newContext({ viewport: { width: 430, height: 900 }, deviceScaleFactor: 2 });
+    const pI = await ctxI.newPage();
+    await pI.goto(S.base + il.pathname + il.search); await pI.waitForSelector('.auth-screen'); await wait(600);
+    await pI.locator('input[name=name]').fill('Anna Brown'); await pI.evaluate(() => document.activeElement && document.activeElement.blur());
+    await pI.locator('.auth-card').screenshot({ path: path.join(OUT, 'boards-signup-invited.png') }); console.log('shot boards-signup-invited');
+    await ctxI.close();
 
     const ctx3 = await browser.newContext({ viewport: { width: 1180, height: 820 }, deviceScaleFactor: 1.5 });   // the information and erase links are shown on a computer only
     const p3 = await ctx3.newPage();

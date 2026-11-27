@@ -64,9 +64,10 @@ const errOf = async (loc) => { await until(async () => (await loc.innerText().ca
       // ---------- the owner's Board tab ----------
       await p.goto(S.base + `/b/${slug}/admin/board`);
       await p.waitForSelector('text=Invite people', { timeout: 20000 });
-      const inviteCode = async () => ((await p.locator('input[aria-label="Invitation link"]').inputValue()).match(/j=([A-Z2-9]{4}-[A-Z2-9]{4})/) || [])[1];
+      const card = p.locator('.help', { hasText: 'Invite people' });
+      const inviteCode = async () => ((await card.locator('div', { hasText: /^Join code/ }).last().locator('b').innerText()).match(/[A-Z2-9]{4}-[A-Z2-9]{4}/) || [])[0];
       const code = await inviteCode();
-      t.ok(!!code && await p.locator('input[aria-label="Invitation link"]').inputValue().then(v => v.includes(`/b/${slug}/?j=${code}`)), `${kind}: the Board tab shows the join code and an invitation link`);
+      t.ok(!!code && (await card.innerText()).includes(`/b/${slug}/`) && await p.getByRole('textbox', { name: 'Email address to invite' }).isVisible(), `${kind}: the Board tab shows the join code, the board address and a box to invite someone by email`);
       t.ok(await p.getByText('Space and texts').isVisible() && await p.getByText(/of .* MB|\d+ KB|\d\.\d MB/).first().isVisible(), `${kind}: it shows the space used`);
       const dl = await Promise.all([p.waitForEvent('download', { timeout: 15000 }), p.getByRole('link', { name: 'Download the zip' }).click()]);
       t.ok(/^board-.*\.zip$/.test(dl[0].suggestedFilename()), `${kind}: the owner can download the board as a zip`);

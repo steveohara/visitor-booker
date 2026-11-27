@@ -1,6 +1,6 @@
 'use strict';
-// Takes the Help screenshots for the admin's settings and the "Check email and text settings" sheet:
-//   admin-settings, admin-check-messages, admin-check-messages-problem, admin-users, admin-message-user, admin-make-admin
+// Takes the Help screenshots for the admin's Schedule Settings and Board details sheets and the "Check email and text settings" sheet:
+//   admin-settings, admin-board-details, admin-check-messages, admin-check-messages-problem, admin-users, admin-message-user, admin-make-admin
 //   node tests/screenshots/messaging.js                       writes into help/src/assets/screenshots/
 //   OUT=/tmp/shots node tests/screenshots/messaging.js        writes somewhere else, to look at them first
 // Everything is made up, in a throwaway copy of the app. The email goes to a stand-in for Resend and the text to a stand-in for Vonage.
@@ -25,14 +25,20 @@ const sheetShot = async (page, name) => {
     // Sam is the master admin (MASTER_ACCOUNT), so the admin section opens with no password; Priya is made an admin too, for the Users picture
     await call(S, '/api/admin/users/admin', { id: users.priya.id, admin: true }, asUser(users.sam));
     const p = await openAs(browser, S, users.sam, { path: '/admin', viewport: { width: 430, height: 900 }, scale: 2 });
-    await p.waitForSelector('button:has-text("Settings & hours")'); await wait(800);
-    await p.click('button:has-text("Settings & hours")'); await p.waitForSelector('.sheet h3:has-text("Settings")'); await wait(500);
+    await p.waitForSelector('button:has-text("Schedule settings")'); await wait(800);
+    await p.click('button:has-text("Schedule settings")'); await p.waitForSelector('.sheet h3:has-text("Schedule Settings")'); await wait(500);
 
     await p.setViewportSize({ width: 430, height: 2600 }); await wait(500);
     await sheetShot(p, 'admin-settings');
+    await p.keyboard.press('Escape'); await wait(700);
+    // the board's name, the person visited, the place and the notice are in Admin -> Board
+    await p.click('.seg button:has-text("Board")'); await p.waitForSelector('button:has-text("Edit board details")'); await wait(600);
+    await p.click('button:has-text("Edit board details")'); await p.waitForSelector('.sheet h3:has-text("Board details")'); await wait(500);
+    await sheetShot(p, 'admin-board-details');
+    await p.keyboard.press('Escape'); await wait(700);
     await p.setViewportSize({ width: 430, height: 1300 }); await wait(500);
 
-    await p.click('.ms-box button'); await p.waitForSelector('.sheet h3:has-text("Check email and text settings")'); await wait(500);
+    await p.click('button:has-text("Check email and text settings")'); await p.waitForSelector('.sheet h3:has-text("Check email and text settings")'); await wait(500);
     await p.fill('.ms-sec input[type=email]', 'priya@example.com');
     await p.click('button:has-text("Send test email")');
     await until(async () => /Sent to/.test(await p.$eval('.ms-sec:nth-of-type(1) .ms-result', e => e.innerText)));
@@ -58,7 +64,7 @@ const sheetShot = async (page, name) => {
       for (const [e, played, wins, points] of [['priya@example.com', 5, 3, 310], ['sam@example.com', 6, 4, 380], ['tom@example.com', 4, 2, 150]]) d.users.find(u => u.email === e).gameStats = { played, wins, points, guesses: played * 4 };
     });
     const u = await openAs(browser, S, users.sam, { path: '/admin', viewport: { width: 430, height: 1300 }, scale: 2 });
-    await u.waitForSelector('button:has-text("Settings & hours")'); await wait(800);
+    await u.waitForSelector('button:has-text("Schedule settings")'); await wait(800);
     await u.evaluate(() => [...document.querySelectorAll('.seg button')].find(x => x.textContent.includes('Users')).click());
     await u.waitForSelector('.item .um-btn'); await wait(600);
     await u.screenshot({ path: path.join(OUT, 'admin-users.png'), clip: { x: 0, y: 0, width: 430, height: 1300 } }); console.log('shot admin-users');

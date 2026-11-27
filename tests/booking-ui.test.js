@@ -81,7 +81,7 @@ async function run(t, S, browser, label) {
   await page.ctx.close();
 }
 
-// Admin → Schedule: the top of the tab (the Settings & hours / Calendar feed buttons, the hint, and the date nav)
+// Admin → Schedule: the top of the tab (the Schedule settings / Calendar feed buttons, the hint, and the date nav)
 // stays in view, and only the days (with their slots) scroll beneath it as one area, regardless of exactly where
 // the pointer is over that area, rather than the whole page scrolling. The public booking page is unaffected.
 async function runAdminSchedule(t, S, browser, label) {
@@ -105,7 +105,7 @@ async function runAdminSchedule(t, S, browser, label) {
   await p.mouse.wheel(0, 400); await wait(300);
   const scrollTop = await p.$eval('.sched-days', e => e.scrollTop);
   t.ok(scrollTop > 0, `${label}: scrolling over the days area moves its contents`);
-  t.ok(await navBottom() === before.nav && await actionsTop() === before.actions, `${label}: and the buttons above (Settings & hours, Calendar feed) and the date nav stay exactly where they were`);
+  t.ok(await navBottom() === before.nav && await actionsTop() === before.actions, `${label}: and the buttons above (Schedule settings, Calendar feed) and the date nav stay exactly where they were`);
   t.ok(await p.$eval('.view', e => e.scrollHeight <= e.clientHeight + 2), `${label}: the page itself never needed to scroll; the days area did that internally`);
   // back to today, in the admin's list: the date nav stays put and so does the page
   const adminRange = await p.$eval('.nav b', e => e.textContent);

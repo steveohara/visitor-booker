@@ -1,5 +1,5 @@
 'use strict';
-// The Google Maps link for the ward (Settings -> Location / ward), on the server: what is accepted, what is turned away, who may set it,
+// The Google Maps link for the ward (Board details -> Location / ward), on the server: what is accepted, what is turned away, who may set it,
 // that visitors can read it, and that it survives a restart.
 const { suite, startApp, call, readTenantDb } = require('./helpers');
 

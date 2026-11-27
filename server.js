@@ -1723,6 +1723,18 @@ function signupLimiter() {
   if (s.day !== day) { s.day = day; s.n = 0; }
   return s;
 }
+// Invitations emailed from Admin → Board: a board can send this many in a day (0 turns the limit off), and this many to one request.
+// Only the count is kept, never an address.
+const MAX_INVITES_PER_DAY = Math.max(0, parseInt(process.env.MAX_INVITES_PER_DAY || '30', 10) || 0);
+const INVITE_MAX_AT_ONCE = 10;
+function inviteLimiter() {
+  const day = new Date().toISOString().slice(0, 10), s = db.inviteLimiter ||= { day, n: 0 };
+  if (s.day !== day) { s.day = day; s.n = 0; }
+  return s;
+}
+const invitesLeft = () => MAX_INVITES_PER_DAY ? Math.max(0, MAX_INVITES_PER_DAY - inviteLimiter().n) : Infinity;
+// The link an owner shares: the board's address, carrying the join code (if one is needed) so the sign-up form is filled in.
+const invitePathFor = (rec, code) => '/b/' + rec.slug + '/' + (code ? '?j=' + encodeURIComponent(code) : '');
 // Admins. With email on (accounts) and MASTER_ACCOUNT set to an email address, the admin section is for admin accounts only, and the shared
 // ADMIN_PASSWORD is not used for it. The account with that address is the master admin: always an admin, and nobody can take that away or block
 // or delete it from the app. Admins make other people admins (and stop them being admins) from Admin → Users, but cannot change themselves.
@@ -1909,6 +1921,21 @@ function mailAdminMsg(u, subject, message, base) {
     text: `Hi ${u.name},\n\n${message}\n\nSent from ${db.config.title}${textLink(base)}`,
     html: mailShell('A message for you', mailP(`Hi ${esc(u.name)},`) + paras, base) };
 }
+// The email that carries an invitation (Admin → Board). `link` is the person's own link (see inviteLink): it fills in their email address and works for
+// that address only, for 24 hours, so the email needs nothing else from the owner. It never holds the board's join code.
+function inviteMsg(from, link, email) {
+  const title = db.config.title, who = db.config.personName, by = from.name || 'The board owner';
+  const lead = `${by} has invited you to join ${title}${who ? `, to book visits to see ${who}` : ''}.`;
+  const subject = `${by} invited you to ${title}`;
+  const text = `Hello,\n\n${lead}\n\nTo join, open the link below and choose "Create an account". Your email address is already filled in. We will email you a code to confirm it is you.\n\n`
+    + `The link is for ${email} only, and it stops working after 24 hours. If it has run out, ask ${by} for a new one.\n\n`
+    + `If you were not expecting this, you can ignore it. Nothing happens unless someone makes an account.${textLink(link)}`;
+  const html = mailShell('You are invited', mailP('Hello,') + mailP(esc(lead))
+    + mailP('To join, open the site with the button below and choose <b>Create an account</b>. Your email address is already filled in, and we will email you a code to confirm it is you.')
+    + mailCard([mailRow('This link is for', esc(email)), mailRow('It works for', '24 hours')])
+    + `<p style="margin:0 0 16px;font-size:13px;color:#6b7390">If it has run out, ask ${esc(by)} for a new one. If you were not expecting this, you can ignore it. Nothing happens unless someone makes an account.</p>`, link, 'Create your account');
+  return { subject, text, html };
+}
 // The push for the same message. The body deliberately never repeats what the admin actually wrote: a push notification
 // can be read off a lock screen without unlocking it, and an admin's free-text message might say anything, so only the
 // fact that there is one is sent, never its content.
@@ -1919,7 +1946,7 @@ const TEST_TEXT = () => `${db.config.title}: this is a test text. If you can rea
 // Emails: plain table layout. Mail clients drop most modern CSS (gradients, rounded corners, padding on links), so every
 // background is a solid colour set as an attribute, every colour is repeated inline, and the button is a coloured table cell.
 const MAIL_FONT = 'font-family:Segoe UI,Helvetica,Arial,sans-serif;';
-const mailShell = (heading, inner, base) => {
+const mailShell = (heading, inner, base, label = 'Open the booking site') => {
   const photo = personAttachment() ? `<td valign="middle" style="padding-right:16px"><img src="cid:person" width="72" alt="" style="display:block;width:72px;height:auto;border:2px solid #ffffff"></td>` : '';
   const who = db.config.personName;
   return `<!doctype html><html><body style="margin:0;padding:0;background-color:#f1f3f9" bgcolor="#f1f3f9">
@@ -1927,7 +1954,7 @@ const mailShell = (heading, inner, base) => {
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:560px;background-color:#ffffff;border:1px solid #dfe3ef">
 <tr><td bgcolor="#2f5fd0" style="background-color:#2f5fd0;padding:22px 24px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${photo}<td valign="middle" style="${MAIL_FONT}color:#ffffff"><font color="#ffffff"><span style="font-size:24px;font-weight:bold;line-height:1.25;color:#ffffff">${esc(heading)}</span>${who ? `<br><span style="font-size:15px;color:#dbe6ff">${esc(who)}</span>` : ''}</font></td></tr></table></td></tr>
 <tr><td style="padding:26px 24px 8px;${MAIL_FONT}font-size:16px;line-height:1.55;color:#1d2433">${inner}</td></tr>
-${base ? `<tr><td style="padding:8px 24px 26px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#2f5fd0" style="background-color:#2f5fd0;padding:13px 26px"><a href="${esc(base)}" style="${MAIL_FONT}font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none"><font color="#ffffff">Open the booking site</font></a></td></tr></table><p style="${MAIL_FONT}font-size:13px;color:#6b7390;margin:12px 0 0">Or copy this link: <a href="${esc(base)}" style="color:#2f5fd0">${esc(base)}</a></p></td></tr>` : ''}
+${base ? `<tr><td style="padding:8px 24px 26px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#2f5fd0" style="background-color:#2f5fd0;padding:13px 26px"><a href="${esc(base)}" style="${MAIL_FONT}font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none"><font color="#ffffff">${esc(label)}</font></a></td></tr></table><p style="${MAIL_FONT}font-size:13px;color:#6b7390;margin:12px 0 0">Or copy this link: <a href="${esc(base)}" style="color:#2f5fd0">${esc(base)}</a></p></td></tr>` : ''}
 <tr><td bgcolor="#f6f7fb" style="background-color:#f6f7fb;padding:14px 24px;${MAIL_FONT}font-size:13px;color:#6b7390;border-top:1px solid #e6e9f3">${esc(db.config.title)}${db.config.location ? ' · ' + esc(db.config.location) : ''}</td></tr>
 </table></td></tr></table></body></html>`;
 };
@@ -2104,11 +2131,33 @@ function scheduleDailyReminders() {
   setTimeout(run, msUntilNext4amUtc());
 }
 
-// What a new person must give to make an account: ACCESS_CODE on the original ward (if set), the board's join code on every other board.
-const accessCode = () => isDefaultTenant() ? ACCESS_CODE : (PLATFORM.tenants[cur().id].joinCode || '');
-const accessCodeOk = given => isDefaultTenant()
+// What a new person must give to make an account: the board's join code. The original ward starts with ACCESS_CODE from the server (if set);
+// once its owner makes a new code in Admin → Board (`codeCycled`), the ward uses that code like every other board and ACCESS_CODE is left alone.
+const usesServerCode = () => isDefaultTenant() && !PLATFORM.tenants[cur().id].codeCycled;
+const accessCode = () => usesServerCode() ? ACCESS_CODE : (PLATFORM.tenants[cur().id].joinCode || '');
+const accessCodeOk = given => usesServerCode()
   ? safeEq(String(given ?? '').trim().toLowerCase(), ACCESS_CODE.toLowerCase())
   : safeEq(normJoin(given), normJoin(accessCode()));
+// An invitation for one person: a link that lets that email address, and no other, make an account on this board for the next 24 hours, with no
+// join code. Nothing is stored. The token is `<expiry>.<signature>`; the signature covers the board, the email address, the expiry and the board's
+// current join code, and is made with the board's own key. So it fails on any other board or address, it runs out by itself, and making a new join code
+// cancels every invitation still out. The person still has to enter the 6-digit code emailed to that address, so a leaked link cannot make an account
+// for anyone else.
+const INVITE_TTL_S = 86400;
+const inviteMac = (email, exp) => crypto.createHmac('sha256', secretKey()).update(['invite', cur().id, email, exp, accessCode()].join('|')).digest('base64url');
+function makeInvite(email) {
+  const exp = Math.floor(Date.now() / 1000) + INVITE_TTL_S;
+  return { token: exp.toString(36) + '.' + inviteMac(email, exp), expires: exp * 1000 };
+}
+function inviteOk(email, token) {
+  const m = /^([0-9a-z]{1,10})\.([A-Za-z0-9_-]{43})$/.exec(String(token ?? ''));
+  if (!m) return false;
+  const exp = parseInt(m[1], 36), now = Math.floor(Date.now() / 1000);
+  if (!(exp >= now) || exp > now + INVITE_TTL_S + 60) return false;
+  return safeEq(m[2], inviteMac(email, exp));
+}
+// The address that opens the sign-in screen with this person's email filled in. `base` is the board's address (no trailing slash).
+const inviteLink = (base, email, token) => `${base}/?i=${token}&e=${encodeURIComponent(email)}`;
 
 // Public endpoints for sign-up / sign-in. Errors use 400/403/429 (never 401, which the page treats as "session lost").
 async function authRoute(req, res, p) {
@@ -2147,10 +2196,12 @@ async function authRoute(req, res, p) {
     // access code, so a few honeypot trips from one address count towards the same lockout.
     if (honeypotTripped(b)) { noteFail(req); return send(res, 400, { error: 'Please check the form and try again.' }); }
     // The access code is the invitation: without the right one no account is created and no email is sent.
-    if (accessCode()) {
+    // An invitation made for this email address (see makeInvite) stands in for the code.
+    const invited = !!b.invite && inviteOk(email, b.invite);
+    if (accessCode() && !invited) {
       if (!accessCodeOk(b.accessCode)) {
         noteFail(req);
-        return send(res, 403, { error: "Account creation is blocked: that access code isn't correct.", accessDenied: true });
+        return send(res, 403, { error: b.invite ? 'This invitation has run out, or it was made for a different email address. Ask for a new one.' : "Account creation is blocked: that access code isn't correct.", accessDenied: true });
       }
     }
     const name = clean(b.name, 60);
@@ -3982,11 +4033,12 @@ async function route(req, res) {
         .map(u => ({ id: u.id, key: u.key, email: u.email, name: u.name, verified: !!u.verified, blocked: !!u.blocked, createdAt: u.createdAt, lastLogin: u.lastLogin || 0,
           admin: isMasterUser(u) || (accountAdmins() && ['owner', 'helper'].includes(roleOf(u))), role: roleOf(u), master: isMasterUser(u), notifications: (u.pushSubs || []).length, ...metrics.get(u.id) })) });
     }
-    // This board's address and join code, for its owners (to share). The original ward's sign-up code is ACCESS_CODE on the server instead.
+    // This board's address and join code, for its owners (to share). Until its owner makes a new code, the original ward's sign-up code is
+    // ACCESS_CODE on the server (empty means no code is needed).
     if (req.method === 'GET' && p === '/api/admin/board') {
       if (!can(me, 'invite')) return send(res, 403, { error: 'Only an owner can see the invitation.' });
-      const rec = PLATFORM.tenants[cur().id];
-      return send(res, 200, { slug: rec.slug, joinCode: rec.joinCode, path: '/b/' + rec.slug + '/', invitePath: '/b/' + rec.slug + '/?j=' + rec.joinCode, codeSetOnServer: isDefaultTenant() });
+      const rec = PLATFORM.tenants[cur().id], code = accessCode();
+      return send(res, 200, { slug: rec.slug, joinCode: code, path: '/b/' + rec.slug + '/', invitePath: invitePathFor(rec, code), codeSetOnServer: usesServerCode() && !!ACCESS_CODE, invitesLeft: invitesLeft(), inviteMax: MAX_INVITES_PER_DAY || null });
     }
     const b = await body(req);
     // Send one message to one account: an email to its address, or a text to the UK mobile number from its latest booking.
@@ -4101,6 +4153,9 @@ async function route(req, res) {
       if ('faviconUrl' in n) { favicon = cleanImage(n.faviconUrl, 400_000); if (favicon === null) return send(res, 400, { error: 'Favicon image is invalid or too large' }); }
       if ('personPhotoUrl' in n) { photo = cleanImage(n.personPhotoUrl, 1_500_000); if (photo === null) return send(res, 400, { error: 'Photo is invalid or too large' }); }
       if ('mapUrl' in n) { mapUrl = cleanMapUrl(n.mapUrl); if (mapUrl === null) return send(res, 400, { error: MAP_LINK_PROBLEM }); }
+      // `title` is the board's name: what emails, texts and the page title call it. It can be changed at any time (the board's address and id never change)
+      // but not emptied, as every message would then have a blank where the name goes.
+      if ('title' in n && !clean(n.title, 120)) return send(res, 400, { error: 'Please give the board a name.' });
       for (const k of ['title', 'personName', 'location', 'notice']) if (k in n) c[k] = clean(n[k], k === 'notice' ? 2000 : 120).replace(/ {2,}/g, ' ');
       if ('notice' in n) c.notice = String(n.notice).slice(0, 2000);
       const num = (k, lo, hi) => { if (k in n) c[k] = Math.min(Math.max(parseInt(n[k]) || lo, lo), hi); };
@@ -4214,12 +4269,48 @@ async function route(req, res) {
       return send(res, 200, { ok: true, role: roleOf(u) });
     }
     // Make a new join code. Everyone who already has an account carries on; anyone holding the old code or link can no longer make one.
+    // On the original ward this also replaces ACCESS_CODE as its sign-up code from now on (and turns a code on if there was none).
     if (req.method === 'POST' && p === '/api/admin/board/rotate') {
       if (!can(me, 'invite')) return send(res, 403, { error: 'Only an owner can change the join code.' });
-      if (isDefaultTenant()) return send(res, 400, { error: 'This board\'s sign-up code is ACCESS_CODE on the server, so change it there.' });
       const rec = PLATFORM.tenants[cur().id];
-      rec.joinCode = newJoinCode(); savePlatform();
-      return send(res, 200, { ok: true, slug: rec.slug, joinCode: rec.joinCode, invitePath: '/b/' + rec.slug + '/?j=' + rec.joinCode });
+      rec.joinCode = newJoinCode();
+      if (isDefaultTenant()) rec.codeCycled = true;
+      savePlatform();
+      return send(res, 200, { ok: true, slug: rec.slug, joinCode: rec.joinCode, invitePath: invitePathFor(rec, rec.joinCode) });
+    }
+    // A link for one person, to copy and send any way the owner likes: it fills in their email address and works for that address only, for 24 hours.
+    if (req.method === 'POST' && p === '/api/admin/board/invite-link') {
+      if (!can(me, 'invite')) return send(res, 403, { error: 'Only an owner can make invitation links.' });
+      if (!ACCOUNTS) return send(res, 400, { error: 'Email is not set up, so people cannot make accounts.' });
+      const to = normEmail(b.email);
+      if (!EMAIL_RE.test(to) || to.length > 254 || /[<>",]/.test(to)) return send(res, 400, { error: 'Enter a full email address, like name@example.com.' });
+      if (limited(req, 'inviteLink', 60, 3_600_000)) return send(res, 429, { error: 'That is a lot of invitation links. Please wait a while and try again.' });
+      const inv = makeInvite(to);
+      return send(res, 200, { ok: true, email: to, link: inviteLink(siteUrl(req), to, inv.token), expires: inv.expires });
+    }
+    // Email the invitation to up to INVITE_MAX_AT_ONCE addresses, each with a link made for that address. The join code is never in the email, and
+    // no address is kept: only how many invitations the board has sent today. A board can send MAX_INVITES_PER_DAY a day, so a board made only
+    // to send mail to strangers gets nowhere.
+    if (req.method === 'POST' && p === '/api/admin/board/invite') {
+      if (!can(me, 'invite')) return send(res, 403, { error: 'Only an owner can send invitations.' });
+      if (!ACCOUNTS) return send(res, 400, { error: 'Email is not set up.' });
+      const raw = Array.isArray(b.emails) ? b.emails : String(b.emails ?? '').split(/[\s,;]+/);
+      const emails = [...new Set(raw.map(normEmail).filter(Boolean))];
+      if (!emails.length) return send(res, 400, { error: 'Enter at least one email address.' });
+      const bad = emails.find(e => !EMAIL_RE.test(e) || e.length > 254 || /[<>",]/.test(e));
+      if (bad) return send(res, 400, { error: `“${clean(bad, 60)}” is not a full email address, like name@example.com.` });
+      if (emails.length > INVITE_MAX_AT_ONCE) return send(res, 400, { error: `You can send up to ${INVITE_MAX_AT_ONCE} at a time.` });
+      if (limited(req, 'inviteMail', 10, 3_600_000)) return send(res, 429, { error: 'That is a lot of invitations. Please wait a while and try again.' });
+      const left = invitesLeft();
+      if (emails.length > left) return send(res, 400, { error: left ? `This board can send ${left} more ${left === 1 ? 'invitation' : 'invitations'} today.` : 'This board has sent as many invitations as it can today. Please try again tomorrow.' });
+      const base = siteUrl(req);
+      const results = await Promise.all(emails.map(async to => {
+        try { await sendMail({ ...inviteMsg(me, inviteLink(base, to, makeInvite(to).token), to), to }); return { email: to, ok: true }; }
+        catch (e) { console.warn('invitation email failed:', redact(e.message)); return { email: to, ok: false, ...mailProblem(e) }; }
+      }));
+      const sent = results.filter(r => r.ok).length;
+      if (sent) { inviteLimiter().n += sent; save(); }
+      return send(res, 200, { ok: sent > 0, sent, results, invitesLeft: invitesLeft() });
     }
     // What this board is using: space for pictures, texts left this month, and visit pictures about to be removed.
     if (req.method === 'GET' && p === '/api/admin/usage') {

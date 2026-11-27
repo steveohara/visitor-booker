@@ -8,9 +8,9 @@ const OK = { body: { messages: [{ status: '0' }] } };
 async function run(t, S, users, vonage, browser, label) {
   const p = await openAs(browser, S, users.sam, { path: '/admin', viewport: { width: 430, height: 900 }, scale: 1 });
   await p.fill('input[placeholder="Admin password"]', 'test-admin'); await p.keyboard.press('Enter'); await wait(1200);
-  await p.click('button:has-text("Settings & hours")'); await p.waitForSelector('.sheet h3:has-text("Settings")');
-  t.ok(await p.$('.ms-box button:has-text("Check email and text settings")') !== null, `${label}: the Settings sheet has a Check email and text settings button`);
-  await p.click('.ms-box button'); await p.waitForSelector('.sheet h3:has-text("Check email and text settings")');
+  await p.click('.seg button:has-text("Board")'); await p.waitForSelector('button:has-text("Check email and text settings")');
+  t.ok(await p.$('button:has-text("Check email and text settings")') !== null && await p.$('.sheet') === null, `${label}: the Board tab has a Check email and text settings button (and Schedule Settings no longer does)`);
+  await p.click('button:has-text("Check email and text settings")'); await p.waitForSelector('.sheet h3:has-text("Check email and text settings")');
   const sheets = await p.$$eval('.sheet', e => e.length);
   const txt = () => p.evaluate(() => [...document.querySelectorAll('.sheet')].pop().innerText);
   let text = await txt();
@@ -58,7 +58,7 @@ async function run(t, S, users, vonage, browser, label) {
 
   // closes with the button and with Escape
   await p.click('.sheet button:has-text("Close")'); await wait(600);
-  t.ok(await p.$$eval('.sheet', e => e.length) === sheets - 1, `${label}: Close returns to the Settings sheet`);
+  t.ok(await p.$$eval('.sheet', e => e.length) === sheets - 1, `${label}: Close returns to the Board tab`);
   t.ok(p.errs.length === 0, `${label}: no page errors ${p.errs.join(' | ')}`);
   await p.ctx.close();
 }
@@ -247,7 +247,7 @@ async function runSchedule(t, S, users, vonage, browser, label, { sms = true, sc
     await runSchedule(t, off, u2, vonage, chrome, 'Chrome (no text service, dark)', { sms: false, scheme: 'dark' });
     const p = await openAs(chrome, off, u2.sam, { path: '/admin', viewport: { width: 430, height: 900 }, scale: 1, scheme: 'dark' });
     await p.fill('input[placeholder="Admin password"]', 'test-admin'); await p.keyboard.press('Enter'); await wait(1200);
-    await p.click('button:has-text("Settings & hours")'); await p.waitForSelector('.ms-box button'); await p.click('.ms-box button');
+    await p.click('.seg button:has-text("Board")'); await p.waitForSelector('button:has-text("Check email and text settings")'); await p.click('button:has-text("Check email and text settings")');
     await p.waitForSelector('.sheet h3:has-text("Check email and text settings")');
     const text = await p.evaluate(() => [...document.querySelectorAll('.sheet')].pop().innerText);
     t.ok(/Text messages are off, so visitors are not offered text reminders/.test(text) && await p.$('.ms-sec input[type=tel]') === null, 'Chrome (dark): with no text service, the sheet says text messages are off and offers no text box');
