@@ -1,0 +1,64 @@
+help/src/content/docs/running-your-board.mdx
+  h_32373f709924d7 3,8,67,70-71,73-74
+  h_32373f709924d7 9-10,15-28,32-66,69,75,77-80
+public/index.html
+  h_32373f709924d7 7628,7630-7632,7636-7639,7659-7660,7668,7671-7673
+  h_32373f709924d7 664-665,1286-1289,1369-1370,1707,1880,6768,6777,6781,7153-7171,7179,7181-7216,7236,7243-7245,7600-7602,7606-7626,7629,7633-7635,7640-7658,7674-7676,7679-7696,7736,7738,7748,7752,7756-7757,7762,7764,7769,7772,7774-7775,7848,7851
+.kiro/steering/product.md
+  h_32373f709924d7 58
+README.md
+  h_32373f709924d7 268,276-277,313,395,428-431,491-492
+docs/multi-tenant.md
+  h_32373f709924d7 60-62,64-68
+help/astro.config.mjs
+  h_32373f709924d7 73
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 33,57,98,100-101
+help/src/content/docs/admin-guide.mdx
+  h_32373f709924d7 38
+help/src/content/docs/admin-settings.mdx
+  h_32373f709924d7 2-3,8,14-15,17,19,21-36,38-40,42,48,52,68,73
+help/src/content/docs/admin-site.mdx
+  h_32373f709924d7 16,31
+help/src/content/docs/boards.mdx
+  h_32373f709924d7 22-26
+server.js
+  h_32373f709924d7 1726-1737,1924-1938,1949,1957,2134-2138,2141-2160,2199-2201,2204,4036-4037,4040-4041,4156-4158,4272,4276-4313
+tests/board-invite-ui.test.js
+  h_32373f709924d7 1-194
+tests/board-invite.test.js
+  h_32373f709924d7 1-173
+tests/board-settings.test.js
+  h_32373f709924d7 1-113
+tests/boards-ui.test.js
+  h_32373f709924d7 67-68,70
+tests/booking-ui.test.js
+  h_32373f709924d7 84,108
+tests/map-link-api.test.js
+  h_32373f709924d7 2
+tests/map-link-ui.test.js
+  h_32373f709924d7 2,25-27,31,35,44,66,68,90,120-121,125,132,140
+tests/messaging-ui.test.js
+  h_32373f709924d7 11-13,61,250
+tests/modal-focus.test.js
+  h_32373f709924d7 12,16,19,23,29-30,33-34
+tests/screenshots/boards.js
+  h_32373f709924d7 3,52-53,59-60,62-65,75-84
+tests/screenshots/map-link.js
+  h_32373f709924d7 22-23
+tests/screenshots/messaging.js
+  h_32373f709924d7 2-3,28-29,33-38,41,67
+tests/tenancy-signin.test.js
+  h_32373f709924d7 133-134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fa4dbe1063cffeebbcb7fa50b7b83791ae4273fc",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
