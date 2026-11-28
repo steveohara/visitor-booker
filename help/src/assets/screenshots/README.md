@@ -32,7 +32,7 @@ Put the `import` lines directly under the page's front matter, with a blank line
 | Admin: Schedule, visits and timetable (`admin-schedule`) | `admin-schedule`, `admin-slot-detail`, `admin-slot-message`, `admin-timetable`, `admin-timetable-drag`, `admin-timetable-handle`, `admin-timetable-weekdays`, `admin-timetable-add`, `admin-timetable-edit` (the timetable ones made by `tests/screenshots/timetable.js`) |
 | Admin: Schedule settings and board details (`admin-settings`) | `admin-settings`, `admin-board-details`, `admin-map-location` (made by `tests/screenshots/map-link.js`), `admin-check-messages`, `admin-check-messages-problem` |
 | Admin: Users and insights (`admin-users`) | `admin-users`, `admin-make-admin`, `admin-delete-user`, `admin-message-user`, `admin-insights` |
-| Admin: Resets and running the whole site (`admin-site`) | `admin-clear-league`, `operator-site`, `operator-boards`, `operator-delete` (the last three made by `tests/screenshots/operator.js`) |
+| Admin: Resets and running the whole site (`admin-site`) | `admin-clear-league`, `operator-site`, `operator-boards`, `operator-space`, `operator-archive`, `operator-archives`, `operator-delete` (all but the first made by `tests/screenshots/operator.js`) |
 | Word game | `play-games`, `league`, `new-game-sheet`, `game-screen`, `game-board`, `game-board-menu`, `game-board-newgame`, `game-finished` |
 | Annagram | `annagram-new-game`, `annagram-playing`, `annagram-results`, `annagram-league` |
 | Connections | `connections-new-game`, `connections-lobby`, `connections-board`, `connections-results`, `connections-league` |
@@ -109,6 +109,9 @@ site), but the compiled site under `help/dist/` is not (see `help/README.md`).
 
 | File | Shows |
 |---|---|
-| `operator-site.png` | Admin, Operator: the site card (boards, texts, budget, pause all texts) |
-| `operator-boards.png` | Admin, Operator: the list of boards with their controls |
+| `operator-site.png` | Admin, Operator: the site card (boards, texts, budget, pause all texts, months before archiving) |
+| `operator-boards.png` | Admin, Operator: the list of boards with their names, admins and controls |
+| `operator-space.png` | The sheet that sets one board's space limit |
+| `operator-archive.png` | The sheet that archives a board |
+| `operator-archives.png` | Admin, Operator: the Archived boards card |
 | `operator-delete.png` | The sheet that deletes a board |

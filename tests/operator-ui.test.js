@@ -1,6 +1,7 @@
 'use strict';
-// Admin, Operator in a real browser (Chrome and WebKit): the master account of the original ward sees every board (address and numbers only), can disable,
-// archive and reopen one, change its texts, message its owners, delete it (password asked for again), pause texts, and find a board by its address.
+// Admin, Operator in a real browser (Chrome and WebKit): the master account of the original ward sees every board (its name, admins and numbers), can find
+// one by name, address, id or an admin's name or email, sort the list, disable and reopen one, change its texts and its space limit, message its owners,
+// archive it, restore, download, upload and delete archives, set the months of no use, delete a board (password asked for again) and pause texts.
 // A board owner and an ordinary account do not get the tab.
 const fs = require('fs');
 const path = require('path');
@@ -25,11 +26,14 @@ async function req(S, url, body, headers = {}) {
       const m = await req(S, '/api/platform/boards/create', { email, name, boardName, password: 'board-owner-pw-1' });
       await wait(150);
       const v = await req(S, `/b/${m.j.slug}/api/auth/verify`, { email, code: S.mail.code() });
+      await req(S, `/b/${m.j.slug}/api/admin/config`, { config: { title: boardName } }, { cookie: v.cookie });
       return { slug: m.j.slug, owner: { cookie: v.cookie } };
     };
     const A = await makeBoard('opa@example.com', 'Ola Alpha', 'Operator Board A'), B = await makeBoard('opb@example.com', 'Olu Beta', 'Operator Board B');
     const idA = () => Object.values(plat().tenants).find(r => r.slug === A.slug), idB = () => Object.values(plat().tenants).find(r => r.slug === B.slug);
     const statusOf = rec => (Object.values(plat().tenants).find(r => r.id === rec().id) || {}).status;
+    const ARCH = path.join(S.DATA, 'archive'), zips = () => { try { return fs.readdirSync(ARCH).filter(f => f.endsWith('.zip')); } catch { return []; } };
+    const FIND = 'input[aria-label^="Find a board "]';
 
     for (const kind of ['chrome', 'webkit']) {
       const b = await launch(kind); browsers.push(b);
@@ -46,15 +50,30 @@ async function req(S, url, body, headers = {}) {
       await p.waitForSelector('text=The site', { timeout: 15000 });
       const body = await p.locator('body').innerText();
       t.ok(/Boards \(3\)/.test(body) && body.includes('/b/' + A.slug + '/') && body.includes('/b/' + B.slug + '/') && body.includes('The original board'), `${kind}: the master account sees every board by its address`);
-      t.ok(!/@example\.com|Operator Board|Ola Alpha|Olu Beta/.test(body), `${kind}: with no names or email addresses on the screen`);
-      t.ok(!(await p.getByRole('button', { name: /^Delete \// }).first().isDisabled()) && (await p.getByRole('button', { name: 'Disable' }).count()) === 2, `${kind}: each board but the original has its controls (two boards, so two Disable buttons)`);
+      t.ok(body.includes('Operator Board A') && body.includes('Ola Alpha') && body.includes('opa@example.com') && body.includes('Operator Board B') && body.includes('Olu Beta') && body.includes('opb@example.com'), `${kind}: each board shows its name and its admin's name and email`);
+      t.ok(!(await p.getByRole('button', { name: /^Delete Operator Board/ }).first().isDisabled()) && (await p.getByRole('button', { name: 'Disable' }).count()) === 2, `${kind}: each board but the original has its controls (two boards, so two Disable buttons)`);
 
-      // find by address
-      await p.locator('input[aria-label="Find a board by its address or id"]').fill(B.slug);
+      // find by address, name, id, and the admin's name or email
+      const onlyB = async what => { await p.locator(FIND).fill(what); await wait(300); const txt = await p.locator('body').innerText(); return (await p.getByRole('button', { name: 'Disable' }).count()) === 1 && txt.includes('/b/' + B.slug + '/') && !txt.includes('/b/' + A.slug + '/'); };
+      t.ok(await onlyB(B.slug), `${kind}: typing a board's address finds just that board`);
+      t.ok(await onlyB('operator board b'), `${kind}: typing part of its name finds it (any case)`);
+      t.ok(await onlyB(idB().id.slice(0, 8)), `${kind}: typing part of its id finds it`);
+      t.ok(await onlyB('Olu Beta'), `${kind}: typing its admin's name finds it`);
+      t.ok(await onlyB('OPB@example'), `${kind}: typing its admin's email finds it`);
+      await p.locator(FIND).fill('nobody-like-this'); await wait(300);
+      t.ok((await p.locator('body').innerText()).includes('No board matches.'), `${kind}: and says so when nothing matches`);
+      await p.locator(FIND).fill('');
       await wait(300);
-      t.ok((await p.getByRole('button', { name: 'Disable' }).count()) === 1 && !(await p.locator('body').innerText()).includes('/b/' + A.slug + '/'), `${kind}: typing a board's address finds just that board`);
-      await p.locator('input[aria-label="Find a board by its address or id"]').fill('');
-      await wait(300);
+      // sort
+      const order = async () => { const txt = await p.locator('body').innerText(); return ['The original board', 'Operator Board A', 'Operator Board B'].map(n => [n, txt.indexOf(n)]).sort((a, b) => a[1] - b[1]).map(x => x[0]); };
+      await p.locator('select[aria-label="Sort boards by"]').selectOption('name:asc'); await wait(300);
+      const asc = (await order()).filter(n => n.startsWith('Operator')).join();
+      await p.locator('select[aria-label="Sort boards by"]').selectOption('name:desc'); await wait(300);
+      const desc = (await order()).filter(n => n.startsWith('Operator')).join();
+      t.ok(asc === 'Operator Board A,Operator Board B' && desc === 'Operator Board B,Operator Board A', `${kind}: sorting by name works both ways`);
+      await p.locator('select[aria-label="Sort boards by"]').selectOption('created:desc'); await wait(300);
+      t.ok((await order()).filter(n => n.startsWith('Operator'))[0] === 'Operator Board B', `${kind}: and by date made (newest first puts the later board first)`);
+      await p.locator('select[aria-label="Sort boards by"]').selectOption('name:asc'); await wait(300);
 
       // disable, reopen
       const row = slug => p.locator('div', { hasText: '/b/' + slug + '/' }).filter({ has: p.getByRole('button', { name: /Disable|Open again/ }) }).last();
@@ -67,25 +86,74 @@ async function req(S, url, body, headers = {}) {
       await p.locator('.scrim:not(.closing) .sheet').getByRole('button', { name: 'Open it' }).click();
       t.ok(await until(() => statusOf(idB) === 'active', 6000, 150) && (await req(S, `/b/${B.slug}/api/week`, null, B.owner)).ok, `${kind}: Open again lets people in`);
 
-      // archive
-      await p.waitForSelector('text=Open again', { state: 'detached', timeout: 8000 }).catch(() => {});
-      await row(B.slug).getByRole('button', { name: 'Archive' }).click(); await wait(400);
-      await p.locator('.scrim:not(.closing) .sheet').getByRole('button', { name: 'Archive', exact: true }).click();
-      t.ok(await until(() => statusOf(idB) === 'archived', 6000, 150), `${kind}: Archive closes a board and marks it archived`);
-      t.ok(await p.waitForSelector('text=Archived', { timeout: 8000 }).then(() => true, () => false), `${kind}: the list says Archived`);
-      await p.locator('select[aria-label="Show boards"]').selectOption('archived'); await wait(300);
-      t.ok((await p.locator('body').innerText()).includes('/b/' + B.slug + '/') && !(await p.locator('body').innerText()).includes('/b/' + A.slug + '/'), `${kind}: and the filter shows only archived boards`);
-      await p.locator('select[aria-label="Show boards"]').selectOption('all'); await wait(300);
-      await row(B.slug).getByRole('button', { name: 'Open again' }).click(); await wait(400);
-      await p.locator('.scrim:not(.closing) .sheet').getByRole('button', { name: 'Open it' }).click();
-      await until(() => statusOf(idB) === 'active', 6000, 150);
+      // space limit for one board
+      await row(A.slug).getByRole('button', { name: 'Space…' }).click(); await wait(500);
+      await p.locator('.scrim:not(.closing) .sheet input[name=capMb]').fill('5');
+      await p.locator('.scrim:not(.closing) .sheet').getByRole('button', { name: 'Save' }).click();
+      t.ok(await until(() => idA().storageCapMb === 5, 5000, 100), `${kind}: Space… sets a limit for one board`);
+      await p.waitForSelector('text=(set for this board)', { timeout: 8000 });
+      t.ok((await row(A.slug).innerText()).includes('of 5.0 MB (set for this board)'), `${kind}: and the list shows it`);
+      await row(A.slug).getByRole('button', { name: 'Space…' }).click(); await wait(500);
+      await p.locator('.scrim:not(.closing) .sheet input[name=capMb]').fill('');
+      await p.locator('.scrim:not(.closing) .sheet').getByRole('button', { name: 'Save' }).click();
+      t.ok(await until(() => idA().storageCapMb === undefined, 5000, 100), `${kind}: and a blank goes back to the site's limit`);
+
+      // archive, download, delete the archive, upload it again, restore
+      await row(B.slug).getByRole('button', { name: 'Archive…' }).click(); await wait(400);
+      t.ok((await p.locator('.scrim:not(.closing) .sheet').innerText()).includes('packed into one zip file'), `${kind}: the archive sheet says what will happen`);
+      await p.locator('.scrim:not(.closing) .sheet').getByRole('button', { name: 'Archive it' }).click();
+      t.ok(await until(() => !idB() && zips().length === 1, 15000, 150), `${kind}: Archive packs the board into a zip and takes it off the site`);
+      t.ok((await req(S, `/b/${B.slug}/api/week`, null, B.owner)).status === 404, `${kind}: and its owner can no longer open it`);
+      await p.waitForSelector('text=Archived boards (1)', { timeout: 8000 });
+      const arcText = await p.locator('body').innerText();
+      t.ok(arcText.includes('Boards (2)') && arcText.includes('Operator Board B') && arcText.includes('opb@example.com') && arcText.includes('Archived boards (1)'), `${kind}: the board moves to the Archived boards list, with its name and admin`);
+      const archRow = () => p.locator('div', { hasText: 'Operator Board B' }).filter({ has: p.getByRole('button', { name: 'Restore…' }) }).last();
+      // searching the archives
+      await p.locator('input[aria-label^="Find an archived board"]').fill('nothing-here'); await wait(300);
+      t.ok((await p.locator('body').innerText()).includes('No archive matches.'), `${kind}: the archives can be searched too`);
+      await p.locator('input[aria-label^="Find an archived board"]').fill('OPB@'); await wait(300);
+      t.ok(await archRow().count() === 1, `${kind}: by an admin's email`);
+      await p.locator('input[aria-label^="Find an archived board"]').fill(''); await wait(300);
+      const file = zips()[0];
+      const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }), archRow().getByRole('link', { name: 'Download' }).click()]);
+      const saved = path.join(S.DATA, 'downloaded.zip'); await dl.saveAs(saved);
+      t.ok(dl.suggestedFilename() === file && fs.readFileSync(saved).equals(fs.readFileSync(path.join(ARCH, file))), `${kind}: Download saves the same zip file`);
+      await archRow().getByRole('button', { name: /^Delete the archive of/ }).click(); await wait(500);
+      let sh = p.locator('.scrim:not(.closing) .sheet');
+      await sh.locator('input[name=password]').fill('wrong-password-1'); await sh.locator('input[name=confirm]').fill('DELETE');
+      await sh.getByRole('button', { name: 'Delete the archive' }).click(); await wait(1500);
+      t.ok(zips().length === 1 && (await sh.locator('.auth-err').innerText().catch(() => '')).length > 0, `${kind}: a wrong password deletes nothing and says so`);
+      await sh.locator('input[name=password]').fill('correct-horse-9');
+      await sh.getByRole('button', { name: 'Delete the archive' }).click();
+      t.ok(await until(() => zips().length === 0, 6000, 150), `${kind}: with the password and DELETE the archive is gone for good`);
+      await p.waitForSelector('text=No archived boards.', { timeout: 8000 });
+      await p.locator('input[type=file]').setInputFiles(saved);
+      await p.waitForSelector('text=Archived boards (1)', { timeout: 15000 });
+      t.ok(zips().length === 1 && zips()[0] === file, `${kind}: Upload adds the downloaded zip back under its own name`);
+      await p.locator('input[type=file]').setInputFiles({ name: 'rubbish.zip', mimeType: 'application/zip', buffer: Buffer.from('not a zip at all, only some words') });
+      await wait(1500);
+      t.ok(zips().length === 1 && (await p.locator('body').innerText()).includes('Archived boards (1)'), `${kind}: something that is not an archive is refused`);
+      await archRow().getByRole('button', { name: 'Restore…' }).click(); await wait(400);
+      await p.locator('.scrim:not(.closing) .sheet').getByRole('button', { name: 'Restore it' }).click();
+      t.ok(await until(() => !!idB() && statusOf(idB) === 'active' && zips().length === 0, 15000, 150) && (await req(S, `/b/${B.slug}/api/week`, null, B.owner)).ok, `${kind}: Restore puts the board back, open, and its owner can use it`);
+      await p.waitForSelector('text=No archived boards.', { timeout: 8000 });
+      fs.rmSync(saved, { force: true });
+
+      // the months of no use
+      const months = p.locator('input[aria-label^="Archive a board after"]');
+      t.ok((await months.inputValue()) === '3', `${kind}: the site archives a board after 3 months of no use to begin with`);
+      await months.fill('6'); await p.getByRole('button', { name: 'Save archive time' }).click();
+      t.ok(await until(() => plat().archiveAfterMonths === 6, 5000, 100), `${kind}: the months can be changed`);
+      await p.waitForSelector('text=Saved', { timeout: 5000 }).catch(() => {});
+      await p.locator('input[aria-label^="Archive a board after"]').fill('3'); await p.getByRole('button', { name: 'Save archive time' }).click();
+      await until(() => plat().archiveAfterMonths === 3, 5000, 100);
 
       // message owners, texts
       const n = S.mail.mails.length;
       await row(A.slug).getByRole('button', { name: 'Message owners' }).click(); await wait(500);
       await p.locator('.scrim:not(.closing) .sheet textarea').fill('Please look at your board.');
       await p.locator('.scrim:not(.closing) .sheet').getByRole('button', { name: 'Send' }).click();
-      t.ok(await until(() => S.mail.mails.length > n && S.mail.mails.some(m => m.to[0] === 'opa@example.com' && /Please look at your board/.test(m.text)), 5000, 100), `${kind}: Message owners emails the owners without showing their address`);
+      t.ok(await until(() => S.mail.mails.length > n && S.mail.mails.some(m => m.to[0] === 'opa@example.com' && /Please look at your board/.test(m.text)), 5000, 100), `${kind}: Message owners emails the owners`);
       await row(A.slug).getByRole('button', { name: 'Texts…' }).click(); await wait(500);
       await p.locator('.scrim:not(.closing) .sheet input[name=allowance]').fill('7');
       await p.locator('.scrim:not(.closing) .sheet').getByRole('button', { name: 'Save' }).click();
@@ -101,7 +169,7 @@ async function req(S, url, body, headers = {}) {
 
       // delete needs the password and the word
       if (kind === 'webkit') {   // chrome keeps board A for webkit; webkit deletes it, and chrome has deleted a board of its own below
-        await row(A.slug).getByRole('button', { name: /^Delete \// }).click(); await wait(500);
+        await row(A.slug).getByRole('button', { name: /^Delete Operator Board/ }).click(); await wait(500);
         const sh = p.locator('.scrim:not(.closing) .sheet');
         await sh.locator('input[name=password]').fill('wrong-password-1'); await sh.locator('input[name=confirm]').fill('DELETE');
         await sh.getByRole('button', { name: 'Delete the board' }).click();
@@ -113,7 +181,7 @@ async function req(S, url, body, headers = {}) {
       } else {
         const C = await makeBoard('opc@example.com', 'Ola Gamma', 'Operator Board C');
         await p.reload(); await p.waitForSelector('text=The site', { timeout: 15000 });
-        await row(C.slug).getByRole('button', { name: /^Delete \// }).click(); await wait(500);
+        await row(C.slug).getByRole('button', { name: /^Delete Operator Board/ }).click(); await wait(500);
         const sh = p.locator('.scrim:not(.closing) .sheet');
         await sh.locator('input[name=password]').fill('correct-horse-9'); await sh.locator('input[name=confirm]').fill('delete');
         await sh.getByRole('button', { name: 'Delete the board' }).click(); await wait(1200);

@@ -1,6 +1,6 @@
 ---
 title: Resets and running the whole site
-description: Clearing the league tables, resetting all bookings, and the master admin's Operator tab.
+description: Clearing the league tables, resetting all bookings, and the master admin's Operator tab, with finding boards, space limits and archiving.
 ---
 
 import Screenshot from '../../components/Screenshot.astro';
@@ -8,6 +8,9 @@ import clearLeague from '../../assets/screenshots/admin-clear-league.png';
 import operatorSite from '../../assets/screenshots/operator-site.png';
 import operatorBoards from '../../assets/screenshots/operator-boards.png';
 import operatorDelete from '../../assets/screenshots/operator-delete.png';
+import operatorArchive from '../../assets/screenshots/operator-archive.png';
+import operatorArchives from '../../assets/screenshots/operator-archives.png';
+import operatorSpace from '../../assets/screenshots/operator-space.png';
 import {Aside} from '@astrojs/starlight/components';
 
 ## Clearing the league tables
@@ -36,23 +39,72 @@ page while you are signed in as admin.
 ## Running the whole site (master admin only)
 
 If this site holds many boards, the **master admin** (the account named in `MASTER_ACCOUNT`, signed in on the original board) has an extra **Operator** tab in Admin. Nobody else sees it. It shows
-every board by its address and a few numbers. It never shows a board's name, what is on it, or anyone's email address.
+each board's name, who runs it (their name and email address) and a few numbers. It never shows what is on a board: visits, pictures or messages.
 
-<Screenshot src={operatorSite} alt="The Operator tab's site card, showing how many boards are open or archived, the texts used this month, a monthly budget box, and buttons to save the budget or pause all texts" caption="The site card: boards, texts and the budget." />
+<Screenshot src={operatorSite} alt="The Operator tab's site card, showing how many boards are open, how many are archived, the texts used this month, a monthly budget box, a box for the months of no use before a board is archived, and buttons to save them or pause all texts" caption="The site card: boards, texts, the budget and when boards are archived." />
 
 - **Monthly budget** is the most texts all boards together may send in a month. 0 means no limit. You are emailed at 50%, 80% and 100% if an operator address is set.
 - **Pause all texts** stops every text on every board at once. Email reminders carry on. **Resume texts** lets them go out again.
+- **Archive a board after this many months of no use** is explained under Archiving below.
 - **Recent warnings from the server** lists the latest problems it logged, with email addresses taken out.
 
-<Screenshot src={operatorBoards} alt="The Boards card, with a search box, a filter, and for each board its address, status, when it was made and last used, how many accounts, visits and pictures it has, and buttons to disable, archive, message the owners, change texts or delete it" caption="Every board, and what you can do to each." />
+### The list of boards
 
-Type part of a board's address in the search box to find it (the address is in the web link). The filter shows only open, disabled, archived or waiting boards. Each board has:
+<Screenshot src={operatorBoards} alt="The Boards card, with a search box, a filter and a sort menu, and for each board its name, address, admin, when it was made and last used, how many accounts and visits it has, the space its pictures use and buttons to disable, archive, message the owners, change texts or space, or delete it" caption="Every board, and what you can do to each." />
+
+Each board shows its name, who it is for, its address, its admin or admins, and how much it is used.
+
+- **Find a board:** type part of its name, address or id, or part of an admin's name or email address. The list narrows as you type.
+- **Filter and sort:** the filter shows only open, disabled or waiting boards. The sort menu puts the list in order by name, date made, when it was last used, accounts, visits, space used or status, either way round.
+
+Each board has:
 
 - **Disable**: nobody can open it, live boards close and reminders stop. Everything is kept. **Open again** brings it back.
-- **Archive**: the same closing, listed as archived, for a board that is finished with but may be wanted again. **Open again** brings it back.
-- **Message owners**: sends an email to the people who own the board. The server finds their addresses, so you never see them.
+- **Archive…**: packs the board away (see below).
+- **Message owners**: sends an email to the people who own the board.
 - **Texts…**: how many texts the board may send a month, and whether texts are on.
+- **Space…**: how much room the board has for pictures.
 - **Delete…**: removes the board and everything on it, for good.
+
+### Space for one board
+
+Every board has the same room for pictures to begin with. To give one board more or less, choose **Space…** on its row, type the number of megabytes and save. Pictures and visit pictures share the number. Type **0** for no limit at all. Leave it blank to go back to the site's usual limit. The list says **(set for this board)** beside a limit you have set.
+
+<Screenshot src={operatorSpace} alt="The Space for this board sheet, with a box for the megabytes of pictures" caption="Giving one board its own space limit." />
+
+### Archiving boards
+
+An archived board is packed into one zip file and taken off the site. Nobody can open it, and it no longer takes up room in the live data. It can be put back exactly as it was.
+
+A board is archived when:
+
+1. **Nobody has used it for a while.** Once a day the site checks every open board. If nobody has signed in and used it for the number of months set on the site card (3 to begin with), it is archived. Type a different number of months and choose **Save archive time**. Type 0 to never archive a board by itself. The original board is never archived. The owners are not told.
+2. **You archive it yourself.** Choose **Archive…** on the board. The sheet says how much will be packed away. This works for open and disabled boards.
+
+<Screenshot src={operatorArchive} alt="The Archive sheet, saying the board is packed into one zip file in the archive folder and taken off the site" caption="Archiving a board by hand." />
+
+The zip files are kept in the archive folder on the server. The site card says where. Whoever sets up the server can change the folder.
+
+<Aside type="caution">
+  An archive holds everything the board held, including its sign-in details (as scrambled passwords, not the passwords themselves). Keep the files private, and keep your downloads safe.
+</Aside>
+
+### Archived boards
+
+Every archive is listed under **Archived boards**, with the board's name, address, admin, when it was archived, whether that was for lack of use, and the size of the file. You can search the list the same way as the boards.
+
+<Screenshot src={operatorArchives} alt="The Archived boards card, with a search box, an Upload an archive button, and one archived board with its admin, when it was archived and its size, and buttons to restore or download it, and a bin button" caption="Archived boards." />
+
+- **Restore…**: puts the board back at the same address, with its accounts, visits and pictures. Its owners can sign in again as if nothing had happened, and it counts as used today. The archive file is removed once the board is back, so download it first if you want to keep a copy. A board cannot be restored if one with the same address is already on the site.
+- **Download**: saves the zip file to your computer.
+- **Upload an archive…**: adds a zip file you downloaded earlier (to this site or another one). The site checks every file in it first, and refuses anything that is not a board archive from this app.
+- **The bin button**: deletes the archive for good. It asks for your password and the word DELETE. No copy is kept, and the copy in the site's off-site backups goes at the next backup.
+
+<Aside type="caution">
+  The Erase tool at the bottom of this page does not look inside archived boards. If someone asks to be erased and may be on an archived board, restore that board first, or delete its archive.
+</Aside>
+
+### Deleting a board
 
 <Screenshot src={operatorDelete} alt="The Delete this board for everyone sheet, asking for your password and the word DELETE" caption="Deleting asks for your password and the word DELETE." />
 

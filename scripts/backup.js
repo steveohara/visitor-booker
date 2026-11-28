@@ -11,9 +11,11 @@
 //   BACKUP_DIR       a folder to write to (for example a mounted volume)       } one of these two
 //   S3_BUCKET, S3_ENDPOINT, S3_REGION, S3_ACCESS_KEY, S3_SECRET_KEY            } (DigitalOcean Spaces, AWS S3, MinIO...)
 //   BACKUP_DAYS      how long older copies are kept (default 30). The newest copy of every board is always kept.
+//   ARCHIVE_DIR      where the app keeps archived boards (the same setting as the app; default DATA_DIR/archive)
 //
 // What is in a backup: for each board, db.json, pictures and visit pictures (not thumbnails, which are rebuilt, and not the board's own daily copies, which this replaces).
-// Also platform.json (the list of boards) and erased.json (who asked to be erased, as hashes). Nothing else, and no secret: SESSION_SECRET stays in the environment.
+// Also platform.json (the list of boards) and erased.json (who asked to be erased, as hashes), and every archived board (the zip in ARCHIVE_DIR, sent once, as
+// it never changes; its copies are removed when the archive is deleted). Nothing else, and no secret: SESSION_SECRET stays in the environment.
 // A board that has not changed is not sent again. A board that has been deleted has its backups deleted at the next run.
 const fs = require('fs');
 const path = require('path');
@@ -30,7 +32,7 @@ async function main() {
   const platform = JSON.parse(fs.readFileSync(path.join(DATA, 'platform.json'), 'utf8')), ids = Object.keys(platform.tenants);
   const stateFile = path.join(DATA, 'backup-state.json');
   let state = {}; try { state = JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch {}
-  const ts = L.stamp(), done = { boards: 0, unchanged: 0, bytes: 0, removed: 0 };
+  const ts = L.stamp(), done = { boards: 0, unchanged: 0, bytes: 0, removed: 0, archives: 0 };
   const send = async (k, files) => { const blob = L.seal(L.tarOf(files), key); await store.put(k, blob); done.bytes += blob.length; };
 
   const walk = (root, rel = '') => {
@@ -51,7 +53,18 @@ async function main() {
     await send(`tenants/${id}/${ts}.vbk`, rels.map((r, i) => ({ name: r, data: fs.readFileSync(path.join(dir, r)), mtime: stats[i].mtimeMs })));
     state[id] = fp; done.boards++;
   }
-  for (const id of Object.keys(state)) if (!ids.includes(id) && id !== 'erased') delete state[id];
+  for (const id of Object.keys(state)) if (!ids.includes(id) && id !== 'erased' && !id.startsWith('archive:')) delete state[id];
+  // Archived boards. If the folder cannot be read (a drive that is not mounted, say) nothing is removed from the backups on its account.
+  const ARCHIVE = path.resolve(process.env.ARCHIVE_DIR || path.join(DATA, 'archive')), ARCHIVE_RE = /^t[0-9a-f]{12}-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z\.zip$/;
+  let archives = null;
+  try { archives = fs.readdirSync(ARCHIVE).filter(f => ARCHIVE_RE.test(f)); } catch (e) { if (!process.env.ARCHIVE_DIR && e.code === 'ENOENT') archives = []; else console.warn('could not read the archive folder ' + ARCHIVE + ': ' + e.message); }
+  for (const f of archives || []) {
+    const st = fs.statSync(path.join(ARCHIVE, f)), fp = `${st.size}:${Math.floor(st.mtimeMs)}`;
+    if (!full && state['archive:' + f] === fp) continue;
+    await send(`archives/${f}/${ts}.vbk`, [{ name: f, data: fs.readFileSync(path.join(ARCHIVE, f)), mtime: st.mtimeMs }]);
+    state['archive:' + f] = fp; done.archives++;
+  }
+  if (archives) for (const k of Object.keys(state)) if (k.startsWith('archive:') && !archives.includes(k.slice(8))) delete state[k];
   await send(`platform/${ts}.vbk`, [{ name: 'platform.json', data: fs.readFileSync(path.join(DATA, 'platform.json')) }]);
   const erased = path.join(DATA, 'erased.json');
   if (fs.existsSync(erased)) {
@@ -62,16 +75,16 @@ async function main() {
   // Old copies go (the newest of each board stays), and a deleted board's copies go with it.
   const cutoff = Date.now() - days * 86_400_000, all = await store.list('');
   const groups = new Map();
-  for (const o of all) { const m = o.key.match(/^(tenants\/[^/]+|platform|erased)\/(\d{8}-\d{6})\.vbk$/); if (m) (groups.get(m[1]) || groups.set(m[1], []).get(m[1])).push({ ...o, at: m[2] }); }
+  for (const o of all) { const m = o.key.match(/^(tenants\/[^/]+|archives\/[^/]+|platform|erased)\/(\d{8}-\d{6})\.vbk$/); if (m) (groups.get(m[1]) || groups.set(m[1], []).get(m[1])).push({ ...o, at: m[2] }); }
   for (const [g, objs] of groups) {
     objs.sort((a, b) => b.at.localeCompare(a.at));
-    const gone = g.startsWith('tenants/') && !ids.includes(g.slice(8));
+    const gone = (g.startsWith('tenants/') && !ids.includes(g.slice(8))) || (g.startsWith('archives/') && archives !== null && !archives.includes(g.slice(9)));
     for (const [i, o] of objs.entries()) {
       const t = Date.UTC(+o.at.slice(0, 4), +o.at.slice(4, 6) - 1, +o.at.slice(6, 8), +o.at.slice(9, 11), +o.at.slice(11, 13), +o.at.slice(13, 15));
       if (gone || (i > 0 && t < cutoff)) { await store.del(o.key); done.removed++; }
     }
   }
   fs.writeFileSync(stateFile + '.tmp', JSON.stringify(state)); fs.renameSync(stateFile + '.tmp', stateFile);
-  console.log(`backup ${ts}: ${done.boards} board${done.boards === 1 ? '' : 's'} sent, ${done.unchanged} unchanged, ${Math.round(done.bytes / 1024)} KB, ${done.removed} old copies removed, to ${store.name}`);
+  console.log(`backup ${ts}: ${done.boards} board${done.boards === 1 ? '' : 's'} sent, ${done.unchanged} unchanged, ${Math.round(done.bytes / 1024)} KB, ${done.removed} old copies removed, to ${store.name}` + (done.archives ? `; ${done.archives} archived board${done.archives === 1 ? '' : 's'} sent` : ''));
 }
 main().catch(e => { console.error('backup FAILED: ' + e.message); process.exit(1); });

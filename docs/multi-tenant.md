@@ -11,6 +11,7 @@ DATA_DIR/
   erased.json                keyed hashes of addresses erased by "Erase me everywhere", with dates (never addresses)
   backup-state.json          fingerprints kept by scripts/backup.js
   deleted-boards/            a board's db.json, kept 30 days only when its owner asked for a copy
+  archive/                   archived boards, one zip each (ARCHIVE_DIR can put it elsewhere); see Archiving below
   tenants/
     <id>/
       db.json                settings, accounts, visits, blocks, games, Talk boards, leagues
@@ -71,13 +72,32 @@ DATA_DIR/
 
 | Action | What happens |
 |---|---|
-| Disable or archive / reopen | Operator only. Data kept, nobody can enter, live streams close, reminders stop. The two differ only in how the operator lists them. |
+| Disable / reopen | Operator only. Data kept, nobody can enter, live streams close, reminders stop. |
+| Archive / restore | Operator, or automatically after months of no use. The board is packed into a zip in the archive folder and removed from the site; restoring puts it back as it was. See Archiving below. |
 | Leave | An account deletes itself with its password and `DELETE`. The only owner cannot; they make someone else an owner first, or delete the board. |
 | Delete a board | An owner, with password and `DELETE`, after a sheet with real counts. The whole folder goes. A copy of `db.json` (not pictures) is kept 30 days only if asked. |
 | Download | An owner gets a zip of the board's data and pictures, without password hashes, codes or device keys. |
-| Unused | After 12 months with no signed-in use the owners are emailed once. Nothing is deleted automatically. |
+| Unused | After `ARCHIVE_AFTER_MONTHS` (3) the board is archived (see Archiving). After 12 months with no signed-in use the owners are emailed once, which only happens when automatic archiving is off or set to more than 12 months. Nothing is deleted automatically. |
 
-Removing an account always goes through `eraseAccount()`, and removing a board through `deleteTenant()`, so there is one routine to keep correct.
+Removing an account always goes through `eraseAccount()`, and removing a board through `deleteTenant()` (archiving ends with it too), so there is one routine to keep correct.
+
+## Archiving
+
+A board nobody has used for `ARCHIVE_AFTER_MONTHS` (default 3, changeable by the operator, stored as `archiveAfterMonths` in `platform.json`; 0 is never) is archived by the
+daily check, and the operator can archive any open or disabled board at once. Never the original ward. The owners are not emailed.
+
+- **The file:** `ARCHIVE_DIR/<id>-<time>.zip` holds `archive.json` (format, the board's registry entry, its name, owners and counts), `board/db.json`,
+  `board/pictures`, `board/booking-photos` and `board/backups`. Thumbnails are rebuilt. It is not encrypted and holds password hashes, so the folder is as private as `DATA_DIR`.
+- **Order of work:** status becomes `archiving` (closed to everyone), the zip is written to `.partial`, read back and every file checked, then renamed into place, and
+  only then `deleteTenant()` removes the board. Any failure puts the status back. After a crash, start-up puts an `archiving` board back and removes the half-made files.
+  The folder is refused (and the board left alone) if it holds a file that does not belong, rather than losing it.
+- **Restore:** the zip is opened and checked (only expected file names, sizes, CRCs, a readable `db.json`), unpacked beside the tenants and renamed into place, then the
+  registry entry is rebuilt from the manifest (only known fields, each checked) and the archive file removed. Same id, address, join code and key, so people stay signed in.
+  `lastActive` is set to today, or the next daily check would archive it again. Refused if the id or address is in use.
+- **Upload:** the zip is streamed to a `.partial` file (1 GB at most), fully checked, and filed under a name made from its own manifest, so a path in a name is never used.
+- **Backups:** `scripts/backup.js` sends each archive once and removes its copies when the archive is deleted (and does nothing if the folder cannot be read).
+- **Erasure:** an archived board is not searched by "Erase me from every board". Restore it first, or delete the archive.
+
 
 ## Erasing a person from every board
 
@@ -109,11 +129,12 @@ There is no list of who is on which board, so the tools search every board for a
 
 - **Texts:** off for a new board until its owner turns them on; a monthly allowance per board; one monthly budget for the site with a kill switch and alerts to
   the operator at 50%, 80% and 100%. Every text goes through `smsSend()`.
-- **Space:** one cap on a board's pictures and visit pictures together. Visit pictures are removed 90 days after the visit. The original ward has no cap and
+- **Space:** one cap on a board's pictures and visit pictures together (`STORAGE_CAP_MB`, or a limit the operator sets for one board, stored as `storageCapMb`). Visit pictures are removed 90 days after the visit. The original ward has no cap and
   keeps its pictures.
 - **The operator** is the master account of the original ward, signed in (Admin, Operator), or a separate identity from `OPERATOR_EMAIL` and `OPERATOR_PASSWORD_HASH` with an emailed code. It sees
-  board addresses and numbers only, never names, content or addresses. It can disable, archive and reopen a board, delete one (the master account's password is asked for again), set allowances,
-  set the budget and kill switch, message an owner (the server finds the address) and start an erasure on request. Disabled and archived boards are closed to everyone and keep all their data.
+  each board's name, its owners' names and email addresses, its address and numbers, never what a board holds (visits, pictures, messages). It can disable and reopen a board, archive one, restore, download, upload and delete archives,
+  delete a board (the master account's password is asked for again), set allowances and a space limit for one board, set the budget, the kill switch and the months of no use before archiving, message an owner and start an erasure on request.
+  Disabled boards are closed to everyone and keep all their data.
 
 ## Operations
 

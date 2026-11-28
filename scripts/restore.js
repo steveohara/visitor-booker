@@ -5,6 +5,7 @@
 //   node scripts/restore.js --to /srv/visit-booker/data --at 2026-11-09T04:00:00Z    as it was at that time
 //   node scripts/restore.js --verify                                 decrypt and check the newest copy, write nothing
 //   add --force to write into a folder that is not empty
+// Archived boards (the zips in the app's ARCHIVE_DIR) come back into <folder>/archive.
 //
 // Same settings as backup.js (BACKUP_KEY and BACKUP_DIR or S3_*). After a restore:
 //   * start the app on the folder with the same SESSION_SECRET as before, so the erased.json list can be matched (anyone who asked to be erased since
@@ -27,7 +28,7 @@ async function restore({ to, at, verify, force, env = process.env, log = console
   }
   const all = await store.list(''), newest = new Map();
   for (const o of all) {
-    const m = o.key.match(/^(tenants\/[^/]+|platform|erased)\/(\d{8}-\d{6})\.vbk$/);
+    const m = o.key.match(/^(tenants\/[^/]+|archives\/[^/]+|platform|erased)\/(\d{8}-\d{6})\.vbk$/);
     if (!m) continue;
     const isErased = m[1] === 'erased';
     if (!isErased && m[2] > limit) continue;
@@ -37,7 +38,7 @@ async function restore({ to, at, verify, force, env = process.env, log = console
   const read = async k => L.untar(L.open(await store.get(k), key));
   const plat = (await read(newest.get('platform').key)).find(f => f.name === 'platform.json');
   const ids = Object.keys(JSON.parse(plat.data.toString('utf8')).tenants);
-  const result = { boards: 0, missing: [], files: 0, platformFrom: newest.get('platform').at, erasedFrom: newest.has('erased') ? newest.get('erased').at : null };
+  const result = { boards: 0, archives: 0, missing: [], files: 0, platformFrom: newest.get('platform').at, erasedFrom: newest.has('erased') ? newest.get('erased').at : null };
   const write = (rel, data) => { if (verify) return; const f = L.safeJoin(to, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, data); };
   write('platform.json', plat.data);
   for (const id of ids) {
@@ -49,9 +50,13 @@ async function restore({ to, at, verify, force, env = process.env, log = console
     for (const f of files) write(`tenants/${id}/${f.name}`, f.data);
     result.boards++; result.files += files.length;
   }
+  // Archived boards go back into the archive folder of the data folder (set ARCHIVE_DIR to somewhere else afterwards if it lives elsewhere).
+  for (const [g, n] of newest) if (g.startsWith('archives/')) {
+    for (const f of await read(n.key)) if (/^t[0-9a-f]{12}-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z\.zip$/.test(f.name)) { write('archive/' + f.name, f.data); result.archives++; }
+  }
   if (newest.has('erased')) for (const f of await read(newest.get('erased').key)) write(f.name, f.data);
   log(`${verify ? 'checked' : 'restored'} ${result.boards} of ${ids.length} boards (${result.files} files) from copies made up to ${result.platformFrom}` +
-    (result.missing.length ? `; NO COPY for ${result.missing.length} board(s): ${result.missing.join(', ')}` : '') + (result.erasedFrom ? `; erased list from ${result.erasedFrom}` : '; no erased list'));
+    (result.missing.length ? `; NO COPY for ${result.missing.length} board(s): ${result.missing.join(', ')}` : '') + (result.erasedFrom ? `; erased list from ${result.erasedFrom}` : '; no erased list') + (result.archives ? `; ${result.archives} archived board${result.archives === 1 ? '' : 's'}` : ''));
   return result;
 }
 module.exports = { restore };

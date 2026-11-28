@@ -27,7 +27,7 @@ const hashOf = pw => { const salt = crypto.randomBytes(16); return `scrypt$${sal
   const OPPW = 'operator-password-123';
   const S = await startApp({ accounts: true, env: {
     ALLOW_NEW_BOARDS: '1', MASTER_ACCOUNT: 'sam@example.com', VONAGE_API_KEY: 'k', VONAGE_API_SECRET: 's', VONAGE_SMS_URL: sms.base + '/sms',
-    SMS_TENANT_ALLOWANCE: '2', SMS_MONTHLY_BUDGET: '4', STORAGE_CAP_MB: '0.0004', OPERATOR_EMAIL: 'op@example.com', OPERATOR_PASSWORD_HASH: hashOf(OPPW) } });
+    SMS_TENANT_ALLOWANCE: '2', SMS_MONTHLY_BUDGET: '4', STORAGE_CAP_MB: '0.0004', ARCHIVE_AFTER_MONTHS: '0', OPERATOR_EMAIL: 'op@example.com', OPERATOR_PASSWORD_HASH: hashOf(OPPW) } });
   const plain = await startApp({ accounts: true });   // no operator settings
   try {
     const plat = () => JSON.parse(fs.readFileSync(path.join(S.DATA, 'platform.json'), 'utf8'));
@@ -113,7 +113,8 @@ const hashOf = pw => { const salt = crypto.randomBytes(16); return `scrypt$${sal
     const OP = { cookie: vf.cookie };
     const sum = await req(S, '/api/operator/summary', { headers: OP }), list = await req(S, '/api/operator/boards', { headers: OP });
     t.ok(sum.ok && sum.j.sms.used === 4 && sum.j.sms.budget === 4 && sum.j.boards.active >= 5, 'the summary shows the site\'s texts and how many boards there are');
-    t.ok(list.ok && list.j.boards.length === 5 && list.j.boards.some(b => b.original) && !/@|Board [A-D]|Owa|Owb|Vic|Sam/.test(list.text), 'the board list is ids and numbers only: no names, no addresses');
+    t.ok(list.ok && list.j.boards.length === 5 && list.j.boards.some(b => b.original) && !/"hash"|"code"|Vic/.test(list.text), 'the board list has no passwords, and none of what a board holds (no names of visitors)');
+    t.ok(list.j.boards.find(b => b.id === recOf(A.slug).id).owners.map(o => o.email).join() === 'owa@example.com', "but it names each board's owners (name and email)");
     const rowA = list.j.boards.find(b => b.id === recOf(A.slug).id);
     t.ok(rowA && rowA.accounts === 2 && rowA.visits === 1 && rowA.smsUsed === 2 && rowA.smsAllowance === 2 && rowA.storageBytes === 0, 'each row has accounts, visits, space used and texts used');
     const idA = recOf(A.slug).id, idB = recOf(B.slug).id, idC = recOf(C.slug).id, idD = recOf(D.slug).id, idWard = plat().defaultTenant;
@@ -197,9 +198,10 @@ const hashOf = pw => { const salt = crypto.randomBytes(16); return `scrypt$${sal
     t.ok((await req(S, '/api/operator/me', { headers: M })).j.via === 'master' && (await req(S, '/api/operator/boards', { headers: M })).ok, 'the master account, signed in on the original ward, can use the operator routes without the separate login');
     t.ok((await req(S, '/api/operator/me', { headers: A.owner })).status === 401 && (await req(S, '/api/operator/me', { headers: { cookie: (await makeUsers(S, { bystander: 'Bea Stander' })).bystander.cookie } })).status === 401 && (await req(S, '/api/operator/me')).status === 401, 'a board owner, an ordinary account on the ward and nobody are refused');
     const listM = await req(S, '/api/operator/boards', { headers: M });
-    t.ok(listM.j.boards.every(b => /^[a-z0-9]{6,32}$/.test(b.slug)) && !/@|Board [A-D]|Owa|Owb|Sam|Vic/.test(listM.text), "the list has each board's address and numbers, and no names or email addresses");
-    t.ok((await req(S, '/api/operator/boards/status', { body: { id: idB, status: 'archived' }, headers: M })).ok && (await req(S, `/b/${B.slug}/api/week`, { headers: B.owner })).status === 404 && (await req(S, '/api/operator/boards', { headers: M })).j.boards.find(b => b.id === idB).status === 'archived', 'archiving closes a board and lists it as archived');
-    t.ok((await req(S, '/api/operator/boards/status', { body: { id: idB, status: 'active' }, headers: M })).ok && (await req(S, `/b/${B.slug}/api/week`, { headers: B.owner })).ok, 'and it opens again');
+    t.ok(listM.j.boards.every(b => /^[a-z0-9]{6,32}$/.test(b.slug)) && !/Vic/.test(listM.text), "the list has each board's address, owners and numbers, and none of what a board holds");
+    t.ok((await req(S, '/api/operator/boards/archive', { body: { id: idB }, headers: M })).ok && (await req(S, `/b/${B.slug}/api/week`, { headers: B.owner })).status === 404 && !(await req(S, '/api/operator/boards', { headers: M })).j.boards.some(b => b.id === idB) && (await req(S, '/api/operator/archives', { headers: M })).j.archives.some(a => a.id === idB), 'archiving takes a board off the site and lists it among the archives (see archive.test.js)');
+    const arcB = (await req(S, '/api/operator/archives', { headers: M })).j.archives.find(a => a.id === idB);
+    t.ok((await req(S, '/api/operator/archives/restore', { body: { file: arcB.file }, headers: M })).ok && (await req(S, `/b/${B.slug}/api/week`, { headers: B.owner })).ok, 'and restoring it opens it again');
     const wrongPw = await req(S, '/api/operator/boards/delete', { body: { id: idD, confirm: 'DELETE', currentPassword: 'not-the-password' }, headers: M });
     t.ok(wrongPw.status === 403 && plat().tenants[idD], 'as the master account, deleting a board needs the password again, and a wrong one deletes nothing');
     t.ok((await req(S, '/api/operator/boards/status', { body: { id: idWard, status: 'suspended' }, headers: OP })).status === 400 && (await req(S, '/api/operator/boards/delete', { body: { id: idWard, confirm: 'DELETE' }, headers: OP })).status === 400, 'the original ward cannot be suspended or deleted from here');

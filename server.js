@@ -331,6 +331,8 @@ function upgradePlatform() {
   for (const rec of Object.values(PLATFORM.tenants)) if (!rec.joinCode) { rec.joinCode = newJoinCode(); changed = true; }
   if (!PLATFORM.erasureLog) { PLATFORM.erasureLog = []; changed = true; }
   if (!PLATFORM.erasureJobs) { PLATFORM.erasureJobs = {}; changed = true; }
+  // "Archived" used to mean only "closed and listed apart". Archiving now packs a board into a zip (see archiveTenant), so an old archived board is simply disabled.
+  for (const rec of Object.values(PLATFORM.tenants)) if (rec.status === 'archived') { rec.status = 'suspended'; changed = true; }
   if (changed) savePlatform();
 }
 const isDefaultTenant = () => cur().id === PLATFORM.defaultTenant;
@@ -365,6 +367,7 @@ function getTenant(id) {
 function tenantFor(req) { return getTenant(PLATFORM.defaultTenant); }
 
 function saveTenant(T) {
+  if (T.gone) return;   // the board was deleted or archived: a late timer must not write into a folder that is no longer there
   const json = JSON.stringify(T.db, null, 1), file = path.join(T.dir, 'db.json');
   writeFileDurable(file, json);
   const bdir = path.join(T.dir, 'backups'), today = new Date().toISOString().slice(0, 10), backup = path.join(bdir, `db-${today}.json`);
@@ -2919,7 +2922,7 @@ function deleteTenant(tid, keepCopy) {
       fs.copyFileSync(path.join(dir, 'db.json'), path.join(DELETED_DIR, `${tid}-${new Date().toISOString().replace(/[:.]/g, '-')}.json`));
     } catch (e) { console.warn('could not keep a copy of the board:', e.message); }
   }
-  if (T && T.saveTimer) clearTimeout(T.saveTimer);
+  if (T) { T.gone = true; if (T.saveTimer) clearTimeout(T.saveTimer); }
   dropTalkClients(c => c.tid === tid);
   TENANTS.delete(tid); delete PLATFORM.tenants[tid]; savePlatform();
   fs.rmSync(dir, { recursive: true, force: true });
@@ -3295,7 +3298,9 @@ async function smsSend(toE164, text) {
 // Pictures: all of a board's pictures and visit pictures share one cap.
 const dirBytes = d => dirFiles(d).reduce((n, f) => { try { return n + fs.statSync(f).size; } catch { return n; } }, 0);
 const storageUsed = () => dirBytes(picturesDir()) + dirBytes(bookingPhotoDir());
-const storageCap = () => isDefaultTenant() ? 0 : STORAGE_CAP;
+// The operator can set a board's own limit (in megabytes, 0 for none) instead of the site's STORAGE_CAP_MB.
+const storageCapFor = rec => rec.id === PLATFORM.defaultTenant ? 0 : rec.storageCapMb != null ? rec.storageCapMb * 1048576 : STORAGE_CAP;
+const storageCap = () => { const r = tenantRec(); return r ? storageCapFor(r) : isDefaultTenant() ? 0 : STORAGE_CAP; };
 const storageFull = extra => { const cap = storageCap(); return cap > 0 && storageUsed() + extra > cap; };
 const FULL_MSG = 'This board has used all of its space for pictures. Remove some pictures to add more.';
 const photoCutoff = (extraDays = 0) => new Date(Date.now() - (VISIT_PHOTO_DAYS - extraDays) * 86_400_000).toISOString().slice(0, 10);
@@ -3333,12 +3338,312 @@ async function dailyMaintenance() {
     if (rec.status !== 'active' || tid === PLATFORM.defaultTenant) continue;
     try { await runIn(getTenant(tid), async () => { sweepVisitPhotos(); inactiveWarning(rec); }); } catch (e) { console.warn('board housekeeping failed:', e.message); }
   }
+  await archiveInactive();
+}
+
+// ---------- archiving boards ----------
+// A board nobody has used for a while (ARCHIVE_AFTER_MONTHS, or what the operator set on the Operator screen), or one the operator picks, is packed
+// into one zip file in ARCHIVE_DIR and taken off the site. The zip holds all that is needed to put the board back: archive.json describes it and
+// board/ holds its files (db.json, pictures, visit pictures and the daily copies; thumbnails are rebuilt). The operator lists, restores, downloads,
+// uploads and deletes archives. An archive is NOT encrypted: it holds what the board's folder held, password hashes included, so treat the folder
+// like DATA_DIR. scripts/backup.js sends each archive off the server too.
+const ARCHIVE_DIR = path.resolve(process.env.ARCHIVE_DIR || path.join(DATA_DIR, 'archive'));
+const ARCHIVE_AFTER_MONTHS = (() => { const n = parseInt(process.env.ARCHIVE_AFTER_MONTHS ?? '3', 10); return Number.isFinite(n) && n >= 0 ? n : 3; })();   // 0 = never
+const ARCHIVE_UPLOAD_MAX = 1024 * 1048576;
+const ARCHIVE_FORMAT = 'visitor-booker-board-archive';
+const ARCHIVE_FILE_RE = /^(t[0-9a-f]{12})-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z)\.zip$/;
+// The only names an archive may hold. Anything else makes it "not an archive from this app", so nothing is ever written outside the board's folder.
+const ARCHIVE_ENTRY_RE = /^(?:archive\.json|board\/db\.json|board\/(?:pictures|booking-photos|backups)\/(?!.*\.\.)[A-Za-z0-9_-][A-Za-z0-9._-]{0,150})$/;
+const archiveMonths = () => Number.isInteger(PLATFORM.archiveAfterMonths) ? PLATFORM.archiveAfterMonths : ARCHIVE_AFTER_MONTHS;
+const archiveStamp = d => new Date(d).toISOString().slice(0, 19).replace(/:/g, '-') + 'Z';
+const archivePath = file => ARCHIVE_FILE_RE.test(String(file ?? '')) ? path.join(ARCHIVE_DIR, file) : null;
+const userError = (message, status = 400) => Object.assign(new Error(message), { expose: true, status });
+const ARCHIVING = new Set(), RESTORING = new Set();
+
+async function readAt(fh, len, pos) {
+  const buf = Buffer.alloc(len);
+  for (let o = 0; o < len;) { const { bytesRead } = await fh.read(buf, o, len - o, pos + o); if (!bytesRead) throw new Error('damaged zip'); o += bytesRead; }
+  return buf;
+}
+// Reads a zip without loading it whole: the list of entries first, then one entry at a time (checked against its size and CRC).
+async function zipOpen(file) {
+  const fh = await fs.promises.open(file, 'r');
+  try {
+    const size = (await fh.stat()).size;
+    if (size < 22) throw new Error('not a zip');
+    const tailLen = Math.min(size, 22 + 65535), tail = await readAt(fh, tailLen, size - tailLen);
+    let at = -1;
+    for (let i = tailLen - 22; i >= 0; i--) if (tail.readUInt32LE(i) === 0x06054b50) { at = i; break; }
+    if (at < 0) throw new Error('not a zip');
+    const count = tail.readUInt16LE(at + 10), cdSize = tail.readUInt32LE(at + 12), cdOff = tail.readUInt32LE(at + 16);
+    if (count === 0xFFFF || cdSize === 0xFFFFFFFF || cdOff === 0xFFFFFFFF || count > 100_000 || cdOff + cdSize > size) throw new Error('not a zip this app can read');
+    const cd = await readAt(fh, cdSize, cdOff), entries = [];
+    for (let o = 0, n = 0; n < count; n++) {
+      if (o + 46 > cd.length || cd.readUInt32LE(o) !== 0x02014b50) throw new Error('damaged zip');
+      const flags = cd.readUInt16LE(o + 8), nameLen = cd.readUInt16LE(o + 28), extra = cd.readUInt16LE(o + 30), comment = cd.readUInt16LE(o + 32);
+      if (o + 46 + nameLen > cd.length) throw new Error('damaged zip');
+      const e = { name: cd.toString('utf8', o + 46, o + 46 + nameLen), method: cd.readUInt16LE(o + 10), crc: cd.readUInt32LE(o + 16), csize: cd.readUInt32LE(o + 20), usize: cd.readUInt32LE(o + 24), offset: cd.readUInt32LE(o + 42) };
+      if (flags & 1) throw new Error('an encrypted zip');
+      o += 46 + nameLen + extra + comment;
+      if (!e.name.endsWith('/')) entries.push(e);   // a folder entry holds nothing
+    }
+    return {
+      entries,
+      async read(e) {
+        if (e.method !== 0 && e.method !== 8) throw new Error('damaged zip');
+        const lh = await readAt(fh, 30, e.offset);
+        if (lh.readUInt32LE(0) !== 0x04034b50) throw new Error('damaged zip');
+        const start = e.offset + 30 + lh.readUInt16LE(26) + lh.readUInt16LE(28);
+        if (start + e.csize > size) throw new Error('damaged zip');
+        const raw = e.csize ? await readAt(fh, e.csize, start) : Buffer.alloc(0);
+        const data = e.method === 0 ? raw : zlib.inflateRawSync(raw, { maxOutputLength: Math.max(1, e.usize) });
+        if (data.length !== e.usize || crc32(data) !== e.crc) throw new Error('damaged zip');
+        return data;
+      },
+      close: () => fh.close(),
+    };
+  } catch (e) { await fh.close().catch(() => {}); throw e; }
+}
+// Writes a zip to a file one entry at a time, so a board with many pictures is never held in memory whole. Pictures are stored as they are
+// (they are already compressed); everything else is deflated. The file is flushed to the disk before it is closed.
+function zipFileWriter(file) {
+  const fd = fs.openSync(file, 'wx', 0o600), central = []; let offset = 0, count = 0;
+  const put = buf => { for (let o = 0; o < buf.length;) o += fs.writeSync(fd, buf, o, buf.length - o); offset += buf.length; };
+  return {
+    add(name, raw, store = false) {
+      const nm = Buffer.from(name), body = store ? raw : zlib.deflateRawSync(raw), crc = crc32(raw), method = store ? 0 : 8;
+      const l = Buffer.alloc(30);
+      l.writeUInt32LE(0x04034b50, 0); l.writeUInt16LE(20, 4); l.writeUInt16LE(0x0800, 6); l.writeUInt16LE(method, 8); l.writeUInt16LE(0x21, 12);
+      l.writeUInt32LE(crc, 14); l.writeUInt32LE(body.length, 18); l.writeUInt32LE(raw.length, 22); l.writeUInt16LE(nm.length, 26);
+      const c = Buffer.alloc(46);
+      c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); c.writeUInt16LE(20, 6); c.writeUInt16LE(0x0800, 8); c.writeUInt16LE(method, 10); c.writeUInt16LE(0x21, 14);
+      c.writeUInt32LE(crc, 16); c.writeUInt32LE(body.length, 20); c.writeUInt32LE(raw.length, 24); c.writeUInt16LE(nm.length, 28); c.writeUInt32LE(offset, 42);
+      if (offset + body.length > 0xF0000000) throw new Error('This board is too big to archive.');
+      central.push(c, nm); put(l); put(nm); put(body); count++;
+    },
+    finish() {
+      const cd = Buffer.concat(central), end = Buffer.alloc(22);
+      end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(count, 8); end.writeUInt16LE(count, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(offset, 16);
+      put(cd); put(end); fs.fsyncSync(fd); fs.closeSync(fd);
+    },
+    abort() { try { fs.closeSync(fd); } catch {} },
+  };
+}
+// Streams an upload to a file, stopping if it grows past max.
+function receiveFile(req, dest, max) {
+  return new Promise((resolve, reject) => {
+    const ws = fs.createWriteStream(dest, { flags: 'wx', mode: 0o600 }); let n = 0, over = false, settled = false;
+    const fail = e => { if (settled) return; settled = true; ws.destroy(); fs.rm(dest, { force: true }, () => reject(e)); };
+    req.on('data', c => { n += c.length; if (!over && n > max) { over = true; fail(userError('That file is too large.', 413)); req.destroy(); } });
+    req.on('error', fail); req.on('aborted', () => fail(new Error('upload stopped'))); ws.on('error', fail);
+    ws.on('finish', () => { if (!settled) { settled = true; resolve(n); } });
+    req.pipe(ws);
+  });
+}
+
+// What an operator may see of a board: its name, who runs it and numbers. Call it inside runIn(tenantForScan(id), ...).
+const boardFacts = () => ({ title: db.config.title || '', person: db.config.personName || '',
+  owners: db.users.filter(u => roleOf(u) === 'owner').map(u => ({ name: u.name || '', email: u.email || '', verified: !!u.verified })) });
+const REC_KEEP = {
+  created: v => typeof v === 'string' && !isNaN(Date.parse(v)) && v.length <= 40, lastActive: v => v === null || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)),
+  smsOn: v => typeof v === 'boolean', smsAllowance: v => Number.isInteger(v) && v >= 0 && v <= 100000, smsUsed: v => Number.isInteger(v) && v >= 0 && v <= 1e7,
+  smsMonth: v => typeof v === 'string' && /^\d{4}-\d{2}$/.test(v), smsNotified: v => typeof v === 'string' && /^\d{4}-\d{2}$/.test(v),
+  storageCapMb: v => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1_000_000, codeCycled: v => typeof v === 'boolean', nextReminderAt: v => v === null || (typeof v === 'string' && v.length <= 40),
+};
+// Only what an archive's manifest is expected to hold is used, whatever else a file says (an uploaded archive is not trusted).
+function cleanManifest(m) {
+  const num = (v, max = 1e12) => Number.isFinite(v) && v >= 0 && v <= max ? v : null;
+  if (!m || typeof m !== 'object' || m.format !== ARCHIVE_FORMAT || m.version !== 1 || !m.board || typeof m.board !== 'object') throw userError('This is not a board archive from this app.');
+  const bd = m.board;
+  if (typeof bd.id !== 'string' || !/^t[0-9a-f]{12}$/.test(bd.id) || typeof bd.slug !== 'string' || !SLUG_RE.test(bd.slug)) throw userError('This archive does not say which board it holds.');
+  const rec = {};
+  for (const [k, ok] of Object.entries(REC_KEEP)) { const v = (bd.rec || {})[k]; if (v !== undefined && ok(v)) rec[k] = v; }
+  const counts = {}; for (const k of ['accounts', 'visits', 'visitPictures', 'pictures', 'talkBoards', 'games']) counts[k] = num((m.counts || {})[k]) ?? 0;
+  return {
+    archivedAt: typeof m.archivedAt === 'string' && !isNaN(Date.parse(m.archivedAt)) ? new Date(m.archivedAt).toISOString() : null,
+    reason: m.reason === 'inactivity' ? 'inactivity' : 'manual', app: clean(m.app, 40),
+    title: clean(m.title, 200), person: clean(m.person, 200), counts, storageBytes: num(m.storageBytes) ?? 0,
+    owners: (Array.isArray(m.owners) ? m.owners : []).slice(0, 20).map(o => ({ name: clean(o && o.name, 200), email: clean(o && o.email, 254) })),
+    board: { id: bd.id, slug: bd.slug, joinCode: typeof bd.joinCode === 'string' && /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(bd.joinCode) ? bd.joinCode : null, rec },
+  };
+}
+// Opens an archive and checks it is one: only expected names, sensible sizes, the manifest, a readable db.json. With verify, every file is read and checked too.
+async function openArchive(full, { verify = false } = {}) {
+  const z = await zipOpen(full).catch(() => { throw userError('That is not a zip file this app can read.'); });
+  try {
+    const names = new Set(); let total = 0;
+    for (const e of z.entries) {
+      if (!ARCHIVE_ENTRY_RE.test(e.name) || names.has(e.name)) throw userError('This is not a board archive from this app (it holds a file that does not belong).');
+      names.add(e.name); total += e.usize;
+      if (e.usize > 256 * 1048576 || total > 8 * 1024 ** 3) throw userError('This archive is larger than expected.');
+    }
+    const mEntry = z.entries.find(e => e.name === 'archive.json'), dEntry = z.entries.find(e => e.name === 'board/db.json');
+    if (!mEntry || !dEntry || mEntry.usize > 1_000_000) throw userError('This is not a board archive from this app.');
+    let m;
+    try { m = cleanManifest(JSON.parse((await z.read(mEntry)).toString('utf8'))); } catch (e) { throw e.expose ? e : userError('This archive is damaged.'); }
+    if (verify) {
+      try { const d = JSON.parse((await z.read(dEntry)).toString('utf8')); if (!d || typeof d !== 'object' || Array.isArray(d)) throw 0; for (const e of z.entries) if (e !== dEntry && e !== mEntry) await z.read(e); }
+      catch { throw userError('This archive is damaged.'); }
+    }
+    return { z, m };
+  } catch (e) { await z.close().catch(() => {}); throw e; }
+}
+const MANIFESTS = new Map();   // file|size|mtime -> the archive's manifest, so the list does not open every zip each time
+async function archiveList() {
+  let names = []; try { names = fs.readdirSync(ARCHIVE_DIR).filter(f => ARCHIVE_FILE_RE.test(f)); } catch {}
+  const rows = [];
+  for (const file of names) {
+    let st; try { st = fs.statSync(path.join(ARCHIVE_DIR, file)); } catch { continue; }
+    const key = `${file}|${st.size}|${st.mtimeMs}`, row = { file, size: st.size, id: file.match(ARCHIVE_FILE_RE)[1] };
+    let m = MANIFESTS.get(key);
+    if (!m) { try { const o = await openArchive(path.join(ARCHIVE_DIR, file)); await o.z.close(); m = o.m; MANIFESTS.set(key, m); } catch { m = null; } }
+    if (!m) { rows.push({ ...row, unreadable: true, archivedAt: st.mtime.toISOString() }); continue; }
+    rows.push({ ...row, archivedAt: m.archivedAt || st.mtime.toISOString(), reason: m.reason, slug: m.board.slug, title: m.title, person: m.person, owners: m.owners, counts: m.counts, storageBytes: m.storageBytes, lastActive: m.board.rec.lastActive || null, created: m.board.rec.created || null });
+  }
+  if (MANIFESTS.size > 500) MANIFESTS.clear();
+  return rows.sort((a, b) => b.archivedAt.localeCompare(a.archivedAt));
+}
+
+// Every file of a board's folder, as paths below it. Thumbnails are left out (they are rebuilt). A file that does not belong stops the archive,
+// because the folder is removed afterwards and nothing may be lost.
+function archiveFiles(dir) {
+  const files = [], bad = [];
+  const walk = rel => {
+    for (const e of fs.readdirSync(path.join(dir, rel), { withFileTypes: true })) {
+      const r = rel ? rel + '/' + e.name : e.name;
+      if (e.name.endsWith('.tmp') || e.name === '.DS_Store' || (e.isDirectory() && e.name === 'thumbs')) continue;
+      if (e.isDirectory() && (rel ? false : ['pictures', 'booking-photos', 'backups'].includes(e.name))) walk(r);
+      else if (e.isFile() && ARCHIVE_ENTRY_RE.test('board/' + r)) files.push(r);
+      else bad.push(r);
+    }
+  };
+  walk('');
+  return { files, bad };
+}
+// Packs a board into ARCHIVE_DIR and removes it from the site. The zip is written to a side file, read back and checked, and only then renamed
+// into place and the board removed; if anything fails the board is left exactly as it was.
+async function archiveTenant(tid, reason) {
+  const rec = PLATFORM.tenants[tid];
+  if (!rec || tid === PLATFORM.defaultTenant || !['active', 'suspended'].includes(rec.status) || ARCHIVING.has(tid)) throw userError('That board cannot be archived.');
+  ARCHIVING.add(tid);
+  const prior = rec.status, now = new Date(), file = `${tid}-${archiveStamp(now)}.zip`, final = path.join(ARCHIVE_DIR, file), partial = final + '.partial';
+  let packed = false;
+  rec.status = 'archiving'; rec.statusWas = prior; rec.archiveFile = file; savePlatform();   // closed to everyone from here (only 'active' boards are served)
+  dropTalkClients(c => c.tid === tid);
+  try {
+    fs.mkdirSync(ARCHIVE_DIR, { recursive: true });
+    const T = TENANTS.get(tid), dir = path.join(TENANTS_DIR, tid);
+    if (T) { if (T.saveTimer) { clearTimeout(T.saveTimer); T.saveTimer = null; } saveTenant(T); }
+    const facts = await runIn(tenantForScan(tid), async () => ({ ...boardFacts(), counts: boardCounts(), storageBytes: storageUsed() }));
+    const { files, bad } = archiveFiles(dir);
+    if (bad.length) throw userError(`The board's folder holds a file that does not belong (${bad.slice(0, 3).join(', ')}), so it was not archived.`);
+    files.sort((a, b) => (a === 'db.json') - (b === 'db.json'));   // db.json last, so it is the freshest
+    const keep = {}; for (const k of Object.keys(REC_KEEP)) if (rec[k] !== undefined) keep[k] = rec[k];
+    const manifest = { format: ARCHIVE_FORMAT, version: 1, app: APP_VERSION, archivedAt: now.toISOString(), reason, ...facts, board: { id: tid, slug: rec.slug, joinCode: rec.joinCode, rec: keep } };
+    const zw = zipFileWriter(partial);
+    try {
+      zw.add('archive.json', Buffer.from(JSON.stringify(manifest, null, 1)));
+      for (const r of files) {
+        if (r === 'db.json' && T) saveTenant(T);
+        zw.add('board/' + r, await fs.promises.readFile(path.join(dir, r)), isPictureFile(path.basename(r)));
+      }
+      zw.finish();
+    } catch (e) { zw.abort(); throw e; }
+    const o = await openArchive(partial, { verify: true });
+    try { if (o.z.entries.length !== files.length + 1) throw userError('The archive was not written properly, so the board was left as it was.'); } finally { await o.z.close(); }
+    fs.renameSync(partial, final);
+    packed = true;
+    deleteTenant(tid, false);
+    console.log(`archived board ${tid} (${reason}) as ${file}`);
+    return { file };
+  } catch (e) {
+    fs.rmSync(partial, { force: true });
+    if (!packed) {
+      fs.rmSync(final, { force: true });
+      const r = PLATFORM.tenants[tid];
+      if (r) { r.status = prior; delete r.statusWas; delete r.archiveFile; savePlatform(); }
+    }
+    if (!e.expose) { console.warn(`archiving board ${tid} failed:`, e.message); throw userError('The board could not be archived. It has been left as it was. The server log says why.', 500); }
+    throw e;
+  } finally { ARCHIVING.delete(tid); }
+}
+// Puts an archived board back exactly as it was, with its address, join code and sign-ins, then removes the archive file. The board counts as used today
+// (or the next daily check would archive it again).
+async function restoreArchive(file) {
+  const full = archivePath(file);
+  if (!full || !fs.existsSync(full)) throw userError('That archive was not found.', 404);
+  const { z, m } = await openArchive(full);
+  const id = m.board.id, tmp = path.join(TENANTS_DIR, '.restoring-' + id), dest = path.join(TENANTS_DIR, id);
+  let mine = false;
+  try {
+    if (PLATFORM.tenants[id] || ARCHIVING.has(id) || RESTORING.has(id)) throw userError('A board with this id is already on the site, so this archive cannot be restored.', 409);
+    if (Object.values(PLATFORM.tenants).some(r => r.slug === m.board.slug)) throw userError('Another board already uses this address, so this archive cannot be restored.', 409);
+    if (fs.existsSync(dest)) throw userError('There is already a folder for this board on the server. Remove it first.', 409);
+    RESTORING.add(id); mine = true;
+    fs.rmSync(tmp, { recursive: true, force: true });
+    for (const sub of ['', 'pictures', 'booking-photos', 'thumbs', 'backups']) fs.mkdirSync(path.join(tmp, sub), { recursive: true });
+    for (const e of z.entries) {
+      if (e.name === 'archive.json') continue;
+      const rel = e.name.slice('board/'.length), data = await z.read(e), out = path.join(tmp, rel);
+      if (rel === 'db.json') { const d = JSON.parse(data.toString('utf8')); if (!d || typeof d !== 'object' || Array.isArray(d)) throw userError('This archive is damaged.'); writeFileDurable(out, data); }
+      else fs.writeFileSync(out, data);
+    }
+    fs.renameSync(tmp, dest);
+    const rec = { ...m.board.rec, id, slug: m.board.slug, joinCode: m.board.joinCode || newJoinCode(), created: m.board.rec.created || new Date().toISOString(), status: 'active', lastActive: new Date().toISOString().slice(0, 10) };
+    PLATFORM.tenants[id] = rec; savePlatform();
+    await z.close();
+    fs.rmSync(full, { force: true });
+    runIn(getTenant(id), syncThumbs);
+    console.log(`restored board ${id} from ${file}`);
+    return { id, slug: rec.slug };
+  } catch (e) {
+    if (mine) fs.rmSync(tmp, { recursive: true, force: true });
+    if (!e.expose) { console.warn(`restoring ${file} failed:`, e.message); throw userError('The board could not be restored. The archive is still there. The server log says why.', 500); }
+    throw e;
+  } finally { if (mine) RESTORING.delete(id); await z.close().catch(() => {}); }
+}
+// Takes an uploaded zip, checks every file in it, and files it in ARCHIVE_DIR under its own name so it can be restored.
+async function storeUploadedArchive(req) {
+  if (+req.headers['content-length'] > ARCHIVE_UPLOAD_MAX) throw userError('That file is too large.', 413);
+  fs.mkdirSync(ARCHIVE_DIR, { recursive: true });
+  const tmp = path.join(ARCHIVE_DIR, 'upload-' + crypto.randomBytes(6).toString('hex') + '.partial');
+  await receiveFile(req, tmp, ARCHIVE_UPLOAD_MAX);
+  try {
+    const { z, m } = await openArchive(tmp, { verify: true });
+    await z.close();
+    const file = `${m.board.id}-${archiveStamp(m.archivedAt || Date.now())}.zip`;
+    if (fs.existsSync(path.join(ARCHIVE_DIR, file))) throw userError('That archive is already in the list.', 409);
+    fs.renameSync(tmp, path.join(ARCHIVE_DIR, file));
+    return file;
+  } catch (e) { fs.rmSync(tmp, { force: true }); throw e; }
+}
+// Removes archives that were being written when the server stopped, and puts back a board that was part way through being archived (nothing of it had been removed).
+function recoverArchiving() {
+  let changed = false;
+  for (const rec of Object.values(PLATFORM.tenants)) {
+    if (rec.status !== 'archiving') continue;
+    if (ARCHIVE_FILE_RE.test(String(rec.archiveFile))) for (const f of [rec.archiveFile, rec.archiveFile + '.partial']) fs.rmSync(path.join(ARCHIVE_DIR, f), { force: true });
+    rec.status = rec.statusWas || 'suspended'; delete rec.statusWas; delete rec.archiveFile; changed = true;
+    console.warn(`archiving of board ${rec.id} was interrupted; the board is back as ${rec.status}`);
+  }
+  if (changed) savePlatform();
+  try { for (const f of fs.readdirSync(ARCHIVE_DIR)) if (f.endsWith('.partial')) fs.rmSync(path.join(ARCHIVE_DIR, f), { force: true }); } catch {}
+}
+// Archives every open board that nobody has used for the number of months set (0 = never). Runs once a day with the other housekeeping.
+async function archiveInactive() {
+  const months = archiveMonths();
+  if (!months) return;
+  for (const [tid, rec] of Object.entries(PLATFORM.tenants)) {
+    if (rec.status !== 'active' || tid === PLATFORM.defaultTenant) continue;
+    if (!(Date.now() - Date.parse(rec.lastActive || rec.created) > months * 30.44 * 86_400_000)) continue;
+    try { await archiveTenant(tid, 'inactivity'); } catch (e) { console.warn(`could not archive the unused board ${tid}:`, e.message); }
+  }
 }
 
 // ---------- the operator ----------
 // Set OPERATOR_EMAIL and OPERATOR_PASSWORD_HASH (make the hash with `node server.js hash-password`). Signing in needs the password and then a
-// code emailed to that address. The console works on board ids and numbers only: it never shows what a board holds, and a message to an
-// owner is sent by the server, which finds the address inside the board.
+// code emailed to that address. The console shows each board's name, who owns it (name and email) and numbers, never what the board holds (visits,
+// pictures, messages). A message to an owner is sent by the server.
 const opSig = exp => crypto.createHmac('sha256', MASTER_SECRET).update('operator|' + exp).digest('base64url');
 const OP_HOURS = 8;
 const opCookie = req => { const exp = Date.now() + OP_HOURS * 3_600_000, secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''; return `vo=${exp}.${opSig(exp)}; Path=/api/operator; Max-Age=${OP_HOURS * 3600}; HttpOnly; SameSite=Strict${secure}`; };
@@ -3391,9 +3696,11 @@ async function operatorRoute(req, res, p) {
   if (req.method === 'GET' && p === '/api/operator/summary') {
     const s = platSms(), byStatus = {};
     for (const r of Object.values(PLATFORM.tenants)) byStatus[r.status] = (byStatus[r.status] || 0) + 1;
+    let archives = 0; try { archives = fs.readdirSync(ARCHIVE_DIR).filter(f => ARCHIVE_FILE_RE.test(f)).length; } catch {}
     return send(res, 200, {
       sms: { month: s.month, used: s.used, budget: smsBudget() || null, killed: !!s.killed, provider: !!SMS_PROVIDER, tenantAllowance: SMS_TENANT_ALLOWANCE },
       boards: byStatus, storageCapMb: STORAGE_CAP ? Math.round(STORAGE_CAP / 1048576) : null, visitPictureDays: VISIT_PHOTO_DAYS || null,
+      archive: { afterMonths: archiveMonths(), defaultMonths: ARCHIVE_AFTER_MONTHS, dir: ARCHIVE_DIR, count: archives },
       erasures: Object.values(PLATFORM.erasureJobs || {}).map(j => ({ id: j.id, started: j.started, boardsDone: j.done.length, removedFrom: j.removedFrom, deleted: j.deleted, skipped: j.skipped, via: j.via || 'person' })),
       errors: RECENT_ERRORS.slice(-20), version: APP_VERSION,
     });
@@ -3401,29 +3708,75 @@ async function operatorRoute(req, res, p) {
   if (req.method === 'GET' && p === '/api/operator/boards') {
     const out = [];
     for (const [tid, r] of Object.entries(PLATFORM.tenants)) {
-      const row = { id: tid, slug: r.slug, original: tid === PLATFORM.defaultTenant, status: r.status, created: r.created, lastActive: r.lastActive || null };
+      const row = { id: tid, slug: r.slug, original: tid === PLATFORM.defaultTenant, status: r.status, created: r.created, lastActive: r.lastActive || null, title: '', person: '', owners: [] };
       try {
         await runIn(tenantForScan(tid), async () => {
           smsTenantState(r);
-          Object.assign(row, { accounts: db.users.length, visits: db.bookings.length, storageBytes: storageUsed(), smsOn: smsOnFor(r), smsUsed: r.smsUsed || 0, smsAllowance: Number.isFinite(smsAllowanceFor(r)) ? smsAllowanceFor(r) : null });
+          Object.assign(row, boardFacts(), { accounts: db.users.length, visits: db.bookings.length, storageBytes: storageUsed(), storageCapBytes: storageCap() || null, storageCapOverrideMb: r.storageCapMb ?? null, smsOn: smsOnFor(r), smsUsed: r.smsUsed || 0, smsAllowance: Number.isFinite(smsAllowanceFor(r)) ? smsAllowanceFor(r) : null });
         });
       } catch { row.unreadable = true; }
       out.push(row);
     }
     return send(res, 200, { boards: out });
   }
+  if (req.method === 'GET' && p === '/api/operator/archives') return send(res, 200, { archives: await archiveList(), dir: ARCHIVE_DIR });
+  if (req.method === 'GET' && p === '/api/operator/archives/download') {
+    const file = new URL(req.url, 'http://x').searchParams.get('file'), full = archivePath(file);
+    let st; try { st = full && fs.statSync(full); } catch {}
+    if (!st || !st.isFile()) return send(res, 404, { error: 'That archive was not found.' });
+    res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Length': st.size, 'Content-Disposition': `attachment; filename="${file}"`, 'Cache-Control': 'no-store' });
+    return fs.createReadStream(full).pipe(res);
+  }
+  if (post && p === '/api/operator/archives/upload') {
+    if (limited(req, 'oparchive', 30, 3_600_000)) return tooMany();
+    try { const file = await storeUploadedArchive(req); return send(res, 200, { ok: true, file }); }
+    catch (e) { if (e.expose) return send(res, e.status || 400, { error: e.message }); throw e; }
+  }
   if (!post) return send(res, 404, { error: 'not found' });
   const b = await body(req);
   if (p === '/api/operator/boards/status') {
     const r = rec(b.id);
-    if (!r || !['active', 'suspended', 'archived'].includes(b.status) || r.status === 'pending') return send(res, 400, { error: 'That board cannot be changed.' });
+    if (!r || !['active', 'suspended'].includes(b.status) || !['active', 'suspended'].includes(r.status)) return send(res, 400, { error: 'That board cannot be changed.' });
     r.status = b.status; savePlatform();
     if (b.status !== 'active') dropTalkClients(c => c.tid === r.id);
     return send(res, 200, { ok: true, status: r.status });
   }
+  const archiveFail = e => { if (e.expose) return send(res, e.status || 400, { error: e.message }); throw e; };
+  if (p === '/api/operator/boards/archive') {
+    const r = rec(b.id);
+    if (!r) return send(res, 400, { error: 'That board cannot be archived.' });
+    try { return send(res, 200, { ok: true, file: (await archiveTenant(r.id, 'manual')).file }); } catch (e) { return archiveFail(e); }
+  }
+  if (p === '/api/operator/archives/restore') {
+    try { const r = await restoreArchive(b.file); return send(res, 200, { ok: true, id: r.id, slug: r.slug }); } catch (e) { return archiveFail(e); }
+  }
+  if (p === '/api/operator/archives/delete') {
+    const full = archivePath(b.file);
+    if (!full || !fs.existsSync(full)) return send(res, 404, { error: 'That archive was not found.' });
+    if (b.confirm !== 'DELETE') return send(res, 400, { error: 'Type DELETE to delete the archive.' });
+    if (masterUser && !(await checkPw(String(b.currentPassword ?? ''), masterUser.hash).catch(() => false))) { noteFail(req); return send(res, 403, { error: 'Your password is wrong.' }); }
+    fs.rmSync(full, { force: true });
+    console.log(`deleted archive ${b.file}`);
+    return send(res, 200, { ok: true });
+  }
+  if (p === '/api/operator/archive-after') {
+    const n = b.months === null ? null : typeof b.months === 'number' ? b.months : NaN;
+    if (n !== null && !(Number.isInteger(n) && n >= 0 && n <= 240)) return send(res, 400, { error: 'Months must be a whole number from 0 to 240 (0 to never archive a board automatically).' });
+    if (n === null) delete PLATFORM.archiveAfterMonths; else PLATFORM.archiveAfterMonths = n;
+    savePlatform();
+    return send(res, 200, { ok: true, afterMonths: archiveMonths() });
+  }
+  if (p === '/api/operator/boards/storage') {
+    const r = rec(b.id); if (!r) return send(res, 400, { error: 'That board cannot be changed.' });
+    const n = b.capMb === null ? null : typeof b.capMb === 'number' ? b.capMb : NaN;
+    if (n !== null && !(Number.isFinite(n) && n >= 0 && n <= 1_000_000)) return send(res, 400, { error: 'Space must be a number of megabytes from 0 to 1000000 (0 for no limit).' });
+    if (n === null) delete r.storageCapMb; else r.storageCapMb = n;
+    savePlatform();
+    return send(res, 200, { ok: true });
+  }
   if (p === '/api/operator/boards/delete') {
     const r = rec(b.id);
-    if (!r || b.confirm !== 'DELETE') return send(res, 400, { error: 'Type DELETE and name a board.' });
+    if (!r || b.confirm !== 'DELETE' || r.status === 'archiving') return send(res, 400, { error: 'Type DELETE and name a board.' });
     // Signed in as the master account, the password is asked for again before a board is destroyed.
     if (masterUser && !(await checkPw(String(b.currentPassword ?? ''), masterUser.hash).catch(() => false))) { noteFail(req); return send(res, 403, { error: 'Your password is wrong.' }); }
     deleteTenant(r.id, false);
@@ -4516,6 +4869,7 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { flushSave(); pr
 
 PLATFORM = openPlatform();
 upgradePlatform();
+recoverArchiving();
 sweepPendingBoards();
 sweepDeletedCopies();
 if (!SESSION_SECRET_FROM_ENV) console.warn('WARNING: SESSION_SECRET is not set, so a signing key is kept in DATA_DIR/session.key. Set SESSION_SECRET in the environment so no key sits beside the data.');
