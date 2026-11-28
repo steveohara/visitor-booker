@@ -1,0 +1,30 @@
+README.md
+  h_32373f709924d7 378,410,412
+docs/multi-tenant.md
+  h_32373f709924d7 80,87-89
+help/src/content/docs/admin-site.mdx
+  h_32373f709924d7 46-48,60,62-67,71,81-84,98,100-103
+ops/visit-booker.env.example
+  h_32373f709924d7 28-29
+public/index.html
+  h_32373f709924d7 1371-1378,7538,7541-7544,7550-7554,7556,7558-7566,7570-7572,7581,7588-7589,7597-7611,7613,7627,7648,7652-7660
+server.js
+  h_32373f709924d7 3232,3328-3335,3337-3347,3653-3654
+tests/archive.test.js
+  h_32373f709924d7 212-218,256-278
+tests/operator-ui.test.js
+  h_32373f709924d7 90,96,102,110,136,157
+tests/screenshots/operator.js
+  h_32373f709924d7 44,48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "10c581b71ab851c975953efdbb5e1d077630e1e1",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
