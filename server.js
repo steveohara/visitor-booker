@@ -217,7 +217,12 @@ const { AsyncLocalStorage } = require('async_hooks');
 const PLATFORM_FILE = path.join(DATA_DIR, 'platform.json');
 const TENANTS_DIR = path.join(DATA_DIR, 'tenants');
 const LEGACY_DB_FILE = path.join(DATA_DIR, 'db.json');
-const BACKUP_DAYS = 30;       // dated daily copies older than this are deleted (safety copies such as db-before-reset-* are kept)
+// BACKUP_DAYS (default 14, at least 1) is how long dated daily copies are kept, and how long a deleted board's file stays in deleted-boards. The off-site backup
+// script reads the same setting. Safety copies such as db-before-reset-* are kept.
+const BACKUP_DAYS = Math.max(1, parseInt(process.env.BACKUP_DAYS || '14', 10) || 14);
+// Copies are gzipped (db-DATE.json.gz, about a fifth of the size or less). Copies made before that are plain .json and are still read, scrubbed and pruned.
+const BACKUP_RE = /^db-(\d{4}-\d{2}-\d{2})\.json(?:\.gz)?$/;
+function writeGz(file, data) { const tmp = file + '.tmp'; fs.writeFileSync(tmp, zlib.gzipSync(data, { level: 6 })); fs.renameSync(tmp, file); }
 const tenantStore = new AsyncLocalStorage();
 const TENANTS = new Map();    // tenant id -> loaded tenant { id, slug, dir, db, saveTimer }
 const cur = () => { const T = tenantStore.getStore(); if (!T) throw new Error('No tenant in scope: this code must run inside runIn(T, ...)'); return T; };
@@ -372,12 +377,12 @@ function saveTenant(T) {
   if (T.gone) return;   // the board was deleted or archived: a late timer must not write into a folder that is no longer there
   const json = JSON.stringify(T.db, null, 1), file = path.join(T.dir, 'db.json');
   writeFileDurable(file, json);
-  const bdir = path.join(T.dir, 'backups'), today = new Date().toISOString().slice(0, 10), backup = path.join(bdir, `db-${today}.json`);
-  if (!fs.existsSync(backup)) {
+  const bdir = path.join(T.dir, 'backups'), today = new Date().toISOString().slice(0, 10), backup = path.join(bdir, `db-${today}.json.gz`);
+  if (!fs.existsSync(backup) && !fs.existsSync(backup.slice(0, -3))) {
     fs.mkdirSync(bdir, { recursive: true });
-    fs.writeFileSync(backup, json);
+    writeGz(backup, json);
     const oldest = new Date(Date.now() - BACKUP_DAYS * 86_400_000).toISOString().slice(0, 10);
-    for (const f of fs.readdirSync(bdir)) { const m = f.match(/^db-(\d{4}-\d{2}-\d{2})\.json$/); if (m && m[1] < oldest) fs.rmSync(path.join(bdir, f), { force: true }); }
+    for (const f of fs.readdirSync(bdir)) { const m = f.match(BACKUP_RE); if (m && m[1] < oldest) fs.rmSync(path.join(bdir, f), { force: true }); }
   }
 }
 const save = () => saveTenant(cur());
@@ -2874,14 +2879,16 @@ async function scrubBackups(uid, key) {
   const dir = backupDir();
   let cleaned = 0;
   for (const f of await fs.promises.readdir(dir).catch(() => [])) {
-    if (!f.endsWith('.json')) continue;
+    const gz = f.endsWith('.json.gz');
+    if (!gz && !f.endsWith('.json')) continue;
     const file = path.join(dir, f);
     try {
-      const txt = await fs.promises.readFile(file, 'utf8');
+      const raw = await fs.promises.readFile(file), txt = (gz ? zlib.gunzipSync(raw) : raw).toString('utf8');
       if (!txt.includes(uid) && !txt.includes(key)) continue;
       const d = JSON.parse(txt);
       if (!purgeUser(d, uid).found) continue;
-      await fs.promises.writeFile(file + '.tmp', JSON.stringify(d, null, 1));
+      const out = JSON.stringify(d, null, 1);
+      await fs.promises.writeFile(file + '.tmp', gz ? zlib.gzipSync(out, { level: 6 }) : out);
       await fs.promises.rename(file + '.tmp', file);
       cleaned++;
     } catch (e) { console.warn('could not clean backup', f, e.message); }
@@ -2894,7 +2901,7 @@ async function scrubBackups(uid, key) {
 async function eraseAccount(u, eraseBackups) {
   const key = u.key, tid = cur().id;
   save();
-  if (!eraseBackups) fs.copyFileSync(dbFile(), path.join(backupDir(), `db-before-delete-user-${new Date().toISOString().replace(/[:.]/g, '-')}.json`));
+  if (!eraseBackups) writeGz(path.join(backupDir(), `db-before-delete-user-${new Date().toISOString().replace(/[:.]/g, '-')}.json.gz`), fs.readFileSync(dbFile()));
   const r = purgeUser(db, u.id);
   deleteBookingPhotos(r.removedBookings);
   save();
@@ -3237,6 +3244,7 @@ async function platformRoute(req, res, p) {
     const day = new Date().toISOString().slice(0, 10);
     const nb = PLATFORM.newBoards = PLATFORM.newBoards && PLATFORM.newBoards.day === day ? PLATFORM.newBoards : { day, n: 0, emails: [] };
     const eh = crypto.createHmac('sha256', MASTER_SECRET).update('newboard|' + email).digest('hex');
+    if (diskLow()) return send(res, 503, { error: DISK_MSG });
     if (nb.n >= MAX_NEW_BOARDS_PER_DAY || nb.emails.includes(eh)) return send(res, 429, { error: 'No new board can be made just now. Please try again tomorrow.' });
     const tid = newTenantId();
     let slug; do { slug = newSlug(); } while (Object.values(PLATFORM.tenants).some(r => r.slug === slug));
@@ -3267,7 +3275,7 @@ async function platformRoute(req, res, p) {
 // (set in the environment) sees numbers and statuses, never what a board holds.
 const SMS_TENANT_ALLOWANCE = Math.max(0, parseInt(process.env.SMS_TENANT_ALLOWANCE ?? '30', 10) || 0);
 const SMS_MONTHLY_BUDGET = Math.max(0, parseInt(process.env.SMS_MONTHLY_BUDGET || '0', 10) || 0);   // texts a month for the whole site; 0 = no limit
-const STORAGE_CAP = Math.max(0, parseFloat(process.env.STORAGE_CAP_MB ?? '200') || 0) * 1048576;       // bytes of pictures per board (not the original ward); 0 = no limit
+const STORAGE_CAP = Math.max(0, parseFloat(process.env.STORAGE_CAP_MB ?? '50') || 0) * 1048576;       // bytes of pictures per board (not the original ward); 0 = no limit
 const VISIT_PHOTO_DAYS = Math.max(0, parseInt(process.env.VISIT_PHOTO_DAYS ?? '90', 10) || 0);          // visit pictures go this long after the visit (not the original ward); 0 = keep
 const INACTIVE_MONTHS = Math.max(0, parseInt(process.env.INACTIVE_MONTHS ?? '2', 10) || 0);             // a board nobody has used for this long gets a warning email (always sooner than it would be archived, see warnAfterMonths); 0 = never
 const OPERATOR_EMAIL = normEmail(process.env.OPERATOR_EMAIL || ''), OPERATOR_HASH = process.env.OPERATOR_PASSWORD_HASH || '';
@@ -3343,6 +3351,16 @@ const storageCapFor = rec => rec.id === PLATFORM.defaultTenant ? 0 : rec.storage
 const storageCap = () => { const r = tenantRec(); return r ? storageCapFor(r) : isDefaultTenant() ? 0 : STORAGE_CAP; };
 const storageFull = extra => { const cap = storageCap(); return cap > 0 && storageUsed() + extra > cap; };
 const FULL_MSG = 'This board has used all of its space for pictures. Remove some pictures to add more.';
+// The whole site's disk: when less than MIN_FREE_DISK_MB is free (default 1024; 0 turns the check off) no picture is added and no board is made,
+// so one busy board can never fill the disk that every board, and every saved database, shares. Checked at most every 30 seconds.
+const MIN_FREE_DISK = Math.max(0, parseFloat(process.env.MIN_FREE_DISK_MB ?? '1024') || 0) * 1048576;
+let DISK = { at: 0, free: Infinity };
+function diskFree() {
+  if (Date.now() - DISK.at > 30_000) { try { const st = fs.statfsSync(DATA_DIR); DISK = { at: Date.now(), free: Number(st.bavail) * Number(st.bsize) }; } catch { DISK = { at: Date.now(), free: Infinity }; } }
+  return DISK.free;
+}
+const diskLow = (extra = 0) => MIN_FREE_DISK > 0 && diskFree() - extra < MIN_FREE_DISK;
+const DISK_MSG = 'The site is short of space just now, so this cannot be added. Please try again later.';
 const photoCutoff = (extraDays = 0) => new Date(Date.now() - (VISIT_PHOTO_DAYS - extraDays) * 86_400_000).toISOString().slice(0, 10);
 // Visit pictures go VISIT_PHOTO_DAYS after the visit (the original ward keeps them).
 function sweepVisitPhotos() {
@@ -3752,7 +3770,7 @@ async function operatorRoute(req, res, p) {
     let archives = 0; try { archives = fs.readdirSync(ARCHIVE_DIR).filter(f => ARCHIVE_FILE_RE.test(f)).length; } catch {}
     return send(res, 200, {
       sms: { month: s.month, used: s.used, budget: smsBudget() || null, killed: !!s.killed, provider: !!SMS_PROVIDER, tenantAllowance: SMS_TENANT_ALLOWANCE },
-      boards: byStatus, storageCapMb: STORAGE_CAP ? Math.round(STORAGE_CAP / 1048576) : null, visitPictureDays: VISIT_PHOTO_DAYS || null,
+      boards: byStatus, disk: { freeMb: Number.isFinite(diskFree()) ? Math.floor(diskFree() / 1048576) : null, minFreeMb: Math.round(MIN_FREE_DISK / 1048576) }, storageCapMb: STORAGE_CAP ? Math.round(STORAGE_CAP / 1048576) : null, visitPictureDays: VISIT_PHOTO_DAYS || null,
       archive: { afterMonths: archiveMonths(), defaultMonths: ARCHIVE_AFTER_MONTHS, warnMonths: inactiveMonths(), defaultWarnMonths: INACTIVE_MONTHS, dir: ARCHIVE_DIR, count: archives },
       erasures: Object.values(PLATFORM.erasureJobs || {}).map(j => ({ id: j.id, started: j.started, boardsDone: j.done.length, removedFrom: j.removedFrom, deleted: j.deleted, skipped: j.skipped, via: j.via || 'person' })),
       errors: RECENT_ERRORS.slice(-20), version: APP_VERSION,
@@ -4108,6 +4126,7 @@ async function route(req, res) {
     if (p === '/api/photo/add') {
       if (!validBookingPhoto(b.photo)) return send(res, 400, { error: 'That picture is invalid or too large' });
       if (storageFull(Math.floor(b.photo.length * 0.75))) return send(res, 413, { error: FULL_MSG });
+      if (diskLow(Math.floor(b.photo.length * 0.75))) return send(res, 503, { error: DISK_MSG });
       if (target.photos.length >= MAX_BOOKING_PHOTOS) return send(res, 400, { error: `Up to ${MAX_BOOKING_PHOTOS} pictures per visit` });
       target.photos.push(storeBookingPhoto(b.photo));
     } else {
@@ -4652,6 +4671,7 @@ async function route(req, res) {
     if (req.method === 'POST' && p === '/api/admin/pictures/add') {
       if (!validBookingPhoto(b.photo)) return send(res, 400, { error: 'That picture is invalid or too large' });
       if (storageFull(Math.floor(b.photo.length * 0.75))) return send(res, 413, { error: FULL_MSG });
+      if (diskLow(Math.floor(b.photo.length * 0.75))) return send(res, 503, { error: DISK_MSG });
       const [, kind, b64] = b.photo.match(/^data:image\/(png|jpe?g|webp);base64,(.*)$/);
       const name = 'photo-' + id() + '.' + (kind === 'jpeg' ? 'jpg' : kind);
       fs.mkdirSync(picturesDir(), { recursive: true });
@@ -4736,7 +4756,7 @@ async function route(req, res) {
       if (b.confirm !== 'RESET') return send(res, 400, { error: 'Confirmation missing' });
       // Keep a restorable copy first (the once-a-day backup may predate today's bookings).
       const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-      fs.copyFileSync(dbFile(), path.join(backupDir(), `db-before-reset-${stamp}.json`));
+      writeGz(path.join(backupDir(), `db-before-reset-${stamp}.json.gz`), fs.readFileSync(dbFile()));
       const removed = db.bookings.length;
       deleteBookingPhotos(db.bookings);
       db.bookings = [];
@@ -4900,7 +4920,7 @@ async function route(req, res) {
     // finish. A copy of the data as it was is saved first, as for "Reset all bookings".
     if (req.method === 'POST' && p === '/api/admin/league/reset') {
       save();
-      fs.copyFileSync(dbFile(), path.join(backupDir(), `db-before-league-reset-${new Date().toISOString().replace(/[:.]/g, '-')}.json`));
+      writeGz(path.join(backupDir(), `db-before-league-reset-${new Date().toISOString().replace(/[:.]/g, '-')}.json.gz`), fs.readFileSync(dbFile()));
       const rows = leagueTable(), who = new Set(LEAGUE_TYPES.flatMap(t => leagueTable(t).map(r => r.name)));
       const rounds = LEAGUE_TYPES.reduce((n, t) => n + leagueTable(t).reduce((m, r) => m + r.played, 0), 0);
       for (const u of db.users) { delete u.gameStats; delete u.leagueStats; }
@@ -4962,6 +4982,7 @@ http.createServer((req, res) => handle(req, res).catch(e => { console.error(e); 
     if (!ACCESS_CODE && !ACCOUNTS) console.warn('WARNING: ACCESS_CODE is not set, so anyone with the link can use the site. Set ACCESS_CODE to require a password.');
     console.log(SMS_PROVIDER ? `SMS reminders on via ${SMS_PROVIDER === 'vonage' ? 'Vonage' : 'Twilio'} (UK mobiles only)` : 'SMS reminders off (set VONAGE_API_KEY/VONAGE_API_SECRET, or TWILIO_ACCOUNT_SID/TWILIO_AUTH_TOKEN/TWILIO_FROM_NUMBER, to enable)');
     for (const id of Object.keys(PLATFORM.tenants)) runIn(getTenant(id), syncThumbs);
+    if (diskLow()) console.warn(`WARNING: only ${Math.floor(diskFree() / 1048576)} MB of disk is free (MIN_FREE_DISK_MB is ${Math.round(MIN_FREE_DISK / 1048576)}), so pictures and new boards are refused until space is freed.`);
     scheduleDailyReminders();
     dailyMaintenance();
     applyErasedList().catch(e => console.warn('erased list failed:', e.message));

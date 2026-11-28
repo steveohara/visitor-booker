@@ -57,12 +57,14 @@ const get = (S, url) => fetch(S.base + url);
 
       // the daily copy is in the tenant's backups, and old dated copies are pruned but safety copies are kept
       const bdir = path.join(dir, 'backups');
-      t.ok(fs.readdirSync(bdir).some(f => /^db-\d{4}-\d{2}-\d{2}\.json$/.test(f)), 'a dated daily copy is in the tenant\'s backups folder');
+      t.ok(fs.readdirSync(bdir).some(f => /^db-\d{4}-\d{2}-\d{2}\.json\.gz$/.test(f)), 'a dated daily copy (gzipped) is in the tenant\'s backups folder');
       fs.writeFileSync(path.join(bdir, 'db-2020-01-01.json'), '{}');
+      fs.writeFileSync(path.join(bdir, 'db-2020-01-02.json.gz'), require('zlib').gzipSync('{}'));
       fs.writeFileSync(path.join(bdir, 'db-before-reset-2020-01-01T00-00-00-000Z.json'), '{}');
-      for (const f of fs.readdirSync(bdir)) if (f === `db-${new Date().toISOString().slice(0, 10)}.json`) fs.rmSync(path.join(bdir, f));
+      for (const f of fs.readdirSync(bdir)) if (f === `db-${new Date().toISOString().slice(0, 10)}.json.gz`) fs.rmSync(path.join(bdir, f));
       await call(S, '/api/admin/block', { date: slot.date, start: slot.start }, S.adminHeaders);   // any change saves, which makes today's copy again
-      t.ok(!fs.existsSync(path.join(bdir, 'db-2020-01-01.json')), 'a daily copy older than 30 days is deleted');
+      t.ok(!fs.existsSync(path.join(bdir, 'db-2020-01-01.json')), 'a plain daily copy older than BACKUP_DAYS is deleted');
+      t.ok(!fs.existsSync(path.join(bdir, 'db-2020-01-02.json.gz')), 'and so is a gzipped one');
       t.ok(fs.existsSync(path.join(bdir, 'db-before-reset-2020-01-01T00-00-00-000Z.json')), 'but a safety copy from a destructive action is kept, however old');
 
       // a safety copy for "Reset all bookings" goes in the tenant's folder

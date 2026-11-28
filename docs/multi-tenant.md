@@ -10,7 +10,7 @@ DATA_DIR/
   platform.json              board registry, counters, erasure log and jobs (no personal data)
   erased.json                keyed hashes of addresses erased by "Erase me everywhere", with dates (never addresses)
   backup-state.json          fingerprints kept by scripts/backup.js
-  deleted-boards/            a board's db.json, kept 30 days only when its owner asked for a copy
+  deleted-boards/            a board's db.json, kept `BACKUP_DAYS` (14) days only when its owner asked for a copy
   tmp/                       zips being made for a download (streamed, then removed; emptied at start-up; never backed up)
   archive/                   archived boards, one zip each (ARCHIVE_DIR can put it elsewhere); see Archiving below
   tenants/
@@ -19,7 +19,7 @@ DATA_DIR/
       pictures/              the board's gallery
       booking-photos/        pictures attached to visits
       thumbs/                thumbnails of both
-      backups/               daily copies of db.json, kept 30 days
+      backups/               daily copies of db.json (gzipped, db-DATE.json.gz), kept `BACKUP_DAYS` (14) days
 ```
 
 - `platform.json` holds board ids, addresses (slugs), join codes, status, counters (texts used, last active), the erasure log and any erasure job in
@@ -76,7 +76,7 @@ DATA_DIR/
 | Disable / reopen | Operator only. Data kept, nobody can enter, live streams close, reminders stop. |
 | Archive / restore | Operator, or automatically after months of no use. The board is packed into a zip in the archive folder and removed from the site; restoring puts it back as it was. See Archiving below. |
 | Leave | An account deletes itself with its password and `DELETE`. The only owner cannot; they make someone else an owner first, or delete the board. |
-| Delete a board | An owner, with password and `DELETE`, after a sheet with real counts. The whole folder goes. A copy of `db.json` (not pictures) is kept 30 days only if asked. |
+| Delete a board | An owner, with password and `DELETE`, after a sheet with real counts. The whole folder goes. A copy of `db.json` (not pictures) is kept `BACKUP_DAYS` (14) days only if asked. |
 | Download | An owner gets a zip of the board's data and pictures, without password hashes, codes or device keys. |
 | Unused | After `INACTIVE_MONTHS` (2) with no signed-in use the owners are emailed once; after `ARCHIVE_AFTER_MONTHS` (3), and at least 14 days after that email, the board is archived (see Archiving). Nothing is deleted automatically. |
 
@@ -114,7 +114,7 @@ There is no list of who is on which board, so the tools search every board for a
 - **The log** records an id, dates, counts and outcome, never an address. The one account that runs the original ward is skipped and counted.
 - **`erased.json`** keeps a keyed hash of the address and the date, so a restore from an older backup cannot bring the person back: at start-up the app removes
   accounts older than the date whose address matches. `KEEP_ERASED_HASHES=0` keeps nothing (then a restore can bring people back).
-- Saved daily copies are scrubbed unless the person chose a safety copy. Encrypted off-site backups can hold a person for up to `BACKUP_DAYS` (30) days, and the
+- Saved daily copies are scrubbed unless the person chose a safety copy. Encrypted off-site backups can hold a person for up to `BACKUP_DAYS` (14) days, and the
   privacy notice must say so.
 
 ## Security
@@ -132,7 +132,7 @@ There is no list of who is on which board, so the tools search every board for a
 
 - **Texts:** off for a new board until its owner turns them on; a monthly allowance per board; one monthly budget for the site with a kill switch and alerts to
   the operator at 50%, 80% and 100%. Every text goes through `smsSend()`.
-- **Space:** one cap on a board's pictures and visit pictures together (`STORAGE_CAP_MB`, or a limit the operator sets for one board, stored as `storageCapMb`). Visit pictures are removed 90 days after the visit. The original ward has no cap and
+- **Space:** one cap on a board's pictures and visit pictures together (`STORAGE_CAP_MB`, or a limit the operator sets for one board, stored as `storageCapMb`). The default is 50 MB. Visit pictures are removed 90 days after the visit. Separately, `MIN_FREE_DISK_MB` (default 1024) stops all picture uploads and new boards when the whole disk is that near full. The original ward has no cap and
   keeps its pictures.
 - **The operator** is the master account of the original ward, signed in (Admin, Operator), or a separate identity from `OPERATOR_EMAIL` and `OPERATOR_PASSWORD_HASH` with an emailed code. It sees
   each board's name, its owners' names and email addresses, its address and numbers, never what a board holds (visits, pictures, messages). It can disable and reopen a board, archive one, restore, download, upload and delete archives,

@@ -10,7 +10,7 @@
 //   BACKUP_KEY       32 random bytes, as 64 hex characters. Keep it OFF the server's disks and away from the backups (a password manager, and a sealed copy).
 //   BACKUP_DIR       a folder to write to (for example a mounted volume)       } one of these two
 //   S3_BUCKET, S3_ENDPOINT, S3_REGION, S3_ACCESS_KEY, S3_SECRET_KEY            } (DigitalOcean Spaces, AWS S3, MinIO...)
-//   BACKUP_DAYS      how long older copies are kept (default 30). The newest copy of every board is always kept.
+//   BACKUP_DAYS      how long older copies are kept (default 14). The newest copy of every board is always kept.
 //   ARCHIVE_DIR      where the app keeps archived boards (the same setting as the app; default DATA_DIR/archive)
 //
 // What is in a backup: for each board, db.json, pictures and visit pictures (not thumbnails, which are rebuilt, and not the board's own daily copies, which this replaces).
@@ -28,7 +28,7 @@ async function main() {
   const DATA = process.env.DATA_DIR;
   if (!DATA || !fs.existsSync(path.join(DATA, 'platform.json'))) throw new Error('DATA_DIR must be the app\'s data folder (it has no platform.json)');
   const key = L.keyFrom(process.env.BACKUP_KEY), store = L.storeFromEnv();
-  const days = Math.max(1, parseInt(process.env.BACKUP_DAYS || '30', 10) || 30), full = args.includes('--full');
+  const days = Math.max(1, parseInt(process.env.BACKUP_DAYS || '14', 10) || 14), full = args.includes('--full');
   const platform = JSON.parse(fs.readFileSync(path.join(DATA, 'platform.json'), 'utf8')), ids = Object.keys(platform.tenants);
   const stateFile = path.join(DATA, 'backup-state.json');
   let state = {}; try { state = JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch {}

@@ -88,7 +88,8 @@ const walk = d => { try { return fs.readdirSync(d, { withFileTypes: true }).flat
     // Saved daily copies on every board that still hold the person (an old copy is a copy of the data as it was).
     for (const b of everyone) {
       const bak = path.join(dirOf(b.slug), 'backups'); fs.mkdirSync(bak, { recursive: true });
-      fs.copyFileSync(path.join(dirOf(b.slug), 'db.json'), path.join(bak, 'db-2020-01-01.json'));
+      fs.copyFileSync(path.join(dirOf(b.slug), 'db.json'), path.join(bak, 'db-2020-01-01.json'));   // an old plain copy
+      fs.writeFileSync(path.join(bak, 'db-2020-01-02.json.gz'), require('zlib').gzipSync(fs.readFileSync(path.join(dirOf(b.slug), 'db.json'))));   // and a gzipped one
     }
     const traces = () => {
       // Anything that names the person: email, full name, surname, phone number, any of their account numbers or picture file names.
@@ -97,7 +98,7 @@ const walk = d => { try { return fs.readdirSync(d, { withFileTypes: true }).flat
       const found = [];
       for (const f of walk(S.DATA)) {
         if (/\.(png|jpg|webp)$/.test(f)) continue;   // pictures are checked by name below
-        let txt; try { txt = fs.readFileSync(f, 'utf8'); } catch { continue; }
+        let txt; try { const raw = fs.readFileSync(f); txt = (f.endsWith('.gz') ? require('zlib').gunzipSync(raw) : raw).toString('utf8'); } catch { continue; }
         for (const n of needles) if (txt.toLowerCase().includes(String(n).toLowerCase())) found.push(`${path.relative(S.DATA, f)} has ${n}`);
       }
       return found;
