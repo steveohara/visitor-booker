@@ -50,6 +50,25 @@ const tenantDir = S => { const d = path.join(S.DATA, 'tenants'); return path.joi
     } finally { await S.close(); }
   }
 
+  // ---------- safety copies last as long as daily copies, and the screens are told how long
+  for (const [days, env] of [[14, {}], [5, { BACKUP_DAYS: '5' }]]) {
+    S = await startApp({ accounts: true, env: { MASTER_ACCOUNT: 'sam@example.com', ...env } });
+    try {
+      const users = await makeUsers(S, { sam: 'Sam Okafor' });
+      const adm = { ...S.adminHeaders, cookie: users.sam.cookie }, bdir = path.join(tenantDir(S), 'backups');
+      const at = n => new Date(Date.now() - n * 86_400_000).toISOString().replace(/[:.]/g, '-');
+      for (const [kind, n] of [['reset', days + 2], ['delete-user', days + 2], ['league-reset', days + 2], ['reset', days - 1], ['delete-user', days - 1], ['league-reset', days - 1]]) {
+        fs.writeFileSync(path.join(bdir, `db-before-${kind}-${at(n)}.json.gz`), zlib.gzipSync('{}'));
+      }
+      fs.rmSync(path.join(bdir, `db-${today()}.json.gz`), { force: true });
+      await call(S, '/api/admin/block', { date: '2031-03-06', start: '10:00' });
+      await call(S, '/api/admin/block', { date: '2031-03-06', start: '10:00' }, adm);
+      const left = fs.readdirSync(bdir).filter(f => f.startsWith('db-before-'));
+      t.ok(left.length === 3 && left.every(f => f.includes(at(days - 1).slice(0, 10))), `with ${days} days: the three kinds of safety copy older than that are deleted and the three newer are kept`);
+      t.ok((await call(S, '/api/auth/me')).j.backupDays === days, `and the sign-in screen is told ${days} days, which its "keep a copy" tick boxes show`);
+    } finally { await S.close(); }
+  }
+
   // ---------- the disk guard: switched on (the app can never have this much free), so nothing is added
   S = await startApp({ accounts: true, env: { MASTER_ACCOUNT: 'sam@example.com', ALLOW_NEW_BOARDS: '1', MIN_FREE_DISK_MB: '999999999' } });
   try {

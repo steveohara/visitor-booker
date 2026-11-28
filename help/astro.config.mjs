@@ -38,6 +38,7 @@ export default defineConfig({
             { label: 'Finding, joining and making a board', slug: 'boards' },
             { label: 'Running your board', slug: 'running-your-board' },
             { label: 'Your information and leaving', slug: 'your-information' },
+            { label: 'Privacy notice', slug: 'privacy' },
           ],
         },
         {

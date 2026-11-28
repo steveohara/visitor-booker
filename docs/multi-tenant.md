@@ -114,7 +114,7 @@ There is no list of who is on which board, so the tools search every board for a
 - **The log** records an id, dates, counts and outcome, never an address. The one account that runs the original ward is skipped and counted.
 - **`erased.json`** keeps a keyed hash of the address and the date, so a restore from an older backup cannot bring the person back: at start-up the app removes
   accounts older than the date whose address matches. `KEEP_ERASED_HASHES=0` keeps nothing (then a restore can bring people back).
-- Saved daily copies are scrubbed unless the person chose a safety copy. Encrypted off-site backups can hold a person for up to `BACKUP_DAYS` (14) days, and the
+- Saved daily copies are scrubbed unless the person chose a safety copy. Safety copies (`db-before-*`) are deleted after `BACKUP_DAYS` too, so the "keep a copy" tick boxes, which show that number, are true. Encrypted off-site backups can hold a person for up to `BACKUP_DAYS` (14) days, and the
   privacy notice must say so.
 
 ## Security

@@ -55,17 +55,20 @@ const get = (S, url) => fetch(S.base + url);
       t.ok((await get(S, '/pictures/' + add.j.name)).ok, 'and so is the gallery picture');
       t.ok(Object.keys(JSON.parse(fs.readFileSync(path.join(S.DATA, 'platform.json'), 'utf8')).tenants).length === 1, 'and a restart does not make another tenant');
 
-      // the daily copy is in the tenant's backups, and old dated copies are pruned but safety copies are kept
+      // the daily copy is in the tenant's backups, and old dated and safety copies are pruned
       const bdir = path.join(dir, 'backups');
       t.ok(fs.readdirSync(bdir).some(f => /^db-\d{4}-\d{2}-\d{2}\.json\.gz$/.test(f)), 'a dated daily copy (gzipped) is in the tenant\'s backups folder');
       fs.writeFileSync(path.join(bdir, 'db-2020-01-01.json'), '{}');
       fs.writeFileSync(path.join(bdir, 'db-2020-01-02.json.gz'), require('zlib').gzipSync('{}'));
       fs.writeFileSync(path.join(bdir, 'db-before-reset-2020-01-01T00-00-00-000Z.json'), '{}');
+      const recent = `db-before-delete-user-${new Date(Date.now() - 86_400_000).toISOString().replace(/[:.]/g, '-')}.json.gz`;
+      fs.writeFileSync(path.join(bdir, recent), require('zlib').gzipSync('{}'));
       for (const f of fs.readdirSync(bdir)) if (f === `db-${new Date().toISOString().slice(0, 10)}.json.gz`) fs.rmSync(path.join(bdir, f));
       await call(S, '/api/admin/block', { date: slot.date, start: slot.start }, S.adminHeaders);   // any change saves, which makes today's copy again
       t.ok(!fs.existsSync(path.join(bdir, 'db-2020-01-01.json')), 'a plain daily copy older than BACKUP_DAYS is deleted');
       t.ok(!fs.existsSync(path.join(bdir, 'db-2020-01-02.json.gz')), 'and so is a gzipped one');
-      t.ok(fs.existsSync(path.join(bdir, 'db-before-reset-2020-01-01T00-00-00-000Z.json')), 'but a safety copy from a destructive action is kept, however old');
+      t.ok(!fs.existsSync(path.join(bdir, 'db-before-reset-2020-01-01T00-00-00-000Z.json')), 'a safety copy from a destructive action is deleted after the same time, so "keep a copy" means what the screen says');
+      t.ok(fs.existsSync(path.join(bdir, recent)), 'but yesterday\'s safety copy is kept');
 
       // a safety copy for "Reset all bookings" goes in the tenant's folder
       const reset = await call(S, '/api/admin/reset-bookings', { confirm: 'RESET' }, S.adminHeaders);

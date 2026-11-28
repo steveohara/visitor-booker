@@ -222,6 +222,15 @@ const LEGACY_DB_FILE = path.join(DATA_DIR, 'db.json');
 const BACKUP_DAYS = Math.max(1, parseInt(process.env.BACKUP_DAYS || '14', 10) || 14);
 // Copies are gzipped (db-DATE.json.gz, about a fifth of the size or less). Copies made before that are plain .json and are still read, scrubbed and pruned.
 const BACKUP_RE = /^db-(\d{4}-\d{2}-\d{2})\.json(?:\.gz)?$/;
+// Safety copies (db-before-reset-<time>, db-before-delete-user-<time>, db-before-league-reset-<time>) are named with the time they were made.
+const SAFETY_RE = /^db-before-[a-z-]+-(\d{4}-\d{2}-\d{2})T[0-9-]+Z\.json(?:\.gz)?$/;
+// Deletes daily and safety copies in one backups folder that are older than BACKUP_DAYS. Runs whenever a day's first copy is made and in the daily housekeeping,
+// so a board nobody has saved on for weeks is pruned too. The privacy notice and the "keep a copy" tick boxes promise this length of time.
+function pruneBackups(bdir) {
+  const oldest = new Date(Date.now() - BACKUP_DAYS * 86_400_000).toISOString().slice(0, 10);
+  let names; try { names = fs.readdirSync(bdir); } catch { return; }
+  for (const f of names) { const m = f.match(BACKUP_RE) || f.match(SAFETY_RE); if (m && m[1] < oldest) fs.rmSync(path.join(bdir, f), { force: true }); }
+}
 function writeGz(file, data) { const tmp = file + '.tmp'; fs.writeFileSync(tmp, zlib.gzipSync(data, { level: 6 })); fs.renameSync(tmp, file); }
 const tenantStore = new AsyncLocalStorage();
 const TENANTS = new Map();    // tenant id -> loaded tenant { id, slug, dir, db, saveTimer }
@@ -381,8 +390,7 @@ function saveTenant(T) {
   if (!fs.existsSync(backup) && !fs.existsSync(backup.slice(0, -3))) {
     fs.mkdirSync(bdir, { recursive: true });
     writeGz(backup, json);
-    const oldest = new Date(Date.now() - BACKUP_DAYS * 86_400_000).toISOString().slice(0, 10);
-    for (const f of fs.readdirSync(bdir)) { const m = f.match(BACKUP_RE); if (m && m[1] < oldest) fs.rmSync(path.join(bdir, f), { force: true }); }
+    pruneBackups(bdir);
   }
 }
 const save = () => saveTenant(cur());
@@ -1729,7 +1737,8 @@ input{border:1px solid #ccd;background:#fff;color:#1d2433}button{background:#2a7
 <form><b>Please enter the access code</b><p style="margin:6px 0 0;color:#555">It was in the message with this link.</p>
 ${wrong === 429 ? '<p class=err>Too many wrong attempts. Please try again in a few minutes.</p>' : wrong ? '<p class=err>That code didn\'t match.</p>' : ''}<input name=code type=password autofocus autocomplete=off>
 ${me ? `<input type=hidden name=me value="${me.replace(/[^A-Za-z0-9_-]/g, '')}">` : ''}<button>Continue</button></form>
-<a class=help-link href="/help/" target=_blank rel=noopener>Need help?</a>`;
+<a class=help-link href="/help/" target=_blank rel=noopener>Need help?</a>
+<a class=help-link style="margin-top:6px" href="/help/privacy/" target=_blank rel=noopener>Privacy</a>`;
 
 // ---------- accounts (on when RESEND_API_KEY is set) ----------
 // Sign up with email + password, confirm the email with a 6-digit code, then sign in. A signed cookie holds the session.
@@ -2263,7 +2272,7 @@ async function authRoute(req, res, p) {
   if (!ACCOUNTS) return p === '/api/auth/me' ? send(res, 200, { enabled: false }) : send(res, 404, { error: 'not found' });
   if (req.method === 'GET' && p === '/api/auth/me') {
     const u = sessionUser(req);
-    return send(res, 200, { enabled: true, adminRoles: accountAdmins(), user: u ? publicUser(u) : null, title: db.config.title, personName: db.config.personName, personPhotoUrl: configImageUrl('person'), needsAccessCode: !!accessCode(), slug: PLATFORM.tenants[cur().id].slug });
+    return send(res, 200, { enabled: true, adminRoles: accountAdmins(), user: u ? publicUser(u) : null, title: db.config.title, personName: db.config.personName, personPhotoUrl: configImageUrl('person'), backupDays: BACKUP_DAYS, needsAccessCode: !!accessCode(), slug: PLATFORM.tenants[cur().id].slug });
   }
   if (req.method !== 'POST') return send(res, 404, { error: 'not found' });
   const b = await body(req);
@@ -3411,7 +3420,7 @@ function inactiveWarning(rec) {
 async function dailyMaintenance() {
   for (const [tid, rec] of Object.entries(PLATFORM.tenants)) {
     if (rec.status !== 'active' || tid === PLATFORM.defaultTenant) continue;
-    try { await runIn(getTenant(tid), async () => { sweepVisitPhotos(); inactiveWarning(rec); }); } catch (e) { console.warn('board housekeeping failed:', e.message); }
+    try { await runIn(getTenant(tid), async () => { sweepVisitPhotos(); pruneBackups(backupDir()); inactiveWarning(rec); }); } catch (e) { console.warn('board housekeeping failed:', e.message); }
   }
   await archiveInactive();
 }

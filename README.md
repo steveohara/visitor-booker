@@ -459,7 +459,7 @@ DATA_DIR/
     pictures/              gallery pictures
     booking-photos/        visit pictures (and booking-photos/thumbs)
     thumbs/                gallery thumbnails
-    backups/               db-YYYY-MM-DD.json.gz daily copies, gzipped (the last `BACKUP_DAYS`, 14 by default, are kept) and db-before-*.json.gz safety copies (kept). Copies made by older versions are plain .json and are still read, scrubbed and pruned
+    backups/               db-YYYY-MM-DD.json.gz daily copies, gzipped (the last `BACKUP_DAYS`, 14 by default, are kept) and db-before-*.json.gz safety copies (also deleted after `BACKUP_DAYS`, by the first save of each day and by the daily housekeeping). Copies made by older versions are plain .json and are still read, scrubbed and pruned
 ```
 
 In the code, a request runs inside its tenant (`runIn`), and `db`, the picture folders and the signing key all belong to that tenant. Using `db` outside a tenant throws, so a mistake is a crash in testing and not a leak. A listener added with `req.on(...)` runs outside the request's context: wrap it with `inTenant(...)`.
@@ -509,6 +509,7 @@ Each test starts its own throwaway copy of the app on a free port, with a tempor
 - `trust-proxy.test.js`: the log warns once when requests carry `X-Forwarded-For` but `TRUST_PROXY` is not set, and stays quiet otherwise.
 - `config-image.test.js`: the person's photo and the website icon are served from their own cacheable address instead of inside the settings (kept for a year, `304` when unchanged, no sign-in needed, one per board, emails still carry the photo).
 - `conditional-get.test.js`: the app page, the face-tracking files, gallery pictures, thumbnails and visit pictures carry an `ETag` and answer `304` when the browser's copy is current (the page's policy still on the `304`).
+- `privacy-notice.test.js`: the privacy notice (`help/src/content/docs/privacy.mdx`, in the Help sidebar) names Resend and Vonage, gives retention periods that match the server's defaults, and is linked from the sign-in screen and the access code page; the "keep a copy" tick boxes show the number of days the server reports (`backupDays` in `/api/auth/me`).
 - `backups-and-disk.test.js`: the daily and safety copies are gzipped (and a plain copy from an older version is respected), pictures and new boards are refused when the disk is below `MIN_FREE_DISK_MB`, and a new board's default picture limit is 50 MB.
 - `week-single-pass.test.js`: `/api/week` puts each booking in its own slot (checked against the raw data over two years of bookings, including times outside the opening hours).
 - `server-hardening.test.js`: a request body keeps its characters when it arrives in pieces, the app page and Help site are compressed, Help caching and `304`s, `Strict-Transport-Security`, data files flushed to disk before the rename, and password hashing (new cost, older hashes still work and are upgraded, a tampered hash is refused).

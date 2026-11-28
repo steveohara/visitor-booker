@@ -7472,7 +7472,7 @@ function eraseConfirmSheet(sum) {
     h('p', { style: 'margin:6px 0' }, `You are on ${plural(sum.boards.length, 'board', 'boards')}.${total ? ` ${plural(total, 'visit', 'visits')} of yours will be deleted, with their pictures.` : ''}`),
     sum.boardsDeleted ? h('p', { style: 'margin:6px 0' }, `${plural(sum.boardsDeleted, 'board', 'boards')} where you are the only owner will be deleted for everyone, with everything on it. If you would rather hand a board to someone else first, close this and make them an owner on that board.`) : null,
     h('p', { class: 'muted', style: 'margin:6px 0' }, 'This cannot be undone. We email you when it is finished.'),
-    typed.label, h('label', { class: 'check' }, keep, 'Keep a safety copy of anything I erase for 30 days')],
+    typed.label, h('label', { class: 'check' }, keep, `Keep a safety copy of anything I erase for ${plural(authInfo.backupDays || 14, 'day', 'days')}`)],
   fn: async close => {
     const j = await platApi('erase/confirm', { ticket: sum.ticket, confirm: typed.input.value.trim(), eraseBackups: !keep.checked });
     close(); eraseProgressSheet(j.requestId);
@@ -7821,7 +7821,7 @@ function deleteBoardSheet(sum) {
   const keep = h('input', { type: 'checkbox' });
   formSheet({ title: 'Delete this board for everyone?', danger: true, submit: 'Delete the board',
     intro: `This deletes ${plural(sum.accounts, 'account', 'accounts')}, ${plural(sum.visits, 'visit', 'visits')}, ${plural(sum.visitPictures, 'visit picture', 'visit pictures')}, ${plural(sum.pictures, 'picture', 'pictures')}, ${plural(sum.talkBoards, 'Talk board', 'Talk boards')} and ${plural(sum.games, 'game', 'games')}. It cannot be undone.`,
-    fields: [pw.label, typed.label, h('label', { class: 'check' }, keep, 'Keep a copy of the data (not the pictures) for 30 days')],
+    fields: [pw.label, typed.label, h('label', { class: 'check' }, keep, `Keep a copy of the data (not the pictures) for ${plural(authInfo.backupDays || 14, 'day', 'days')}`)],
     fn: async () => { await api('/api/admin/board/delete', { currentPassword: pw.input.value, confirm: typed.input.value.trim(), eraseBackups: !keep.checked }); location.assign('/'); } });
 }
 
@@ -7950,7 +7950,7 @@ function showAuth(mode = 'signin', st = {}) {
 ];
   }
   el.replaceChildren(h('div', { class: 'auth-card' }, h('div', { class: 'auth-head' }, authInfo.personPhotoUrl ? h('img', { class: 'auth-photo', src: authInfo.personPhotoUrl, alt: authInfo.personName || '' }) : null, h('h1', {}, head[0]), h('p', {}, head[1])), h('div', { class: 'auth-body' }, note, ...body),
-    h('div', { class: 'auth-foot' }, h('a', { class: 'auth-help-link', href: '/help/', target: '_blank', rel: 'noopener' }, 'Need help?'),
+    h('div', { class: 'auth-foot' }, h('a', { class: 'auth-help-link', href: '/help/', target: '_blank', rel: 'noopener' }, 'Need help?'), h('a', { class: 'auth-help-link', href: '/help/privacy/', target: '_blank', rel: 'noopener' }, 'Privacy'),
       mode === 'signin' && authInfo.multi ? h('span', { class: 'auth-priv' }, h('button', { type: 'button', onclick: () => yourInfoSheet('export') }, 'Send me my information'), h('button', { type: 'button', onclick: () => yourInfoSheet('erase') }, 'Erase me from every board')) : null)));
   setTimeout(() => el.querySelector('input:not([type=hidden])')?.focus(), 60);
 }
@@ -7958,7 +7958,7 @@ async function boot() {
   const me = await authApi('me');
   S.accounts = !!me.enabled; S.adminRoles = !!me.adminRoles;
   if (me.enabled) {
-    authInfo = { title: me.title || 'Book a visit', personName: me.personName || '', personPhotoUrl: me.personPhotoUrl || '', needsAccessCode: !!me.needsAccessCode, multi: false, boardsOpen: false, rootSlug: me.slug || '' };
+    authInfo = { title: me.title || 'Book a visit', personName: me.personName || '', personPhotoUrl: me.personPhotoUrl || '', backupDays: me.backupDays || 14, needsAccessCode: !!me.needsAccessCode, multi: false, boardsOpen: false, rootSlug: me.slug || '' };
     if (!me.user) {
       // With boards switched on (or on a board's own address) the sign-in form asks which board.
       try { authInfo.boardsOpen = !!(await platApi('config')).boardsOpen; } catch {}
