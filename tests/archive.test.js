@@ -89,7 +89,7 @@ const hasUnzip = (() => { try { execFileSync('unzip', ['-v'], { stdio: 'ignore' 
 
     // ---------- who can use the archive routes ----------
     const nobody = [['/api/operator/archives'], ['/api/operator/archives/download?file=x.zip'], ['/api/operator/archives/upload', { raw: Buffer.from('x') }], ['/api/operator/boards/archive', { body: { id: idA } }],
-      ['/api/operator/archives/restore', { body: { file: 'x' } }], ['/api/operator/archives/delete', { body: { file: 'x', confirm: 'DELETE' } }], ['/api/operator/archive-after', { body: { months: 1 } }], ['/api/operator/boards/storage', { body: { id: idA, capMb: 1 } }]];
+      ['/api/operator/archives/restore', { body: { file: 'x' } }], ['/api/operator/archives/delete', { body: { file: 'x', confirm: 'DELETE' } }], ['/api/operator/archive-after', { body: { months: 1 } }], ['/api/operator/inactive-after', { body: { months: 1 } }], ['/api/operator/boards/storage', { body: { id: idA, capMb: 1 } }]];
     let refusedAll = true;
     for (const [url, opts] of nobody) for (const headers of [{}, A.owner, { cookie: ward.pat.cookie }]) if ((await req(S, url, { ...opts, headers })).status !== 401) refusedAll = false;
     t.ok(refusedAll && !zips().length && !!plat().tenants[idA], 'nobody signed out, no board owner and no ordinary account can use any of them');
@@ -203,6 +203,20 @@ const hasUnzip = (() => { try { execFileSync('unzip', ['-v'], { stdio: 'ignore' 
     t.ok((await sum()).archive.afterMonths === 3 && (await sum()).archive.defaultMonths === 3, 'a board is archived after 3 months of no use unless the operator says otherwise');
     for (const bad of [-1, 1.5, 'x', 241]) t.ok((await req(S, '/api/operator/archive-after', { body: { months: bad }, headers: M })).status === 400, `${JSON.stringify(bad)} months is refused`);
     t.ok((await req(S, '/api/operator/archive-after', { body: { months: 0 }, headers: M })).ok && (await sum()).archive.afterMonths === 0, 'the operator can switch automatic archiving off with 0');
+
+    // ---------- the time before the owners are emailed ----------
+    t.ok((await sum()).archive.warnMonths === 2 && (await sum()).archive.defaultWarnMonths === 2, 'owners are emailed after 2 months of no use unless the operator says otherwise');
+    for (const bad of [-1, 1.5, 'x', 241]) t.ok((await req(S, '/api/operator/inactive-after', { body: { months: bad }, headers: M })).status === 400, `${JSON.stringify(bad)} months is refused as a warning time`);
+    t.ok((await req(S, '/api/operator/inactive-after', { body: { months: 5 }, headers: M })).ok && (await sum()).archive.warnMonths === 5, 'the warning time can be set, and is more than 3 while archiving is off');
+    const tooSoon = await req(S, '/api/operator/archive-after', { body: { months: 4 }, headers: M });
+    t.ok(tooSoon.status === 400 && /warning time/i.test(tooSoon.j.error) && (await sum()).archive.afterMonths === 0, 'the archive time cannot be set shorter than the warning time');
+    t.ok((await req(S, '/api/operator/archive-after', { body: { months: 5 }, headers: M })).ok, 'but the same number is fine');
+    const tooLate = await req(S, '/api/operator/inactive-after', { body: { months: 6 }, headers: M });
+    t.ok(tooLate.status === 400 && /before the archive/i.test(tooLate.j.error) && (await sum()).archive.warnMonths === 5, 'the warning time cannot be more than the archive time');
+    t.ok((await req(S, '/api/operator/inactive-after', { body: { months: 0 }, headers: M })).ok && (await req(S, '/api/operator/archive-after', { body: { months: 1 }, headers: M })).ok, 'with no warning, any archive time is allowed');
+    const backWarn = await req(S, '/api/operator/inactive-after', { body: { months: null }, headers: M });
+    t.ok(backWarn.status === 400 && (await sum()).archive.warnMonths === 0, 'putting the warning back to the site setting (2) is refused while archiving is after 1 month');
+    t.ok((await req(S, '/api/operator/archive-after', { body: { months: 0 }, headers: M })).ok && (await req(S, '/api/operator/inactive-after', { body: { months: null }, headers: M })).ok && (await sum()).archive.warnMonths === 2, 'with archiving off, blank puts the warning back to the site setting');
     await S.patchPlatform(p => { p.tenants[idB].lastActive = daysAgo(400); p.tenants[idC].lastActive = daysAgo(100); p.tenants[idWard].lastActive = daysAgo(900); });
     await wait(2000);
     t.ok(!zips().length && plat().tenants[idB] && plat().tenants[idC], 'with 0 months nothing is archived, however long it has been');

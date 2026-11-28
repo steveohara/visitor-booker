@@ -11,6 +11,7 @@ DATA_DIR/
   erased.json                keyed hashes of addresses erased by "Erase me everywhere", with dates (never addresses)
   backup-state.json          fingerprints kept by scripts/backup.js
   deleted-boards/            a board's db.json, kept 30 days only when its owner asked for a copy
+  tmp/                       zips being made for a download (streamed, then removed; emptied at start-up; never backed up)
   archive/                   archived boards, one zip each (ARCHIVE_DIR can put it elsewhere); see Archiving below
   tenants/
     <id>/
@@ -85,8 +86,8 @@ Removing an account always goes through `eraseAccount()`, and removing a board t
 
 A board nobody has used for `ARCHIVE_AFTER_MONTHS` (default 3, changeable by the operator, stored as `archiveAfterMonths` in `platform.json`; 0 is never) is archived by the
 daily check, and the operator can archive any open or disabled board at once. Never the original ward. For the daily check the owners are warned first (`inactiveWarning`, after
-`warnAfterMonths()`: `INACTIVE_MONTHS`, but always at least a month, or half a month, sooner than the archive time), and a board is archived at least 14 days after the warning (`ARCHIVE_GRACE_DAYS`),
-which also protects a site that has just been upgraded. With warnings off (`INACTIVE_MONTHS=0`) there is no wait. A manual archive needs neither.
+`warnAfterMonths()`: `inactiveMonths()`, which is `INACTIVE_MONTHS` or what the operator set, stored as `inactiveAfterMonths` in `platform.json`, but always at least a month, or half a month, sooner than the archive time), and a board is archived at least 14 days after the warning (`ARCHIVE_GRACE_DAYS`),
+which also protects a site that has just been upgraded. The operator routes refuse a warning time longer than the archive time (and an archive time shorter than the warning time). With warnings off (`INACTIVE_MONTHS=0`) there is no wait. A manual archive needs neither.
 
 - **The file:** `ARCHIVE_DIR/<id>-<time>.zip` holds `archive.json` (format, the board's registry entry, its name, owners and counts), `board/db.json`,
   `board/pictures`, `board/booking-photos` and `board/backups`. Thumbnails are rebuilt. It is not encrypted and holds password hashes, so the folder is as private as `DATA_DIR`.

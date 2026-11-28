@@ -148,6 +148,24 @@ async function req(S, url, body, headers = {}) {
       await p.locator('input[aria-label^="Archive a board after"]').fill('3'); await p.getByRole('button', { name: 'Save archive time' }).click();
       await until(() => plat().archiveAfterMonths === 3, 5000, 100);
 
+      // the months before the owners are emailed (never more than the archive time)
+      const warnIn = p.locator('input[aria-label^="Email the owners after"]');
+      t.ok((await warnIn.inputValue()) === '2', `${kind}: the owners are emailed after 2 months of no use to begin with`);
+      await warnIn.fill('5'); await p.getByRole('button', { name: 'Save warning time' }).click();
+      t.ok(await p.waitForSelector('text=The warning must come before the archive', { timeout: 5000 }).then(() => true, () => false) && plat().inactiveAfterMonths !== 5, `${kind}: a warning time longer than the archive time is refused, with a reason`);
+      t.ok(await p.locator('input[aria-label^="Email the owners after"]').inputValue() === '2', `${kind}: and the box goes back to the saved 2, so it does not look as if it was saved`);
+      await p.locator('input[aria-label^="Archive a board after"]').fill('1'); await p.getByRole('button', { name: 'Save archive time' }).click();
+      await p.waitForSelector('[role=alert]:not([hidden])', { timeout: 5000 }).catch(() => {}); await wait(5200);   // longer than the toast lasts
+      t.ok(plat().archiveAfterMonths === 3 && await p.locator('input[aria-label^="Archive a board after"]').inputValue() === '3' && await p.locator('[role=alert]:not([hidden])', { hasText: 'cannot be archived sooner than that' }).count() === 1, `${kind}: an archive time shorter than the warning time is refused, the box goes back to 3, and the reason stays on screen after the pop-up has gone`);
+      await p.locator('input[aria-label^="Archive a board after"]').fill('4');
+      t.ok(await p.locator('[role=alert]:not([hidden])', { hasText: 'cannot be archived sooner than that' }).count() === 0, `${kind}: and the reason clears when the box is changed`);
+      await p.locator('input[aria-label^="Email the owners after"]').fill('1'); await p.getByRole('button', { name: 'Save warning time' }).click();
+      t.ok(await until(() => plat().inactiveAfterMonths === 1, 5000, 100), `${kind}: a shorter warning time is saved`);
+      await p.locator('input[aria-label^="Email the owners after"]').fill('2'); await p.getByRole('button', { name: 'Save warning time' }).click();
+      await until(() => plat().inactiveAfterMonths === 2, 5000, 100);
+      const sectionText = await p.locator('body').innerText();
+      t.ok(/Boards nobody uses/.test(sectionText) && /Email the owners after/.test(sectionText) && /Archive the board after/.test(sectionText), `${kind}: both times are labelled in plain words under "Boards nobody uses"`);
+
       // message owners, texts
       const n = S.mail.mails.length;
       await row(A.slug).getByRole('button', { name: 'Message owners' }).click(); await wait(500);

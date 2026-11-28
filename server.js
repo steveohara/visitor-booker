@@ -6,6 +6,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const zlib = require('zlib');
+const { Readable, Writable, Transform } = require('stream');
+const { pipeline } = require('stream/promises');
 const webpush = require('web-push');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -2933,38 +2935,76 @@ function boardCounts() {
   return { accounts: db.users.length, visits: db.bookings.length, visitPictures: db.bookings.reduce((n, b) => n + (b.photos || []).length, 0), pictures: dirFiles(picturesDir()).filter(f => isPictureFile(path.basename(f))).length,
     talkBoards: db.talk.length, games: db.games.length };
 }
-// A zip file made with the standard library (stored names, deflated contents).
+// ---------- zip files ----------
+// A zip is never built in memory. It is written to a file on the disk one entry at a time, each entry streamed from its source through the compressor,
+// so memory use is the same for a board of a few kilobytes and one of a few gigabytes. A zip that someone downloads is written to a file first and then
+// streamed to them from it (see exportBoardFile and the board download route). Do not add a function that returns a whole zip as a Buffer.
 const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
-const crc32 = buf => { let c = 0xFFFFFFFF; for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
-function zipOf(files) {
-  const parts = [], central = []; let offset = 0;
-  for (const f of files) {
-    const name = Buffer.from(f.name), raw = f.data, def = zlib.deflateRawSync(raw), crc = crc32(raw);
-    const l = Buffer.alloc(30);
-    l.writeUInt32LE(0x04034b50, 0); l.writeUInt16LE(20, 4); l.writeUInt16LE(0x0800, 6); l.writeUInt16LE(8, 8); l.writeUInt16LE(0x21, 12);
-    l.writeUInt32LE(crc, 14); l.writeUInt32LE(def.length, 18); l.writeUInt32LE(raw.length, 22); l.writeUInt16LE(name.length, 26);
-    parts.push(l, name, def);
-    const c = Buffer.alloc(46);
-    c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); c.writeUInt16LE(20, 6); c.writeUInt16LE(0x0800, 8); c.writeUInt16LE(8, 10); c.writeUInt16LE(0x21, 14);
-    c.writeUInt32LE(crc, 16); c.writeUInt32LE(def.length, 20); c.writeUInt32LE(raw.length, 24); c.writeUInt16LE(name.length, 28); c.writeUInt32LE(offset, 42);
-    central.push(c, name);
-    offset += 30 + name.length + def.length;
-  }
-  const cd = Buffer.concat(central), end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(offset, 16);
-  return Buffer.concat([...parts, cd, end]);
+const crcUpdate = (c, buf) => { for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 255] ^ (c >>> 8); return c; };   // start with 0xFFFFFFFF, finish with (c ^ 0xFFFFFFFF) >>> 0
+const crc32 = buf => (crcUpdate(0xFFFFFFFF, buf) ^ 0xFFFFFFFF) >>> 0;
+const ZIP_MAX = 0xF0000000;   // no zip64: a zip bigger than this is refused rather than written in a form some programs cannot read
+const EXPORT_TMP = path.join(DATA_DIR, 'tmp');   // zips being made for a download; emptied at start-up. Never backed up.
+async function zipWriter(file) {
+  const fh = await fs.promises.open(file, 'wx', 0o600), central = []; let pos = 0, count = 0;
+  const writeAt = async (buf, at) => { for (let o = 0; o < buf.length;) { const { bytesWritten } = await fh.write(buf, o, buf.length - o, at + o); o += bytesWritten; } };
+  return {
+    // source is a Buffer or the path of a file. store keeps the bytes as they are (for pictures, which are already compressed); otherwise they are deflated.
+    // The local header goes down first with no size or checksum and is filled in once the entry has gone through (the file can be seeked, so no data descriptor is needed).
+    // With skipMissing a file that has vanished is left out and false is returned; otherwise that is an error.
+    async add(name, source, { store = false, skipMissing = false } = {}) {
+      if (count >= 0xFFFF) throw new Error('too many files for one zip');
+      const nm = Buffer.from(name), method = store ? 0 : 8, start = pos, at = start + 30 + nm.length;
+      const l = Buffer.alloc(30);
+      l.writeUInt32LE(0x04034b50, 0); l.writeUInt16LE(20, 4); l.writeUInt16LE(0x0800, 6); l.writeUInt16LE(method, 8); l.writeUInt16LE(0x21, 12); l.writeUInt16LE(nm.length, 26);
+      await writeAt(Buffer.concat([l, nm]), start);
+      let crc = 0xFFFFFFFF, usize = 0, csize = 0;
+      const tap = new Transform({ transform(chunk, _e, cb) { crc = crcUpdate(crc, chunk); usize += chunk.length; cb(null, chunk); } });
+      const sink = new Writable({ write(chunk, _e, cb) {
+        if (at + csize + chunk.length > ZIP_MAX) return cb(new Error('too big for one zip'));
+        writeAt(chunk, at + csize).then(() => { csize += chunk.length; cb(); }, cb);
+      } });
+      try {
+        await pipeline(typeof source === 'string' ? fs.createReadStream(source, { highWaterMark: 256 * 1024 }) : Readable.from(source.length ? [source] : []), tap, ...(store ? [] : [zlib.createDeflateRaw({ chunkSize: 256 * 1024 })]), sink);
+      } catch (e) { if (skipMissing && e.code === 'ENOENT') return false; throw e; }   // pos has not moved, so the next entry takes this one's place
+      const sum = (crc ^ 0xFFFFFFFF) >>> 0, fix = Buffer.alloc(12);
+      fix.writeUInt32LE(sum, 0); fix.writeUInt32LE(csize, 4); fix.writeUInt32LE(usize, 8);
+      await writeAt(fix, start + 14);
+      const c = Buffer.alloc(46);
+      c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); c.writeUInt16LE(20, 6); c.writeUInt16LE(0x0800, 8); c.writeUInt16LE(method, 10); c.writeUInt16LE(0x21, 14);
+      c.writeUInt32LE(sum, 16); c.writeUInt32LE(csize, 20); c.writeUInt32LE(usize, 24); c.writeUInt16LE(nm.length, 28); c.writeUInt32LE(start, 42);
+      central.push(c, nm); pos = at + csize; count++;
+      return true;
+    },
+    // Writes the list of entries and flushes the file to the disk before closing it.
+    async finish() {
+      const cd = Buffer.concat(central), end = Buffer.alloc(22);
+      end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(count, 8); end.writeUInt16LE(count, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(pos, 16);
+      await writeAt(cd, pos); await writeAt(end, pos + cd.length);
+      await fh.truncate(pos + cd.length + end.length); await fh.sync(); await fh.close();
+    },
+    async abort() { await fh.close().catch(() => {}); },
+  };
 }
 // "Download my board" for its owner: the data without anything that signs people in (password hashes, codes, device keys), and the pictures.
-function exportBoard() {
+// Written to a file in EXPORT_TMP; returns its path, and the caller streams it and then removes it.
+async function exportBoardFile() {
   const d = JSON.parse(JSON.stringify(db)), idByKey = new Map(db.users.map(u => [u.key, u.id]));
   for (const u of d.users) { delete u.hash; delete u.code; delete u.key; delete u.tv; delete u.fails; delete u.lockUntil; }
   for (const b of d.bookings) { b.userId = idByKey.get(b.key) || null; delete b.key; }
   delete d.claimedKeys;
-  const files = [{ name: 'board.json', data: Buffer.from(JSON.stringify(d, null, 1)) }];
-  for (const f of dirFiles(picturesDir())) if (isPictureFile(path.basename(f))) files.push({ name: 'pictures/' + path.basename(f), data: fs.readFileSync(f) });
-  for (const f of dirFiles(bookingPhotoDir())) files.push({ name: 'visit-pictures/' + path.basename(f), data: fs.readFileSync(f) });
-  return zipOf(files);
+  const pics = dirFiles(picturesDir()).filter(f => isPictureFile(path.basename(f))), visitPics = dirFiles(bookingPhotoDir());
+  fs.mkdirSync(EXPORT_TMP, { recursive: true, mode: 0o700 });
+  const file = path.join(EXPORT_TMP, 'export-' + crypto.randomBytes(8).toString('hex') + '.zip'), zw = await zipWriter(file);
+  try {
+    await zw.add('board.json', Buffer.from(JSON.stringify(d, null, 1)));
+    for (const f of pics) await zw.add('pictures/' + path.basename(f), f, { skipMissing: true });
+    for (const f of visitPics) await zw.add('visit-pictures/' + path.basename(f), f, { skipMissing: true });
+    await zw.finish();
+  } catch (e) { await zw.abort(); fs.rmSync(file, { force: true }); throw e; }
+  return file;
 }
+// Zips left in EXPORT_TMP by a server that stopped part way through a download.
+function clearExportTmp() { try { for (const f of fs.readdirSync(EXPORT_TMP)) fs.rmSync(path.join(EXPORT_TMP, f), { force: true }); } catch {} }
 
 // ---------- one person, every board: erasing and exporting by email ----------
 // There is no list of people anywhere, so these look through every board for the address. A code emailed to it is the only proof it is theirs.
@@ -3325,12 +3365,15 @@ function touchActive() {
   const d = new Date().toISOString().slice(0, 10);
   if (rec.lastActive !== d || rec.warnedInactive) { rec.lastActive = d; delete rec.warnedInactive; savePlatform(); }
 }
-// When the owners are warned: after INACTIVE_MONTHS of no use, but always before the board would be archived (a month before, or half a month if archiving is set to 1 month).
-// 0 means no warning. With archiving off it is just INACTIVE_MONTHS.
+// The months of no use before the owners are warned: what the operator set on the Operator screen, else INACTIVE_MONTHS. 0 = no warning.
+const inactiveMonths = () => Number.isInteger(PLATFORM.inactiveAfterMonths) ? PLATFORM.inactiveAfterMonths : INACTIVE_MONTHS;
+// When the owners are warned: after inactiveMonths() of no use, but always before the board would be archived (a month before, or half a month if archiving is set to 1 month).
+// 0 means no warning. With archiving off it is just inactiveMonths().
 function warnAfterMonths() {
-  if (!INACTIVE_MONTHS) return 0;
+  const w = inactiveMonths();
+  if (!w) return 0;
   const a = archiveMonths();
-  return a ? Math.min(INACTIVE_MONTHS, a > 1 ? a - 1 : 0.5) : INACTIVE_MONTHS;
+  return a ? Math.min(w, a > 1 ? a - 1 : 0.5) : w;
 }
 const ARCHIVE_GRACE_DAYS = 14;   // a board is archived this long after its owners were warned, at the earliest
 function inactiveWarning(rec) {
@@ -3401,47 +3444,41 @@ async function zipOpen(file) {
       o += 46 + nameLen + extra + comment;
       if (!e.name.endsWith('/')) entries.push(e);   // a folder entry holds nothing
     }
+    // Where an entry's bytes start in the file, after checking its header.
+    const startOf = async e => {
+      if (e.method !== 0 && e.method !== 8) throw new Error('damaged zip');
+      const lh = await readAt(fh, 30, e.offset);
+      if (lh.readUInt32LE(0) !== 0x04034b50) throw new Error('damaged zip');
+      const start = e.offset + 30 + lh.readUInt16LE(26) + lh.readUInt16LE(28);
+      if (start + e.csize > size) throw new Error('damaged zip');
+      return start;
+    };
     return {
       entries,
+      // A whole entry in memory. Only for small ones (the manifest, db.json): everything else goes through pipeTo.
       async read(e) {
-        if (e.method !== 0 && e.method !== 8) throw new Error('damaged zip');
-        const lh = await readAt(fh, 30, e.offset);
-        if (lh.readUInt32LE(0) !== 0x04034b50) throw new Error('damaged zip');
-        const start = e.offset + 30 + lh.readUInt16LE(26) + lh.readUInt16LE(28);
-        if (start + e.csize > size) throw new Error('damaged zip');
+        const start = await startOf(e);
         const raw = e.csize ? await readAt(fh, e.csize, start) : Buffer.alloc(0);
         const data = e.method === 0 ? raw : zlib.inflateRawSync(raw, { maxOutputLength: Math.max(1, e.usize) });
         if (data.length !== e.usize || crc32(data) !== e.crc) throw new Error('damaged zip');
         return data;
       },
+      // Streams an entry (inflated if need be) into dest, checking its size and CRC as it goes, so nothing is held whole.
+      async pipeTo(e, dest) {
+        const start = await startOf(e);
+        let crc = 0xFFFFFFFF, n = 0;
+        const verify = new Transform({
+          transform(chunk, _e, cb) { n += chunk.length; if (n > e.usize) return cb(new Error('damaged zip')); crc = crcUpdate(crc, chunk); cb(null, chunk); },
+          flush(cb) { cb(n === e.usize && ((crc ^ 0xFFFFFFFF) >>> 0) === e.crc ? null : new Error('damaged zip')); },
+        });
+        const src = e.csize ? fh.createReadStream({ start, end: start + e.csize - 1, autoClose: false, emitClose: false, highWaterMark: 256 * 1024 }) : Readable.from([]);
+        await pipeline(src, ...(e.method === 8 ? [zlib.createInflateRaw()] : []), verify, dest);
+      },
+      // Reads an entry through and checks it, keeping nothing.
+      check(e) { return this.pipeTo(e, new Writable({ write(_c, _e, cb) { cb(); } })); },
       close: () => fh.close(),
     };
   } catch (e) { await fh.close().catch(() => {}); throw e; }
-}
-// Writes a zip to a file one entry at a time, so a board with many pictures is never held in memory whole. Pictures are stored as they are
-// (they are already compressed); everything else is deflated. The file is flushed to the disk before it is closed.
-function zipFileWriter(file) {
-  const fd = fs.openSync(file, 'wx', 0o600), central = []; let offset = 0, count = 0;
-  const put = buf => { for (let o = 0; o < buf.length;) o += fs.writeSync(fd, buf, o, buf.length - o); offset += buf.length; };
-  return {
-    add(name, raw, store = false) {
-      const nm = Buffer.from(name), body = store ? raw : zlib.deflateRawSync(raw), crc = crc32(raw), method = store ? 0 : 8;
-      const l = Buffer.alloc(30);
-      l.writeUInt32LE(0x04034b50, 0); l.writeUInt16LE(20, 4); l.writeUInt16LE(0x0800, 6); l.writeUInt16LE(method, 8); l.writeUInt16LE(0x21, 12);
-      l.writeUInt32LE(crc, 14); l.writeUInt32LE(body.length, 18); l.writeUInt32LE(raw.length, 22); l.writeUInt16LE(nm.length, 26);
-      const c = Buffer.alloc(46);
-      c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); c.writeUInt16LE(20, 6); c.writeUInt16LE(0x0800, 8); c.writeUInt16LE(method, 10); c.writeUInt16LE(0x21, 14);
-      c.writeUInt32LE(crc, 16); c.writeUInt32LE(body.length, 20); c.writeUInt32LE(raw.length, 24); c.writeUInt16LE(nm.length, 28); c.writeUInt32LE(offset, 42);
-      if (offset + body.length > 0xF0000000) throw new Error('This board is too big to archive.');
-      central.push(c, nm); put(l); put(nm); put(body); count++;
-    },
-    finish() {
-      const cd = Buffer.concat(central), end = Buffer.alloc(22);
-      end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(count, 8); end.writeUInt16LE(count, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(offset, 16);
-      put(cd); put(end); fs.fsyncSync(fd); fs.closeSync(fd);
-    },
-    abort() { try { fs.closeSync(fd); } catch {} },
-  };
 }
 // Streams an upload to a file, stopping if it grows past max.
 function receiveFile(req, dest, max) {
@@ -3496,7 +3533,7 @@ async function openArchive(full, { verify = false } = {}) {
     let m;
     try { m = cleanManifest(JSON.parse((await z.read(mEntry)).toString('utf8'))); } catch (e) { throw e.expose ? e : userError('This archive is damaged.'); }
     if (verify) {
-      try { const d = JSON.parse((await z.read(dEntry)).toString('utf8')); if (!d || typeof d !== 'object' || Array.isArray(d)) throw 0; for (const e of z.entries) if (e !== dEntry && e !== mEntry) await z.read(e); }
+      try { const d = JSON.parse((await z.read(dEntry)).toString('utf8')); if (!d || typeof d !== 'object' || Array.isArray(d)) throw 0; for (const e of z.entries) if (e !== dEntry && e !== mEntry) await z.check(e); }
       catch { throw userError('This archive is damaged.'); }
     }
     return { z, m };
@@ -3554,15 +3591,15 @@ async function archiveTenant(tid, reason) {
     files.sort((a, b) => (a === 'db.json') - (b === 'db.json'));   // db.json last, so it is the freshest
     const keep = {}; for (const k of Object.keys(REC_KEEP)) if (rec[k] !== undefined) keep[k] = rec[k];
     const manifest = { format: ARCHIVE_FORMAT, version: 1, app: APP_VERSION, archivedAt: now.toISOString(), reason, ...facts, board: { id: tid, slug: rec.slug, joinCode: rec.joinCode, rec: keep } };
-    const zw = zipFileWriter(partial);
+    const zw = await zipWriter(partial);
     try {
-      zw.add('archive.json', Buffer.from(JSON.stringify(manifest, null, 1)));
+      await zw.add('archive.json', Buffer.from(JSON.stringify(manifest, null, 1)));
       for (const r of files) {
         if (r === 'db.json' && T) saveTenant(T);
-        zw.add('board/' + r, await fs.promises.readFile(path.join(dir, r)), isPictureFile(path.basename(r)));
+        await zw.add('board/' + r, path.join(dir, r), { store: isPictureFile(path.basename(r)) });   // a file that vanishes stops the archive: the folder is removed afterwards
       }
-      zw.finish();
-    } catch (e) { zw.abort(); throw e; }
+      await zw.finish();
+    } catch (e) { await zw.abort(); throw e; }
     const o = await openArchive(partial, { verify: true });
     try { if (o.z.entries.length !== files.length + 1) throw userError('The archive was not written properly, so the board was left as it was.'); } finally { await o.z.close(); }
     fs.renameSync(partial, final);
@@ -3598,9 +3635,9 @@ async function restoreArchive(file) {
     for (const sub of ['', 'pictures', 'booking-photos', 'thumbs', 'backups']) fs.mkdirSync(path.join(tmp, sub), { recursive: true });
     for (const e of z.entries) {
       if (e.name === 'archive.json') continue;
-      const rel = e.name.slice('board/'.length), data = await z.read(e), out = path.join(tmp, rel);
-      if (rel === 'db.json') { const d = JSON.parse(data.toString('utf8')); if (!d || typeof d !== 'object' || Array.isArray(d)) throw userError('This archive is damaged.'); writeFileDurable(out, data); }
-      else fs.writeFileSync(out, data);
+      const rel = e.name.slice('board/'.length), out = path.join(tmp, rel);
+      if (rel === 'db.json') { const data = await z.read(e), d = JSON.parse(data.toString('utf8')); if (!d || typeof d !== 'object' || Array.isArray(d)) throw userError('This archive is damaged.'); writeFileDurable(out, data); }
+      else await z.pipeTo(e, fs.createWriteStream(out));
     }
     fs.renameSync(tmp, dest);
     const rec = { ...m.board.rec, id, slug: m.board.slug, joinCode: m.board.joinCode || newJoinCode(), created: m.board.rec.created || new Date().toISOString(), status: 'active', lastActive: new Date().toISOString().slice(0, 10) };
@@ -3716,7 +3753,7 @@ async function operatorRoute(req, res, p) {
     return send(res, 200, {
       sms: { month: s.month, used: s.used, budget: smsBudget() || null, killed: !!s.killed, provider: !!SMS_PROVIDER, tenantAllowance: SMS_TENANT_ALLOWANCE },
       boards: byStatus, storageCapMb: STORAGE_CAP ? Math.round(STORAGE_CAP / 1048576) : null, visitPictureDays: VISIT_PHOTO_DAYS || null,
-      archive: { afterMonths: archiveMonths(), defaultMonths: ARCHIVE_AFTER_MONTHS, dir: ARCHIVE_DIR, count: archives },
+      archive: { afterMonths: archiveMonths(), defaultMonths: ARCHIVE_AFTER_MONTHS, warnMonths: inactiveMonths(), defaultWarnMonths: INACTIVE_MONTHS, dir: ARCHIVE_DIR, count: archives },
       erasures: Object.values(PLATFORM.erasureJobs || {}).map(j => ({ id: j.id, started: j.started, boardsDone: j.done.length, removedFrom: j.removedFrom, deleted: j.deleted, skipped: j.skipped, via: j.via || 'person' })),
       errors: RECENT_ERRORS.slice(-20), version: APP_VERSION,
     });
@@ -3741,7 +3778,8 @@ async function operatorRoute(req, res, p) {
     let st; try { st = full && fs.statSync(full); } catch {}
     if (!st || !st.isFile()) return send(res, 404, { error: 'That archive was not found.' });
     res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Length': st.size, 'Content-Disposition': `attachment; filename="${file}"`, 'Cache-Control': 'no-store' });
-    return fs.createReadStream(full).pipe(res);
+    await pipeline(fs.createReadStream(full), res).catch(() => {});   // a person who gave up halfway is not an error
+    return;
   }
   if (post && p === '/api/operator/archives/upload') {
     if (limited(req, 'oparchive', 30, 3_600_000)) return tooMany();
@@ -3778,9 +3816,21 @@ async function operatorRoute(req, res, p) {
   if (p === '/api/operator/archive-after') {
     const n = b.months === null ? null : typeof b.months === 'number' ? b.months : NaN;
     if (n !== null && !(Number.isInteger(n) && n >= 0 && n <= 240)) return send(res, 400, { error: 'Months must be a whole number from 0 to 240 (0 to never archive a board automatically).' });
+    // The owners are emailed before a board is archived, so the archive time cannot be shorter than the warning time (0 for never is always fine).
+    const w = inactiveMonths(), na = n === null ? ARCHIVE_AFTER_MONTHS : n;
+    if (na && w > na) return send(res, 400, { error: `Owners are emailed after ${w} ${w === 1 ? 'month' : 'months'} of no use, so boards cannot be archived sooner than that. Lower the warning time first, or choose ${w} or more.` });
     if (n === null) delete PLATFORM.archiveAfterMonths; else PLATFORM.archiveAfterMonths = n;
     savePlatform();
     return send(res, 200, { ok: true, afterMonths: archiveMonths() });
+  }
+  if (p === '/api/operator/inactive-after') {
+    const n = b.months === null ? null : typeof b.months === 'number' ? b.months : NaN;
+    if (n !== null && !(Number.isInteger(n) && n >= 0 && n <= 240)) return send(res, 400, { error: 'Months must be a whole number from 0 to 240 (0 to never warn the owners).' });
+    const a = archiveMonths(), nw = n === null ? INACTIVE_MONTHS : n;
+    if (a && nw > a) return send(res, 400, { error: `The warning must come before the archive. Boards are archived after ${a} ${a === 1 ? 'month' : 'months'} of no use, so choose ${a} or fewer, or raise the archive time first.` });
+    if (n === null) delete PLATFORM.inactiveAfterMonths; else PLATFORM.inactiveAfterMonths = n;
+    savePlatform();
+    return send(res, 200, { ok: true, warnMonths: inactiveMonths() });
   }
   if (p === '/api/operator/boards/storage') {
     const r = rec(b.id); if (!r) return send(res, 400, { error: 'That board cannot be changed.' });
@@ -4813,9 +4863,13 @@ async function route(req, res) {
     if (req.method === 'GET' && p === '/api/admin/board/export') {
       if (!can(me, 'invite')) return send(res, 403, { error: 'Only an owner can download the board.' });
       if (limited(req, 'export', 5, 3_600_000)) return send(res, 429, { error: 'Too many downloads. Please wait a while and try again.' });
-      const zip = exportBoard();
-      res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="board-${PLATFORM.tenants[cur().id].slug}.zip"`, 'Content-Length': zip.length, 'Cache-Control': 'no-store' });
-      return res.end(zip);
+      const file = await exportBoardFile(), name = `board-${PLATFORM.tenants[cur().id].slug}.zip`;
+      try {
+        res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${name}"`, 'Content-Length': fs.statSync(file).size, 'Cache-Control': 'no-store' });
+        await pipeline(fs.createReadStream(file), res);
+      } catch (e) { if (!res.headersSent) throw e; }   // once it has started, a person who gave up halfway is not an error
+      finally { fs.rmSync(file, { force: true }); }
+      return;
     }
     // Delete the whole board: every account, visit, picture, game and Talk board on it. The owner types DELETE and gives their password.
     // eraseBackups (on unless false) removes everything; with false the data (not the pictures) is kept as one file for 30 days so it can be restored by hand.
@@ -4885,7 +4939,7 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { flushSave(); pr
 
 PLATFORM = openPlatform();
 upgradePlatform();
-recoverArchiving();
+recoverArchiving(); clearExportTmp();
 sweepPendingBoards();
 sweepDeletedCopies();
 if (!SESSION_SECRET_FROM_ENV) console.warn('WARNING: SESSION_SECRET is not set, so a signing key is kept in DATA_DIR/session.key. Set SESSION_SECRET in the environment so no key sits beside the data.');

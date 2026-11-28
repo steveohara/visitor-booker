@@ -109,7 +109,7 @@ site), but the compiled site under `help/dist/` is not (see `help/README.md`).
 
 | File | Shows |
 |---|---|
-| `operator-site.png` | Admin, Operator: the site card (boards, texts, budget, pause all texts, months before archiving) |
+| `operator-site.png` | Admin, Operator: the site card (boards, texts, budget, pause all texts, months before the owners are emailed and before archiving) |
 | `operator-boards.png` | Admin, Operator: the list of boards with their names, admins and controls |
 | `operator-space.png` | The sheet that sets one board's space limit |
 | `operator-archive.png` | The sheet that archives a board |

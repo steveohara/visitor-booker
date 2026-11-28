@@ -7541,6 +7541,7 @@ const opOwners = owners => h('div', { style: 'font-size:13px' }, owners && owner
 // A small icon button (the same square as the Users list uses). The label is read out and shown as the tooltip.
 const opIcon = (icon, label, onclick, extra = '') => h('button', { class: 'um-btn' + extra, type: 'button', 'aria-label': label, title: label, onclick, style: OP_BTN }, ic(icon));
 const OP_BTN = 'width:32px;height:32px;margin:0';
+const OP_NUM = 'width:5.5em;flex:none;margin:0';
 const OP_ROW = 'display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;margin:6px 0';
 function operatorView() {
   const op = S.op;
@@ -7548,23 +7549,48 @@ function operatorView() {
   const { summary: sm, boards, archives } = op;
   op.sort ||= 'name:asc';
   const card = (title, ...kids) => h('div', { class: 'help', style: 'margin:0 0 10px' }, h('b', {}, title), ...kids);
-  const line = (a, b) => h('div', { style: 'display:flex;justify-content:space-between;gap:10px;margin:3px 0' }, h('span', { class: 'muted' }, a), h('b', { style: 'overflow-wrap:anywhere;text-align:right' }, b));
+  const stat = (a, b) => h('span', {}, h('span', { class: 'muted' }, a + ': '), h('b', {}, b));
   const counts = Object.entries(sm.boards).map(([k, n]) => `${n} ${(OP_STATUS[k] || k).toLowerCase()}`).concat(sm.archive.count ? [`${sm.archive.count} archived`] : []).join(', ');
-  const budget = h('input', { type: 'number', min: 0, inputmode: 'numeric', 'aria-label': 'Monthly text budget for the whole site (0 for no limit)', value: sm.sms.budget || 0, style: 'width:5.5em;flex:none;margin:0' });
-  const months = h('input', { type: 'number', min: 0, max: 240, inputmode: 'numeric', 'aria-label': 'Archive a board after this many months of no use (0 to never)', value: sm.archive.afterMonths, style: 'width:4.5em;flex:none;margin:0' });
+  const budget = h('input', { type: 'number', min: 0, inputmode: 'numeric', 'aria-label': 'Monthly text budget for the whole site (0 for no limit)', value: sm.sms.budget || 0, style: OP_NUM });
+  const months = h('input', { type: 'number', min: 0, max: 240, inputmode: 'numeric', 'aria-label': 'Archive a board after this many months of no use (0 to never)', value: sm.archive.afterMonths, style: OP_NUM });
+  const warn = h('input', { type: 'number', min: 0, max: 240, inputmode: 'numeric', 'aria-label': 'Email the owners after this many months of no use (0 for no warning)', value: sm.archive.warnMonths, style: OP_NUM });
+  const save = (label, fn) => h('button', { class: 'btn small primary', type: 'button', 'aria-label': label, onclick: fn }, 'Save');
+  // A refused save must not look like a saved one: the box goes back to the saved number and the reason stays under it until the box is changed (a toast alone is gone in a few seconds).
+  const problem = () => h('div', { role: 'alert', hidden: true, style: 'color:var(--danger);font-size:13px;margin:0 0 2px;overflow-wrap:anywhere' });
+  const saving = (input, saved, err, what, send) => {
+    input.addEventListener('input', () => { err.hidden = true; });
+    return async () => {
+      try { await send(); toast(what + ' saved'); await load(); }
+      catch (e) { input.value = saved; err.textContent = e.message; err.hidden = false; toast(e.message); }
+    };
+  };
+  const warnErr = problem(), monthsErr = problem(), budgetErr = problem();
+  // A section heading, and one setting: what it is called, what it does, then the box and its Save button (and, if a save is refused, why).
+  const head = text => h('div', { style: 'font-weight:700;margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line)' }, text);
+  const setting = (title, hint, err, ...controls) => h('div', { style: 'margin:10px 0 0' },
+    h('div', { style: 'font-weight:600' }, title), h('div', { class: 'muted', style: 'font-size:13px;margin:1px 0 4px;overflow-wrap:anywhere' }, hint), err || null, h('div', { style: OP_ROW }, ...controls));
   const site = card('The site',
-    line('Boards', counts), line('Texts this month', sm.sms.budget ? `${sm.sms.used} of ${sm.sms.budget}` : `${sm.sms.used} (no budget set)`),
-    line('Texts', sm.sms.killed ? 'Paused for everyone' : sm.sms.provider ? 'Running' : 'No text service set up'),
-    h('div', { style: OP_ROW }, h('span', {}, 'Monthly text budget'), budget,
-      opIcon('check', 'Save budget', async () => { try { await opApi('/api/operator/sms', { budget: +budget.value || 0 }); toast('Budget saved'); await load(); } catch (e) { toast(e.message); } }),
-      opIcon(sm.sms.killed ? 'play' : 'pause', sm.sms.killed ? 'Resume texts' : 'Pause all texts', () => opConfirm(sm.sms.killed ? 'Let texts go out again?' : 'Stop every text now?',
-        sm.sms.killed ? 'Boards with texts on, and texts left, can send again.' : 'No board can send a text until you switch this back. Email reminders carry on.', sm.sms.killed ? 'Resume texts' : 'Pause all texts', () => opApi('/api/operator/sms', { killed: !sm.sms.killed })), sm.sms.killed ? '' : ' danger')),
-    h('div', { style: OP_ROW }, h('span', {}, 'Archive after'), months, h('span', {}, 'months unused'),
-      opIcon('check', 'Save archive time', async () => { try { await opApi('/api/operator/archive-after', { months: Math.round(+months.value) }); toast('Saved'); await load(); } catch (e) { toast(e.message); } })),
-    h('div', { class: 'muted', style: 'font-size:13px;margin:0 0 4px;overflow-wrap:anywhere' }, `0 means no limit for the budget, and never for archiving. Owners are emailed before a board is archived. Archives are kept in ${sm.archive.dir}`),
-    sm.erasures.length ? h('p', { class: 'muted', style: 'margin:4px 0 0' }, `${plural(sm.erasures.length, 'erasure is', 'erasures are')} running.`) : null,
-    h('details', { style: 'margin-top:4px' }, h('summary', {}, `Recent warnings from the server (${sm.errors.length})`),
-      sm.errors.length ? h('ul', { style: 'margin:6px 0;padding-left:18px;font-size:13px' }, sm.errors.slice().reverse().map(e => h('li', {}, `${e.at.slice(0, 16).replace('T', ' ')}  ${e.text}`))) : h('p', { class: 'muted' }, 'None.')));
+    h('div', { style: 'display:flex;flex-wrap:wrap;gap:2px 16px;margin:4px 0 0' },
+      stat('Boards', counts), stat('Texts this month', sm.sms.budget ? `${sm.sms.used} of ${sm.sms.budget}` : `${sm.sms.used} (no budget set)`),
+      stat('Text service', sm.sms.killed ? 'Paused for everyone' : sm.sms.provider ? 'Running' : 'Not set up')),
+    head('Text messages'),
+    setting('Monthly text budget', 'The most texts all boards together may send in a month. 0 means no limit.', budgetErr, budget, h('span', { class: 'muted' }, 'texts a month'),
+      save('Save budget', saving(budget, sm.sms.budget || 0, budgetErr, 'Budget', () => opApi('/api/operator/sms', { budget: +budget.value || 0 })))),
+    setting(sm.sms.killed ? 'Texts are paused' : 'Stop all texts', sm.sms.killed ? 'No board can send a text until you resume. Email reminders carry on.' : 'Use this in an emergency. It stops every text on every board at once. Email reminders carry on.', null,
+      h('button', { class: 'btn small' + (sm.sms.killed ? '' : ' danger'), type: 'button', onclick: () => opConfirm(sm.sms.killed ? 'Let texts go out again?' : 'Stop every text now?',
+        sm.sms.killed ? 'Boards with texts on, and texts left, can send again.' : 'No board can send a text until you switch this back. Email reminders carry on.', sm.sms.killed ? 'Resume texts' : 'Pause all texts', () => opApi('/api/operator/sms', { killed: !sm.sms.killed })) },
+      ic(sm.sms.killed ? 'play' : 'pause'), ' ', sm.sms.killed ? 'Resume texts' : 'Pause all texts')),
+    head('Boards nobody uses'),
+    h('div', { class: 'muted', style: 'font-size:13px;margin:6px 0 0' }, 'A board is in use on any day someone signs in and does something. The original board is never emailed or archived. Owners are always emailed first, and a board is archived at least 14 days after that email.'),
+    setting('Email the owners after', 'Tells them the board will be archived if nobody uses it. It cannot be more than the archive time. 0 means never email them.', warnErr, warn, h('span', { class: 'muted' }, 'months unused'),
+      save('Save warning time', saving(warn, sm.archive.warnMonths, warnErr, 'Warning time', () => opApi('/api/operator/inactive-after', { months: Math.round(+warn.value) })))),
+    setting('Archive the board after', 'Packs the board into a file and closes it. You can restore it later. 0 means never archive automatically. It cannot be less than the warning time.', monthsErr, months, h('span', { class: 'muted' }, 'months unused'),
+      save('Save archive time', saving(months, sm.archive.afterMonths, monthsErr, 'Archive time', () => opApi('/api/operator/archive-after', { months: Math.round(+months.value) })))),
+    h('div', { class: 'muted', style: 'font-size:13px;margin:6px 0 4px;overflow-wrap:anywhere' }, `Archives are kept in ${sm.archive.dir}`),
+    sm.erasures.length ? h('p', { class: 'muted', style: 'margin:4px 0 0' }, `${plural(sm.erasures.length, 'erasure is', 'erasures are')} running.`) : null);
+  // Only when the server has logged something, and last, because it has nothing to do with the settings above.
+  const problems = sm.errors.length ? h('details', { class: 'help', style: 'margin:0 0 10px' }, h('summary', {}, h('b', {}, `Recent warnings from the server (${sm.errors.length})`)),
+    h('ul', { style: 'margin:6px 0;padding-left:18px;font-size:13px' }, sm.errors.slice().reverse().map(e => h('li', {}, `${e.at.slice(0, 16).replace('T', ' ')}  ${e.text}`)))) : null;
 
   // The boards: search, filter and sort act on the list already loaded, and are kept when the page is redrawn.
   const search = h('input', { type: 'search', 'aria-label': 'Find a board by its name, address, id, or an admin\'s name or email', placeholder: 'Find a board', value: op.q || '', style: 'flex:1 1 6em;min-width:0;margin:0' });
@@ -7589,7 +7615,7 @@ function operatorView() {
     h('div', { class: 'muted', style: 'margin:6px 0' }, 'For a request that came by email or post. Check who is asking first, then this runs the same erasure as "Erase me from every board". Archived boards are not searched: restore one first if the person may be on it.'),
     h('form', { onsubmit: async e => { e.preventDefault(); try { const r = await opApi('/api/operator/erase', { email: email.input.value.trim(), reference: ref.input.value.trim(), identityChecked: checked.checked }); toast('Started. Reference ' + r.requestId); email.input.value = ''; ref.input.value = ''; checked.checked = false; } catch (ex) { toast(ex.message); } } },
       email.label, ref.label, h('label', { class: 'check' }, checked, 'I have checked that this person is who they say they are'), h('div', { class: 'actions' }, h('button', { class: 'btn danger', type: 'submit' }, 'Erase them from every board'))));
-  return h('div', {}, site, all, arch, erase);
+  return h('div', {}, site, all, arch, erase, problems);
 }
 function boardRow(b) {
   const address = b.original ? 'The original board' : '/b/' + b.slug + '/', label = b.title || (b.original ? 'The original board' : 'Untitled board');

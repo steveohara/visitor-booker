@@ -41,12 +41,12 @@ page while you are signed in as admin.
 If this site holds many boards, the **master admin** (the account named in `MASTER_ACCOUNT`, signed in on the original board) has an extra **Operator** tab in Admin. Nobody else sees it. It shows
 each board's name, who runs it (their name and email address) and a few numbers. It never shows what is on a board: visits, pictures or messages.
 
-<Screenshot src={operatorSite} alt="The Operator tab's site card, showing how many boards are open, how many are archived, the texts used this month, a monthly budget box, a box for the months of no use before a board is archived, and buttons to save them or pause all texts" caption="The site card: boards, texts, the budget and when boards are archived." />
+<Screenshot src={operatorSite} alt="The Operator tab's site card. A short top part shows how many boards are open or archived, the texts used this month and whether texts are running. Below are two labelled sections: Text messages, with the monthly budget and a Pause all texts button, and Boards nobody uses, with the months before the owners are emailed and the months before a board is archived, each with a Save button" caption="The site card: boards, texts, the budget and what happens to boards nobody uses." />
 
 - **Monthly text budget** is the most texts all boards together may send in a month. 0 means no limit. You are emailed at 50%, 80% and 100% if an operator address is set.
-- **The pause button** (two bars, beside the budget) stops every text on every board at once. Email reminders carry on. It then becomes a play button, which lets texts go out again.
-- **Archive after … months unused** is explained under Archiving below. Each box has a tick button beside it that saves it.
-- **Recent warnings from the server** lists the latest problems it logged, with email addresses taken out.
+- **Pause all texts** (under Stop all texts) stops every text on every board at once. Email reminders carry on. The button then becomes **Resume texts**, which lets texts go out again.
+- **Email the owners after … months unused** and **Archive the board after … months unused** are explained under Archiving below. Each box has its own **Save** button.
+- **Recent warnings from the server** is a separate box at the bottom of the Operator tab. It only appears when the server has logged a problem, and it lists the latest ones with email addresses taken out.
 
 ### The list of boards
 
@@ -78,9 +78,9 @@ An archived board is packed into one zip file and taken off the site. Nobody can
 
 A board is archived when:
 
-1. **Nobody has used it for a while.** Once a day the site checks every open board. If nobody has signed in and used it for the number of months set on the site card (3 to begin with), it is archived. Change the number and press the tick beside it. Type 0 to never archive a board by itself. The original board is never archived.
+1. **Nobody has used it for a while.** Once a day the site checks every open board. If nobody has signed in and used it for the number of months set on the site card (3 to begin with), it is archived. Change the number and press **Save** beside it. Type 0 to never archive a board by itself. The original board is never archived.
 
-   The owners are emailed first, a month before the archive date (or sooner if you set a short time), and the email says the date from which the board may be archived. A board is never archived less than two weeks after that email. If anyone signs in and uses the board in that time, it is left alone.
+   The owners are emailed first, after the number of months set in **Email the owners after** (2 to begin with). That number cannot be more than the archive time: if you try, nothing is saved, the box goes back to the number that is saved, and the reason stays in red under the box. It works the same the other way round: the archive time cannot be set shorter than the warning time. To make the archive time shorter than the warning time, shorten the warning time first. Type 0 to never email the owners. The email is always sent before the archive, a month before it (or sooner if you set a short time), and says the date from which the board may be archived. A board is never archived less than two weeks after that email. If anyone signs in and uses the board in that time, it is left alone.
 2. **You archive it yourself.** Choose the **archive box** on the board. The sheet says how much will be packed away. This works for open and disabled boards.
 
 <Screenshot src={operatorArchive} alt="The Archive sheet, saying the board is packed into one zip file in the archive folder and taken off the site" caption="Archiving a board by hand." />
