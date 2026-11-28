@@ -1,0 +1,34 @@
+README.md
+  h_32373f709924d7 462,512
+docs/multi-tenant.md
+  h_32373f709924d7 117
+help/astro.config.mjs
+  h_32373f709924d7 41
+help/src/content/docs/privacy.mdx
+  h_32373f709924d7 1-144
+help/src/content/docs/running-your-board.mdx
+  h_32373f709924d7 112
+help/src/content/docs/your-information.mdx
+  h_32373f709924d7 64,72
+public/index.html
+  h_32373f709924d7 7475,7824,7953,7961
+server.js
+  h_32373f709924d7 225-233,393,1740-1741,2275,3423
+tests/backups-and-disk.test.js
+  h_32373f709924d7 53-71
+tests/privacy-notice.test.js
+  h_32373f709924d7 1-40
+tests/tenant-storage.test.js
+  h_32373f709924d7 58,64-65,70-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4f06dd9580dabe3268855e813c26c9c5f08ac4af",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
