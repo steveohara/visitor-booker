@@ -209,6 +209,13 @@ const hasUnzip = (() => { try { execFileSync('unzip', ['-v'], { stdio: 'ignore' 
     t.ok((await req(S, '/api/operator/archive-after', { body: { months: 6 }, headers: M })).ok && (await sum()).archive.afterMonths === 6, 'a different number of months can be set');
     await S.restart();
     await wait(2000);
+    const mailsTo = email => S.mail.mails.filter(m => m.to[0] === email && /still wanted/i.test(m.subject));
+    t.ok(!zips().length && plat().tenants[idB] && plat().tenants[idB].warnedInactive === today && plat().tenants[idC].warnedInactive === today, 'a board unused for long enough is warned first, and not archived on the same day (here it was warned while archiving was off)');
+    t.ok(mailsTo('bo@example.com').length === 1 && !/archived/i.test(mailsTo('bo@example.com')[0].text), 'and, with archiving off, the email does not say it will be archived');
+    await S.restart(); await wait(1500);
+    t.ok(!zips().length && mailsTo('bo@example.com').length === 1, 'a restart does not archive it, or warn it again');
+    await S.patchPlatform(p => { p.tenants[idB].warnedInactive = daysAgo(20); p.tenants[idC].warnedInactive = daysAgo(20); });
+    await wait(2000);
     t.ok(!plat().tenants[idB] && zips().some(f => f.startsWith(idB)) && plat().tenants[idC] && !zips().some(f => f.startsWith(idC)), 'the daily check archives a board unused for longer than that (400 days) and leaves one used 100 days ago');
     t.ok(plat().tenants[idWard] && plat().tenants[idA], 'the original board is never archived, nor is a board in use');
     t.ok((await req(S, '/api/operator/archives', { headers: M })).j.archives.find(a => a.id === idB).reason === 'inactivity', 'the archive says it was for lack of use');
@@ -245,6 +252,29 @@ const hasUnzip = (() => { try { execFileSync('unzip', ['-v'], { stdio: 'ignore' 
       const ar = await req(cs, '/api/operator/boards/archive', { body: { id }, headers: { cookie: cw.sam.cookie } });
       t.ok(ar.ok && zips(customDir).includes(ar.j.file) && !fs.existsSync(path.join(cs.DATA, 'archive')) && (await req(cs, '/api/operator/summary', { headers: { cookie: cw.sam.cookie } })).j.archive.dir === customDir, 'ARCHIVE_DIR sets where archives are kept');
     } finally { await cs.close(); }
+
+    // ---------- the warning always comes before the archive ----------
+    for (const [inactive, what] of [['12', 'INACTIVE_MONTHS set higher than the time to archive'], ['0', 'warnings switched off']]) {
+      const w = await startApp({ accounts: true, env: { ALLOW_NEW_BOARDS: '1', MASTER_ACCOUNT: 'sam@example.com', INACTIVE_MONTHS: inactive } });
+      try {
+        const wp = () => JSON.parse(fs.readFileSync(path.join(w.DATA, 'platform.json'), 'utf8'));
+        const m = await req(w, '/api/platform/boards/create', { body: { email: 'wes@example.com', name: 'Wes', boardName: 'Warned', password: 'board-owner-pw-1' } });
+        await wait(150);
+        await req(w, `/b/${m.j.slug}/api/auth/verify`, { body: { email: 'wes@example.com', code: w.mail.code() } });
+        const id = Object.values(wp().tenants).find(r => r.slug === m.j.slug).id, wArch = path.join(w.DATA, 'archive');
+        const warned = () => w.mail.mails.filter(x => x.to[0] === 'wes@example.com' && /still wanted/i.test(x.subject)).length;
+        await w.patchPlatform(p => { p.tenants[id].lastActive = daysAgo(inactive === '0' ? 200 : 80); });
+        await wait(2000);
+        if (inactive === '12') {
+          t.ok(warned() === 1 && wp().tenants[id] && !fs.existsSync(wArch), `with ${what}, the owner is still warned at 2 months, before the 3 months to archive`);
+          const text = w.mail.mails.find(x => x.to[0] === 'wes@example.com' && /still wanted/i.test(x.subject)).text, due = (/archived on or after (\d{4}-\d{2}-\d{2})/.exec(text) || [])[1];
+          t.ok(due && due >= new Date(Date.now() + 13 * 86_400_000).toISOString().slice(0, 10) && /restore/i.test(text), 'the email says the date from which it may be archived (at least two weeks away) and that it can be restored');
+          await w.restart(); await wait(1500);
+          t.ok(wp().tenants[id] && !fs.existsSync(wArch) && warned() === 1, 'and a day later it is still there, and not warned twice');
+        }
+        else t.ok(warned() === 0 && !wp().tenants[id] && fs.readdirSync(wArch).some(f => f.startsWith(id)), `with ${what}, an unused board is archived with no wait`);
+      } finally { await w.close(); }
+    }
 
     // ---------- the archives are in the encrypted backups ----------
     const KEY = crypto.randomBytes(32).toString('hex'), store = fs.mkdtempSync(path.join(os.tmpdir(), 'visitor-booker-bk-')), restored = fs.mkdtempSync(path.join(os.tmpdir(), 'visitor-booker-rs-'));

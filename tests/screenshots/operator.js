@@ -41,11 +41,11 @@ async function req(S, url, body, headers = {}) {
     await p.locator('.help', { hasText: /^The site/ }).first().screenshot({ path: path.join(OUT, 'operator-site.png') }); console.log('shot operator-site');
     await p.locator('.help', { hasText: /^Boards \(\d+\)/ }).last().screenshot({ path: path.join(OUT, 'operator-boards.png') }); console.log('shot operator-boards');
     await p.locator('.help', { hasText: /^Archived boards \(/ }).last().screenshot({ path: path.join(OUT, 'operator-archives.png') }); console.log('shot operator-archives');
-    await p.getByRole('button', { name: 'Archive…' }).first().click(); await wait(600);
+    await p.getByRole('button', { name: /^Archive Visit/ }).first().click(); await wait(600);
     await p.evaluate(() => document.activeElement && document.activeElement.blur()); await wait(300);
     await p.locator('.scrim:not(.closing) .sheet').last().screenshot({ path: path.join(OUT, 'operator-archive.png') }); console.log('shot operator-archive');
     await p.getByRole('button', { name: 'Keep it' }).or(p.getByRole('button', { name: 'Cancel' })).last().click(); await wait(500);
-    await p.getByRole('button', { name: 'Space…' }).first().click(); await wait(600);
+    await p.getByRole('button', { name: /^Space for / }).first().click(); await wait(600);
     await p.evaluate(() => document.activeElement && document.activeElement.blur()); await wait(300);
     await p.locator('.scrim:not(.closing) .sheet').last().screenshot({ path: path.join(OUT, 'operator-space.png') }); console.log('shot operator-space');
     await p.getByRole('button', { name: 'Close' }).last().click(); await wait(500);

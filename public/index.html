@@ -1368,6 +1368,14 @@ const ICONS = {
   trash: '<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/><path d="M10 11v6M14 11v6"/>',
   copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   cycle: '<path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>',
+  archive: '<path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
+  pause: '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>',
+  play: '<path d="M5 3l14 9-14 9z"/>',
+  power: '<path d="M18.36 6.64a9 9 0 1 1-12.73 0M12 2v10"/>',
+  drive: '<path d="M22 12H2M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11zM6 16h.01M10 16h.01"/>',
+  undo: '<path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
   bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
 };
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -7527,39 +7535,41 @@ function opSorted(list, sort) {
   const [k, dir] = String(sort || 'name:asc').split(':'), sign = dir === 'desc' ? -1 : 1;
   return list.slice().sort((a, b) => { const x = opSortValue(a, k), y = opSortValue(b, k); return sign * (typeof x === 'number' ? x - y : String(x).localeCompare(String(y))) || (a.title || '').localeCompare(b.title || ''); });
 }
-const opOwners = owners => h('div', { style: 'font-size:13.5px;margin:4px 0' }, owners && owners.length
+const opOwners = owners => h('div', { style: 'font-size:13px' }, owners && owners.length
   ? owners.map(o => h('div', { style: 'overflow-wrap:anywhere' }, h('span', { class: 'muted' }, 'Admin: '), o.name || 'No name', ', ', h('span', { class: 'muted' }, o.email || 'no email')))
   : h('span', { class: 'muted' }, 'Admin: none'));
+// A small icon button (the same square as the Users list uses). The label is read out and shown as the tooltip.
+const opIcon = (icon, label, onclick, extra = '') => h('button', { class: 'um-btn' + extra, type: 'button', 'aria-label': label, title: label, onclick, style: OP_BTN }, ic(icon));
+const OP_BTN = 'width:32px;height:32px;margin:0';
+const OP_ROW = 'display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;margin:6px 0';
 function operatorView() {
   const op = S.op;
   if (!op) return h('p', { class: 'muted' }, 'Loading…');
   const { summary: sm, boards, archives } = op;
   op.sort ||= 'name:asc';
-  const card = (title, ...kids) => h('div', { class: 'help', style: 'margin:0 0 14px' }, h('b', {}, title), ...kids);
-  const line = (a, b) => h('div', { style: 'display:flex;justify-content:space-between;gap:10px;margin:6px 0' }, h('span', { class: 'muted' }, a), h('b', { style: 'overflow-wrap:anywhere;text-align:right' }, b));
-  const counts = Object.entries(sm.boards).map(([k, n]) => `${n} ${(OP_STATUS[k] || k).toLowerCase()}`).join(', ');
-  const budget = h('input', { type: 'number', min: 0, inputmode: 'numeric', 'aria-label': 'Monthly text budget (0 for no limit)', value: sm.sms.budget || 0, style: 'max-width:9em' });
-  const months = h('input', { type: 'number', min: 0, max: 240, inputmode: 'numeric', 'aria-label': 'Archive a board after this many months of no use (0 to never)', value: sm.archive.afterMonths, style: 'max-width:9em' });
+  const card = (title, ...kids) => h('div', { class: 'help', style: 'margin:0 0 10px' }, h('b', {}, title), ...kids);
+  const line = (a, b) => h('div', { style: 'display:flex;justify-content:space-between;gap:10px;margin:3px 0' }, h('span', { class: 'muted' }, a), h('b', { style: 'overflow-wrap:anywhere;text-align:right' }, b));
+  const counts = Object.entries(sm.boards).map(([k, n]) => `${n} ${(OP_STATUS[k] || k).toLowerCase()}`).concat(sm.archive.count ? [`${sm.archive.count} archived`] : []).join(', ');
+  const budget = h('input', { type: 'number', min: 0, inputmode: 'numeric', 'aria-label': 'Monthly text budget for the whole site (0 for no limit)', value: sm.sms.budget || 0, style: 'width:5.5em;flex:none;margin:0' });
+  const months = h('input', { type: 'number', min: 0, max: 240, inputmode: 'numeric', 'aria-label': 'Archive a board after this many months of no use (0 to never)', value: sm.archive.afterMonths, style: 'width:4.5em;flex:none;margin:0' });
   const site = card('The site',
-    line('Boards', counts), line('Archived boards', String(sm.archive.count)), line('Texts this month', sm.sms.budget ? `${sm.sms.used} of ${sm.sms.budget}` : `${sm.sms.used} (no budget set)`),
+    line('Boards', counts), line('Texts this month', sm.sms.budget ? `${sm.sms.used} of ${sm.sms.budget}` : `${sm.sms.used} (no budget set)`),
     line('Texts', sm.sms.killed ? 'Paused for everyone' : sm.sms.provider ? 'Running' : 'No text service set up'),
-    h('label', { style: 'display:block;margin:10px 0 0' }, 'Monthly budget (0 for no limit) ', budget),
-    h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px;margin-top:10px' },
-      h('button', { class: 'btn', type: 'button', onclick: async () => { try { await opApi('/api/operator/sms', { budget: +budget.value || 0 }); toast('Budget saved'); await load(); } catch (e) { toast(e.message); } } }, 'Save budget'),
-      h('button', { class: sm.sms.killed ? 'btn primary' : 'btn danger', type: 'button', onclick: () => opConfirm(sm.sms.killed ? 'Let texts go out again?' : 'Stop every text now?',
-        sm.sms.killed ? 'Boards with texts on, and texts left, can send again.' : 'No board can send a text until you switch this back. Email reminders carry on.', sm.sms.killed ? 'Resume texts' : 'Pause all texts', () => opApi('/api/operator/sms', { killed: !sm.sms.killed })) }, sm.sms.killed ? 'Resume texts' : 'Pause all texts')),
-    h('label', { style: 'display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:14px 0 0' }, 'Archive a board after this many months of no use (0 for never)', months),
-    h('div', { class: 'muted', style: 'font-size:13.5px;margin:6px 0 0;overflow-wrap:anywhere' }, `Checked once a day. The site's usual is ${sm.archive.defaultMonths || 'never'}${sm.archive.defaultMonths ? ' months' : ''}. Archives are kept in ${sm.archive.dir}`),
-    h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px;margin-top:10px' },
-      h('button', { class: 'btn', type: 'button', onclick: async () => { try { await opApi('/api/operator/archive-after', { months: Math.round(+months.value) }); toast('Saved'); await load(); } catch (e) { toast(e.message); } } }, 'Save archive time')),
-    sm.erasures.length ? h('p', { class: 'muted', style: 'margin:8px 0 0' }, `${plural(sm.erasures.length, 'erasure is', 'erasures are')} running.`) : null,
-    h('details', { style: 'margin-top:8px' }, h('summary', {}, `Recent warnings from the server (${sm.errors.length})`),
+    h('div', { style: OP_ROW }, h('span', {}, 'Monthly text budget'), budget,
+      opIcon('check', 'Save budget', async () => { try { await opApi('/api/operator/sms', { budget: +budget.value || 0 }); toast('Budget saved'); await load(); } catch (e) { toast(e.message); } }),
+      opIcon(sm.sms.killed ? 'play' : 'pause', sm.sms.killed ? 'Resume texts' : 'Pause all texts', () => opConfirm(sm.sms.killed ? 'Let texts go out again?' : 'Stop every text now?',
+        sm.sms.killed ? 'Boards with texts on, and texts left, can send again.' : 'No board can send a text until you switch this back. Email reminders carry on.', sm.sms.killed ? 'Resume texts' : 'Pause all texts', () => opApi('/api/operator/sms', { killed: !sm.sms.killed })), sm.sms.killed ? '' : ' danger')),
+    h('div', { style: OP_ROW }, h('span', {}, 'Archive after'), months, h('span', {}, 'months unused'),
+      opIcon('check', 'Save archive time', async () => { try { await opApi('/api/operator/archive-after', { months: Math.round(+months.value) }); toast('Saved'); await load(); } catch (e) { toast(e.message); } })),
+    h('div', { class: 'muted', style: 'font-size:13px;margin:0 0 4px;overflow-wrap:anywhere' }, `0 means no limit for the budget, and never for archiving. Owners are emailed before a board is archived. Archives are kept in ${sm.archive.dir}`),
+    sm.erasures.length ? h('p', { class: 'muted', style: 'margin:4px 0 0' }, `${plural(sm.erasures.length, 'erasure is', 'erasures are')} running.`) : null,
+    h('details', { style: 'margin-top:4px' }, h('summary', {}, `Recent warnings from the server (${sm.errors.length})`),
       sm.errors.length ? h('ul', { style: 'margin:6px 0;padding-left:18px;font-size:13px' }, sm.errors.slice().reverse().map(e => h('li', {}, `${e.at.slice(0, 16).replace('T', ' ')}  ${e.text}`))) : h('p', { class: 'muted' }, 'None.')));
 
   // The boards: search, filter and sort act on the list already loaded, and are kept when the page is redrawn.
-  const search = h('input', { type: 'search', 'aria-label': 'Find a board by its name, address, id, or an admin\'s name or email', placeholder: 'Find by name, address or admin', value: op.q || '', style: 'flex:1 1 100%' });
-  const sel = h('select', { 'aria-label': 'Show boards', style: 'flex:1 1 45%' }, [['all', 'All boards'], ['active', 'Open'], ['suspended', 'Disabled'], ['pending', 'Waiting']].map(([v, t]) => h('option', { value: v, selected: v === (op.filter || 'all') }, t)));
-  const sortSel = h('select', { 'aria-label': 'Sort boards by', style: 'flex:1 1 45%' }, OP_SORTS.flatMap(([k, t, [up, down]]) => [[k + ':asc', `${t} (${up})`], [k + ':desc', `${t} (${down})`]]).map(([v, t]) => h('option', { value: v, selected: v === op.sort }, t)));
+  const search = h('input', { type: 'search', 'aria-label': 'Find a board by its name, address, id, or an admin\'s name or email', placeholder: 'Find a board', value: op.q || '', style: 'flex:1 1 6em;min-width:0;margin:0' });
+  const sel = h('select', { 'aria-label': 'Show boards', style: 'flex:0 1 auto;width:auto;margin:0' }, [['all', 'All'], ['active', 'Open'], ['suspended', 'Disabled'], ['pending', 'Waiting']].map(([v, t]) => h('option', { value: v, selected: v === (op.filter || 'all') }, t)));
+  const sortSel = h('select', { 'aria-label': 'Sort boards by', style: 'flex:0 1 auto;width:auto;max-width:100%;margin:0' }, OP_SORTS.flatMap(([k, t, [up, down]]) => [[k + ':asc', `${t} (${up})`], [k + ':desc', `${t} (${down})`]]).map(([v, t]) => h('option', { value: v, selected: v === op.sort }, t)));
   const list = h('div', {});
   const redraw = () => {
     op.q = search.value; op.filter = sel.value; op.sort = sortSel.value;
@@ -7568,14 +7578,15 @@ function operatorView() {
   };
   redraw();
   search.addEventListener('input', redraw); sel.addEventListener('change', redraw); sortSel.addEventListener('change', redraw);
-  const all = card(`Boards (${boards.length})`, h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:8px 0' }, search, sel, sortSel), list);
+  const all = card(`Boards (${boards.length})`, h('div', { style: OP_ROW }, search, sel, sortSel), list);
 
   const arch = archivesCard(op, archives, card);
 
   const email = textField('Their email address', { name: 'email', type: 'email', required: true, autocapitalize: 'none', spellcheck: 'false' });
   const ref = textField('A short reference (a ticket number, not a name)', { name: 'reference', required: true, maxlength: 40, autocomplete: 'off' });
   const checked = h('input', { type: 'checkbox' });
-  const erase = card('Erase someone on request', h('div', { class: 'muted', style: 'margin:2px 0 8px' }, 'For a request that came by email or post. Check who is asking first, then this runs the same erasure as "Erase me from every board". Archived boards are not searched: restore one first if the person may be on it.'),
+  const erase = h('details', { class: 'help', style: 'margin:0 0 10px' }, h('summary', {}, h('b', {}, 'Erase someone on request')),
+    h('div', { class: 'muted', style: 'margin:6px 0' }, 'For a request that came by email or post. Check who is asking first, then this runs the same erasure as "Erase me from every board". Archived boards are not searched: restore one first if the person may be on it.'),
     h('form', { onsubmit: async e => { e.preventDefault(); try { const r = await opApi('/api/operator/erase', { email: email.input.value.trim(), reference: ref.input.value.trim(), identityChecked: checked.checked }); toast('Started. Reference ' + r.requestId); email.input.value = ''; ref.input.value = ''; checked.checked = false; } catch (ex) { toast(ex.message); } } },
       email.label, ref.label, h('label', { class: 'check' }, checked, 'I have checked that this person is who they say they are'), h('div', { class: 'actions' }, h('button', { class: 'btn danger', type: 'submit' }, 'Erase them from every board'))));
   return h('div', {}, site, all, arch, erase);
@@ -7583,24 +7594,23 @@ function operatorView() {
 function boardRow(b) {
   const address = b.original ? 'The original board' : '/b/' + b.slug + '/', label = b.title || (b.original ? 'The original board' : 'Untitled board');
   const space = b.storageCapBytes ? `${fmtBytes(b.storageBytes || 0)} of ${fmtBytes(b.storageCapBytes)}${b.storageCapOverrideMb != null ? ' (set for this board)' : ''}` : `${fmtBytes(b.storageBytes || 0)}, no limit${b.storageCapOverrideMb === 0 ? ' (set for this board)' : ''}`;
-  const kids = [h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap' }, h('b', { style: 'overflow-wrap:anywhere' }, label),
-      h('div', { style: 'display:flex;align-items:center;gap:8px' }, h('span', { class: 'muted' }, OP_STATUS[b.status] || b.status),
-        !b.original && b.status !== 'archiving' ? h('button', { class: 'um-btn danger', type: 'button', 'aria-label': `Delete ${label}`, title: `Delete ${label}`, onclick: () => opDelete(b) }, ic('trash')) : null)),
-    h('div', { class: 'muted', style: 'font-size:13.5px;margin:2px 0;overflow-wrap:anywhere' }, `${b.person ? 'For ' + b.person + '  ·  ' : ''}${address}  ·  id ${b.id}`),
+  const mine = !b.original && b.status !== 'pending' && b.status !== 'archiving';
+  const set = status => () => opApi('/api/operator/boards/status', { id: b.id, status });
+  const buttons = !b.original && b.status !== 'archiving' ? h('div', { style: 'display:flex;gap:4px;flex:none' },
+    mine ? (b.status === 'active'
+      ? opIcon('power', `Disable ${label}`, () => opConfirm('Disable this board?', ['Nobody can open it, its live boards close and reminders stop. Everything is kept.', 'You can open it again at any time.'], 'Disable', set('suspended')))
+      : opIcon('play', `Open again ${label}`, () => opConfirm('Open this board again?', 'People can use it again.', 'Open it', set('active')))) : null,
+    mine ? opIcon('archive', `Archive ${label}`, () => opArchive(b)) : null,
+    mine ? opIcon('mail', `Message owners of ${label}`, () => opMessage(b)) : null,
+    mine ? opIcon('message', `Texts for ${label}`, () => opTexts(b)) : null,
+    mine ? opIcon('drive', `Space for ${label}`, () => opSpace(b)) : null,
+    opIcon('trash', `Delete ${label}`, () => opDelete(b), ' danger')) : null;
+  return h('div', { style: 'border-top:1px solid var(--line);padding:6px 0' },
+    h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:6px 10px;flex-wrap:wrap' },
+      h('div', { style: 'flex:1 1 6em;min-width:0' }, h('b', { style: 'overflow-wrap:anywhere' }, label), h('span', { class: 'muted' }, '  ' + (OP_STATUS[b.status] || b.status))), buttons),
+    h('div', { class: 'muted', style: 'font-size:13px;overflow-wrap:anywhere' }, `${b.person ? 'For ' + b.person + '  ·  ' : ''}${address}  ·  id ${b.id}`),
     opOwners(b.owners),
-    h('div', { class: 'muted', style: 'font-size:13.5px;margin:4px 0' }, `Made ${opDay(b.created)}. Last used ${opDay(b.lastActive)}. ${plural(b.accounts ?? 0, 'account', 'accounts')}, ${plural(b.visits ?? 0, 'visit', 'visits')}.`),
-    h('div', { class: 'muted', style: 'font-size:13.5px;margin:4px 0' }, `Pictures: ${space}.`),
-    h('div', { class: 'muted', style: 'font-size:13.5px;margin:4px 0' }, b.smsOn ? `Texts on: ${b.smsUsed} used${b.smsAllowance != null ? ' of ' + b.smsAllowance : ''} this month.` : 'Texts off.')];
-  if (!b.original && b.status !== 'pending' && b.status !== 'archiving') {
-    const set = status => () => opApi('/api/operator/boards/status', { id: b.id, status });
-    kids.push(h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px;margin-top:10px' },
-      b.status === 'active' ? h('button', { class: 'btn', type: 'button', onclick: () => opConfirm('Disable this board?', ['Nobody can open it, its live boards close and reminders stop. Everything is kept.', 'You can open it again at any time.'], 'Disable', set('suspended')) }, 'Disable') : h('button', { class: 'btn primary', type: 'button', onclick: () => opConfirm('Open this board again?', 'People can use it again.', 'Open it', set('active')) }, 'Open again'),
-      h('button', { class: 'btn', type: 'button', onclick: () => opArchive(b) }, 'Archive…'),
-      h('button', { class: 'btn', type: 'button', onclick: () => opMessage(b) }, 'Message owners'),
-      h('button', { class: 'btn', type: 'button', onclick: () => opTexts(b) }, 'Texts…'),
-      h('button', { class: 'btn', type: 'button', onclick: () => opSpace(b) }, 'Space…')));
-  }
-  return h('div', { style: 'border-top:1px solid var(--line);padding:10px 0' }, ...kids);
+    h('div', { class: 'muted', style: 'font-size:13px' }, `Made ${opDay(b.created)}  ·  used ${opDay(b.lastActive)}  ·  ${plural(b.accounts ?? 0, 'account', 'accounts')}, ${plural(b.visits ?? 0, 'visit', 'visits')}  ·  pictures ${space}  ·  ${b.smsOn ? `texts ${b.smsUsed}${b.smsAllowance != null ? ' of ' + b.smsAllowance : ''}` : 'texts off'}`));
 }
 function opArchive(b) {
   const name = b.title || '/b/' + b.slug + '/';
@@ -7614,7 +7624,7 @@ function opSpace(b) {
 }
 // ---- archived boards: restore, download, upload, delete ----
 function archivesCard(op, archives, card) {
-  const q = h('input', { type: 'search', 'aria-label': 'Find an archived board by its name, address, id, or an admin\'s name or email', placeholder: 'Find by name, address or admin', value: op.aq || '', style: 'flex:1 1 60%' });
+  const q = h('input', { type: 'search', 'aria-label': 'Find an archived board by its name, address, id, or an admin\'s name or email', placeholder: 'Find an archive', value: op.aq || '', style: 'flex:1 1 6em;min-width:0;margin:0' });
   const pick = h('input', { type: 'file', accept: '.zip,application/zip', style: 'display:none', 'aria-label': 'Choose an archive file to upload',
     onchange: async () => {
       const f = pick.files[0]; pick.value = '';
@@ -7635,20 +7645,19 @@ function archivesCard(op, archives, card) {
   };
   redraw(); q.addEventListener('input', redraw);
   return card(`Archived boards (${archives.length})`,
-    h('div', { class: 'muted', style: 'margin:2px 0 8px' }, 'A board packed into one zip file and taken off the site. Restore puts it back; Download keeps a copy; Upload adds one you downloaded before.'),
-    h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:8px 0' }, q, h('button', { class: 'btn', type: 'button', onclick: () => pick.click() }, 'Upload an archive…'), pick), list);
+    h('div', { style: OP_ROW }, q, opIcon('upload', 'Upload an archive', () => pick.click()), pick), list);
 }
 function archiveRow(a) {
   const label = a.title || (a.unreadable ? a.file : 'Untitled board');
-  const kids = [h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap' }, h('b', { style: 'overflow-wrap:anywhere' }, label),
-      h('button', { class: 'um-btn danger', type: 'button', 'aria-label': `Delete the archive of ${label}`, title: `Delete the archive of ${label}`, onclick: () => opDeleteArchive(a) }, ic('trash')))];
-  if (a.unreadable) kids.push(h('div', { class: 'muted', style: 'font-size:13.5px;margin:4px 0' }, `${a.file}. This file could not be read as an archive (${fmtBytes(a.size)}). It can still be downloaded or deleted.`));
-  else kids.push(h('div', { class: 'muted', style: 'font-size:13.5px;margin:2px 0;overflow-wrap:anywhere' }, `${a.person ? 'For ' + a.person + '  ·  ' : ''}/b/${a.slug}/  ·  id ${a.id}`), opOwners(a.owners),
-    h('div', { class: 'muted', style: 'font-size:13.5px;margin:4px 0' }, `Archived ${opDay(a.archivedAt)}${a.reason === 'inactivity' ? ' because nobody had used it' : ''}. Last used ${opDay(a.lastActive)}. ${plural(a.counts.accounts, 'account', 'accounts')}, ${plural(a.counts.visits, 'visit', 'visits')}. The file is ${fmtBytes(a.size)}.`));
-  kids.push(h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px;margin-top:10px' },
-    a.unreadable ? null : h('button', { class: 'btn primary', type: 'button', onclick: () => opConfirm(`Restore ${label}?`, [`It comes back at /b/${a.slug}/ exactly as it was, with its accounts, visits and pictures, and its owners can sign in again.`, 'The archive file is removed once the board is back. Download it first if you want to keep a copy.'], 'Restore it', () => opApi('/api/operator/archives/restore', { file: a.file })) }, 'Restore…'),
-    h('a', { class: 'btn', style: 'text-decoration:none;text-align:center', href: '/api/operator/archives/download?file=' + encodeURIComponent(a.file), download: a.file }, 'Download')));
-  return h('div', { style: 'border-top:1px solid var(--line);padding:10px 0' }, ...kids);
+  const buttons = h('div', { style: 'display:flex;gap:4px;flex:none' },
+    a.unreadable ? null : opIcon('undo', `Restore ${label}`, () => opConfirm(`Restore ${label}?`, [`It comes back at /b/${a.slug}/ exactly as it was, with its accounts, visits and pictures, and its owners can sign in again.`, 'The archive file is removed once the board is back. Download it first if you want to keep a copy.'], 'Restore it', () => opApi('/api/operator/archives/restore', { file: a.file }))),
+    h('a', { class: 'um-btn', style: OP_BTN, href: '/api/operator/archives/download?file=' + encodeURIComponent(a.file), download: a.file, 'aria-label': `Download the archive of ${label}`, title: `Download the archive of ${label}` }, ic('download')),
+    opIcon('trash', `Delete the archive of ${label}`, () => opDeleteArchive(a), ' danger'));
+  return h('div', { style: 'border-top:1px solid var(--line);padding:6px 0' },
+    h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:6px 10px;flex-wrap:wrap' }, h('b', { style: 'flex:1 1 6em;min-width:0;overflow-wrap:anywhere' }, label), buttons),
+    a.unreadable ? h('div', { class: 'muted', style: 'font-size:13px' }, `${a.file}. This file could not be read as an archive (${fmtBytes(a.size)}). It can still be downloaded or deleted.`)
+      : [h('div', { class: 'muted', style: 'font-size:13px;overflow-wrap:anywhere' }, `${a.person ? 'For ' + a.person + '  ·  ' : ''}/b/${a.slug}/  ·  id ${a.id}`), opOwners(a.owners),
+        h('div', { class: 'muted', style: 'font-size:13px' }, `Archived ${opDay(a.archivedAt)}${a.reason === 'inactivity' ? ' (unused)' : ''}  ·  used ${opDay(a.lastActive)}  ·  ${plural(a.counts.accounts, 'account', 'accounts')}, ${plural(a.counts.visits, 'visit', 'visits')}  ·  file ${fmtBytes(a.size)}`)]);
 }
 function opDeleteArchive(a) {
   const pw = textField('Your password', { name: 'password', type: 'password', required: true, autocomplete: 'current-password' });

@@ -87,19 +87,19 @@ async function req(S, url, body, headers = {}) {
       t.ok(await until(() => statusOf(idB) === 'active', 6000, 150) && (await req(S, `/b/${B.slug}/api/week`, null, B.owner)).ok, `${kind}: Open again lets people in`);
 
       // space limit for one board
-      await row(A.slug).getByRole('button', { name: 'Space…' }).click(); await wait(500);
+      await row(A.slug).getByRole('button', { name: /^Space for / }).click(); await wait(500);
       await p.locator('.scrim:not(.closing) .sheet input[name=capMb]').fill('5');
       await p.locator('.scrim:not(.closing) .sheet').getByRole('button', { name: 'Save' }).click();
       t.ok(await until(() => idA().storageCapMb === 5, 5000, 100), `${kind}: Space… sets a limit for one board`);
       await p.waitForSelector('text=(set for this board)', { timeout: 8000 });
       t.ok((await row(A.slug).innerText()).includes('of 5.0 MB (set for this board)'), `${kind}: and the list shows it`);
-      await row(A.slug).getByRole('button', { name: 'Space…' }).click(); await wait(500);
+      await row(A.slug).getByRole('button', { name: /^Space for / }).click(); await wait(500);
       await p.locator('.scrim:not(.closing) .sheet input[name=capMb]').fill('');
       await p.locator('.scrim:not(.closing) .sheet').getByRole('button', { name: 'Save' }).click();
       t.ok(await until(() => idA().storageCapMb === undefined, 5000, 100), `${kind}: and a blank goes back to the site's limit`);
 
       // archive, download, delete the archive, upload it again, restore
-      await row(B.slug).getByRole('button', { name: 'Archive…' }).click(); await wait(400);
+      await row(B.slug).getByRole('button', { name: /^Archive Operator/ }).click(); await wait(400);
       t.ok((await p.locator('.scrim:not(.closing) .sheet').innerText()).includes('packed into one zip file'), `${kind}: the archive sheet says what will happen`);
       await p.locator('.scrim:not(.closing) .sheet').getByRole('button', { name: 'Archive it' }).click();
       t.ok(await until(() => !idB() && zips().length === 1, 15000, 150), `${kind}: Archive packs the board into a zip and takes it off the site`);
@@ -107,7 +107,7 @@ async function req(S, url, body, headers = {}) {
       await p.waitForSelector('text=Archived boards (1)', { timeout: 8000 });
       const arcText = await p.locator('body').innerText();
       t.ok(arcText.includes('Boards (2)') && arcText.includes('Operator Board B') && arcText.includes('opb@example.com') && arcText.includes('Archived boards (1)'), `${kind}: the board moves to the Archived boards list, with its name and admin`);
-      const archRow = () => p.locator('div', { hasText: 'Operator Board B' }).filter({ has: p.getByRole('button', { name: 'Restore…' }) }).last();
+      const archRow = () => p.locator('div', { hasText: 'Operator Board B' }).filter({ has: p.getByRole('button', { name: /^Restore / }) }).last();
       // searching the archives
       await p.locator('input[aria-label^="Find an archived board"]').fill('nothing-here'); await wait(300);
       t.ok((await p.locator('body').innerText()).includes('No archive matches.'), `${kind}: the archives can be searched too`);
@@ -133,7 +133,7 @@ async function req(S, url, body, headers = {}) {
       await p.locator('input[type=file]').setInputFiles({ name: 'rubbish.zip', mimeType: 'application/zip', buffer: Buffer.from('not a zip at all, only some words') });
       await wait(1500);
       t.ok(zips().length === 1 && (await p.locator('body').innerText()).includes('Archived boards (1)'), `${kind}: something that is not an archive is refused`);
-      await archRow().getByRole('button', { name: 'Restore…' }).click(); await wait(400);
+      await archRow().getByRole('button', { name: /^Restore / }).click(); await wait(400);
       await p.locator('.scrim:not(.closing) .sheet').getByRole('button', { name: 'Restore it' }).click();
       t.ok(await until(() => !!idB() && statusOf(idB) === 'active' && zips().length === 0, 15000, 150) && (await req(S, `/b/${B.slug}/api/week`, null, B.owner)).ok, `${kind}: Restore puts the board back, open, and its owner can use it`);
       await p.waitForSelector('text=No archived boards.', { timeout: 8000 });
@@ -154,7 +154,7 @@ async function req(S, url, body, headers = {}) {
       await p.locator('.scrim:not(.closing) .sheet textarea').fill('Please look at your board.');
       await p.locator('.scrim:not(.closing) .sheet').getByRole('button', { name: 'Send' }).click();
       t.ok(await until(() => S.mail.mails.length > n && S.mail.mails.some(m => m.to[0] === 'opa@example.com' && /Please look at your board/.test(m.text)), 5000, 100), `${kind}: Message owners emails the owners`);
-      await row(A.slug).getByRole('button', { name: 'Texts…' }).click(); await wait(500);
+      await row(A.slug).getByRole('button', { name: /^Texts for / }).click(); await wait(500);
       await p.locator('.scrim:not(.closing) .sheet input[name=allowance]').fill('7');
       await p.locator('.scrim:not(.closing) .sheet').getByRole('button', { name: 'Save' }).click();
       t.ok(await until(() => idA().smsAllowance === 7, 5000, 100), `${kind}: Texts… sets the board's allowance`);

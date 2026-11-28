@@ -3229,7 +3229,7 @@ const SMS_TENANT_ALLOWANCE = Math.max(0, parseInt(process.env.SMS_TENANT_ALLOWAN
 const SMS_MONTHLY_BUDGET = Math.max(0, parseInt(process.env.SMS_MONTHLY_BUDGET || '0', 10) || 0);   // texts a month for the whole site; 0 = no limit
 const STORAGE_CAP = Math.max(0, parseFloat(process.env.STORAGE_CAP_MB ?? '200') || 0) * 1048576;       // bytes of pictures per board (not the original ward); 0 = no limit
 const VISIT_PHOTO_DAYS = Math.max(0, parseInt(process.env.VISIT_PHOTO_DAYS ?? '90', 10) || 0);          // visit pictures go this long after the visit (not the original ward); 0 = keep
-const INACTIVE_MONTHS = Math.max(0, parseInt(process.env.INACTIVE_MONTHS ?? '12', 10) || 0);            // a board nobody has used for this long gets a warning email; 0 = never
+const INACTIVE_MONTHS = Math.max(0, parseInt(process.env.INACTIVE_MONTHS ?? '2', 10) || 0);             // a board nobody has used for this long gets a warning email (always sooner than it would be archived, see warnAfterMonths); 0 = never
 const OPERATOR_EMAIL = normEmail(process.env.OPERATOR_EMAIL || ''), OPERATOR_HASH = process.env.OPERATOR_PASSWORD_HASH || '';
 
 // The last warnings the server wrote (with email addresses taken out), for the operator to see what is going wrong.
@@ -3325,12 +3325,26 @@ function touchActive() {
   const d = new Date().toISOString().slice(0, 10);
   if (rec.lastActive !== d || rec.warnedInactive) { rec.lastActive = d; delete rec.warnedInactive; savePlatform(); }
 }
+// When the owners are warned: after INACTIVE_MONTHS of no use, but always before the board would be archived (a month before, or half a month if archiving is set to 1 month).
+// 0 means no warning. With archiving off it is just INACTIVE_MONTHS.
+function warnAfterMonths() {
+  if (!INACTIVE_MONTHS) return 0;
+  const a = archiveMonths();
+  return a ? Math.min(INACTIVE_MONTHS, a > 1 ? a - 1 : 0.5) : INACTIVE_MONTHS;
+}
+const ARCHIVE_GRACE_DAYS = 14;   // a board is archived this long after its owners were warned, at the earliest
 function inactiveWarning(rec) {
-  if (!INACTIVE_MONTHS || rec.id === PLATFORM.defaultTenant || rec.warnedInactive) return;
-  const since = Date.parse(rec.lastActive || rec.created);
-  if (!(Date.now() - since > INACTIVE_MONTHS * 30.44 * 86_400_000)) return;
-  rec.warnedInactive = new Date().toISOString().slice(0, 10); savePlatform();
-  for (const to of ownerEmails()) plainMail(to, 'Is your board still wanted?', `Nobody has used your board for ${INACTIVE_MONTHS} months. Sign in to keep it. If it is not wanted, you can delete it, or download everything first, from the Admin section.`);
+  const months = warnAfterMonths();
+  if (!months || rec.id === PLATFORM.defaultTenant || rec.warnedInactive) return;
+  const lastUse = rec.lastActive || rec.created.slice(0, 10), since = Date.parse(lastUse);
+  if (!(Date.now() - since > months * 30.44 * 86_400_000)) return;
+  const today = new Date().toISOString().slice(0, 10);
+  rec.warnedInactive = today; savePlatform();
+  const a = archiveMonths();
+  const archiveOn = a ? new Date(Math.max(Date.parse(today) + ARCHIVE_GRACE_DAYS * 86_400_000, since + a * 30.44 * 86_400_000)).toISOString().slice(0, 10) : null;
+  for (const to of ownerEmails()) plainMail(to, 'Is your board still wanted?', `Nobody has used your board since ${lastUse}. Sign in to keep it.` + (archiveOn
+    ? ` If nobody uses it, it will be archived on or after ${archiveOn}: packed away and closed, so nobody can open it. The person who runs the site can restore it if you ask. You can also delete it, or download everything first, from the Admin section.`
+    : ' If it is not wanted, you can delete it, or download everything first, from the Admin section.'));
 }
 // Once a day (and when the server starts): visit pictures past their time, and warnings about boards nobody uses.
 async function dailyMaintenance() {
@@ -3636,6 +3650,8 @@ async function archiveInactive() {
   for (const [tid, rec] of Object.entries(PLATFORM.tenants)) {
     if (rec.status !== 'active' || tid === PLATFORM.defaultTenant) continue;
     if (!(Date.now() - Date.parse(rec.lastActive || rec.created) > months * 30.44 * 86_400_000)) continue;
+    // The owners are warned first (inactiveWarning), and a board is archived at least ARCHIVE_GRACE_DAYS later. With warnings off there is no wait.
+    if (warnAfterMonths() && !(rec.warnedInactive && Date.now() - Date.parse(rec.warnedInactive) >= ARCHIVE_GRACE_DAYS * 86_400_000)) continue;
     try { await archiveTenant(tid, 'inactivity'); } catch (e) { console.warn(`could not archive the unused board ${tid}:`, e.message); }
   }
 }

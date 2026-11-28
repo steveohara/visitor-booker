@@ -43,9 +43,9 @@ each board's name, who runs it (their name and email address) and a few numbers.
 
 <Screenshot src={operatorSite} alt="The Operator tab's site card, showing how many boards are open, how many are archived, the texts used this month, a monthly budget box, a box for the months of no use before a board is archived, and buttons to save them or pause all texts" caption="The site card: boards, texts, the budget and when boards are archived." />
 
-- **Monthly budget** is the most texts all boards together may send in a month. 0 means no limit. You are emailed at 50%, 80% and 100% if an operator address is set.
-- **Pause all texts** stops every text on every board at once. Email reminders carry on. **Resume texts** lets them go out again.
-- **Archive a board after this many months of no use** is explained under Archiving below.
+- **Monthly text budget** is the most texts all boards together may send in a month. 0 means no limit. You are emailed at 50%, 80% and 100% if an operator address is set.
+- **The pause button** (two bars, beside the budget) stops every text on every board at once. Email reminders carry on. It then becomes a play button, which lets texts go out again.
+- **Archive after … months unused** is explained under Archiving below. Each box has a tick button beside it that saves it.
 - **Recent warnings from the server** lists the latest problems it logged, with email addresses taken out.
 
 ### The list of boards
@@ -57,18 +57,18 @@ Each board shows its name, who it is for, its address, its admin or admins, and 
 - **Find a board:** type part of its name, address or id, or part of an admin's name or email address. The list narrows as you type.
 - **Filter and sort:** the filter shows only open, disabled or waiting boards. The sort menu puts the list in order by name, date made, when it was last used, accounts, visits, space used or status, either way round.
 
-Each board has:
+Each board has a row of icon buttons. Hold the pointer over one, or use a screen reader, to see its name. From the left:
 
-- **Disable**: nobody can open it, live boards close and reminders stop. Everything is kept. **Open again** brings it back.
-- **Archive…**: packs the board away (see below).
-- **Message owners**: sends an email to the people who own the board.
-- **Texts…**: how many texts the board may send a month, and whether texts are on.
-- **Space…**: how much room the board has for pictures.
-- **Delete…**: removes the board and everything on it, for good.
+- **Power button**: disables the board. Nobody can open it, live boards close and reminders stop. Everything is kept. It then becomes a play button, which opens the board again.
+- **Archive box**: packs the board away (see below).
+- **Envelope**: sends an email to the people who own the board.
+- **Speech bubble**: how many texts the board may send a month, and whether texts are on.
+- **Drive**: how much room the board has for pictures.
+- **Red bin**: removes the board and everything on it, for good.
 
 ### Space for one board
 
-Every board has the same room for pictures to begin with. To give one board more or less, choose **Space…** on its row, type the number of megabytes and save. Pictures and visit pictures share the number. Type **0** for no limit at all. Leave it blank to go back to the site's usual limit. The list says **(set for this board)** beside a limit you have set.
+Every board has the same room for pictures to begin with. To give one board more or less, choose the **drive** button on its row, type the number of megabytes and save. Pictures and visit pictures share the number. Type **0** for no limit at all. Leave it blank to go back to the site's usual limit. The list says **(set for this board)** beside a limit you have set.
 
 <Screenshot src={operatorSpace} alt="The Space for this board sheet, with a box for the megabytes of pictures" caption="Giving one board its own space limit." />
 
@@ -78,8 +78,10 @@ An archived board is packed into one zip file and taken off the site. Nobody can
 
 A board is archived when:
 
-1. **Nobody has used it for a while.** Once a day the site checks every open board. If nobody has signed in and used it for the number of months set on the site card (3 to begin with), it is archived. Type a different number of months and choose **Save archive time**. Type 0 to never archive a board by itself. The original board is never archived. The owners are not told.
-2. **You archive it yourself.** Choose **Archive…** on the board. The sheet says how much will be packed away. This works for open and disabled boards.
+1. **Nobody has used it for a while.** Once a day the site checks every open board. If nobody has signed in and used it for the number of months set on the site card (3 to begin with), it is archived. Change the number and press the tick beside it. Type 0 to never archive a board by itself. The original board is never archived.
+
+   The owners are emailed first, a month before the archive date (or sooner if you set a short time), and the email says the date from which the board may be archived. A board is never archived less than two weeks after that email. If anyone signs in and uses the board in that time, it is left alone.
+2. **You archive it yourself.** Choose the **archive box** on the board. The sheet says how much will be packed away. This works for open and disabled boards.
 
 <Screenshot src={operatorArchive} alt="The Archive sheet, saying the board is packed into one zip file in the archive folder and taken off the site" caption="Archiving a board by hand." />
 
@@ -93,12 +95,12 @@ The zip files are kept in the archive folder on the server. The site card says w
 
 Every archive is listed under **Archived boards**, with the board's name, address, admin, when it was archived, whether that was for lack of use, and the size of the file. You can search the list the same way as the boards.
 
-<Screenshot src={operatorArchives} alt="The Archived boards card, with a search box, an Upload an archive button, and one archived board with its admin, when it was archived and its size, and buttons to restore or download it, and a bin button" caption="Archived boards." />
+<Screenshot src={operatorArchives} alt="The Archived boards card, with a search box, an Upload an archive button, and one archived board with its admin, when it was archived and its size, and buttons to restore or download it, and a bin button" caption="Archived boards: restore, download or delete each one, or upload another." />
 
-- **Restore…**: puts the board back at the same address, with its accounts, visits and pictures. Its owners can sign in again as if nothing had happened, and it counts as used today. The archive file is removed once the board is back, so download it first if you want to keep a copy. A board cannot be restored if one with the same address is already on the site.
-- **Download**: saves the zip file to your computer.
-- **Upload an archive…**: adds a zip file you downloaded earlier (to this site or another one). The site checks every file in it first, and refuses anything that is not a board archive from this app.
-- **The bin button**: deletes the archive for good. It asks for your password and the word DELETE. No copy is kept, and the copy in the site's off-site backups goes at the next backup.
+- **Round arrow (Restore)**: puts the board back at the same address, with its accounts, visits and pictures. Its owners can sign in again as if nothing had happened, and it counts as used today. The archive file is removed once the board is back, so download it first if you want to keep a copy. A board cannot be restored if one with the same address is already on the site.
+- **Down arrow (Download)**: saves the zip file to your computer.
+- **Up arrow, beside the search box (Upload)**: adds a zip file you downloaded earlier (to this site or another one). The site checks every file in it first, and refuses anything that is not a board archive from this app.
+- **Red bin**: deletes the archive for good. It asks for your password and the word DELETE. No copy is kept, and the copy in the site's off-site backups goes at the next backup.
 
 <Aside type="caution">
   The Erase tool at the bottom of this page does not look inside archived boards. If someone asks to be erased and may be on an archived board, restore that board first, or delete its archive.

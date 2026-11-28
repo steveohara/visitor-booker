@@ -77,14 +77,16 @@ DATA_DIR/
 | Leave | An account deletes itself with its password and `DELETE`. The only owner cannot; they make someone else an owner first, or delete the board. |
 | Delete a board | An owner, with password and `DELETE`, after a sheet with real counts. The whole folder goes. A copy of `db.json` (not pictures) is kept 30 days only if asked. |
 | Download | An owner gets a zip of the board's data and pictures, without password hashes, codes or device keys. |
-| Unused | After `ARCHIVE_AFTER_MONTHS` (3) the board is archived (see Archiving). After 12 months with no signed-in use the owners are emailed once, which only happens when automatic archiving is off or set to more than 12 months. Nothing is deleted automatically. |
+| Unused | After `INACTIVE_MONTHS` (2) with no signed-in use the owners are emailed once; after `ARCHIVE_AFTER_MONTHS` (3), and at least 14 days after that email, the board is archived (see Archiving). Nothing is deleted automatically. |
 
 Removing an account always goes through `eraseAccount()`, and removing a board through `deleteTenant()` (archiving ends with it too), so there is one routine to keep correct.
 
 ## Archiving
 
 A board nobody has used for `ARCHIVE_AFTER_MONTHS` (default 3, changeable by the operator, stored as `archiveAfterMonths` in `platform.json`; 0 is never) is archived by the
-daily check, and the operator can archive any open or disabled board at once. Never the original ward. The owners are not emailed.
+daily check, and the operator can archive any open or disabled board at once. Never the original ward. For the daily check the owners are warned first (`inactiveWarning`, after
+`warnAfterMonths()`: `INACTIVE_MONTHS`, but always at least a month, or half a month, sooner than the archive time), and a board is archived at least 14 days after the warning (`ARCHIVE_GRACE_DAYS`),
+which also protects a site that has just been upgraded. With warnings off (`INACTIVE_MONTHS=0`) there is no wait. A manual archive needs neither.
 
 - **The file:** `ARCHIVE_DIR/<id>-<time>.zip` holds `archive.json` (format, the board's registry entry, its name, owners and counts), `board/db.json`,
   `board/pictures`, `board/booking-photos` and `board/backups`. Thumbnails are rebuilt. It is not encrypted and holds password hashes, so the folder is as private as `DATA_DIR`.
