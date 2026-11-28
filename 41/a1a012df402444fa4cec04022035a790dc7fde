@@ -1,0 +1,34 @@
+.kiro/steering/tech.md
+  h_32373f709924d7 30
+README.md
+  h_32373f709924d7 378,412,445
+docs/multi-tenant.md
+  h_32373f709924d7 14,89-90
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 112
+help/src/content/docs/admin-site.mdx
+  h_32373f709924d7 44,47-49,81,83
+ops/visit-booker.env.example
+  h_32373f709924d7 28
+public/index.html
+  h_32373f709924d7 7544,7552,7554-7571,7573-7593,7618
+server.js
+  h_32373f709924d7 9-10,2938-2941,2943-2986,2989-2990,2995-3007,3368-3371,3373-3374,3376,3447-3455,3458,3460,3466-3478,3536,3594,3596,3599,3601-3602,3638-3640,3756,3781-3782,3819-3821,3826-3834,4866-4872,4942
+tests/archive.test.js
+  h_32373f709924d7 92,206-219
+tests/operator-ui.test.js
+  h_32373f709924d7 151-168
+tests/zip-streaming.test.js
+  h_32373f709924d7 1-102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "41a1a012df402444fa4cec04022035a790dc7fde",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
