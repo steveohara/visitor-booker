@@ -44,11 +44,14 @@
 - Games: a word game has no `type`; `letters` and `numbers` games have a `type`. Reuse the game plumbing (`gamesInvolving`, `publicGame`,
   `gameStatus`, `finalizeGame`) rather than building a parallel one.
 
+- **AI (Timetable from a photo).** Everything is in `server.js` under "Reading a printed timetable with AI", on the pattern of the sister project's `lib/ai.js` (DigitalOcean Serverless Inference over `fetch`, OpenAI-style). It exists only with `DO_INFERENCE_API_KEY`. A read never saves: `/api/admin/timetable/read` returns a draft and `/api/admin/timetable/replace` (confirmed, checked again, safety copy first) is the only way it reaches the timetable. Every answer goes through `cleanTimetableItem()`. The model is the operator's choice for the whole site, found by testing (`aiDiscoverModels`), kept with the running cost in `platform.json` `ai`. Never log or return the key, a photo or a raw reply; `redact()` covers the key. Add or re-price a model in `AI_MODELS`.
+
 ## Frontend conventions
 
 - Build DOM with the `h(tag, attrs, ...kids)` helper. Reuse `sheet()`, `confirmSheet()`, `toast()`, `sfx()`, `api()`, `plural()`.
   Do not introduce a framework, a bundler or a new dependency for the client.
 - Keep state the user is building (tiles picked, steps taken) in a plain object, not in the DOM, so a redraw cannot lose it.
+- **Take photo uses `photoButtons()`**, never a bare file input: a computer's browser ignores `capture` and only shows its file picker, so on a computer (no touch screen) it opens the camera in the page (`cameraSheet()`), and on a phone or tablet the device's own camera screen. A sheet that holds something (a camera stream) lets it go in `close.onClose`. Escape closes every open sheet; the camera window takes Escape first so it closes only itself.
 - **Every modal is a `sheet()`** (or `confirmSheet()`). It makes the rest of the page inert while it is open (so Tab, a switch's scan and a screen reader cannot reach what is behind it) and returns focus to the button that opened it. Never append your own overlay to `document.body`. `tests/modal-focus.test.js` covers it.
 - **CSS class names must be unique.** Prefix new ones for the feature (`tg-`, `gk-`, `tk-`, `wg-`). Several bugs came from reusing
   `.help`, `.person` and `.hit`. Search the file before naming a class.

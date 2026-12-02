@@ -199,7 +199,8 @@ async function run(t, S, browser, label) {
   const times = () => p.$$eval('.ttg-time', e => e.map(x => x.innerText));
   const blocks = id => p.$$eval(`.ttg-block[data-id="${id}"]`, e => e.length);
   const gridBack = () => p.waitForSelector('.sheet h3:text-is("Timetable")');
-  t.ok(/Nothing added yet/.test(await text()) && /does not stop anyone booking/.test(await text()) && /Grandma Jane does/.test(await text()), `${label}: the sheet starts empty and says it never stops anyone booking`);
+  const intro = await p.$eval('.ttg-intro', e => e.textContent);   // on a phone it is folded behind the ? (tests/timetable-help.test.js), so read it whether shown or not
+  t.ok(/Nothing added yet/.test(await text()) && /does not stop anyone booking/.test(intro) && /Grandma Jane does/.test(intro), `${label}: the sheet starts empty and says it never stops anyone booking`);
   t.ok(!(await text()).includes('\u2014'), `${label}: no em dash on the sheet`);
 
   // ---------- the grid and its settings

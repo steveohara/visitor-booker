@@ -39,8 +39,9 @@ in parallel with 4 workers (do not raise this; more workers cause false failures
   started. Check with `lsof -ti tcp:<port>` and the process's parent before killing anything. Make every test kill its own
   server on exit, and clean up temp folders you made.
 - Accounts need `RESEND_API_KEY` set to any value and `RESEND_API_URL` pointing at a local stub that records the mail, so a test
-  can read confirmation codes. Never send real email or SMS from a test. `startApp` in `tests/helpers.js` blanks the Resend, Vonage and
-  Twilio settings unless a test sets them, and `stubServer` stands in for those services (`RESEND_API_URL`, `VONAGE_SMS_URL`, `TWILIO_API_URL`).
+  can read confirmation codes. Never send real email or SMS from a test. `startApp` in `tests/helpers.js` blanks the Resend, Vonage,
+  Twilio and DigitalOcean AI settings unless a test sets them, and `stubServer` stands in for those services (`RESEND_API_URL`, `VONAGE_SMS_URL`, `TWILIO_API_URL`).
+  The AI service has its own stand-in, `tests/fake-ai.js` (`DO_INFERENCE_URL`); never send a real photo to the real service from a test.
 
 ## Making tests reliable
 

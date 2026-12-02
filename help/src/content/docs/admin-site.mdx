@@ -11,6 +11,7 @@ import operatorDelete from '../../assets/screenshots/operator-delete.png';
 import operatorArchive from '../../assets/screenshots/operator-archive.png';
 import operatorArchives from '../../assets/screenshots/operator-archives.png';
 import operatorSpace from '../../assets/screenshots/operator-space.png';
+import operatorAi from '../../assets/screenshots/operator-ai.png';
 import {Aside} from '@astrojs/starlight/components';
 
 ## Clearing the league tables
@@ -47,6 +48,18 @@ each board's name, who runs it (their name and email address) and a few numbers.
 - **Pause all texts** (under Stop all texts) stops every text on every board at once. Email reminders carry on. The button then becomes **Resume texts**, which lets texts go out again.
 - **Email the owners after … months unused** and **Archive the board after … months unused** are explained under Archiving below. Each box has its own **Save** button.
 - **Recent warnings from the server** is a separate box at the bottom of the Operator tab. It only appears when the server has logged a problem, and it lists the latest ones with email addresses taken out.
+
+### Reading printed timetables (AI)
+
+Board admins can fill a board's timetable from a photo of the printed sheet (see [the weekly timetable](/help/admin-schedule/#filling-it-from-a-photo-of-the-printed-sheet)). The photo is read by an AI model at DigitalOcean. This card chooses which model, for every board, and shows what it has cost.
+
+<Screenshot src={operatorAi} alt="The Reading printed timetables card: a Model box set to Claude Haiku 5.5 with its price, a Save button, a note that prices are in US dollars per million tokens, a Refresh the list button, a line saying 9 models were checked and 5 can read a picture, and this month's cost" caption="Choosing the model, and what it has cost." />
+
+- **Not set up?** The card says so. Whoever looks after the server adds a key called `DO_INFERENCE_API_KEY` (a *model access key* made in the DigitalOcean control panel; the account needs prepaid credit) and restarts the app. Until then the camera button does not show on any board.
+- **Model** lists only the models this key can use **and** that can read a picture. The app finds out by asking each model DigitalOcean lists a tiny question, which costs a tiny fraction of a cent. This is done the first time you open the tab, and again whenever you choose **Refresh the list**, for example after you have allowed a new model on the key in DigitalOcean. Choose one and choose **Save**. Until you choose, Claude Haiku 5.5 is used. If the model you chose is later taken off the key, Claude Haiku 5.5 (or the first one on offer) is used instead.
+- **Prices** are shown beside each model in US dollars for a million tokens sent in and sent back. The app knows the price of some models. For any other, it says **no price yet**, and two boxes appear when you choose it so you can type its two prices from DigitalOcean's price list.
+- **The cost** under the list is this month's and the total since the start, in US dollars. It is an estimate worked out from what DigitalOcean reports. DigitalOcean's bill is the real figure. A photo that could not be used is still counted, because it was paid for.
+- Each board's row in the list below says how many timetable photos it has had read.
 
 ### The list of boards
 

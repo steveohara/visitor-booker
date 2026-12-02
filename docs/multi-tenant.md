@@ -22,8 +22,9 @@ DATA_DIR/
       backups/               daily copies of db.json (gzipped, db-DATE.json.gz), kept `BACKUP_DAYS` (14) days
 ```
 
-- `platform.json` holds board ids, addresses (slugs), join codes, status, counters (texts used, last active), the erasure log and any erasure job in
-  progress. It holds no names, emails, phone numbers or passwords. An erasure job holds the address while it runs and nothing after.
+- `platform.json` holds board ids, addresses (slugs), join codes, status, counters (texts used, timetable photos read as `aiReads`, last active), the erasure log and any erasure job in
+  progress, and `ai`: the site's choice of AI model for reading timetable photos, the models found on the key, typed prices and the running cost (tokens and dollars, by model and month).
+  It holds no names, emails, phone numbers or passwords. An erasure job holds the address while it runs and nothing after.
 - Each board's `db.json` holds its own accounts. An email only has to be unique within the board. A person on two boards has two accounts and nothing
   links them.
 - The signing key comes from `SESSION_SECRET`; each board's key is derived from it. No key is in any data file or backup. Without `SESSION_SECRET` a key is

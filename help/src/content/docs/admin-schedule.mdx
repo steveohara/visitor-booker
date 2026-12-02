@@ -13,6 +13,10 @@ import adminTimetableDrag from '../../assets/screenshots/admin-timetable-drag.pn
 import adminTimetableWeekdays from '../../assets/screenshots/admin-timetable-weekdays.png';
 import adminTimetableAdd from '../../assets/screenshots/admin-timetable-add.png';
 import adminTimetableEdit from '../../assets/screenshots/admin-timetable-edit.png';
+import adminTimetablePhotoButton from '../../assets/screenshots/admin-timetable-photo-button.png';
+import adminTimetablePhoto from '../../assets/screenshots/admin-timetable-photo.png';
+import adminTimetablePhotoCamera from '../../assets/screenshots/admin-timetable-photo-camera.png';
+import adminTimetablePhotoCheck from '../../assets/screenshots/admin-timetable-photo-check.png';
 import {Steps} from '@astrojs/starlight/components';
 
 ## Managing a slot
@@ -72,6 +76,8 @@ If the person is somewhere with a timetable of their own (a rehab unit, for exam
 
 The timetable is a grid, like a paper timetable. The days run across (Monday to Sunday) and the times run down. Things that are already on the timetable are the coloured blocks.
 
+On a tablet or a computer, a short explanation of how to use it sits under the title. On a phone it is tucked away to leave more room for the grid: choose the round **?** beside the title **Timetable** to show it, and again to hide it.
+
 <Steps>
 
 1. On the **Schedule** tab, choose **Timetable**.
@@ -87,7 +93,72 @@ The timetable is a grid, like a paper timetable. The days run across (Monday to 
 
 ### The buttons at the top right
 
-The Timetable window has two round buttons in its top right corner: **+** (**Add something**), and **X** (**Close**) in the right most place. Point at a button with a mouse, or move to it with the keyboard, and a small label says what it is. Escape also closes the window.
+The Timetable window has round buttons in its top right corner: **+** (**Add something**), and **X** (**Close**) in the right most place. If the site is set up to read photos, there is also a **camera** button (**Fill the timetable from a photo**) to the left of them. Point at a button with a mouse, or move to it with the keyboard, and a small label says what it is. Escape also closes the window.
+
+<Screenshot src={adminTimetablePhotoButton} alt="The top of the Timetable window on a phone: its name and a round question mark, then three round buttons, a camera, a plus and a cross" caption="The camera button fills the timetable from a photo." width={404} />
+
+### Filling it from a photo of the printed sheet
+
+If the staff print the week's timetable on paper, you can take a photo of it instead of typing it all in. The app reads the photo and shows you what it found. **Nothing on the timetable changes until you say so.**
+
+<Steps>
+
+1. On the **Schedule** tab, choose **Timetable**, then the **camera** button at the top right.
+2. Choose **Take photo** to use the camera, or **Choose picture** to use a photo you already have. On a phone or iPad, Take photo opens the camera. On a computer, it opens the computer's camera in a window: hold the sheet up to it and choose **Take photo** there. The first time, the browser asks if the site may use the camera. Choose **Allow**.
+3. Wait while it is read. This can take up to a minute. Choose **Stop and go back** if you change your mind.
+4. Check the summary. It lists everything it found, with the times, the days and any detail, in time order.
+5. Choose **Replace the timetable** to use it, or **Keep what I have** to leave the timetable as it is. **Try another photo** starts again.
+
+</Steps>
+
+<Screenshot src={adminTimetablePhoto} alt="Fill it from a photo: tips for taking the photo, a note that the picture is sent to an AI service and not kept, and Take photo, Choose picture and Back buttons" caption="The first step. Take a photo, or choose one." width={320} />
+
+<Screenshot src={adminTimetablePhotoCamera} alt="The Take a photo window on a computer: the camera's live picture of a printed timetable held up to it, a line saying to hold the page flat with all of it in view, and Cancel and Take photo buttons" caption="On a computer, the camera opens in a window." width={540} />
+
+If the camera on a computer cannot be used, the window says why (the camera was not allowed, there is no camera, or another app is using it) and offers **Choose a picture instead**. To allow a camera you turned down, open the browser's settings for this site and allow the camera.
+
+For a good result:
+
+- Lay the sheet flat in good light, with the whole page in the picture and in focus.
+- If the sheet has the patient's name, date of birth or hospital number on it, fold that part over or keep it out of the picture.
+
+What it does with the sheet:
+
+- **No day names?** If the columns have no headings, the first column is taken to be Monday, the next Tuesday, and so on. The summary says so in a box at the top, so you can check.
+- **Five days or seven:** both are fine. A sheet with five columns is read as Monday to Friday.
+- **Shaded blocks:** cells that touch and have the same background shade are read as one block, however many rows and days it covers. Its words are read together, even when they are spread over several cells. For example, a light grey band across the week with *Morning* in one column and *Care* in another becomes one entry, **Morning Care**, on every day the band covers. If the band ends at a different time on some days, those days get their own entry.
+- **Who and what:** in a block such as *9.30 to 10:15, Kerry, Physio*, the activity (**Physio**) becomes the name, the person (**Kerry**) becomes the detail, and the times come from what is written in the block.
+- **Just a name, or no times:** a block with only a name (such as *Kerry*) is still put on the timetable, with the name as what is happening. A block with no times written in it takes its times from the rows it covers.
+- **Afternoon times** written without pm (such as *3:15*) are read as afternoon times.
+- **One thing on several days** (lunch every weekday, say) becomes one entry with all those days, just as if you had typed it.
+- **Handwriting** is read too, but each thing read from handwriting is marked **Handwritten**, because it is the easiest to misread.
+- **Anything it is not sure of** is left out rather than guessed. The summary lists it under **Things the AI could not read**, or under **left out** with the reason (for example, an end time before its start time). You can add those by hand afterwards.
+
+<Screenshot src={adminTimetablePhotoCheck} alt="Check what was found: notes that the sheet had no day names, that one thing was handwritten and that a note could not be read, then the five things found with their times and days, one marked Handwritten, a line saying this replaces the 3 things on the timetable now with these 5, what is on it now, and Keep what I have, Replace the timetable and Try another photo buttons" caption="The summary. Check it before you replace anything." width={320} />
+
+When you choose **Replace the timetable**:
+
+- **Everything** on the timetable now is taken off and the things in the summary are put on. The summary says how many go and how many come, and **What is on it now** opens to show you what is there before you decide.
+- A **copy of all the board's information is saved first**, so whoever runs the site can put the old timetable back if it was a mistake.
+- **Colours are chosen for you**, so the week is easy to take in at a glance. The summary shows each thing in its colour. You can change any of them afterwards.
+  - **Green** for anything to do with physiotherapy (Physio, Hydrotherapy), even when it is the first thing in the day.
+  - **Grey** for the routine of the week: something at the same time on every day, or every weekday, of the sheet (such as Lunch), or something that starts the day on every weekday of the sheet (such as Morning Care).
+  - **Red** for a one-off: something on one day only, whose name is not on any other day.
+  - **Standard** for everything else (such as OT on several days).
+  - The summary says each colour in words too, after the days.
+- Styles (bold, italic, strikethrough) are not read from the photo.
+- Bookings are not affected.
+- If the timetable is empty, the button says **Add these to the timetable** instead, because there is nothing to replace.
+
+If it goes wrong:
+
+- **"Nothing could be read"** means the photo did not look like a timetable or was too unclear. Your timetable has not changed. Try again with the whole sheet flat and in focus.
+- **"The AI service is busy"** or a similar message: wait a minute and try again.
+- **"The AI ran out of room"**: the sheet was too much for the model in one go. Try again, or ask whoever runs the site to choose another model.
+- **"That is a lot of photos in a short time"**: each board can have 10 photos read in an hour. Wait a little.
+- **No camera button?** The site is not set up to read photos. Whoever runs the site can set it up (see [Resets and running the whole site](/help/admin-site/)).
+
+The photo is sent to an AI service run by DigitalOcean to be read, and is not kept by this site. See the [privacy notice](/help/privacy/).
 
 ### Choosing what the grid shows
 
@@ -102,7 +173,7 @@ The **Dragging** (Move or Copy) and **Weekend** (Show or Hide) switches sit toge
 
 Each thing on the timetable can have a **colour** and a **style**, so the important ones stand out. Open it (tap its block) and choose from the two sections under **More detail**.
 
-- **Colour:** **Standard**, **Red**, **Orange**, **Green**, **Teal**, **Purple** or **Grey**. Standard is how things looked before colours were added. Grey is a quiet choice for things that matter less: in the slot list it is written in a light grey.
+- **Colour:** **Standard**, **Red**, **Orange**, **Green**, **Purple** or **Grey**. (Teal was taken away because it looked too much like Green. Anything that was Teal now shows as Green.) Standard is how things looked before colours were added. Grey is a quiet choice for things that matter less: in the slot list it is written in a light grey.
 - **Style:** any of **Bold**, **Italic** and **Strikethrough** on the name. For example, you could strike through something that is cancelled this week.
 - A line headed **How visitors will see it** shows the result as you choose, so you can try things out before you save.
 

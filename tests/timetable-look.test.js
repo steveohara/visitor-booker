@@ -22,7 +22,9 @@ async function run(t, S, browser, label) {
   r = await add({ ...base, id: x.id, title: 'Look' });
   x = (await stored())[0];
   t.ok(r.ok && !('color' in x) && !('bold' in x) && !('italic' in x) && !('strike' in x), `${label}: saving again without them takes them off, so a plain entry stores nothing extra (${Object.keys(x).join()})`);
-  for (const c of ['orange', 'green', 'teal', 'purple', 'grey', 'red']) { await add({ ...base, id: x.id, color: c }); t.ok((await stored())[0].color === c, `${label}: ${c} is accepted`); }
+  await add({ ...base, id: x.id, color: 'teal' });
+  t.ok((await stored())[0].color === 'green', `${label}: Teal is no longer a colour, and an entry sent with it is saved as Green`);
+  for (const c of ['orange', 'green', 'purple', 'grey', 'red']) { await add({ ...base, id: x.id, color: c }); t.ok((await stored())[0].color === c, `${label}: ${c} is accepted`); }
   for (const bad of ['pink', 'gray', 'Grey', 'Red', 'RED', '', 'standard', '<script>', 'red; background:url(x)', 7, null, ['red']]) {
     await add({ ...base, id: x.id, color: bad });
     if ('color' in (await stored())[0]) { t.ok(false, `${label}: ${JSON.stringify(bad)} should not be accepted as a colour`); }
@@ -50,8 +52,8 @@ async function run(t, S, browser, label) {
   await p.click('.ttg-cell >> nth=0'); await p.waitForSelector('.sheet h3:has-text("Add to the timetable")');
   const names = await p.$$eval('.tt-looks:nth-of-type(1) label, .tt-looks label', e => e.map(l => l.innerText.trim()));
   const radios = await p.$$eval('input[name="ttcolour"]', e => e.map(i => [i.value, i.checked]));
-  t.ok(radios.length === 7 && radios[0][0] === '' && radios[0][1] === true && radios.slice(1).every(a => a[1] === false), `${label}: a new entry offers Standard and six colours, with Standard chosen (${radios.map(a => a[0] || 'standard').join()})`);
-  t.ok(names.slice(0, 7).join() === 'Standard,Red,Orange,Green,Teal,Purple,Grey' && names.slice(7).join() === 'Bold,Italic,Strikethrough', `${label}: each is named in words, not only by its colour (${names.join()})`);
+  t.ok(radios.length === 6 && radios[0][0] === '' && radios[0][1] === true && radios.slice(1).every(a => a[1] === false), `${label}: a new entry offers Standard and five colours (no Teal), with Standard chosen (${radios.map(a => a[0] || 'standard').join()})`);
+  t.ok(names.slice(0, 6).join() === 'Standard,Red,Orange,Green,Purple,Grey' && names.slice(6).join() === 'Bold,Italic,Strikethrough', `${label}: each is named in words, not only by its colour (${names.join()})`);
   t.ok(await p.locator('.tt-looks input[type=checkbox]').count() === 3 && await p.locator('.tt-looks input[type=checkbox]:checked').count() === 0, `${label}: and three style boxes, none ticked`);
   await p.fill('.ttg-form input[maxlength="60"]', 'Art group');
   const pv = () => p.$eval('.tt-preview li', e => ({ cls: e.className, b: e.querySelector('b').className, text: e.innerText.replace(/\s+/g, ' ').trim(), color: getComputedStyle(e).color, weight: getComputedStyle(e.querySelector('b')).fontWeight, deco: getComputedStyle(e.querySelector('b')).textDecorationLine, style: getComputedStyle(e.querySelector('b')).fontStyle }));
@@ -98,6 +100,15 @@ async function run(t, S, browser, label) {
   t.ok(p.errs.length === 0, `${label}: no page errors in the admin ${p.errs.join(' | ')}`);
   await p.ctx.close();
 
+  // ---------- an entry saved as Teal before it was dropped is shown as Green
+  await clear();
+  await add({ title: 'Old teal', days: [0, 1, 2, 3, 4, 5, 6], start: '09:00', end: '09:30' });
+  await S.patchDb(d => { for (const e of d.config.timetable) e.color = 'teal'; });
+  const ot = await openAs(browser, S, null, { viewport: { width: 430, height: 1100 }, scale: 1 });
+  await ot.waitForSelector('section.day .tt-day, section.day .tt-slot'); await wait(600);
+  const cls = await ot.locator('li', { hasText: 'Old teal' }).first().getAttribute('class');
+  t.ok(/tc-green/.test(cls || ''), `${label}: an entry still saved as Teal shows as Green (${cls})`);
+  await ot.ctx.close();
   // ---------- Book a visit page and the week popup, light and dark
   await clear();
   await add({ title: 'Physiotherapy', days: [0, 1, 2, 3, 4, 5, 6], start: '11:00', end: '12:00', color: 'red', bold: true, note: 'Gym' });
@@ -115,6 +126,14 @@ async function run(t, S, browser, label) {
     t.ok(by('Reading').d === 'none' && by('Reading').s === 'normal' && by('Reading').color !== expect.red, `${label}, ${scheme}: a plain entry is as it was (${by('Reading').color})`);
     t.ok(by('Quiet').color === expect.grey, `${label}, ${scheme}: Grey is a light grey as writing in the slot lists (${by('Quiet').color})`);
     t.ok(by('Physiotherapy').note !== by('Physiotherapy').color, `${label}, ${scheme}: and the detail line stays muted`);
+    // the detail runs on after the name, on the same line, in the muted colour, wherever the entry is shown in the schedule (under a slot or at the foot of the day)
+    const lines = await v2.$$eval('section.day .tt-slot li, section.day .tt-day li', els => els.filter(l => l.querySelector('.tt-what small')).map(l => {
+      const b = l.querySelector('.tt-what b').getBoundingClientRect(), n = l.querySelector('.tt-what small').getBoundingClientRect();
+      return { sameLine: Math.abs(n.bottom - b.bottom) < 4 && n.left >= b.right - 1, note: getComputedStyle(l.querySelector('.tt-what small')).color, muted: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() };
+    }));
+    const probe = await v2.evaluate(() => { const e = document.createElement('span'); e.style.color = 'var(--muted)'; document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; });
+    t.ok(lines.length > 0 && lines.every(x => x.sameLine), `${label}, ${scheme}: in the schedule the detail sits on the same line as the name (${lines.length} checked)`);
+    t.ok(lines.every(x => x.note === probe), `${label}, ${scheme}: in the muted colour (${lines[0] && lines[0].note}), not the entry's own`);
     // the week popup: the colour tints the block
     await v2.click('.tt-week'); await v2.waitForSelector('.ttv-block'); await wait(700);
     const pb = await v2.locator('.ttv-block:has(b:text-is("Physiotherapy"))').first().evaluate(e => ({ cls: e.className, bl: getComputedStyle(e).borderLeftColor, w: getComputedStyle(e.querySelector('b')).fontWeight }));

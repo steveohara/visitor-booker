@@ -220,8 +220,8 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 /* What a timetable entry can look like (the admin picks it in the Timetable form): one of seven colours (the first, Standard, is no class at all) and any
    of bold, italic and strikethrough on its name. A colour is --tc. In the grids and the week popup it tints the block's background; in the slot lists on
    the Book a visit page it is the colour of the writing. The dark mode values are lighter so the writing still reads on the dark page. */
-.tc-red{--tc:#c62828}.tc-orange{--tc:#b45309}.tc-green{--tc:#1b7f3c}.tc-teal{--tc:#0f766e}.tc-purple{--tc:#6d28d9}.tc-grey{--tc:#3b4252}
-@media (prefers-color-scheme:dark){.tc-red{--tc:#ff8a80}.tc-orange{--tc:#fbbf6a}.tc-green{--tc:#6fd98f}.tc-teal{--tc:#5eead4}.tc-purple{--tc:#c4a5ff}.tc-grey{--tc:#d5d9e6}}
+.tc-red{--tc:#c62828}.tc-orange{--tc:#b45309}.tc-green{--tc:#1b7f3c}.tc-purple{--tc:#6d28d9}.tc-grey{--tc:#3b4252}
+@media (prefers-color-scheme:dark){.tc-red{--tc:#ff8a80}.tc-orange{--tc:#fbbf6a}.tc-green{--tc:#6fd98f}.tc-purple{--tc:#c4a5ff}.tc-grey{--tc:#d5d9e6}}
 .tt-list li[class*="tc-"],.tt-slot li[class*="tc-"]{color:var(--tc)}
 .tt-slot li[class*="tc-"] b .ic{color:inherit}
 /* Grey as writing is a light grey (the quietest choice), not the darker grey that tints a block in the grids. */
@@ -295,8 +295,31 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 /* The Timetable editor's header: its name, then Add something (+) and Close (X), Close right most. Round icon buttons like the week popup's X. */
 .ttg-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .ttg-top h3{flex:1 1 auto;min-width:0}
+/* The title and, on a phone, the ? that shows how to use the timetable. The ? is a 44 px round button like the others in the header, but quieter. */
+.ttg-name{flex:1 1 auto;min-width:0;display:flex;align-items:flex-start;gap:8px}
+.ttg-name h3{flex:0 1 auto;margin:0}
+.ttg-q{display:none;flex:none;width:44px;height:44px;margin:-6px 0 0;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--glass);color:var(--muted);font-family:inherit;font-size:19px;font-weight:700;line-height:1;cursor:pointer}
+.ttg-q.on{background:var(--accent);border-color:transparent;color:#fff}
+.ttg-q:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (max-width:640px){.ttg-q{display:inline-flex;align-items:center;justify-content:center}.ttg-intro:not(.open){display:none}}
 .ttg-ibs{flex:none;display:flex;gap:8px;margin:-6px -4px 0 0}
 .ttg-ibs .ttg-ib{margin:0}
+/* Fill the timetable from a photo: the first screen (what to do), the wait, and the check of what was found. They scroll inside the window like the other forms. */
+.ttg-scan-box ul{margin:6px 0 10px;padding-left:20px;font-size:14px}
+.ttg-scan-box .pic-add{margin:12px 0 4px}
+.ttg-wait{display:flex;flex-direction:column;align-items:center;gap:6px;padding:26px 8px;text-align:center}
+.ttg-wait .ic{width:40px;height:40px;color:var(--accent)}
+.ttg-note{margin:8px 0;padding:10px 12px;border:1px solid var(--line-strong);border-left:4px solid var(--accent);border-radius:10px;background:var(--glass);font-size:14px}
+.ttg-note.warn{border-left-color:#d97706}
+.ttg-note ul{margin:4px 0 0;padding-left:18px}
+.ttg-found{margin:6px 0 10px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.ttg-found li{padding:5px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.ttg-found li:first-child{border-top:0}
+.ttg-found .tt-what{display:flex;flex-direction:column;min-width:0;flex:1 1 8em}
+.ttg-found small{color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+.ttg-found .ttg-hand{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:700}
+.ttg-now{margin:6px 0;font-size:14px}
+.ttg-now summary{cursor:pointer}
 .ttg-ib.primary{background:var(--grad);border-color:transparent;color:#fff;box-shadow:var(--glow)}
 .ttg-ib.primary:hover{background:var(--grad);filter:brightness(1.08)}
 @media (min-width:700px){.ttv{grid-template-columns:48px repeat(var(--ttv-n,7),minmax(0,1fr))}.ttv-head{font-size:14px}.ttv-time{font-size:11px}.ttv-block{font-size:13px;padding:3px 6px}.ttv-block small{font-size:11.5px}}
@@ -304,6 +327,8 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .tt-list .tt-what b,.tt-slot .tt-what b{font-weight:500}
 .tt-list .tt-what small,.tt-slot .tt-what small{font-size:12px}
 .tt-what small{display:block;color:var(--muted);font-size:13px;font-weight:400}
+/* In the schedule (under a slot, and at the foot of a day) the detail runs on after the name, on the same line, in the muted colour (whatever the entry's colour). */
+.tt-slot .tt-what small,.tt-day .tt-what small{display:inline;margin-left:2px;color:var(--muted)}
 .tt-days,.tt-looks{display:flex;flex-wrap:wrap;gap:8px;margin:13px 0 0;padding:0;border:0;min-width:0}
 .tt-days legend,.tt-looks legend{padding:0;margin:0 0 2px;font-weight:650;font-size:14.5px}
 .tt-chip{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:58px;min-height:46px;margin:0;padding:0 12px;border:1px solid var(--line-strong);border-radius:13px;background:var(--card);font-weight:600;cursor:pointer}
@@ -592,6 +617,14 @@ textarea{min-height:70px;resize:vertical}
 .pic-add .btn{flex:1 1 140px}
 .pic-add input[type=file]{display:none}
 .pic-add[hidden]{display:none}
+/* The camera in the page (cameraSheet), for a computer: the live picture fills the width, never taller than most of the window, not mirrored. */
+.pcam-frame{background:#000;border-radius:12px;overflow:hidden;display:flex;justify-content:center;margin:8px 0}
+.pcam-video{display:block;width:100%;max-height:min(60vh,540px);object-fit:contain;background:#000}
+.pcam-status{margin:6px 0;font-size:14px}
+.pcam-status.pcam-problem{color:var(--ink);padding:10px 12px;border:1px solid var(--line-strong);border-left:4px solid #d97706;border-radius:10px;background:var(--glass)}
+.pcam .actions .btn.primary{flex:2 1 auto}
+.pcam>.btn[hidden]{display:none}
+.pcam>.btn{width:100%;margin-top:10px}
 .scrim.top{z-index:40}
 .confirm-preview{display:block;max-width:100%;max-height:34vh;margin:8px auto;border-radius:14px;object-fit:contain}
 .confirm-card{margin:8px 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--taken)}
@@ -1350,6 +1383,7 @@ const ICONS = {
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
   users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
   grip: '<path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke-width="3"/>',
+  camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
   x: '<path d="M18 6L6 18M6 6l12 12"/>',
   week: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 9v12M13 9v12M18 9v12"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
@@ -1585,6 +1619,7 @@ function sheet(...content) {
   let letGo = null;
   const close = () => {
     OVERLAYS.delete(close);
+    if (close.onClose) { const f = close.onClose; close.onClose = null; f(); }   // a sheet that holds something (the camera) lets it go however it is closed
     if (letGo) { letGo(); letGo = null; }
     const a = document.activeElement;
     if (opener && opener.isConnected && /^(BUTTON|A|SUMMARY)$/.test(opener.tagName) && (a === document.body || scrim.contains(a))) opener.focus({ preventScroll: true });
@@ -1659,21 +1694,74 @@ function resizeImage(file, maxDim, quality) {
   });
 }
 
-// Take-a-photo / choose-a-photo buttons. On phones the first opens the camera; elsewhere it falls back to a file picker.
-// onPick receives a resized JPEG data URL.
-function photoButtons(onPick, label = 'Add a picture') {
+// Take-a-photo / choose-a-photo buttons. On a phone or tablet, Take photo uses the device's own camera screen (a file input with `capture`). A computer's
+// browser ignores `capture` and only offers its file picker, so there Take photo opens the camera in the page instead (cameraSheet), with a live picture and a
+// button to take it. Choose picture is the file picker everywhere.
+// onPick receives a resized JPEG data URL. A picture of a page of small print needs more pixels than a snapshot of a visit, so the caller may ask for a larger size.
+const nativeCamera = () => matchMedia('(any-pointer:coarse)').matches || !navigator.mediaDevices?.getUserMedia;
+function photoButtons(onPick, label = 'Add a picture', maxDim = 1600, quality = 0.8) {
+  const use = async file => { try { await onPick(await resizeImage(file, maxDim, quality)); } catch (err) { toast(err.message); } };
   const handle = async e => {
     const file = e.target.files[0];
     e.target.value = '';
     if (!file) return;
-    try { await onPick(await resizeImage(file, 1600, 0.8)); } catch (err) { toast(err.message); }
+    await use(file);
   };
   const cam = h('input', { type: 'file', accept: 'image/*', capture: 'environment', onchange: handle });
   const lib = h('input', { type: 'file', accept: 'image/*', onchange: handle });
   return h('div', { class: 'pic-add' },
-    h('button', { class: 'btn', type: 'button', onclick: () => cam.click() }, '📷 Take photo'),
+    h('button', { class: 'btn', type: 'button', onclick: () => nativeCamera() ? cam.click() : cameraSheet(use, () => lib.click()) }, '📷 Take photo'),
     h('button', { class: 'btn', type: 'button', onclick: () => lib.click() }, `🖼️ ${label}`),
     cam, lib);
+}
+// The camera in the page, for a computer (see photoButtons): a live picture, Take photo, and Cancel. The picture is taken at the camera's full size and then made
+// smaller like any chosen file. It is not mirrored, so writing reads the right way round. The camera is switched off however the sheet closes. If the camera
+// cannot be used, it says why in words and offers to choose a picture instead (onChoose).
+async function cameraSheet(onFile, onChoose) {
+  const video = h('video', { class: 'pcam-video', autoplay: true, muted: true, playsinline: true, 'aria-label': 'What the camera sees' });
+  const status = h('p', { class: 'muted pcam-status', role: 'status' }, 'Starting the camera…');
+  const shoot = h('button', { class: 'btn primary', type: 'button', disabled: true }, '📷 Take photo');
+  const cancel = h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel');
+  const choose = h('button', { class: 'btn', type: 'button', hidden: true, onclick: () => { close(); onChoose(); } }, '🖼️ Choose a picture instead');
+  const close = sheet(h('div', { class: 'pcam' }, h('h3', {}, 'Take a photo'), h('div', { class: 'pcam-frame' }, video), status, h('div', { class: 'actions' }, cancel, shoot), choose));
+  let stream = null;
+  // Escape closes every open sheet (see sheet()). This window is opened from another (the Timetable's photo screen), so it takes Escape first and closes
+  // only itself: the person goes back to where they were, not out of the Timetable.
+  const escOnly = e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); } };
+  window.addEventListener('keydown', escOnly, true);
+  close.onClose = () => { window.removeEventListener('keydown', escOnly, true); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null; };
+  const fail = msg => { status.textContent = msg; status.classList.add('pcam-problem'); status.setAttribute('role', 'alert'); choose.hidden = false; shoot.hidden = true; choose.focus({ preventScroll: true }); };
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    if (!close.onClose) { s.getTracks().forEach(t => t.stop()); return; }   // closed while the browser was asking
+    stream = s; video.srcObject = s;
+    await video.play().catch(() => {});
+    await new Promise(r => video.videoWidth ? r() : video.addEventListener('loadedmetadata', r, { once: true }));
+    status.textContent = 'Hold the page flat in front of the camera, with all of it in view, then choose Take photo.';
+    shoot.disabled = false;
+    const aim = () => { if (shoot.isConnected && !shoot.disabled) shoot.focus({ preventScroll: true }); };
+    aim(); setTimeout(aim, 80);   // after sheet()'s own first focus (50 ms), which would otherwise land on Cancel
+  } catch (e) {
+    if (!close.onClose) return;
+    const n = e && e.name;
+    fail(n === 'NotAllowedError' || n === 'SecurityError' ? 'The camera was not allowed. To use it, allow the camera for this site in your browser\u2019s settings, then try again. Or choose a picture instead.'
+      : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'No camera was found on this computer. You can choose a picture instead.'
+      : n === 'NotReadableError' ? 'The camera is being used by another app. Close it and try again, or choose a picture instead.'
+      : 'The camera could not be started. You can choose a picture instead.');
+    return;
+  }
+  shoot.addEventListener('click', () => {
+    if (shoot.disabled) return;
+    shoot.disabled = true;   // one picture per press, however long the press
+    const c = document.createElement('canvas');
+    c.width = video.videoWidth; c.height = video.videoHeight;
+    c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+    c.toBlob(blob => {
+      close();
+      if (!blob) return toast('The photo could not be taken. Try again.');
+      onFile(new File([blob], 'camera.jpg', { type: 'image/jpeg' }));
+    }, 'image/jpeg', 0.92);
+  });
 }
 
 // ---------- data ----------
@@ -2260,8 +2348,10 @@ function dayCard(day, today, maxDate, admin, i) {
 // An entry is { id, days: [0-6, 0 = Sunday], start, end, title, note }; config.timetable holds them all and a day shows the ones for its weekday.
 const TT_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], TT_ORDER = [1, 2, 3, 4, 5, 6, 0];
 // The seven colours an entry can have (the first, Standard, is how entries looked before colours, and stores nothing), and the text styles.
-const TT_COLORS = [['', 'Standard'], ['red', 'Red'], ['orange', 'Orange'], ['green', 'Green'], ['teal', 'Teal'], ['purple', 'Purple'], ['grey', 'Grey']];
-const ttColour = x => x && TT_COLORS.some(c => c[0] && c[0] === x.color) ? 'tc-' + x.color : '';
+const TT_COLORS = [['', 'Standard'], ['red', 'Red'], ['orange', 'Orange'], ['green', 'Green'], ['purple', 'Purple'], ['grey', 'Grey']];
+// Teal was dropped (too close to Green): an older entry that still has it is shown as Green, and the server saves it as Green when it is next changed.
+const ttColourOf = x => x && x.color === 'teal' ? 'green' : x && x.color;
+const ttColour = x => x && TT_COLORS.some(c => c[0] && c[0] === ttColourOf(x)) ? 'tc-' + ttColourOf(x) : '';
 const ttText = x => x ? [x.bold && 'tx-b', x.italic && 'tx-i', x.strike && 'tx-s'].filter(Boolean).join(' ') : '';
 const ttFor = (date, c = S.data.config) => {
   const wd = D(date).getUTCDay();
@@ -2275,7 +2365,7 @@ function timetableBlock(items, partial) {
     h('h3', { class: 'tt-head' }, ic('cal'), partial ? 'Also on the timetable' : who ? `${who}'s timetable` : 'Timetable', h('small', {}, 'for information only')),
     h('ul', { class: 'tt-list' }, items.map(x => h('li', { class: ttColour(x) },
       h('time', {}, `${x.start}–${x.end}`),
-      h('span', { class: 'tt-what' }, h('b', { class: ttText(x) }, x.title), x.note ? h('small', {}, x.note) : null)))));
+      h('span', { class: 'tt-what' }, h('b', { class: ttText(x) }, x.title), x.note ? [' ', h('small', {}, x.note)] : null)))));
 }
 // Under a visiting slot: the things that start in it and the things that end in it, each with its time. A slot runs from its start up to, but not
 // including, its end, so something that starts at 11:00 belongs to the 11:00 slot, and something that ends at 11:00 to the 10:00 slot.
@@ -2289,7 +2379,7 @@ function timetableInSlot(items, s, placed) {
     const [label, time] = starts && ends ? [null, `${x.start}–${x.end}`] : starts ? ['Starts', x.start] : ['Ends', x.end];
     rows.push(h('li', { class: ttColour(x) },
       h('time', {}, label ? [h('small', {}, label), ' '] : null, time),
-      h('span', { class: 'tt-what' }, h('b', { class: ttText(x) }, ic('cal'), x.title), x.note ? h('small', {}, x.note) : null)));
+      h('span', { class: 'tt-what' }, h('b', { class: ttText(x) }, ic('cal'), x.title), x.note ? [' ', h('small', {}, x.note)] : null)));
   }
   return rows.length ? h('ul', { class: 'tt-slot', 'aria-label': 'On the timetable, for information only' }, rows) : null;
 }
@@ -2349,6 +2439,7 @@ function timetableSheet() {
   const view = ttgView();
   let scroll = null;   // where the grid was scrolled to when the form opened, so coming back does not jump
   let opened = false;
+  let helpOpen = false;   // the explanation on a phone (the ? beside the title)
   const box = h('div', { class: 'ttg-box' });
   const close = sheet(box);
   box.closest('.sheet').classList.add('ttg-sheet');
@@ -2544,6 +2635,19 @@ function timetableSheet() {
     };
     const add = h('button', { class: 'ttg-ib primary ttg-add', type: 'button', 'aria-label': 'Add something', title: 'Add something', onclick: () => { remember(); paintEdit(null, null); } }, ic('plus'));
     const closeBtn = h('button', { class: 'ttg-ib ttg-close', type: 'button', 'aria-label': 'Close', title: 'Close', onclick: () => close() }, ic('x'));
+    // On a phone the explanation under the title is folded away to leave room for the grid, and the ? beside the title shows or hides it. A tablet or a
+    // computer always shows it, and has no ? (see .ttg-intro and .ttg-q in the CSS). Whether it is open lasts while the window is open.
+    const helpBtn = h('button', { class: 'ttg-q', type: 'button', 'aria-controls': 'ttg-intro', 'aria-expanded': helpOpen, 'aria-label': helpOpen ? 'Hide how to use the timetable' : 'How to use the timetable',
+      title: helpOpen ? 'Hide how to use the timetable' : 'How to use the timetable', onclick: () => {
+        helpOpen = !helpOpen;
+        const intro = box.querySelector('.ttg-intro'); if (intro) intro.classList.toggle('open', helpOpen);
+        helpBtn.setAttribute('aria-expanded', String(helpOpen)); helpBtn.classList.toggle('on', helpOpen);
+        helpBtn.setAttribute('aria-label', helpOpen ? 'Hide how to use the timetable' : 'How to use the timetable'); helpBtn.title = helpBtn.getAttribute('aria-label');
+      } }, '?');
+    if (helpOpen) helpBtn.classList.add('on');
+    // Only when the site can read a photo (an AI key is set up): the camera button that fills the timetable from a printed sheet.
+    const scan = S.adminInfo && S.adminInfo.timetableAi
+      ? h('button', { class: 'ttg-ib ttg-scan', type: 'button', 'aria-label': 'Fill the timetable from a photo', title: 'Fill the timetable from a photo of the printed sheet', onclick: () => { remember(); paintScan(); } }, ic('camera')) : null;
 
     const cellBlock = (x, col) => {
       const { start: a, step } = view, s = ttgMin(x.start), e = ttgMin(x.end), { lane, lanes } = col.lanes.get(x.id);
@@ -2612,8 +2716,8 @@ function timetableSheet() {
     for (const el of [startIn, endIn, stepIn]) el.addEventListener('change', change);
 
     box.replaceChildren(h('div', { class: 'ttg-main' },
-      h('div', { class: 'ttg-top' }, h('h3', {}, 'Timetable'), h('div', { class: 'ttg-ibs' }, add, closeBtn)),
-      h('p', { class: 'muted', style: 'margin:4px 0 10px' }, `What ${who === 'they' ? 'they do' : who + ' does'} each week. Tap an empty slot to add something at that time, or tap something to change or remove it. Visitors see it under each day. It is for information only and does not stop anyone booking.`),
+      h('div', { class: 'ttg-top' }, h('div', { class: 'ttg-name' }, h('h3', {}, 'Timetable'), helpBtn), h('div', { class: 'ttg-ibs' }, scan, add, closeBtn)),
+      h('p', { class: 'muted ttg-intro' + (helpOpen ? ' open' : ''), id: 'ttg-intro', style: 'margin:4px 0 10px' }, `What ${who === 'they' ? 'they do' : who + ' does'} each week. Tap an empty slot to add something at that time, or tap something to change or remove it. Visitors see it under each day. It is for information only and does not stop anyone booking.`),
       h('div', { class: 'ttg-tools' },
         h('div', { class: 'ttg-bar' },
           h('label', {}, 'Grid starts', startIn), h('label', {}, 'Grid ends', endIn), h('label', {}, 'Slot length', stepIn)),
@@ -2622,8 +2726,8 @@ function timetableSheet() {
       holder));
     draw();
     (focusSel && box.querySelector(focusSel) || add).focus({ preventScroll: true });
-    // sheet() puts focus in the first field a moment after it opens, which here is a time box (on an iPad that opens the time picker), so take it back.
-    if (!opened) { opened = true; setTimeout(() => { if (add.isConnected && box.contains(document.activeElement) && document.activeElement.closest('.ttg-bar')) add.focus({ preventScroll: true }); }, 100); }
+    // sheet() puts focus in the first field a moment after it opens, which here is the ? on a phone, or a time box (on an iPad that opens the time picker), so take it back.
+    if (!opened) { opened = true; setTimeout(() => { const a = document.activeElement; if (add.isConnected && box.contains(a) && (a.closest('.ttg-bar') || a.classList.contains('ttg-q'))) add.focus({ preventScroll: true }); }, 100); }
   };
 
   const paintEdit = (item, preset) => {
@@ -2636,7 +2740,7 @@ function timetableSheet() {
     };
     const boxes = TT_ORDER.map(d => h('input', { type: 'checkbox', value: String(d), checked: !!src && src.days.includes(d) }));
     // How it looks: one of six colours and any of bold, italic and strikethrough. The preview is what a visitor sees in the slot list.
-    const look = { color: src && src.color || '', bold: !!(src && src.bold), italic: !!(src && src.italic), strike: !!(src && src.strike) };
+    const look = { color: src && ttColourOf(src) || '', bold: !!(src && src.bold), italic: !!(src && src.italic), strike: !!(src && src.strike) };
     const pvTime = h('time', {}), pvName = h('b', {}), pvLi = h('li', {}, pvTime, h('span', { class: 'tt-what' }, pvName));
     const preview = () => {
       pvLi.className = ttColour(look); pvName.className = ttText(look);
@@ -2690,6 +2794,86 @@ function timetableSheet() {
       h('div', { class: 'confirm-card' }, h('b', {}, item.title), h('div', { class: 'muted' }, `${ttDaysText(item.days)} · ${item.start}–${item.end}`)),
       h('p', { class: 'muted', style: 'margin:6px 0' }, 'Visitors will no longer see it on any of those days. Bookings are not affected.'),
       h('div', { class: 'actions' }, keep, gone)));
+    keep.focus({ preventScroll: true });
+  };
+  // ---- fill the whole timetable from a photo of the printed sheet (the camera button) ----
+  // Three states in the same window: what to do and the picture (paintScan), the wait while the AI reads it (paintReading), and a summary of what it found beside what it
+  // would replace (paintReview). Nothing is saved until the person presses the button in the summary, which replaces the whole timetable after the server has made a safety copy.
+  let reading = 0;   // which read is wanted: a read that finishes after the person went Back is ignored
+  const paintScan = problem => {
+    const back = h('button', { class: 'btn', type: 'button', onclick: () => { reading++; paintGrid('.ttg-scan'); } }, 'Back');
+    box.replaceChildren(h('div', { class: 'ttg-form ttg-scan-box' },
+      h('h3', {}, 'Fill it from a photo'),
+      h('p', { style: 'margin:4px 0' }, 'Take a photo of this week\u2019s printed timetable, or choose one you already have. The app reads it and shows you what it found. Nothing changes until you say so.'),
+      h('ul', { class: 'muted' },
+        h('li', {}, 'Lay the sheet flat in good light, with the whole page in the picture.'),
+        h('li', {}, 'If the days are not named, the first column is taken to be Monday.'),
+        h('li', {}, 'A sheet with five days is fine. Handwriting is read too, but it is marked so you can check it.')),
+      h('p', { class: 'muted', style: 'margin:4px 0;font-size:13.5px' }, 'The picture is sent to an AI service (DigitalOcean) to be read. It is not kept. If the sheet has the patient\u2019s name on it, keep that part out of the picture.'),
+      problem ? h('p', { class: 'ttg-note warn', role: 'alert' }, problem) : null,
+      photoButtons(readPhoto, 'Choose picture', 2000, 0.85),
+      h('div', { class: 'actions' }, back)));
+  };
+  const paintReading = () => {
+    box.replaceChildren(h('div', { class: 'ttg-form ttg-scan-box' },
+      h('h3', {}, 'Reading the timetable'),
+      h('div', { class: 'ttg-wait', role: 'status' }, ic('camera'), h('b', {}, 'Reading the photo…'), h('span', { class: 'muted' }, 'This can take up to a minute. Please keep this window open.')),
+      h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => { reading++; paintScan(); } }, 'Stop and go back'))));
+  };
+  const readPhoto = async image => {
+    const mine = ++reading;
+    paintReading();
+    try {
+      const r = await api('/api/admin/timetable/read', { image });
+      if (mine === reading) paintReview(r);
+    } catch (err) { if (mine === reading) { paintScan(err.message); toast(err.message); } }
+  };
+  const paintReview = r => {
+    const found = r.entries || [], now = r.current || items, hand = new Set(r.handwritten || []);
+    const days = [...new Set(found.flatMap(x => x.days))];
+    const firstDay = x => Math.min(...x.days.map(d => TT_ORDER.indexOf(d)));
+    const sorted = found.slice().sort((a, b) => a.start.localeCompare(b.start) || firstDay(a) - firstDay(b) || a.title.localeCompare(b.title));   // by time, like a printed sheet's rows
+    const again = h('button', { class: 'btn', type: 'button', onclick: () => paintScan() }, found.length ? 'Try another photo' : 'Take another photo');
+    const keep = h('button', { class: 'btn', type: 'button', onclick: () => paintGrid('.ttg-scan') }, now.length ? 'Keep what I have' : 'Cancel');
+    if (!found.length) {
+      box.replaceChildren(h('div', { class: 'ttg-form ttg-scan-box' }, h('h3', {}, 'Nothing could be read'),
+        h('p', {}, r.readable === false ? 'That does not look like a timetable I can read.' : 'No timetable entries were found in that photo.'),
+        r.problems && r.problems.length ? h('div', { class: 'ttg-note warn' }, h('ul', {}, r.problems.map(x => h('li', {}, x)))) : null,
+        h('p', { class: 'muted' }, 'Try again with the whole sheet in the picture, flat, in good light and in focus. Your timetable has not been changed.'),
+        h('div', { class: 'actions' }, keep, again)));
+      again.focus({ preventScroll: true });
+      return;
+    }
+    const go = h('button', { class: 'btn primary', type: 'button', onclick: async () => {
+      go.disabled = true; go.textContent = 'Saving…';
+      try {
+        const res = await api('/api/admin/timetable/replace', { items: found, confirm: true });
+        saved(res.config);
+        toast(res.removed ? `Timetable replaced: ${plural(res.removed, 'thing', 'things')} out, ${plural(res.added, 'thing', 'things')} in` : `${plural(res.added, 'thing', 'things')} added to the timetable`); sfx('done');
+        paintGrid('.ttg-add');
+      } catch (err) { toast(err.message); go.disabled = false; go.textContent = now.length ? 'Replace the timetable' : 'Add these to the timetable'; }
+    } }, now.length ? 'Replace the timetable' : 'Add these to the timetable');
+    const notes = [];
+    if (r.dayNames === 'assumed') notes.push(h('div', { class: 'ttg-note warn' }, h('b', {}, 'The sheet has no day names. '), 'The first column was taken to be Monday, the next Tuesday, and so on. Check the days below are right.'));
+    if (hand.size) notes.push(h('div', { class: 'ttg-note' }, `${plural(hand.size, 'thing was', 'things were')} read from handwriting and ${hand.size === 1 ? 'is' : 'are'} marked Handwritten. Handwriting is the easiest to misread.`));
+    if (r.problems && r.problems.length) notes.push(h('div', { class: 'ttg-note warn' }, h('b', {}, 'Things the AI could not read'), h('ul', {}, r.problems.map(x => h('li', {}, x)))));
+    if (r.skipped && r.skipped.length) notes.push(h('div', { class: 'ttg-note warn' }, h('b', {}, `${plural(r.skipped.length, 'thing was', 'things were')} left out`), h('ul', {}, r.skipped.map(x => h('li', {}, `${x.title || 'Something with no name'}: ${x.why}`)))));
+    if (r.tooMany) notes.push(h('div', { class: 'ttg-note warn' }, `The timetable holds at most 100 things, so ${plural(r.tooMany, 'more was', 'more were')} left out.`));
+    box.replaceChildren(h('div', { class: 'ttg-form ttg-scan-box' },
+      h('h3', {}, 'Check what was found'),
+      h('p', { style: 'margin:4px 0' }, `${plural(found.length, 'thing', 'things')}, ${({ 'Every day': 'every day', Weekdays: 'on weekdays', Weekends: 'at weekends' })[ttDaysText(days)] || 'on ' + (days.length === 1 ? TT_FULL[days[0]] : ttDaysText(days))}. Read by ${r.model}.`),
+      notes,
+      h('ul', { class: 'tt-list ttg-found', 'aria-label': 'What was found' }, sorted.map(x => h('li', { class: ttColour(x) },
+        h('time', {}, `${x.start}–${x.end}`),
+        h('span', { class: 'tt-what' }, h('b', {}, x.title, hand.has(x.id) ? h('span', { class: 'ttg-hand' }, 'Handwritten') : null), h('small', {}, ttDaysText(x.days) + (x.note ? ' · ' + x.note : '') + ' · ' + ((TT_COLORS.find(c => c[0] === (ttColourOf(x) || '')) || TT_COLORS[0])[1])))))),   // the colour in words too, never by colour alone
+      h('p', { class: 'ttg-now' }, now.length
+        ? h('b', {}, `This replaces the ${plural(now.length, 'thing', 'things')} on the timetable now with these ${found.length}.`)
+        : h('b', {}, 'The timetable is empty now, so these will be added.'),
+        now.length ? ' A copy of everything is saved first, so it can be put back. Bookings are not affected.' : ''),
+      now.length ? h('details', { class: 'ttg-now' }, h('summary', {}, 'What is on it now'),
+        h('ul', { class: 'tt-list' }, now.slice().sort((a, b) => a.start.localeCompare(b.start)).map(x => h('li', {}, h('time', {}, `${x.start}–${x.end}`), h('span', { class: 'tt-what' }, h('b', {}, x.title), h('small', {}, ttDaysText(x.days))))))) : null,
+      h('div', { class: 'actions' }, keep, go),
+      h('div', { class: 'actions' }, again)));
     keep.focus({ preventScroll: true });
   };
   paintGrid();
@@ -7519,9 +7703,12 @@ async function opApi(path, body) {
   return j;
 }
 async function loadOperator() {
-  const [summary, list, arch] = await Promise.all([opApi('/api/operator/summary'), opApi('/api/operator/boards'), opApi('/api/operator/archives')]);
-  return { summary, boards: list.boards, archives: arch.archives };
+  const [summary, list, arch, ai] = await Promise.all([opApi('/api/operator/summary'), opApi('/api/operator/boards'), opApi('/api/operator/archives'), opApi('/api/operator/ai').catch(() => null)]);
+  return { summary, boards: list.boards, archives: arch.archives, ai };
 }
+let opAiTried = false;   // the models are tested once, the first time the screen is opened with a key set up (it takes a few seconds), then only when Refresh is pressed
+const usd = n => '$' + (n >= 0.01 ? n.toFixed(2) : n.toFixed(4));
+const aiModelLabel = m => m.name + (m.input == null ? ' (no price yet)' : ` (${usd(m.input)} in, ${usd(m.output)} out)`);   // per million tokens, which the line under the box says
 const opDay = d => d ? String(d).slice(0, 10) : 'never';
 const OP_STATUS = { active: 'Open', suspended: 'Disabled', archiving: 'Being archived', pending: 'Waiting for its owner to confirm' };
 function opConfirm(title, body, label, fn) { confirmSheet({ title, body, confirmLabel: label, keepLabel: 'Cancel', onConfirm: async () => { await fn(); toast('Done'); await load(); } }); }
@@ -7588,6 +7775,35 @@ function operatorView() {
       save('Save archive time', saving(months, sm.archive.afterMonths, monthsErr, 'Archive time', () => opApi('/api/operator/archive-after', { months: Math.round(+months.value) })))),
     h('div', { class: 'muted', style: 'font-size:13px;margin:6px 0 4px;overflow-wrap:anywhere' }, `Archives are kept in ${sm.archive.dir}`),
     sm.erasures.length ? h('p', { class: 'muted', style: 'margin:4px 0 0' }, `${plural(sm.erasures.length, 'erasure is', 'erasures are')} running.`) : null);
+  // Reading a printed timetable from a photo (Admin, Schedule, Timetable, camera button): which model reads it, for every board, and what it has cost.
+  const ai = op.ai;
+  if (ai && ai.available && !ai.discovered && !opAiTried) { opAiTried = true; opApi('/api/operator/ai/refresh', {}).then(() => load()).catch(e => toast(e.message)); }
+  const aiCard = !ai ? null : card('Reading printed timetables (AI)', (() => {
+    if (!ai.available) return h('p', { class: 'muted', style: 'margin:6px 0 0' }, 'Not set up. This server has no AI key, so the camera button does not show in the Timetable. Whoever looks after the server adds a key called DO_INFERENCE_API_KEY (a model access key from DigitalOcean, whose account needs prepaid credit) and restarts it.');
+    const aiErr = problem(), pin = h('input', { type: 'number', min: 0, max: 1000, step: 'any', inputmode: 'decimal', 'aria-label': 'Price per million tokens going in, in US dollars', style: OP_NUM }), pout = h('input', { type: 'number', min: 0, max: 1000, step: 'any', inputmode: 'decimal', 'aria-label': 'Price per million tokens coming out, in US dollars', style: OP_NUM });
+    const sel = h('select', { 'aria-label': 'The model that reads printed timetables', style: 'flex:1 1 100%;min-width:0;margin:0' }, ai.models.map(m => h('option', { value: m.id, selected: m.id === ai.model }, aiModelLabel(m))));
+    const priceRow = h('div', { style: OP_ROW }, h('span', { class: 'muted' }, 'Its price in US dollars per million tokens:'), pin, h('span', { class: 'muted' }, 'in'), pout, h('span', { class: 'muted' }, 'out'));
+    let priceOn = false;   // a price can only be typed for a model this app has none for (an inline display would beat the hidden attribute, so the row is shown with its style)
+    const showPrice = () => { const m = ai.models.find(x => x.id === sel.value); priceOn = !!m && !m.known; priceRow.style.display = priceOn ? 'flex' : 'none'; pin.value = m && m.input != null ? m.input : ''; pout.value = m && m.output != null ? m.output : ''; aiErr.hidden = true; };
+    sel.addEventListener('change', showPrice); showPrice();
+    const use = ai.usage, c = ai.counts;
+    const refresh = h('button', { class: 'btn small', type: 'button', onclick: async () => { refresh.disabled = true; refresh.textContent = 'Testing the models…'; try { await opApi('/api/operator/ai/refresh', {}); toast('Models checked'); await load(); } catch (e) { toast(e.message); refresh.disabled = false; refresh.textContent = 'Refresh the list'; } } }, 'Refresh the list');
+    const when = t => t ? new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    return h('div', {},
+      !ai.discovered ? h('p', { class: 'muted loading-pulse', role: 'status', style: 'margin:6px 0 0' }, 'Finding out which models this key can use. It takes a few seconds.') : null,
+      ai.discovered && !ai.models.length ? h('p', { role: 'alert', style: 'color:var(--danger);margin:6px 0 0' }, 'No model on this key can read a picture, so the camera button does not show. Add one in the DigitalOcean control panel, then Refresh.') : null,
+      ai.models.length ? setting('Model', `Which AI model reads a photo of a printed timetable, for every board. ${ai.fromEnv ? 'Until you choose, the server\u2019s DO_INFERENCE_MODEL setting is used.' : `Until you choose, ${ai.defaultModel === ai.model ? 'this one' : ai.defaultModel} is used.`}`, aiErr, sel,
+        h('button', { class: 'btn small primary', type: 'button', 'aria-label': 'Save the model', onclick: async () => {
+          try { await opApi('/api/operator/ai', { model: sel.value, ...(!priceOn ? {} : { priceIn: pin.value === '' ? null : Number(pin.value), priceOut: pout.value === '' ? null : Number(pout.value) }) }); toast('Model saved'); await load(); }
+          catch (e) { aiErr.textContent = e.message; aiErr.hidden = false; toast(e.message); }
+        } }, 'Save')) : null,
+      ai.models.length ? h('div', { class: 'muted', style: 'font-size:13px;margin:2px 0 0' }, 'Prices are in US dollars for a million tokens (roughly words) sent in and sent back.') : null,
+      ai.models.length ? priceRow : null,
+      h('div', { style: OP_ROW }, refresh, c ? h('span', { class: 'muted', style: 'font-size:13px' }, `Checked ${plural(c.listed, 'model', 'models')} on ${ai.listed ? 'this key' : 'this key (DigitalOcean\u2019s list could not be read just now, so this is from last time)'}: ${c.offered} can read a picture.${c.refused ? ` ${c.refused} are not allowed for this key.` : ''}`) : null),
+      h('div', { class: 'muted', style: 'font-size:13px;margin:6px 0 0' }, use.calls
+        ? `This month: ${plural(use.thisMonth.calls, 'photo', 'photos')} read, about ${usd(use.thisMonth.cost)}. Since ${when(use.since)}: ${plural(use.calls, 'photo', 'photos')}, about ${usd(use.cost)}. An estimate in US dollars; DigitalOcean\u2019s bill is the real figure.${use.unpriced ? ` ${plural(use.unpriced, 'read', 'reads')} by a model with no price are counted but not priced.` : ''}`
+        : 'No photo has been read yet.'));
+  })());
   // Only when the server has logged something, and last, because it has nothing to do with the settings above.
   const problems = sm.errors.length ? h('details', { class: 'help', style: 'margin:0 0 10px' }, h('summary', {}, h('b', {}, `Recent warnings from the server (${sm.errors.length})`)),
     h('ul', { style: 'margin:6px 0;padding-left:18px;font-size:13px' }, sm.errors.slice().reverse().map(e => h('li', {}, `${e.at.slice(0, 16).replace('T', ' ')}  ${e.text}`)))) : null;
@@ -7615,7 +7831,7 @@ function operatorView() {
     h('div', { class: 'muted', style: 'margin:6px 0' }, 'For a request that came by email or post. Check who is asking first, then this runs the same erasure as "Erase me from every board". Archived boards are not searched: restore one first if the person may be on it.'),
     h('form', { onsubmit: async e => { e.preventDefault(); try { const r = await opApi('/api/operator/erase', { email: email.input.value.trim(), reference: ref.input.value.trim(), identityChecked: checked.checked }); toast('Started. Reference ' + r.requestId); email.input.value = ''; ref.input.value = ''; checked.checked = false; } catch (ex) { toast(ex.message); } } },
       email.label, ref.label, h('label', { class: 'check' }, checked, 'I have checked that this person is who they say they are'), h('div', { class: 'actions' }, h('button', { class: 'btn danger', type: 'submit' }, 'Erase them from every board'))));
-  return h('div', {}, site, all, arch, erase, problems);
+  return h('div', {}, site, aiCard, all, arch, erase, problems);
 }
 function boardRow(b) {
   const address = b.original ? 'The original board' : '/b/' + b.slug + '/', label = b.title || (b.original ? 'The original board' : 'Untitled board');
@@ -7636,7 +7852,7 @@ function boardRow(b) {
       h('div', { style: 'flex:1 1 6em;min-width:0' }, h('b', { style: 'overflow-wrap:anywhere' }, label), h('span', { class: 'muted' }, '  ' + (OP_STATUS[b.status] || b.status))), buttons),
     h('div', { class: 'muted', style: 'font-size:13px;overflow-wrap:anywhere' }, `${b.person ? 'For ' + b.person + '  ·  ' : ''}${address}  ·  id ${b.id}`),
     opOwners(b.owners),
-    h('div', { class: 'muted', style: 'font-size:13px' }, `Made ${opDay(b.created)}  ·  used ${opDay(b.lastActive)}  ·  ${plural(b.accounts ?? 0, 'account', 'accounts')}, ${plural(b.visits ?? 0, 'visit', 'visits')}  ·  pictures ${space}  ·  ${b.smsOn ? `texts ${b.smsUsed}${b.smsAllowance != null ? ' of ' + b.smsAllowance : ''}` : 'texts off'}`));
+    h('div', { class: 'muted', style: 'font-size:13px' }, `Made ${opDay(b.created)}  ·  used ${opDay(b.lastActive)}  ·  ${plural(b.accounts ?? 0, 'account', 'accounts')}, ${plural(b.visits ?? 0, 'visit', 'visits')}  ·  pictures ${space}  ·  ${b.smsOn ? `texts ${b.smsUsed}${b.smsAllowance != null ? ' of ' + b.smsAllowance : ''}` : 'texts off'}${b.aiReads ? `  ·  ${plural(b.aiReads, 'timetable photo', 'timetable photos')} read` : ''}`));
 }
 function opArchive(b) {
   const name = b.title || '/b/' + b.slug + '/';

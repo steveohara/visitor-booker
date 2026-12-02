@@ -52,4 +52,5 @@ If you cannot do one of these, say which one and why. Do not claim done.
 
 - Camera-gesture checks need recorded face videos that are not in the repository (a `FACE_VIDEOS` folder); without them they are skipped.
 - Not covered by tests in the repository yet: accounts and admin, the Talk board, the Letters and Numbers screens, leagues, account deletion (API and UI), invites, and some of the older Help screenshot scripts. When you work on one of these areas, add the matching checks to `tests/` as part of the change.
+- The real DigitalOcean AI service: Timetable from a photo is tested against `tests/fake-ai.js`, written from DigitalOcean's documentation, so a change to the prompt or the AI code needs a try with a real key and a real printed sheet (made up, no patient's details) before it is trusted. Never print the key.
 - The `.run/` folder has a **Run tests** configuration for `npm test`.

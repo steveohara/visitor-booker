@@ -23,7 +23,7 @@ const scheme = process.env.SCHEME || 'light';
     await add({ title: 'Physiotherapy', days: [1, 2, 3, 4, 5], start: '11:00', end: '12:00', note: 'Gym, ground floor', color: 'red', bold: true });
     await add({ title: 'Lunch and rest', days: [0, 1, 2, 3, 4, 5, 6], start: '12:30', end: '14:00', color: 'orange', italic: true });
     await add({ title: 'Speech therapy', days: [1, 3, 5], start: '15:30', end: '16:15', color: 'purple' });
-    await add({ title: 'Group activity', days: [2, 4], start: '16:00', end: '17:00', note: 'Day room', color: 'teal', bold: true });
+    await add({ title: 'Group activity', days: [2, 4], start: '16:00', end: '17:00', note: 'Day room', bold: true });
 
     // What a visitor sees: the weekday card with the most on it, under the slots where things start and end, and the rest at the foot.
     const v = await openAs(browser, S, null, { viewport: { width: 430, height: 1100 }, scale: 2, scheme });
