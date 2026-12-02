@@ -1,0 +1,64 @@
+.kiro/steering/product.md
+  h_32373f709924d7 58
+.kiro/steering/safety-and-data.md
+  h_32373f709924d7 48-51
+.kiro/steering/tech.md
+  h_32373f709924d7 47-48,54
+.kiro/steering/testing.md
+  h_32373f709924d7 42-44
+.kiro/steering/workflow.md
+  h_32373f709924d7 55
+README.md
+  h_32373f709924d7 63,275-276,369,422-423,429
+docs/multi-tenant.md
+  h_32373f709924d7 25-27
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 32,35,71
+help/src/content/docs/admin-schedule.mdx
+  h_32373f709924d7 16-19,79-80,96-161,176
+help/src/content/docs/admin-site.mdx
+  h_32373f709924d7 14,52-63
+help/src/content/docs/booking-a-visit.mdx
+  h_32373f709924d7 57
+help/src/content/docs/managing-your-visits.mdx
+  h_32373f709924d7 37
+help/src/content/docs/privacy.mdx
+  h_32373f709924d7 73-77,87
+ops/visit-booker.env.example
+  h_32373f709924d7 19-23
+public/index.html
+  h_32373f709924d7 223-224,298-304,307-322,330-331,620-627,1386,1622,1697-1703,1708,1713,1717-1765,2351-2354,2368,2382,2442,2638-2650,2719-2720,2729-2730,2743,2799-2878,7706-7707,7709-7711,7778-7806,7834,7855
+server.js
+  h_32373f709924d7 1682,1695,1698,1711-1963,2227,4049,4056,4073-4095,4857,5024-5066
+tests/fake-ai.js
+  h_32373f709924d7 1-65
+tests/helpers.js
+  h_32373f709924d7 200-201
+tests/photo-camera.test.js
+  h_32373f709924d7 1-144
+tests/screenshots/timetable-photo.js
+  h_32373f709924d7 1-109
+tests/screenshots/timetable.js
+  h_32373f709924d7 26
+tests/timetable-ai-api.test.js
+  h_32373f709924d7 1-326
+tests/timetable-ai-ui.test.js
+  h_32373f709924d7 1-215
+tests/timetable-help.test.js
+  h_32373f709924d7 1-69
+tests/timetable-look.test.js
+  h_32373f709924d7 25-27,55-56,103-111,129-136
+tests/timetable-ui.test.js
+  h_32373f709924d7 202-203
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "16727bdb059f12c4a3e8c8a281c1677ddc26a578",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
