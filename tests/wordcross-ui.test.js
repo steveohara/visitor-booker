@@ -131,8 +131,104 @@ const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, unt
     await sam.setViewportSize({ width: 430, height: 900 }); await wait(400);
     t.ok((await sam.$eval('.gk .tk-main', e => getComputedStyle(e).flexDirection)) === 'column', 'back on a narrow screen the keys go back underneath the board');
 
-    // ---- the League page has a Wordcross switch and does not crash on its very different scoring shape
+    // ---- the blank tile: placing it opens a mini alphabet board on the board itself (never a sheet hidden behind it), and the chosen letter scores nothing
+    t.ok(sam.errs.length === 0 && priya.errs.length === 0, 'no page errors: ' + [...sam.errs, ...priya.errs].join(' | '));
+    await sam.ctx.close(); await priya.ctx.close();
     await dropGames(S, users.sam); await dropGames(S, users.priya);   // sam and priya are still "in" the live game above; a person is in one game at a time
+    const gb = (await call(S, '/api/game/create', { type: 'wordcross', invited: [users.priya.id] }, as('sam'))).j;
+    await call(S, '/api/game/join', { id: gb.id }, as('priya'));
+    await call(S, '/api/game/wordcross/start', { id: gb.id }, as('sam'));
+    await S.patchDb(d => {
+      const game = d.games.find(x => x.id === gb.id);
+      game.players[users.sam.id].rack = ['C', '?', 'T', '?', 'N', 'N', 'N'];
+      game.players[users.priya.id].rack = ['N', 'N', 'N', 'N', 'N', 'N', 'N'];
+      game.bag = Array(50).fill('E');
+    });
+    const blankPage = await openAs(browser, S, users.sam, { viewport: { width: 430, height: 900 }, scale: 2 });
+    await goPlay(blankPage, 'Games');
+    await blankPage.click('.wg-card >> nth=0'); await blankPage.waitForSelector('.gk .wc-cell', { timeout: 8000 });
+    const blankTiles = () => blankPage.locator('.wc-tile').filter({ hasText: /blank/ });
+    t.ok((await blankTiles().count()) === 2, "Sam's rack shows his two blank tiles");
+    await blankTiles().first().click(); await wait(250);
+    await cell(blankPage, 7, 7).click(); await wait(250);
+    t.ok(await blankPage.$('.sheet') === null, 'placing a blank does not open a sheet (one would sit behind the full-screen board, out of reach)');
+    t.ok((await blankPage.$$('.gk .tk-row.wc-pick .tk-key[data-ch]')).length === 26, 'placing a blank opens a mini alphabet board of all 26 letters');
+    t.ok((await blankPage.$$('.wc-tile')).length === 0, 'the rack gives way to the alphabet board while the letter is chosen');
+    t.ok(/Choose the letter for the blank tile on row 8, column 8/.test(await blankPage.innerText('.gk-msg')), 'the message says which square the blank is going on: ' + await blankPage.innerText('.gk-msg'));
+    t.ok(await cell(blankPage, 7, 7).evaluate(e => e.classList.contains('picked') && !e.classList.contains('pending')), 'the target square is marked, and nothing is placed yet');
+    const inView = await blankPage.$$eval('.gk .tk-row.wc-pick .tk-key[data-ch], [data-act=cancelblank]', ks => ks.every(k => { const b = k.getBoundingClientRect(); return b.width >= 36 && b.height >= 36 && b.top >= 0 && b.bottom <= innerHeight; }));
+    t.ok(inView, 'every letter key and Cancel is on screen and at least 36 px each way on a phone');
+
+    // a press in the first moment is ignored: a dwell that was still resting on the blank or the square must not choose a letter
+    await blankPage.evaluate(() => document.querySelector('.tk-row.wc-pick [data-ch="q"]').click()); await wait(150);
+    t.ok((await blankPage.$$('.gk .tk-row.wc-pick')).length > 0 && (await blankPage.$$eval('.wc-cell.pending', e => e.length)) === 0, 'a press in the first instant is ignored, so a resting dwell cannot pick a letter by accident');
+
+    // Cancel keeps the blank in hand
+    await wait(800);
+    await blankPage.click('[data-act=cancelblank]'); await wait(300);
+    t.ok((await blankTiles().count()) === 2 && (await blankPage.$$eval('.wc-cell.pending', e => e.length)) === 0, 'Cancel puts the rack back with the blank still there and nothing placed');
+    t.ok(await blankTiles().first().evaluate(e => e.classList.contains('sel')), 'the blank is still held, ready for another square');
+
+    // the keyboard: a letter key picks, Escape cancels
+    await cell(blankPage, 7, 7).click(); await wait(800);
+    await blankPage.keyboard.press('Escape'); await wait(250);
+    t.ok((await blankPage.$$('.wc-tile')).length === 7 && (await blankPage.$$eval('.wc-cell.pending', e => e.length)) === 0, 'Escape cancels the choice');
+    await cell(blankPage, 7, 7).click(); await wait(800);
+    await blankPage.keyboard.press('a'); await wait(300);
+    t.ok(await cell(blankPage, 7, 7).evaluate(e => e.classList.contains('pending') && e.classList.contains('blank')) && (await cell(blankPage, 7, 7).innerText()) === 'A', 'typing A makes the blank an A on that square, shown as a blank tile');
+    t.ok((await blankPage.$$('.wc-tile')).length === 6 && (await blankTiles().count()) === 1, 'the rack comes back with one tile fewer, and the other blank still in it');
+    t.ok(await cell(blankPage, 7, 7).evaluate(e => e.getAttribute('aria-label').includes('blank tile')), 'a screen reader is told it is a blank tile');
+
+    // tapping a letter key (the other, ordinary path) with the second blank, then playing the word
+    await blankTiles().first().click(); await wait(250);
+    await cell(blankPage, 7, 9).click(); await wait(800);
+    await cell(blankPage, 7, 8).click(); await wait(250);   // tapping another empty square moves the blank there instead
+    t.ok(/row 8, column 9/.test(await blankPage.innerText('.gk-msg')), 'the message follows the blank to its new square: ' + await blankPage.innerText('.gk-msg'));
+    await blankPage.click('.tk-row.wc-pick [data-ch="t"]'); await wait(300);
+    t.ok(await cell(blankPage, 7, 8).evaluate(e => e.classList.contains('pending') && e.classList.contains('blank')) && (await cell(blankPage, 7, 9).innerText()) === '', 'tapping another empty square while choosing moves the blank there, and tapping a letter key places it');
+    await rackTile(blankPage, 'C').click(); await wait(250);
+    await cell(blankPage, 7, 6).click(); await wait(300);
+    t.ok((await blankPage.$$eval('.wc-cell.pending', e => e.length)) === 3, 'C, the blank A and the blank T are pending');
+    await blankPage.click('[data-act=playword]');
+    t.ok(await until(async () => /CAT for 6 points/.test(await blankPage.innerText('.gk-msg'))), 'C (3) with two blanks (0 each), doubled by the centre square, is CAT for 6 points: ' + await blankPage.innerText('.gk-msg'));
+    t.ok(await cell(blankPage, 7, 7).evaluate(e => e.classList.contains('filled') && e.classList.contains('blank')), 'a blank stays marked as a blank once it is locked in');
+    t.ok(blankPage.errs.length === 0, 'no page errors with the blank tile: ' + blankPage.errs.join(' | '));
+    await blankPage.ctx.close();
+
+    // ---- pinch to zoom: two fingers on the board resize its squares (the page itself never zooms), one finger still taps
+    const pinchPage = await openAs(browser, S, users.sam, { viewport: { width: 430, height: 900 }, scale: 2, touch: true });
+    await goPlay(pinchPage, 'Games');
+    await pinchPage.click('.wg-card >> nth=0'); await pinchPage.waitForSelector('.gk .wc-cell', { timeout: 8000 }); await wait(500);
+    const cdp = await pinchPage.context().newCDPSession(pinchPage);
+    const finger = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p, i) => ({ x: p[0], y: p[1], id: i })) });
+    const pinch = async (from, to) => {   // two fingers on a horizontal line through the board, `from` px apart moving to `to` px apart
+      const cx = 215, cy = 270, steps = 8;
+      await finger('touchStart', [[cx - from / 2, cy], [cx + from / 2, cy]]);
+      for (let i = 1; i <= steps; i++) { const d = from + (to - from) * i / steps; await finger('touchMove', [[cx - d / 2, cy], [cx + d / 2, cy]]); await wait(16); }
+      await finger('touchEnd', []); await wait(500);
+    };
+    const cellW = () => cell(pinchPage, 3, 3).evaluate(e => e.getBoundingClientRect().width);
+    const w0 = await cellW();
+    await pinch(80, 200);
+    const w1 = await cellW();
+    t.ok(w1 > w0 * 1.8 && w1 < w0 * 3.2, `spreading two fingers over the board zooms it in (square ${w0.toFixed(1)}px to ${w1.toFixed(1)}px)`);
+    t.ok(await pinchPage.evaluate(() => (visualViewport ? visualViewport.scale : 1) === 1), 'the page itself did not zoom, only the board');
+    t.ok(await pinchPage.$eval('.gk .tk-top', e => e.getBoundingClientRect().width <= 431), 'the header and keys keep their size while the board is zoomed');
+    await pinch(300, 40);
+    const w2 = await cellW();
+    t.ok(w2 < w1 * 0.5 && w2 >= w0 * 0.49, `pinching in zooms back out, and stops at half size (${w2.toFixed(1)}px)`);
+    await pinch(40, 700);
+    const w3 = await cellW();
+    t.ok(w3 <= w0 * 3.02 && w3 > w0 * 2.5, `zooming in stops at three times the size (${w3.toFixed(1)}px)`);
+    await pinch(300, 80); await pinch(300, 200);   // back to roughly normal
+    const tapAt = await cell(pinchPage, 3, 3).evaluate(e => { const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; });
+    await pinchPage.touchscreen.tap(tapAt[0], tapAt[1]); await wait(300);
+    t.ok(await cell(pinchPage, 3, 3).evaluate(e => e.classList.contains('cursor')), 'a one-finger tap on a square still works after zooming');
+    t.ok(pinchPage.errs.length === 0, 'no page errors while pinching: ' + pinchPage.errs.join(' | '));
+    await pinchPage.ctx.close();
+
+    // ---- the League page has a Wordcross switch and does not crash on its very different scoring shape
+    await dropGames(S, users.sam); await dropGames(S, users.priya);
     const g2 = (await call(S, '/api/game/create', { type: 'wordcross', invited: [users.priya.id] }, as('sam'))).j;
     await call(S, '/api/game/join', { id: g2.id }, as('priya'));
     await call(S, '/api/game/wordcross/start', { id: g2.id }, as('sam'));
@@ -147,8 +243,6 @@ const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, unt
     t.ok(league.errs.length === 0, 'no page errors on the League page: ' + league.errs.join(' | '));
     await league.ctx.close();
 
-    t.ok(sam.errs.length === 0 && priya.errs.length === 0, 'no page errors: ' + [...sam.errs, ...priya.errs].join(' | '));
-    await sam.ctx.close(); await priya.ctx.close();
   } catch (e) { console.error(e); t.ok(false, 'unexpected error: ' + e.message); }
   finally { if (browser) await browser.close(); await S.close(); }
   process.exit(t.done() ? 1 : 0);

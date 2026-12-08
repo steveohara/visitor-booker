@@ -8,6 +8,7 @@ import Screenshot from '../../components/Screenshot.astro';
 import lobby from '../../assets/screenshots/wordcross-lobby.png';
 import board from '../../assets/screenshots/wordcross-board.png';
 import rules from '../../assets/screenshots/wordcross-rules.png';
+import blank from '../../assets/screenshots/wordcross-blank.png';
 import newGame from '../../assets/screenshots/wordcross-new-game.png';
 
 Wordcross sits beside the other games in the **Play** tab. It is a tile-and-board word game for 2 to 4 people: a shared
@@ -47,7 +48,10 @@ had joined is dealt 7 tiles and the board opens for you straight away.
 - **Taking a tile back:** a tile you placed this turn (shown in a different colour from one placed in an earlier turn)
   can be tapped again, or picked up with the same button once the highlighted square is on it, which says **Pick up**
   while it can.
-- **A blank tile** asks you to choose which letter it stands for from a sheet of 26 letters, the moment you place it.
+- **A blank tile** asks you which letter it should be the moment you place it (see below).
+- **Zooming the board:** on a phone or tablet, pinch with two fingers on the board to make the squares bigger or smaller.
+  Only the board changes size: the rest of the screen stays as it is. Drag with one finger to move around a zoomed-in
+  board, and tap a square as usual.
 - **Play word** sends everything you have placed this turn to be checked and scored. If any part of it is not allowed
   (see below), nothing is sent and the message says why; your tiles stay exactly where you left them so you can fix it.
 - **Clear** puts every tile you placed this turn back in your rack, without ending your turn.
@@ -61,6 +65,25 @@ had joined is dealt 7 tiles and the board opens for you straight away.
 - **On a wide screen** (a laptop or a PC), your rack and the controls sit beside the board instead of underneath it.
 
 <Screenshot src={rules} alt="The Wordcross Rules sheet: how to play, what each button does, what the tiles mean, and what the bonus-square and tile colours mean" caption="Rules opens the full how-to-play, with the buttons, the tiles and the colours explained." width={430} />
+
+## Blank tiles
+
+A blank tile (the one marked **?**) can stand in for any letter. When you place one, the rack and buttons are replaced by
+a small alphabet board, and the square it is going on is highlighted. Press the letter you want it to be. The letters
+follow the key order you chose in **Menu**, the same as in the word game, so you never need to type.
+
+<Screenshot src={blank} alt="The Wordcross board with the blank tile being placed: the board shrinks to the top of the screen, the square the blank is going on is outlined, and below it are big keys A to Z and a Cancel button" caption="Choosing a letter for a blank. The square is outlined above; press a letter, or Cancel to keep the blank in your hand." width={430} />
+
+- **It scores no points.** A word that uses a blank is still checked and still gets the double or triple word bonus
+  of any square it covers, but the blank itself is worth nothing, even on a double or triple letter square, and it
+  stays worth nothing in any later word that runs through it.
+- **A blank on the board** shows its letter slanted with a dotted line under it, so everyone can tell it from a
+  real tile.
+- **Changed your mind?** Tap another empty square to move the blank there, press **Cancel** (or Escape on a keyboard)
+  to keep it in your hand, or on a keyboard press the letter you want.
+- **A short pause.** For a moment after the alphabet board opens, presses are ignored. This stops a click or look that
+  was still resting on the blank or the square from choosing a letter by accident.
+- **Switch and scanning users:** the alphabet board is scanned row by row like every other part of the board.
 
 ## The rules
 

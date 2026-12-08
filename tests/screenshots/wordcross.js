@@ -42,7 +42,7 @@ const openCard = (page, re) => page.evaluate(src => [...document.querySelectorAl
       game.bag = Array(40).fill('E');
     });
     await call(S, '/api/game/wordcross/place', { id: g.id, tiles: [{ row: 7, col: 5, letter: 'V' }, { row: 7, col: 6, letter: 'I' }, { row: 7, col: 7, letter: 'S' }, { row: 7, col: 8, letter: 'I' }, { row: 7, col: 9, letter: 'T' }] }, as('sam'));
-    await S.patchDb(d => { const game = d.games.find(x => x.id === g.id); game.players[users.priya.id].rack = ['N', 'U', 'R', 'S', 'E', 'D', 'A']; });
+    await S.patchDb(d => { const game = d.games.find(x => x.id === g.id); game.players[users.priya.id].rack = ['N', 'U', 'R', 'S', 'E', 'D', '?']; });   // one blank tile in the hand, for the blank pictures
 
     const board = await openAs(browser, S, users.priya, { viewport: { width: 430, height: 900 }, scale: 2 });
     await goGames(board);
@@ -56,6 +56,13 @@ const openCard = (page, re) => page.evaluate(src => [...document.querySelectorAl
     // ---- the Rules sheet: the full how-to-play, the buttons, the tiles and the colours
     await board.click('.gk .tk-top button[aria-label*="Wordcross rules"]'); await wait(400);
     await board.locator('.sheet').screenshot({ path: path.join(OUT, 'wordcross-rules.png') }); console.log('shot wordcross-rules');
+    await board.evaluate(() => [...document.querySelectorAll('.sheet button')].find(x => x.textContent === 'Close').click()); await wait(500);
+    // ---- the blank tile: hold it, tap a square, and the mini alphabet board opens (wait out its short quiet moment first)
+    await board.click('[data-act=clear]'); await wait(300);
+    await board.locator('.wc-tile').filter({ hasText: /blank/ }).first().click(); await wait(300);
+    await board.locator('.wc-cell[data-wc-row="6"][data-wc-col="7"]').click(); await wait(1000);
+    await board.mouse.move(215, 50); await wait(300);
+    await shot(board, 'wordcross-blank');
     await board.ctx.close();
 
     // ---- the New game sheet with Wordcross chosen

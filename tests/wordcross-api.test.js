@@ -139,6 +139,36 @@ const { suite, startApp, call, makeUsers, asUser } = require('./helpers');
     await post('priya', '/api/game/leave', { id: g6.id });
     r = await get('sam', '/api/game/state?id=' + g6.id);
     t.ok(r.j.status === 'ended' && r.j.endReason === 'left', 'with only Sam left there is no one to play against, so the round ends');
+
+    // ---- the blank tile (?): it stands for the letter the player names, scores nothing, and keeps scoring nothing in later words
+    let g7 = (await post('sam', '/api/game/create', { type: 'wordcross', invited: [users.tom.id] })).j;
+    await post('tom', '/api/game/join', { id: g7.id });
+    g7 = (await post('sam', '/api/game/wordcross/start', { id: g7.id })).j;
+    await S.patchDb(d => {
+      const game = d.games.find(x => x.id === g7.id);
+      game.players[users.sam.id].rack = ['C', '?', 'T', 'N', 'N', 'N', 'N'];
+      game.players[users.tom.id].rack = ['S', 'N', 'N', 'N', 'N', 'N', 'N'];
+      game.bag = Array(50).fill('E');
+    });
+    const cat = blankLetter => [{ row: 7, col: 6, letter: 'C' }, { row: 7, col: 7, letter: blankLetter, blank: true }, { row: 7, col: 8, letter: 'T' }];
+    r = await post('sam', '/api/game/wordcross/place', { id: g7.id, tiles: [{ row: 7, col: 6, letter: 'C' }, { row: 7, col: 7, letter: 'Q' }, { row: 7, col: 8, letter: 'T' }] });
+    t.ok(r.status === 400 && /do not have a tile for Q/i.test(r.j.error), 'a blank has to be declared as one: naming a letter you only hold as a blank is refused');
+    r = await post('sam', '/api/game/wordcross/place', { id: g7.id, tiles: cat('') });
+    t.ok(r.status === 400 && /choose a letter/i.test(r.j.error), 'a blank with no letter chosen is refused');
+    r = await post('sam', '/api/game/wordcross/place', { id: g7.id, tiles: [{ row: 7, col: 7, letter: 'C', blank: true }, { row: 7, col: 8, letter: 'T', blank: true }] });
+    t.ok(r.status === 400 && /spare blank/i.test(r.j.error), 'two blanks are refused when only one is held');
+    r = await post('sam', '/api/game/wordcross/place', { id: g7.id, tiles: cat('A') });
+    g7 = r.j;
+    t.ok(r.ok && g7.result.words[0].word === 'CAT', 'CAT with the blank standing for A is accepted');
+    t.ok(g7.result.score === 8, 'the blank scores nothing: C(3) + blank(0) + T(1) = 4, doubled by the centre square = 8, not the 10 a real A would give');
+    t.ok(g7.board[7 * 15 + 7].letter === 'A' && g7.board[7 * 15 + 7].blank === true && g7.board[7 * 15 + 6].blank === false, 'the board remembers which tile is the blank');
+    t.ok(!g7.players[users.sam.id].rack.includes('?'), 'the blank is used up from the rack');
+    r = await post('tom', '/api/game/wordcross/place', { id: g7.id, tiles: [{ row: 7, col: 9, letter: 'S' }] });
+    t.ok(r.ok && r.j.result.words[0].word === 'CATS' && r.j.result.score === 5, 'a blank already on the board still scores nothing in a later word: CATS is 3 + 0 + 1 + 1 = 5, not 6');
+    // a blank on a double-letter square: worth 0 doubled is still 0
+    await S.patchDb(d => { d.games.find(x => x.id === g7.id).players[users.sam.id].rack = ['?', 'N', 'N', 'N', 'N', 'N', 'N']; });
+    r = await post('sam', '/api/game/wordcross/place', { id: g7.id, tiles: [{ row: 8, col: 8, letter: 'O', blank: true }] });
+    t.ok(r.ok && r.j.result.words.length === 1 && r.j.result.words[0].word === 'TO' && r.j.result.score === 1, 'a blank on a double-letter square is still worth nothing: TO is 1 + 0 = 1, not the 3 a real O would make');
   } catch (e) { console.error(e); t.ok(false, 'unexpected error: ' + e.message); }
   finally { await S.close(); }
   process.exit(t.done() ? 1 : 0);

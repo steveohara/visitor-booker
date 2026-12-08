@@ -1440,7 +1440,8 @@ function wcPlaceWord(g, uid, rawTiles) {
     if (!WC_WORDS.has(word)) return { error: `"${word.toUpperCase()}" is not in our word list.` };
     let score = 0, wordMult = 1;
     for (const c of cells) {
-      const isBlank = tiles.find(t => t.row === c.row && t.col === c.col && t.blank);
+      // A blank scores nothing, whether it is placed now or was placed on an earlier turn (the board remembers it).
+      const isBlank = c.isNew ? tiles.find(t => t.row === c.row && t.col === c.col && t.blank) : (g.board[c.row * WC_SIZE + c.col] || {}).blank;
       let value = isBlank ? 0 : (WC_LETTER_VALUES[letterOf(c.row, c.col)] || 0);
       if (c.isNew) {
         const bonus = WC_BONUS_GRID[c.row * WC_SIZE + c.col];

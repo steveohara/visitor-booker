@@ -36,7 +36,7 @@ Put the `import` lines directly under the page's front matter, with a blank line
 | Word game | `play-games`, `league`, `new-game-sheet`, `game-screen`, `game-board`, `game-board-menu`, `game-board-newgame`, `game-finished` |
 | Annagram | `annagram-new-game`, `annagram-playing`, `annagram-results`, `annagram-league` |
 | Connections | `connections-new-game`, `connections-lobby`, `connections-board`, `connections-results`, `connections-league` |
-| Wordcross | `wordcross-new-game`, `wordcross-lobby`, `wordcross-board`, `wordcross-rules` (made by `tests/screenshots/wordcross.js`) |
+| Wordcross | `wordcross-new-game`, `wordcross-lobby`, `wordcross-board`, `wordcross-rules`, `wordcross-blank` (made by `tests/screenshots/wordcross.js`) |
 | Starting and joining games | `new-game-search`, `play-games`, `games-you-can-join`, `join-request`, `leave-game`, `game-invites` |
 | Letters and Numbers | `countdown-new-game`, `countdown-lobby`, `letters-live`, `letters-results`, `numbers-live`, `numbers-results`, `countdown-league` |
 | Wordz | `wordz-new-game`, `wordz-board`, `wordz-menu`, `wordz-board-phone`, `wordz-game-screen`, `wordz-results`, `wordz-league` |
@@ -61,7 +61,7 @@ node tests/screenshots/numbers.js   # numbers-live
 node tests/screenshots/countdown.js # countdown-lobby, letters-live, letters-results, numbers-results
 node tests/screenshots/annagram.js  # annagram-new-game, annagram-playing, annagram-results, annagram-league
 node tests/screenshots/connections.js  # connections-new-game, connections-lobby, connections-board, connections-results, connections-league
-node tests/screenshots/wordcross.js    # wordcross-new-game, wordcross-lobby, wordcross-board, wordcross-rules
+node tests/screenshots/wordcross.js    # wordcross-new-game, wordcross-lobby, wordcross-board, wordcross-rules, wordcross-blank
 node tests/screenshots/playing-together.js  # new-game-search, play-games, games-you-can-join, join-request, leave-game, game-invites
 node tests/screenshots/settings.js # account-settings, settings-sounds, settings-notifications
 node tests/screenshots/header.js    # header-collapsed, header-expanded
