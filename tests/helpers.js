@@ -361,4 +361,16 @@ export const FaceLandmarker = { createFromOptions: async () => ({ close() {}, de
 } }) };
 `;
 
-module.exports = { tenantKey, tenantDir, tenantDbFile, readTenantDb, sessionValue, FACE_STUB, PUSH_STUB, ROOT, wait, until, suite, stubServer, startApp, call, dropGames, makeUsers, asUser, launch, openAs, SPEECH_STUB, freePort, pushSubscriptionFor, decryptPush, pushStub };
+// Writes a picture file (a PNG, made here so a test needs no image files). `pixel(x, y, w, h)` gives [r, g, b] for each point; the default is a soft gradient.
+function makePng(file, w = 640, h = 400, pixel = (x, y) => [Math.round(255 * x / w), Math.round(255 * y / h), 160]) {
+  const zlib = require('zlib');
+  const table = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = buf => { let c = 0xFFFFFFFF; for (const b of buf) c = table[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]), c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]); };
+  const raw = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) { const o = y * (w * 3 + 1); for (let x = 0; x < w; x++) { const [r, g, b] = pixel(x, y, w, h); raw[o + 1 + x * 3] = r; raw[o + 2 + x * 3] = g; raw[o + 3 + x * 3] = b; } }
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  fs.writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]));
+}
+
+module.exports = { tenantKey, tenantDir, tenantDbFile, readTenantDb, sessionValue, FACE_STUB, PUSH_STUB, ROOT, wait, until, suite, stubServer, startApp, call, dropGames, makeUsers, asUser, launch, openAs, SPEECH_STUB, freePort, pushSubscriptionFor, decryptPush, pushStub, makePng };

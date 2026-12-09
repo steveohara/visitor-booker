@@ -40,6 +40,53 @@
   --grid:#2c2c2a;--axis:#383835;--chart-muted:#898781;
   --shadow-sm:0 1px 2px rgba(0,0,0,.4);--shadow-md:0 8px 28px rgba(0,0,0,.45);--shadow-lg:0 24px 60px rgba(0,0,0,.65);
 }}
+/* ---- Themes (Admin → Board → Theme). Blue is the original look above and sets no attribute. The others are set on <html> by applyTheme and only change the colours that carry
+   the scheme (brand, accent, free-slot tint, chart ramps). A scheme's dark values must be given for everything its light values change. In the green scheme "mine" turns blue,
+   so that a green slot of your own is still told apart from a free slot, which is tinted in the scheme's own colour. ---- */
+html[data-theme=violet]{--brand-1:#7a4de0;--brand-2:#4b3fd0;--accent:#6a45d6;--accent-2:#4b3fd0;--accent-rgb:106,69,214;--free:rgba(106,69,214,.10);--free-ink:#4f2fb8;
+  --seq-1:#e0d8fa;--seq-2:#c4b6f4;--seq-3:#a58eec;--seq-4:#8667e0;--seq-5:#6a47c7;--seq-6:#4f33a0;--seq-7:#37227a}
+html[data-theme=green]{--brand-1:#1a7f43;--brand-2:#0f6b6b;--accent:#1a7f43;--accent-2:#0f6b6b;--accent-rgb:26,127,67;--free:rgba(26,127,67,.10);--free-ink:#0f6232;
+  --aqua:#2a78d6;--aqua-ink:#1c5cab;--mine:rgba(42,120,214,.16);
+  --seq-1:#d3f0de;--seq-2:#a6e0bd;--seq-3:#74cc98;--seq-4:#43b574;--seq-5:#2a9559;--seq-6:#1c7344;--seq-7:#115231}
+html[data-theme=rose]{--brand-1:#c92a6e;--brand-2:#8e2a9e;--accent:#c92a6e;--accent-2:#8e2a9e;--accent-rgb:201,42,110;--free:rgba(201,42,110,.09);--free-ink:#a31d57;
+  --seq-1:#fadbe8;--seq-2:#f5b4d0;--seq-3:#ee86b2;--seq-4:#e25a93;--seq-5:#c93a76;--seq-6:#a02559;--seq-7:#751a41}
+html[data-theme]{--heat-1:var(--seq-3);--heat-2:var(--seq-4);--heat-3:var(--seq-5);--heat-4:var(--seq-6);--heat-5:var(--seq-7)}
+@media (prefers-color-scheme:dark){
+  html[data-theme=violet]{--brand-1:#8a63f0;--brand-2:#6a5bea;--accent:#a28af0;--accent-2:#8a77f0;--accent-rgb:162,138,240;--accent-ink:#12082e;--free:rgba(162,138,240,.14);--free-ink:#c6b8fa;
+    --seq-1:#37227a;--seq-2:#4f33a0;--seq-3:#6a47c7;--seq-4:#8667e0;--seq-5:#a58eec;--seq-6:#c4b6f4;--seq-7:#e0d8fa}
+  html[data-theme=green]{--brand-1:#279457;--brand-2:#17827a;--accent:#4cc27e;--accent-2:#2fb3a6;--accent-rgb:76,194,126;--accent-ink:#05180d;--free:rgba(76,194,126,.14);--free-ink:#9ae6bb;
+    --aqua:#3987e5;--aqua-ink:#9ec5f4;--mine:rgba(57,135,229,.24);
+    --seq-1:#115231;--seq-2:#1c7344;--seq-3:#2a9559;--seq-4:#43b574;--seq-5:#74cc98;--seq-6:#a6e0bd;--seq-7:#d3f0de}
+  html[data-theme=rose]{--brand-1:#e0508c;--brand-2:#b84bc0;--accent:#f06fa4;--accent-2:#cf6ad6;--accent-rgb:240,111,164;--accent-ink:#2a0615;--free:rgba(240,111,164,.14);--free-ink:#f8b4d0;
+    --seq-1:#751a41;--seq-2:#a02559;--seq-3:#c93a76;--seq-4:#e25a93;--seq-5:#ee86b2;--seq-6:#f5b4d0;--seq-7:#fadbe8}
+}
+/* The board's background picture: one fixed layer across the whole screen, behind the app, with the picture covering all of it (the middle of it, when its shape differs
+   from the screen's). Its transparency is its opacity, set by applyTheme. With a picture there is no drifting colour backdrop, and the sign-in screen lets the picture show. */
+#bgpic{position:fixed;inset:0;z-index:0;pointer-events:none;background:center/cover no-repeat}
+html.has-bg body::before,html.has-bg body::after,html.has-bg .auth-screen::before{display:none}
+html.has-bg .auth-screen{background:transparent}
+/* The Theme sheet (th-): four colour schemes to pick from, a small preview, the picture and its transparency. */
+.th-set{border:0;margin:14px 0 0;padding:0;min-width:0}
+.th-set legend{font-weight:650;font-size:14.5px;padding:0}
+.th-opts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:8px}
+@media (min-width:640px){.th-opts{grid-template-columns:repeat(4,1fr)}}
+.th-opt{display:flex;flex-direction:column;gap:8px;margin:0;padding:10px;border:2px solid var(--line-strong);border-radius:16px;background:var(--glass);cursor:pointer;font-weight:650}
+.th-opt:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.22)}
+.th-opt:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+.th-opt-top{display:flex;align-items:center;gap:8px}
+.th-opt input{width:auto;margin:0;accent-color:var(--accent)}
+.th-swatch{display:block;height:34px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.th-note{margin:4px 0 0;font-size:13.5px}
+.th-prev{position:relative;height:120px;margin-top:12px;border-radius:16px;overflow:hidden;background:var(--bg);border:1px solid var(--line-strong)}
+.th-prev-pic{position:absolute;inset:0;background:center/cover no-repeat}
+.th-prev-card{position:absolute;left:14px;right:14px;bottom:12px;padding:10px 12px;border-radius:12px;background:var(--card);box-shadow:var(--shadow-sm);display:flex;align-items:center;gap:10px}
+.th-prev-chip{flex:none;width:34px;height:34px;border-radius:50%;background:var(--grad)}
+.th-prev-line{flex:1;height:8px;border-radius:6px;background:var(--line-strong)}
+.th-prev-btn{flex:none;width:54px;height:20px;border-radius:8px;background:var(--grad)}
+.th-range{padding:0;border:0;background:none;height:34px;margin-top:2px;accent-color:var(--accent)}
+.th-range:disabled{opacity:.45}
+.th-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.th-val{font-weight:700;font-variant-numeric:tabular-nums}
 *{box-sizing:border-box}
 html{color-scheme:light dark;height:100%;overflow:hidden;overscroll-behavior:none}
 /* The page itself never scrolls (only .view does). Pinning body to the real visible area, instead of sizing with 100vh, stops iOS Chrome shifting the page up and leaving a gap under it when its toolbar or the keyboard changes the viewport. */
@@ -762,7 +809,7 @@ textarea{min-height:70px;resize:vertical}
   .hero-sub{font-size:15px}
   .notice{display:block;font-size:14.5px}
   .tab-indicator{top:4px;left:4px;right:4px;bottom:auto;width:auto;height:calc((100% - 8px) / var(--tab-count,3));transform:translateY(calc(var(--tab-index,0) * 100%))}
-  .tabs button{justify-content:flex-start;padding:13px 18px;font-size:16px}
+  .tabs button{justify-content:flex-start;padding:5px 10px;font-size:16px}
   .tabs button .lbl{display:inline!important}
   .memory-stack{padding:0}.memory-stack img{width:64px;height:64px;margin-right:-14px}
   .mosaic{grid-template-columns:repeat(4,1fr);grid-auto-rows:150px}
@@ -1343,6 +1390,39 @@ const amAdmin = () => S.adminRoles ? !!(S.user && S.user.admin) : !!S.adminPw;
 const faviconEl = $('#favicon');
 const DEFAULT_FAVICON = faviconEl.href;
 
+// The board's theme (Admin → Board → Theme): one of four colour schemes, set as data-theme on <html> (blue, the original, sets none), and an optional background picture
+// that covers the whole screen behind the app, with a transparency. Called with the board's settings (or the sign-in information, which carries the same three fields),
+// and again with what is being chosen while the Theme sheet is open. It does nothing when nothing has changed, so the once-a-minute refresh costs nothing.
+const THEMES = [
+  { id: 'blue', name: 'Blue', from: '#2a78d6', to: '#6250d6' },
+  { id: 'violet', name: 'Violet', from: '#7a4de0', to: '#4b3fd0' },
+  { id: 'green', name: 'Green', from: '#1a7f43', to: '#0f6b6b' },
+  { id: 'rose', name: 'Rose', from: '#c92a6e', to: '#8e2a9e' },
+];
+const BG_MAX_TRANSPARENCY = 90;
+function applyTheme(c) {
+  c = c || {};
+  const t = THEMES.find(x => x.id === c.theme) || THEMES[0];
+  const url = typeof c.backgroundUrl === 'string' ? c.backgroundUrl : '';
+  const n = Number(c.backgroundTransparency);
+  const clear = Number.isFinite(n) ? Math.min(Math.max(Math.round(n), 0), BG_MAX_TRANSPARENCY) : 40;
+  const key = t.id + '|' + url + '|' + clear;
+  if (applyTheme.key === key) return;
+  applyTheme.key = key;
+  const root = document.documentElement;
+  if (t.id === 'blue') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t.id);
+  const meta = document.querySelector('meta[name=theme-color]');
+  if (meta) meta.content = t.from;
+  let layer = $('#bgpic');
+  if (url && !layer) { layer = h('div', { id: 'bgpic', 'aria-hidden': 'true' }); document.body.prepend(layer); }
+  if (layer) {
+    layer.style.backgroundImage = url ? `url("${url.replace(/"/g, '%22')}")` : '';
+    layer.style.opacity = String((100 - clear) / 100);
+    if (!url) layer.remove();
+  }
+  root.classList.toggle('has-bg', !!url);
+}
+
 async function api(path, body) {
   const headers = { 'x-key': KEY };
   if (S.adminPw) headers['x-admin'] = S.adminPw;
@@ -1792,7 +1872,7 @@ const galleryThumb = n => S.thumbs ? U(`/thumbs/${encodeURIComponent(n)}`) : U(`
 async function load(quiet) {
   const q = new URLSearchParams({ days: 7 });
   if (S.from) q.set('from', S.from);
-  const setTitle = () => { document.title = S.data.config.personName ? `${S.data.config.personName} – ${S.data.config.title}` : S.data.config.title; faviconEl.href = S.data.config.faviconUrl || DEFAULT_FAVICON; };
+  const setTitle = () => { document.title = S.data.config.personName ? `${S.data.config.personName} – ${S.data.config.title}` : S.data.config.title; faviconEl.href = S.data.config.faviconUrl || DEFAULT_FAVICON; applyTheme(S.data.config); };
   const firstPaint = !S.data;
   if (firstPaint && !S.from) { const c = cache.get('week'); if (c) { S.data = c; setTitle(); render(); } }
   if (firstPaint && S.tab === 'mine' && !S.mine) { const c = cache.get('mine'); if (c) S.mine = c; }
@@ -7649,6 +7729,65 @@ function boardDetailsSheet() {
     h('label', {}, 'Website icon ', h('span', { class: 'muted' }, '(browser tab favicon)'), faviconRow),
     h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), saveBtn)));
 }
+// Admin → Board → Change theme: the board's colour scheme (one of four, the first being the original look) and an optional picture across the whole screen with its transparency.
+// What is chosen shows on the page behind the sheet as it is chosen (applyTheme), and goes back to what is saved if the sheet is closed without saving. Everyone who opens the board sees the theme.
+const BG_MAX_CHARS = 1_300_000;   // a little under what the server accepts (BACKGROUND_MAX_CHARS)
+async function backgroundFromFile(file) {
+  for (const [dim, q] of [[1920, 0.8], [1600, 0.7], [1280, 0.6]]) { const url = await resizeImage(file, dim, q); if (url.length <= BG_MAX_CHARS) return url; }
+  throw new Error('That picture is too large. Try a smaller one.');
+}
+function themeSheet() {
+  const c = S.data.config;
+  let theme = (THEMES.find(x => x.id === c.theme) || THEMES[0]).id, picture = c.backgroundUrl || '';
+  let clear = Number.isFinite(Number(c.backgroundTransparency)) ? Number(c.backgroundTransparency) : 40;
+  const prevPic = h('div', { class: 'th-prev-pic' });
+  const preview = h('div', { class: 'th-prev', 'aria-hidden': 'true' }, prevPic,
+    h('div', { class: 'th-prev-card' }, h('span', { class: 'th-prev-chip' }), h('span', { class: 'th-prev-line' }), h('span', { class: 'th-prev-btn' })));
+  const val = h('span', { class: 'th-val' });
+  const range = h('input', { class: 'th-range', type: 'range', min: 0, max: BG_MAX_TRANSPARENCY, step: 5, value: String(clear), 'aria-label': 'Picture transparency', oninput: () => { clear = Number(range.value); paint(); } });
+  const hint = h('p', { class: 'muted th-note', role: 'status', 'aria-live': 'polite' });
+  const file = h('input', { type: 'file', accept: 'image/*' });
+  const choose = h('button', { class: 'btn', type: 'button', onclick: () => file.click() });
+  const remove = h('button', { class: 'btn', type: 'button', onclick: () => { picture = ''; paint(); } }, 'Remove picture');
+  file.addEventListener('change', async () => {
+    const picked = file.files[0]; file.value = '';
+    if (!picked) return;
+    try { picture = await backgroundFromFile(picked); paint(); } catch (err) { toast(err.message); }
+  });
+  const paint = () => {
+    prevPic.style.backgroundImage = picture ? `url("${picture.replace(/"/g, '%22')}")` : '';
+    prevPic.style.opacity = String((100 - clear) / 100);
+    range.value = String(clear); range.disabled = !picture; range.setAttribute('aria-valuetext', `${clear} percent see-through`);
+    val.textContent = picture ? clear + '%' : 'No picture';
+    choose.textContent = picture ? '🖼️ Choose a different picture' : '🖼️ Choose a picture';
+    remove.hidden = !picture;
+    hint.textContent = picture ? '0% shows the picture at full strength. A higher number makes it fainter, so words are easier to read.' : 'The picture is stretched across the whole screen, behind everything else.';
+    applyTheme({ theme, backgroundUrl: picture, backgroundTransparency: clear });
+  };
+  const saveBtn = h('button', { class: 'btn primary' }, 'Save');
+  const close = sheet(h('form', { onsubmit: async e => {
+    e.preventDefault();
+    try {
+      const r = await api('/api/admin/config', { config: { theme, backgroundUrl: picture, backgroundTransparency: clear } });
+      S.data.config = r.config;
+      await successMorph(saveBtn, 'Saved');
+      close(); toast('Saved'); sfx('done'); load();
+    } catch (err) { toast(err.message); }
+  } },
+    h('h3', {}, 'Theme'),
+    h('p', { class: 'muted th-note' }, 'Everyone who opens this board sees these colours and this picture.'),
+    h('fieldset', { class: 'th-set' }, h('legend', {}, 'Colour scheme'),
+      h('div', { class: 'th-opts' }, THEMES.map(t => h('label', { class: 'th-opt' },
+        h('span', { class: 'th-opt-top' }, h('input', { type: 'radio', name: 'th-scheme', value: t.id, checked: t.id === theme, onchange: () => { theme = t.id; paint(); } }), t.name),
+        h('span', { class: 'th-swatch', 'aria-hidden': 'true', style: `background:linear-gradient(135deg,${t.from},${t.to})` })))),
+      h('p', { class: 'muted th-note' }, 'Blue is how the site looked before.')),
+    h('div', { class: 'th-set', style: 'margin-top:18px' }, h('b', { style: 'font-size:14.5px' }, 'Background picture'), preview,
+      h('div', { class: 'pic-add' }, choose, remove, file),
+      h('label', {}, h('span', { class: 'th-row' }, 'Transparency', val), range), hint),
+    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), saveBtn)));
+  close.onClose = () => applyTheme(S.data && S.data.config);   // closed without saving: back to what is saved
+  paint();
+}
 // Sets (or removes) the Google Maps link for the place. No map or key is loaded here: the admin opens Google Maps in another tab, finds the
 // ward, copies its Share link and pastes it back. The server checks it is a real Google Maps address (/api/admin/map-link) before it is kept.
 function mapLinkSheet(place, current, onPick) {
@@ -8181,6 +8320,16 @@ function boardView() {
     h('div', { style: 'margin:6px 0' }, h('div', { class: 'muted' }, 'Notice for visitors'), h('div', { style: 'margin-top:2px;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere' }, cfg.notice || 'Not set')),
     pic('Website icon', cfg.faviconUrl, 'favicon'),
     acts(h('button', { class: 'btn small', type: 'button', onclick: () => boardDetailsSheet() }, 'Edit board details…'))));
+  // For every admin: the colour scheme and background picture, which everyone who opens the board sees.
+  const scheme = THEMES.find(x => x.id === cfg.theme) || THEMES[0];
+  cards.push(card('Theme',
+    h('div', { class: 'muted', style: 'margin:2px 0 10px' }, 'The colours of the whole board, and a picture behind it if you like. Everyone who opens this board sees it.'),
+    line('Colour scheme', scheme.name),
+    cfg.backgroundUrl
+      ? h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0' }, h('span', { class: 'muted' }, `Background picture, ${cfg.backgroundTransparency}% see-through`),
+          h('img', { class: 'img-preview', src: cfg.backgroundUrl, alt: 'The background picture', style: 'width:56px;height:36px;object-fit:cover;border-radius:8px' }))
+      : line('Background picture', 'None'),
+    acts(h('button', { class: 'btn small', type: 'button', onclick: () => themeSheet() }, 'Change theme…'))));
   const hasCode = !!(board && board.joinCode);
   if (board) cards.push(card('Invite people',
     h('div', { class: 'muted', style: 'margin:2px 0 10px' }, hasCode ? 'Anyone with the join code can make an account on this board. Tell them the code, or invite them by email address below.' : 'No join code is needed yet, so anyone who finds this board can make an account. Use the round arrows beside the code to ask for one.'),
@@ -8378,6 +8527,7 @@ function showAuth(mode = 'signin', st = {}) {
 }
 async function boot() {
   const me = await authApi('me');
+  applyTheme(me);   // the colours and background picture, before the sign-in screen or the app is drawn
   S.accounts = !!me.enabled; S.adminRoles = !!me.adminRoles;
   if (me.enabled) {
     authInfo = { title: me.title || 'Book a visit', personName: me.personName || '', personPhotoUrl: me.personPhotoUrl || '', backupDays: me.backupDays || 14, needsAccessCode: !!me.needsAccessCode, multi: false, boardsOpen: false, rootSlug: me.slug || '' };

@@ -30,7 +30,7 @@ Put the `import` lines directly under the page's front matter, with a blank line
 | Accounts and email | `sign-in`, `create-account`, `confirm-code`, `account-settings` |
 | Push notifications | `settings-notifications` (made by `tests/screenshots/settings.js`) |
 | Admin: Schedule, visits and timetable (`admin-schedule`) | `admin-schedule`, `admin-slot-detail`, `admin-slot-message`, `admin-timetable`, `admin-timetable-drag`, `admin-timetable-handle`, `admin-timetable-weekdays`, `admin-timetable-add`, `admin-timetable-edit` (the timetable ones made by `tests/screenshots/timetable.js`), `admin-timetable-photo-button`, `admin-timetable-photo`, `admin-timetable-photo-camera`, `admin-timetable-photo-check` (made by `tests/screenshots/timetable-photo.js`) |
-| Admin: Schedule settings and board details (`admin-settings`) | `admin-settings`, `admin-board-details`, `admin-map-location` (made by `tests/screenshots/map-link.js`), `admin-check-messages`, `admin-check-messages-problem` |
+| Admin: Schedule settings and board details (`admin-settings`) | `admin-settings`, `admin-board-details`, `admin-map-location` (made by `tests/screenshots/map-link.js`), `admin-theme`, `admin-theme-card`, `theme-picture`, `theme-green` (made by `tests/screenshots/theme.js`), `admin-check-messages`, `admin-check-messages-problem` |
 | Admin: Users and insights (`admin-users`) | `admin-users`, `admin-make-admin`, `admin-delete-user`, `admin-message-user`, `admin-insights` |
 | Admin: Resets and running the whole site (`admin-site`) | `admin-clear-league`, `operator-site`, `operator-boards`, `operator-space`, `operator-archive`, `operator-archives`, `operator-delete` (all but the first made by `tests/screenshots/operator.js`), `operator-ai` (made by `tests/screenshots/timetable-photo.js`) |
 | Word game | `play-games`, `league`, `new-game-sheet`, `game-screen`, `game-board`, `game-board-menu`, `game-board-newgame`, `game-finished` |
@@ -66,6 +66,7 @@ node tests/screenshots/playing-together.js  # new-game-search, play-games, games
 node tests/screenshots/settings.js # account-settings, settings-sounds, settings-notifications
 node tests/screenshots/header.js    # header-collapsed, header-expanded
 node tests/screenshots/map-link.js  # admin-map-location, header-map
+node tests/screenshots/theme.js     # admin-theme, admin-theme-card, theme-picture, theme-green
 node tests/screenshots/timetable.js # timetable-day, timetable-switch, timetable-week, timetable-week-weekdays, admin-timetable, admin-timetable-drag, admin-timetable-handle, admin-timetable-weekdays, admin-timetable-add, admin-timetable-edit
 node tests/screenshots/talk-menu.js # talk-menu
 node tests/screenshots/timetable-photo.js # admin-timetable-photo-button, admin-timetable-photo, admin-timetable-photo-camera, admin-timetable-photo-check, operator-ai (against the stand-in AI service)

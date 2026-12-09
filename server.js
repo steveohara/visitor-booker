@@ -188,6 +188,9 @@ const DEFAULT_CONFIG = {
   location: '',            // e.g. "St Thomas' Hospital, Evelina ward 3"
   mapUrl: '',              // a Google Maps link to that place (see cleanMapUrl), shown to visitors as a pin icon; '' for none
   notice: '',              // free text shown at the top (ward rules, what to bring...)
+  theme: 'blue',           // the colour scheme, one of THEMES ('blue' is the original look)
+  backgroundUrl: '',       // data: URL image, stretched across the whole screen behind the app; '' for none
+  backgroundTransparency: 40,   // how see-through the background picture is, 0 (solid) to BACKGROUND_MAX_TRANSPARENCY
   timezone: 'Europe/London',
   slotMinutes: 60,
   capacity: 1,             // separate bookings allowed in the same slot
@@ -557,7 +560,13 @@ function week(from, days, key, admin) {
 // every refresh of every open page (once a minute), and a photo can be over a megabyte of text that hardly compresses. They are served from
 // /config-image/<kind> instead, at an address that changes when the picture does (?v= is a fingerprint of it), so a browser keeps each one for a year and
 // asks again only when it has changed. The sign-in screen shows the photo before anyone has signed in, as it always did, so that address needs no sign-in.
-const CONFIG_IMAGES = { person: 'personPhotoUrl', favicon: 'faviconUrl' };
+const CONFIG_IMAGES = { person: 'personPhotoUrl', favicon: 'faviconUrl', background: 'backgroundUrl' };
+// The colour schemes an admin can choose for the board (Admin → Board → Theme). 'blue' is the original look and the default; the colours themselves are in public/index.html.
+const THEMES = ['blue', 'violet', 'green', 'rose'];
+const BACKGROUND_MAX_CHARS = 1_400_000;   // the background picture as a data: URL (the page makes it about 1920 pixels wide, well under this)
+const BACKGROUND_MAX_TRANSPARENCY = 90;   // never fully see-through: to have no picture, remove it
+const themeOf = v => THEMES.includes(v) ? v : 'blue';
+const transparencyOf = v => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(Math.max(n, 0), BACKGROUND_MAX_TRANSPARENCY) : 40; };
 function configImage(kind) {
   const src = db.config[CONFIG_IMAGES[kind]];
   if (typeof src !== 'string' || !src) return null;
@@ -568,10 +577,12 @@ function configImage(kind) {
 }
 const configImageUrl = kind => { const e = configImage(kind); return e ? tenantBase() + '/config-image/' + kind + '?v=' + e.v : ''; };
 // What the admin's form sends back for a picture they did not change (it holds the address it was given), which must not be read as a new picture.
-const isConfigImageUrl = v => typeof v === 'string' && /^(?:\/b\/[a-z0-9]+)?\/config-image\/(?:person|favicon)\?v=[0-9a-f]{16}$/.test(v);
+const isConfigImageUrl = v => typeof v === 'string' && /^(?:\/b\/[a-z0-9]+)?\/config-image\/(?:person|favicon|background)\?v=[0-9a-f]{16}$/.test(v);
+// The board's theme as the page needs it: the colour scheme, the address of the background picture ('' for none) and how see-through it is. Needs no sign-in (the sign-in screen is themed too).
+const themeInfo = () => ({ theme: themeOf(db.config.theme), backgroundUrl: configImageUrl('background'), backgroundTransparency: transparencyOf(db.config.backgroundTransparency) });
 function publicConfig() {
   const { title, personName, location, mapUrl, notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone, timetable } = db.config;
-  return { title, personName, faviconUrl: configImageUrl('favicon'), personPhotoUrl: configImageUrl('person'), location, mapUrl: mapUrl || '', notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone, timetable: timetable || [], smsReminders: smsAvailable(), pushPublicKey: PUSH_ENABLED ? VAPID_PUBLIC_KEY : '' };
+  return { title, personName, faviconUrl: configImageUrl('favicon'), personPhotoUrl: configImageUrl('person'), ...themeInfo(), location, mapUrl: mapUrl || '', notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone, timetable: timetable || [], smsReminders: smsAvailable(), pushPublicKey: PUSH_ENABLED ? VAPID_PUBLIC_KEY : '' };
 }
 
 const thumbJobs = new Map(); // picture path -> in-flight promise, so a thumbnail is never built twice at once
@@ -2544,7 +2555,7 @@ async function authRoute(req, res, p) {
   if (!ACCOUNTS) return p === '/api/auth/me' ? send(res, 200, { enabled: false }) : send(res, 404, { error: 'not found' });
   if (req.method === 'GET' && p === '/api/auth/me') {
     const u = sessionUser(req);
-    return send(res, 200, { enabled: true, adminRoles: accountAdmins(), user: u ? publicUser(u) : null, title: db.config.title, personName: db.config.personName, personPhotoUrl: configImageUrl('person'), backupDays: BACKUP_DAYS, needsAccessCode: !!accessCode(), slug: PLATFORM.tenants[cur().id].slug });
+    return send(res, 200, { enabled: true, adminRoles: accountAdmins(), user: u ? publicUser(u) : null, title: db.config.title, personName: db.config.personName, personPhotoUrl: configImageUrl('person'), ...themeInfo(), backupDays: BACKUP_DAYS, needsAccessCode: !!accessCode(), slug: PLATFORM.tenants[cur().id].slug });
   }
   if (req.method !== 'POST') return send(res, 404, { error: 'not found' });
   const b = await body(req);
@@ -4292,7 +4303,7 @@ async function route(req, res) {
   }
 
   // The person's photo and the website icon (see configImage). Before the sign-in gate below, like the app page, because the sign-in screen shows the photo.
-  const ci = p.match(/^\/config-image\/(person|favicon)$/);
+  const ci = p.match(/^\/config-image\/(person|favicon|background)$/);
   if (req.method === 'GET' && ci) {
     const e = configImage(ci[1]), m = e && /^data:(image\/(?:png|jpe?g|webp|gif));base64,(.+)$/.exec(e.src);
     if (!m) return send(res, 404, { error: 'not found' });
@@ -5003,9 +5014,12 @@ async function route(req, res) {
     }
     if (req.method === 'POST' && p === '/api/admin/config') {
       const c = db.config, n = b.config || {};
-      let favicon, photo, mapUrl;
+      let favicon, photo, mapUrl, background;
       if ('faviconUrl' in n && !isConfigImageUrl(n.faviconUrl)) { favicon = cleanImage(n.faviconUrl, 400_000); if (favicon === null) return send(res, 400, { error: 'Favicon image is invalid or too large' }); }
       if ('personPhotoUrl' in n && !isConfigImageUrl(n.personPhotoUrl)) { photo = cleanImage(n.personPhotoUrl, 1_500_000); if (photo === null) return send(res, 400, { error: 'Photo is invalid or too large' }); }
+      if ('backgroundUrl' in n && !isConfigImageUrl(n.backgroundUrl)) { background = cleanImage(n.backgroundUrl, BACKGROUND_MAX_CHARS); if (background === null) return send(res, 400, { error: 'The background picture is not a picture this site can use, or it is too large.' }); }
+      if ('theme' in n && !THEMES.includes(n.theme)) return send(res, 400, { error: 'That is not one of the colour schemes.' });
+      if ('backgroundTransparency' in n && !Number.isFinite(Number(n.backgroundTransparency))) return send(res, 400, { error: 'The transparency must be a number.' });
       if ('mapUrl' in n) { mapUrl = cleanMapUrl(n.mapUrl); if (mapUrl === null) return send(res, 400, { error: MAP_LINK_PROBLEM }); }
       // `title` is the board's name: what emails, texts and the page title call it. It can be changed at any time (the board's address and id never change)
       // but not emptied, as every message would then have a blank where the name goes.
@@ -5017,6 +5031,9 @@ async function route(req, res) {
       if ('showNames' in n) c.showNames = !!n.showNames;
       if (favicon !== undefined) c.faviconUrl = favicon;
       if (photo !== undefined) c.personPhotoUrl = photo;
+      if (background !== undefined) c.backgroundUrl = background;
+      if ('theme' in n) c.theme = n.theme;
+      if ('backgroundTransparency' in n) c.backgroundTransparency = transparencyOf(n.backgroundTransparency);
       if (mapUrl !== undefined) c.mapUrl = mapUrl;      if (n.hours && typeof n.hours === 'object') {
         const h = {};
         for (let d = 0; d < 7; d++) h[d] = (n.hours[d] || []).filter(w => TIME_RE.test(w[0]) && TIME_RE.test(w[1]) && w[0] < w[1]).map(w => [w[0], w[1]]);

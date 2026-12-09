@@ -1,11 +1,15 @@
 ---
 title: Schedule settings, board details and messaging checks
-description: Slot rules and visiting hours, the board's name and details, putting a map link on the page, and checking that email and text messages work.
+description: Slot rules and visiting hours, the board's name and details, its colours and background picture, putting a map link on the page, and checking that email and text messages work.
 ---
 
 import Screenshot from '../../components/Screenshot.astro';
 import adminSettings from '../../assets/screenshots/admin-settings.png';
 import boardDetails from '../../assets/screenshots/admin-board-details.png';
+import adminTheme from '../../assets/screenshots/admin-theme.png';
+import adminThemeCard from '../../assets/screenshots/admin-theme-card.png';
+import themePicture from '../../assets/screenshots/theme-picture.png';
+import themeGreen from '../../assets/screenshots/theme-green.png';
 import adminMapLocation from '../../assets/screenshots/admin-map-location.png';
 import checkMessages from '../../assets/screenshots/admin-check-messages.png';
 import checkProblem from '../../assets/screenshots/admin-check-messages-problem.png';
@@ -40,6 +44,39 @@ Open **Admin → Board** and choose **Edit board details…**. You can set:
 - a custom browser-tab icon.
 
 The Board tab is open to every admin. The invitation, space and texts, download and delete cards are for owners only (see [Running your board](/help/running-your-board/)).
+
+## Choosing a theme
+
+You can change the colours of the whole board and put a picture behind it. **Everyone who opens the board sees it**, including people at the sign-in screen, so choose something that is easy to read.
+
+<Screenshot src={adminThemeCard} alt="The Theme card on the Board tab, showing the colour scheme Rose, a background picture that is 40% see-through and a small copy of the picture" caption="The Theme card on the Board tab." />
+
+<Steps>
+
+1. Open **Admin → Board** and choose **Change theme…** on the **Theme** card.
+2. Under **Colour scheme**, pick **Blue**, **Violet**, **Green** or **Rose**. Blue is how the site always looked, so it is the one chosen until you change it. The page behind the sheet changes as you pick, so you can see the result before you keep it.
+3. To add a picture, choose **Choose a picture** and pick one from your phone or computer. It is made smaller on your device first, so a large photo is fine. It is stretched across the whole screen, behind everything else. If its shape is not the same as the screen, the edges are cropped, not squashed.
+4. Move the **Transparency** slider. **0%** shows the picture at full strength. A higher number makes it fainter so that words are easier to read. The most you can choose is 90%. The slider is switched off until you choose a picture.
+5. Choose **Save**. Nothing changes for anyone else until you do. **Cancel** (or the Escape key) puts the page back as it was.
+
+</Steps>
+
+<Screenshot src={adminTheme} alt="The Theme sheet: four colour schemes (Blue, Violet, Green and Rose, with Rose chosen), a small preview of the picture, Choose a different picture and Remove picture buttons, a Transparency slider at 40% and Cancel and Save buttons" caption="The Theme sheet, with Rose and a picture chosen." />
+
+This is what a visitor then sees:
+
+<Screenshot src={themePicture} alt="The booking page in the Rose colours, with a landscape picture faintly showing behind the schedule" caption="Rose, with a picture at 40% transparency." />
+
+<Screenshot src={themeGreen} alt="The booking page in the Green colours, with no background picture" caption="Green, with no picture." />
+
+Good to know:
+
+- To go back to no picture, open **Change theme…**, choose **Remove picture** and **Save**. The colour scheme and the transparency you chose are kept.
+- With a picture, the slowly drifting coloured backdrop is switched off, because the picture takes its place.
+- Every scheme has a light and a dark version. People see the one that matches their phone or computer.
+- In the Green scheme, the visits that are yours are shown in blue, so they are still easy to tell from free slots, which are tinted green.
+- A picture of busy detail makes the words harder to read. If that happens, raise the transparency or choose a calmer picture.
+- The picture is kept with the rest of the board's details. It is included when the board is downloaded, backed up or archived, and is removed if the board is deleted.
 
 ## Adding a map for the ward
 
