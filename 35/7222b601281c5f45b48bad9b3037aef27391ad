@@ -1,0 +1,35 @@
+public/index.html
+  h_32373f709924d7 43-89,812,1393-1425,1875,7732-7786,7788-7789,8323-8332,8530
+  h_32373f709924d7 7787,7790
+README.md
+  h_32373f709924d7 284,302,531
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 33,69
+help/src/content/docs/admin-guide.mdx
+  h_32373f709924d7 38
+help/src/content/docs/admin-settings.mdx
+  h_32373f709924d7 3,9-12,48-80
+help/src/content/docs/running-your-board.mdx
+  h_32373f709924d7 30-31
+server.js
+  h_32373f709924d7 191-193,563-569,580-582,585,2558,4306,5017,5020-5022,5034-5036
+tests/helpers.js
+  h_32373f709924d7 364-376
+tests/screenshots/theme.js
+  h_32373f709924d7 1-75
+tests/theme-api.test.js
+  h_32373f709924d7 1-141
+tests/theme-ui.test.js
+  h_32373f709924d7 1-139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "357222b601281c5f45b48bad9b3037aef27391ad",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
