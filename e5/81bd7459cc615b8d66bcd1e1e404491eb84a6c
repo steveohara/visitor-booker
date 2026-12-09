@@ -1,0 +1,32 @@
+README.md
+  h_32373f709924d7 201-215,230,337,526
+help/src/content/docs/privacy.mdx
+  h_32373f709924d7 34
+help/src/content/docs/push-notifications.mdx
+  h_32373f709924d7 49-50
+help/src/content/docs/wordcross.mdx
+  h_32373f709924d7 39,58-64,76-90
+public/index.html
+  h_32373f709924d7 1154-1158,2034,2047,4308,5943,6042,6190-6206,6211-6296,6386,6402-6409,6412-6414,6431,6434,6536-6556,6622
+public/sw.js
+  h_32373f709924d7 6,12-28
+server.js
+  h_32373f709924d7 837-853,4788,4805,4831
+tests/sw-push.test.js
+  h_32373f709924d7 1-53
+tests/wordcross-push.test.js
+  h_32373f709924d7 1-99
+tests/wordcross-ui.test.js
+  h_32373f709924d7 117-124,130,239-332
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e581bd7459cc615b8d66bcd1e1e404491eb84a6c",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
