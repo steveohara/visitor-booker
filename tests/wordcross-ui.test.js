@@ -114,11 +114,20 @@ const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, unt
     await priya.click('[data-act=playword]'); await wait(600);
     t.ok(await until(async () => /CATS/.test(await priya.innerText('.gk-msg'))), 'CATS is accepted from the arrow keys and Place: ' + await priya.innerText('.gk-msg'));
 
+    // ---- every move is read out loud, not just your own: Sam hears Priya's word with her name and score, in the next poll
+    const said = p => p.evaluate(() => window.__said.slice());
+    t.ok(await until(async () => (await said(sam)).some(x => /^Priya Nair played CATS, 6 points\. Priya Nair now has 6 points\.$/.test(x)), 12000), "Sam's device reads out Priya's move with her name, the word, the points and her total: " + JSON.stringify(await said(sam)));
+    t.ok((await said(priya)).filter(x => /CATS/.test(x)).length === 1 && !(await said(priya)).some(x => /Priya Nair played/.test(x)), "Priya's own move is read out once, as she makes it, and not again as someone else's");
+    t.ok((await said(sam)).filter(x => /^CAT, 10 points/.test(x)).length === 1 && !(await said(sam)).some(x => /Sam Okafor played/.test(x)), "Sam's own word was read out once as he played it, and is not read out again when it comes back in the poll");
+    await wait(3200);
+    t.ok(!(await said(priya)).some(x => /Sam Okafor played/.test(x)), 'a game opened after a move was made does not read out that old move');
+
     // ---- passing: Sam gives up his turn without playing
     await until(async () => /Your turn/.test(await sam.innerText('.gk-msg')));
     t.ok(await sam.$eval('[data-act=pass]', e => !e.disabled), "Pass is available on Sam's turn");
     await sam.click('[data-act=pass]'); await wait(500);
     t.ok(await until(async () => /Waiting for/.test(await sam.innerText('.gk-msg'))), 'passing hands the turn on without placing anything');
+    t.ok(await until(async () => (await said(priya)).some(x => x === 'Sam Okafor passed.'), 12000), "a pass is read out to the other player too: " + JSON.stringify(await said(priya)));
 
     // ---- on a wide screen (a PC or laptop) the rack and controls sit beside the board, not underneath it
     await sam.setViewportSize({ width: 1280, height: 900 }); await wait(400);
@@ -226,6 +235,100 @@ const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, unt
     t.ok(await cell(pinchPage, 3, 3).evaluate(e => e.classList.contains('cursor')), 'a one-finger tap on a square still works after zooming');
     t.ok(pinchPage.errs.length === 0, 'no page errors while pinching: ' + pinchPage.errs.join(' | '));
     await pinchPage.ctx.close();
+
+    // ---- Shuffle: mixes the rack on this device only, works when it is not your turn, keeps the same tiles, and the order survives a redraw
+    await S.patchDb(d => { d.games.find(x => x.id === gb.id).players[users.sam.id].rack = ['A', 'B', 'C', 'D', 'E', 'F', 'G']; });
+    const shufflePage = await openAs(browser, S, users.sam, { viewport: { width: 430, height: 900 }, scale: 2 });
+    await goPlay(shufflePage, 'Games');
+    await shufflePage.click('.wg-card >> nth=0'); await shufflePage.waitForSelector('.gk .wc-cell', { timeout: 8000 }); await wait(600);
+    const order = () => shufflePage.$$eval('.wc-tile .bl', e => e.map(x => x.textContent).join(''));
+    t.ok(await order() === 'ABCDEFG', "the rack starts in the order the server dealt it: " + await order());
+    t.ok(await shufflePage.$eval('[data-act=playword]', e => e.disabled) && await shufflePage.$eval('.wc-tile', e => e.classList.contains('idle') && !e.disabled), "it is not Sam's turn (his tiles are shown as waiting, but can still be dragged)");
+    t.ok(await shufflePage.$eval('[data-act=shuffle]', e => !e.disabled), 'Shuffle is still available when it is not your turn, so you can plan ahead');
+    t.ok((await shufflePage.$$eval('.tk-row.main [data-act]', e => e.length)) === 5 && await shufflePage.$eval('[data-act=shuffle]', e => /Shuffle/.test(e.textContent)), 'the controls row has the Shuffle button');
+    await shufflePage.click('[data-act=shuffle]'); await wait(300);
+    const shuffled = await order();
+    t.ok(shuffled !== 'ABCDEFG' && [...shuffled].sort().join('') === 'ABCDEFG', 'Shuffle puts the same seven tiles in a different order: ' + shuffled);
+    t.ok(await shufflePage.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-act') === 'shuffle'), 'the Shuffle button keeps the keyboard focus, so it can be pressed again');
+    await shufflePage.click('.wc-cell[data-wc-row="3"][data-wc-col="3"]'); await wait(300);   // any redraw of the rack
+    t.ok(await order() === shuffled, 'the new order stays through a redraw');
+    await shufflePage.click('[data-act=shuffle]'); await wait(300);
+    t.ok(await order() !== shuffled, 'pressing Shuffle again gives yet another order');
+
+    // dragging a tile along the rack, out of turn: press it, move it past its neighbours and let go
+    const tileBox = i => shufflePage.locator('.wc-tile').nth(i).boundingBox();
+    const drag = async (from, to, { toEdge } = {}) => {
+      const a = await tileBox(from), b = await tileBox(to);
+      await shufflePage.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+      await shufflePage.mouse.down();
+      await shufflePage.mouse.move(a.x + a.width / 2 + 20, a.y + a.height / 2, { steps: 4 });
+      const tx = toEdge === 'end' ? b.x + b.width - 4 : toEdge === 'start' ? b.x + 4 : b.x + b.width / 2 + (to > from ? 8 : -8);
+      await shufflePage.mouse.move(tx, b.y + b.height / 2, { steps: 10 });
+      return async () => { await shufflePage.mouse.up(); await wait(300); };
+    };
+    let start = await order();
+    let drop = await drag(0, 3);
+    t.ok(await shufflePage.$eval('.wc-tile.dragging', e => /translate/.test(e.style.transform)) && await shufflePage.$$eval('.wc-tile.drop-before, .wc-tile.drop-after', e => e.length) === 1, 'while a tile is being dragged it follows the pointer and a bar shows where it will land');
+    await drop();
+    t.ok(await order() === start.slice(1, 4) + start[0] + start.slice(4), `dragging the first tile to just after the fourth moves it there and the others close up (${start} became ${await order()})`);
+    t.ok((await shufflePage.$$('.wc-tile.dragging')).length === 0 && (await shufflePage.$$eval('.wc-cell.pending', e => e.length)) === 0, 'the drag leaves nothing held or placed, and it is still not Sam\'s turn');
+    start = await order();
+    drop = await drag(6, 0, { toEdge: 'start' }); await drop();
+    t.ok(await order() === start[6] + start.slice(0, 6), `a tile can be dragged to the very front (${start} became ${await order()})`);
+    start = await order();
+    drop = await drag(0, 6, { toEdge: 'end' }); await drop();
+    t.ok(await order() === start.slice(1) + start[0], `and to the very end (${start} became ${await order()})`);
+    t.ok(await shufflePage.$eval('[data-act=shuffle]', e => !e.disabled), 'Shuffle is still there after dragging');
+    start = await order();
+    await shufflePage.locator('.wc-tile').nth(2).click(); await wait(250);
+    t.ok(await order() === start && (await shufflePage.$$('.wc-tile.sel')).length === 0, 'a plain tap on a tile out of turn does nothing');
+    await shufflePage.click('.wc-cell[data-wc-row="3"][data-wc-col="3"]'); await wait(300);   // any redraw of the rack
+    t.ok(await order() === start, 'the dragged order stays through a redraw');
+    const mine = (await call(S, '/api/game/state?id=' + gb.id, undefined, as('sam'))).j.players[users.sam.id].rack.join('');
+    t.ok(mine === 'ABCDEFG', 'the server still has the rack in its own order: shuffling is only on this device');
+
+    // it is Sam's turn: the first tile in the shuffled row is the one that lands on the square, and the rest keep their order
+    await S.patchDb(d => { const game = d.games.find(x => x.id === gb.id); game.turn = game.turnOrder.indexOf(users.sam.id); });
+    t.ok(await until(async () => !(await shufflePage.$eval('.wc-tile', e => e.classList.contains('idle'))), 15000), "the tiles switch on when it becomes Sam's turn");
+    let before = await order();
+    {   // dragging in turn reorders too, and does not count as a tap that picks the tile up
+      const a = await tileBox(0), b = await tileBox(2);
+      await shufflePage.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await shufflePage.mouse.down();
+      await shufflePage.mouse.move(b.x + b.width / 2 + 8, b.y + b.height / 2, { steps: 10 }); await shufflePage.mouse.up(); await wait(400);
+      t.ok(await order() === before.slice(1, 3) + before[0] + before.slice(3) && (await shufflePage.$$('.wc-tile.sel')).length === 0, `in turn, a drag reorders the rack and does not also hold the tile (${before} became ${await order()})`);
+      before = await order();
+    }
+    await shufflePage.locator('.wc-tile').nth(2).click(); await wait(250);
+    await cell(shufflePage, 3, 3).click(); await wait(300);
+    t.ok(await cell(shufflePage, 3, 3).innerText() === before[2], `the third tile in the row (${before[2]}) is the one placed on the square`);
+    t.ok(await order() === before.slice(0, 2) + before.slice(3), 'the other six tiles keep their places in the row');
+    await shufflePage.click('[data-act=shuffle]'); await wait(300);
+    t.ok([...await order()].sort().join('') === [...before].filter(l => l !== before[2]).sort().join('') && (await cell(shufflePage, 3, 3).innerText()) === before[2], 'shuffling with a tile already placed mixes only the six left in the rack, and leaves the placed tile where it is');
+    // when tiles are swapped for new ones, the tiles that stay keep their arrangement and the new one goes on the end
+    const arranged = await order(), gone = arranged[0];
+    await S.patchDb(d => { const r = d.games.find(x => x.id === gb.id).players[users.sam.id].rack; r[r.indexOf(gone)] = 'Z'; });
+    t.ok(await until(async () => /Z/.test(await order()), 15000) && await order() === arranged.slice(1) + 'Z', `a new tile drawn into the rack goes on the end and the others stay put (${arranged} became ${await order()})`);
+    t.ok(shufflePage.errs.length === 0, 'no page errors while shuffling: ' + shufflePage.errs.join(' | '));
+    await shufflePage.ctx.close();
+
+    // ---- dragging with a finger on a touch screen, and staying put while the game refreshes underneath
+    const dragPage = await openAs(browser, S, users.sam, { viewport: { width: 430, height: 900 }, scale: 2, touch: true });
+    await goPlay(dragPage, 'Games');
+    await dragPage.click('.wg-card >> nth=0'); await dragPage.waitForSelector('.wc-tile', { timeout: 8000 }); await wait(600);
+    const dcdp = await dragPage.context().newCDPSession(dragPage);
+    const dfinger = (type, x, y) => dcdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 0 }] });
+    const dorder = () => dragPage.$$eval('.wc-tile .bl', e => e.map(x => x.textContent).join(''));
+    const dfirst = await dorder();
+    const ta = await dragPage.locator('.wc-tile').nth(0).boundingBox(), tb = await dragPage.locator('.wc-tile').nth(4).boundingBox();
+    const y = ta.y + ta.height / 2;
+    await dfinger('touchStart', ta.x + ta.width / 2, y);
+    for (let i = 1; i <= 12; i++) { await dfinger('touchMove', ta.x + ta.width / 2 + (tb.x + tb.width / 2 + 8 - ta.x - ta.width / 2) * i / 12, y); await wait(20); }
+    await wait(3200);   // a refresh of the game state arrives while the finger is still down: the tile must stay under it
+    t.ok(await dragPage.$$eval('.wc-tile.dragging', e => e.length) === 1, 'a refresh of the game while a tile is being dragged does not drop it');
+    await dfinger('touchEnd'); await wait(500);
+    t.ok(await dorder() === dfirst.slice(1, 5) + dfirst[0] + dfirst.slice(5), `a finger can drag a tile along the rack too (${dfirst} became ${await dorder()})`);
+    t.ok(dragPage.errs.length === 0, 'no page errors while dragging: ' + dragPage.errs.join(' | '));
+    await dragPage.ctx.close();
 
     // ---- the League page has a Wordcross switch and does not crash on its very different scoring shape
     await dropGames(S, users.sam); await dropGames(S, users.priya);

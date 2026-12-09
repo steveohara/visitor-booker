@@ -834,6 +834,23 @@ function pushGameInvites(host, g) {
     if (u) pushLater(u, { title: 'New game invitation', body: `${host.name} invited you to play ${PUSH_GAME_LABEL[g.type] || 'a word game'}`, url: tenantBase() + '/play/game/' + g.id, tag: 'game-' + g.id });
   }
 }
+// Wordcross is played in turn, so someone can wait a long time with the game closed or another app in front. Whenever a move
+// is made (a word, a pass or an exchange) every other player in the round gets a push saying what was done, and the player
+// whose turn it now is is told so in the title. One notification per game at a time: the `tag` makes a newer one replace
+// an older one instead of piling up, and `quiet` asks the service worker not to bother anyone who is looking at the app
+// already (it speaks the move out loud there instead). Push only; it never blocks or fails the move.
+const wcCount = (n, one, many) => `${n} ${Math.abs(n) === 1 ? one : many}`;
+function pushWordcrossMove(g, mover, text) {
+  const next = g.endedAt ? null : g.turnOrder[g.turn];
+  for (const uid of Object.keys(g.players)) {
+    if (uid === mover.id) continue;
+    const u = db.users.find(x => x.id === uid);
+    if (!u) continue;
+    const yourTurn = uid === next;
+    pushLater(u, { title: yourTurn ? 'Your turn in Wordcross' : 'Wordcross', body: text + (g.endedAt ? ' The round is over.' : yourTurn ? ' It is your turn.' : ''),
+      url: tenantBase() + '/play/game/' + g.id, tag: 'wordcross-' + g.id, quiet: true });
+  }
+}
 // Rolls a finished player's result into their running league totals (called once, right when they finish).
 function applyLeagueResult(userId, won, guessCount, points) {
   const u = db.users.find(x => x.id === userId);
@@ -4768,6 +4785,7 @@ async function route(req, res) {
       if (!player.rack.length && !g.bag.length) wcEndGame(g, 'emptied', me.id);
       else wcAdvanceTurn(g);
       save();
+      pushWordcrossMove(g, me, `${me.name} played ${result.words.map(w => w.word).join(' and ')} for ${wcCount(result.score, 'point', 'points')}.`);
       return send(res, 200, { ...publicGame(g, me.id), result: { words: result.words, score: result.score, bonus: result.bonus } });
     }
     // Passing: no tiles move, play just goes to the next person. If everyone in a row passes with nobody scoring, the round
@@ -4784,6 +4802,7 @@ async function route(req, res) {
       g.lastMove = { by: me.id, kind: 'pass', at: Date.now() };
       if (g.passes >= g.turnOrder.length) wcEndGame(g, 'passed'); else wcAdvanceTurn(g);
       save();
+      pushWordcrossMove(g, me, `${me.name} passed.`);
       return send(res, 200, publicGame(g, me.id));
     }
     // Exchanging: hand back some of your tiles for new ones from the bag instead of playing, which still counts as your
@@ -4809,6 +4828,7 @@ async function route(req, res) {
       g.lastMove = { by: me.id, kind: 'exchange', count: letters.length, at: Date.now() };
       if (g.passes >= g.turnOrder.length) wcEndGame(g, 'passed'); else wcAdvanceTurn(g);
       save();
+      pushWordcrossMove(g, me, `${me.name} swapped ${wcCount(letters.length, 'tile', 'tiles')}.`);
       return send(res, 200, publicGame(g, me.id));
     }
     // ---- Letters and Numbers ----

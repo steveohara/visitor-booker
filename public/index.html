@@ -1151,6 +1151,11 @@ textarea{min-height:70px;resize:vertical}
 .wc-tile .bl{font-size:1.1em}
 .wc-tile small{font-weight:700;opacity:.85}
 .wc-tile.sel{background:var(--free);border-color:var(--accent);color:var(--free-ink)}
+.wc-tile{touch-action:none;cursor:grab}
+.wc-tile.idle{opacity:.8}
+.wc-tile.dragging{position:relative;z-index:5;cursor:grabbing;box-shadow:var(--shadow-lg);transition:none;opacity:.95}
+.wc-tile.drop-before{box-shadow:-9px 0 0 -1px var(--accent)}
+.wc-tile.drop-after{box-shadow:9px 0 0 -1px var(--accent)}
 .wc-slot{border:2px dashed var(--line);border-radius:20px}
 .wc-pad{flex:0 0 clamp(56px,8.5vh,88px)}
 /* A blank tile on the board stands for its letter but is worth nothing: the letter is shown slanted with a dotted line under it. */
@@ -2026,6 +2031,7 @@ function stopGamePoll() { clearInterval(gamePoll); gamePoll = null; tgStop(); }
 async function openGame(id) {
   S.openGameId = id;
   try { S.game = await api('/api/game/state?id=' + encodeURIComponent(id)); } catch (ex) { S.openGameId = null; S.game = null; throw ex; }
+  wcSpoken = { id: null, at: 0 }; wcAnnounce(S.game);   // opening a game starts from what has been said so far: only newer moves are read out
   jnCheck();   // whatever brought us here (the invitations bar, a game card, a bookmark) may have just joined this game, or it may be a second invitation: either way the list of outstanding ones should be current
   S.tab = 'play'; S.playTab = 'games';
   if (isTimedGame(S.game)) { stopGamePoll(); tgOpen(); return; }
@@ -2038,6 +2044,7 @@ async function openGame(id) {
       const fresh = await api('/api/game/state?id=' + encodeURIComponent(S.openGameId));
       if (JSON.stringify(fresh) === JSON.stringify(S.game)) return; // nothing changed: don't rebuild the DOM mid-type
       S.game = fresh;
+      wcAnnounce(fresh);
       gameBoardSync();
       if (G.open) return;   // the alphabet board is showing: nothing underneath needs redrawing
       if (document.activeElement?.classList.contains('wg-input')) return; // don't wipe a guess the player is mid-typing
@@ -4298,7 +4305,7 @@ function playView() {
 const T = { id: null, st: null, root: null, ui: null, page: 'abc', es: null, poll: null, online: false, q: Promise.resolve(),
   seen: new Set(), saying: null, voiceOk: false, silent: false, talking: false, voiceFault: '', sayId: 0, startedId: 0, watch: null, closeArmedAt: 0, closeTimer: null, unread: 0, freshUntil: 0, invite: null, quietUntil: 0, wake: null, menu: false, ptr: null, hist: false };
 // The word-game board (see "word game: the alphabet board as the keyboard"). Declared early because the shared scan and camera code checks G.open.
-const G = { over: null, readyAt: 0, open: false, id: null, el: null, ui: null, set: null, menu: false, word: '', msg: '', msgErr: false, busy: false, timer: null, wake: null, closeArmedAt: 0, closeTimer: null, ptr: null, refreshedAtEnd: false, path: [], seq: 0, fresh: '', wcHeld: null, wcStaged: [], wcCursor: { row: 7, col: 7 }, wcExchange: null, wcPicked: false, wcBlank: null };
+const G = { over: null, readyAt: 0, open: false, id: null, el: null, ui: null, set: null, menu: false, word: '', msg: '', msgErr: false, busy: false, timer: null, wake: null, closeArmedAt: 0, closeTimer: null, ptr: null, refreshedAtEnd: false, path: [], seq: 0, fresh: '', wcHeld: null, wcStaged: [], wcCursor: { row: 7, col: 7 }, wcExchange: null, wcPicked: false, wcBlank: null, wcLayout: null };
 const TALK_FREQ = 'etaoinshrdlcumwfgypbvkjxqz';
 const TALK_NAMES = { "'": 'apostrophe', '.': 'full stop', ',': 'comma', '?': 'question mark', '!': 'exclamation mark', ':': 'colon', '-': 'hyphen', '#': 'hash' };
 const GESTURE_LABELS = { blink: 'Blink (both eyes)', brow: 'Eyebrows up', smile: 'Smile', pucker: 'Lips pursed (kiss)', frown: 'Frown (brows down)', mouth: 'Mouth open' };
@@ -5933,7 +5940,7 @@ const gActive = () => { const g = S.game, me = gMe(); return !!g && !!me && !me.
 
 function openGameBoard() {
   if (G.open || !S.game || !S.openGameId || T.id) return;
-  Object.assign(G, { open: true, id: S.openGameId, set: gkLoad(), word: '', msg: '', msgErr: false, menu: false, busy: false, ui: {}, closeArmedAt: 0, ptr: null, refreshedAtEnd: false, over: null, readyAt: 0, path: [], seq: 0, fresh: '', wcHeld: null, wcStaged: [], wcCursor: { row: 7, col: 7 }, wcExchange: null, wcPicked: false, wcBlank: null });
+  Object.assign(G, { open: true, id: S.openGameId, set: gkLoad(), word: '', msg: '', msgErr: false, menu: false, busy: false, ui: {}, closeArmedAt: 0, ptr: null, refreshedAtEnd: false, over: null, readyAt: 0, path: [], seq: 0, fresh: '', wcHeld: null, wcStaged: [], wcCursor: { row: 7, col: 7 }, wcExchange: null, wcPicked: false, wcBlank: null, wcLayout: null });
   buildGameBoard();
   renderGameKeys(); renderGameBoard();
   clearInterval(G.timer); G.timer = setInterval(gameClock, 1000); gameClock();
@@ -6032,7 +6039,7 @@ async function gameNewGame() {
 }
 // A new game was opened while the board is showing: carry on in the same overlay, so a running camera and the scan are not interrupted.
 function gameBoardSwitch() {
-  Object.assign(G, { id: S.openGameId, word: '', msg: '', msgErr: false, busy: false, refreshedAtEnd: false, over: null, readyAt: 0, path: [], seq: 0, fresh: '', wcHeld: null, wcStaged: [], wcCursor: { row: 7, col: 7 }, wcExchange: null, wcPicked: false, wcBlank: null });
+  Object.assign(G, { id: S.openGameId, word: '', msg: '', msgErr: false, busy: false, refreshedAtEnd: false, over: null, readyAt: 0, path: [], seq: 0, fresh: '', wcHeld: null, wcStaged: [], wcCursor: { row: 7, col: 7 }, wcExchange: null, wcPicked: false, wcBlank: null, wcLayout: null });
   renderGameBoard(); gameClock(); scanRefresh();
 }
 function gameLetter(ch) {
@@ -6180,14 +6187,113 @@ function wcCellLabel(r, c) {
   const bonus = WC_BONUS_NAME[wcBonusAt(wcIndex(r, c))];
   return `Row ${r + 1}, column ${c + 1}` + (r === WC_CENTER && c === WC_CENTER ? ', the centre square' : bonus ? ', ' + bonus + ' square' : '');
 }
-// The rack tiles the player still holds: every tile on the server's rack not already pending on the board this turn,
-// each tagged with its own index into that rack, since two tiles can be the same letter and Play word needs to say
-// exactly which one goes where.
+// The order the player has arranged their rack in (see Shuffle) is only a layout of this device, kept as the list of
+// letters in G.wcLayout; the server's rack order never matters. This turns the layout back into indices into the
+// server's rack: each letter in the layout takes the first matching tile not yet used, and any tile the layout does not
+// know about (just drawn from the bag) goes at the end, so what is left of an arrangement survives a turn.
+function wcRackOrder(rack) {
+  const taken = new Set(), order = [];
+  for (const letter of G.wcLayout || []) {
+    const i = rack.findIndex((l, n) => l === letter && !taken.has(n));
+    if (i !== -1) { taken.add(i); order.push(i); }
+  }
+  rack.forEach((_, i) => { if (!taken.has(i)) order.push(i); });
+  G.wcLayout = order.map(i => rack[i]);
+  return order;
+}
+// The rack tiles the player still holds, in the order they are arranged: every tile on the server's rack not already
+// pending on the board this turn, each tagged with its own index into that rack, since two tiles can be the same
+// letter and Play word needs to say exactly which one goes where.
 function wcRackFree() {
   const me = gMe();
   if (!me || !me.rack) return [];
   const used = new Set(G.wcStaged.map(t => t.rackIndex));
-  return me.rack.map((letter, i) => ({ letter, i })).filter(t => !used.has(t.i));
+  return wcRackOrder(me.rack).map(i => ({ letter: me.rack[i], i })).filter(t => !used.has(t.i));
+}
+// Rearranging the rack by hand: press a tile, drag it along the row and let go where it should be, at any time (your turn
+// or not). A press that does not move is an ordinary tap. While dragging, the tile follows the pointer and a bar shows
+// where it will land; nothing changes until it is let go. Like Shuffle this only changes the layout on this device. The
+// keys are rebuilt on every redraw, so the listeners go on each new rack row.
+function wcMoveTile(rackIndex, before) {   // `before`: how many of the other free tiles come before it
+  const me = gMe();
+  if (!me || !me.rack) return;
+  const used = new Set(G.wcStaged.map(t => t.rackIndex));
+  const full = wcRackOrder(me.rack), free = full.filter(i => !used.has(i));
+  if (!free.includes(rackIndex)) return;
+  const others = free.filter(i => i !== rackIndex);
+  others.splice(Math.max(0, Math.min(others.length, before)), 0, rackIndex);
+  let k = 0;
+  G.wcLayout = full.map(i => used.has(i) ? i : others[k++]).map(i => me.rack[i]);
+}
+// The game state arrives every 2.5 seconds and the keys are rebuilt each time, which would pull the tile out from under a
+// finger that is dragging it. So while a pointer is down on a rack tile the rebuild waits (wcRackBusy, with a time limit in
+// case the release is never seen), and happens a moment after it is let go, late enough for the tap's own click to land first.
+let wcRackBusy = 0, wcRenderWaiting = false;
+const wcRackHeld = () => wcRackBusy && Date.now() - wcRackBusy < 8000;
+function wcRackRelease() {
+  wcRackBusy = 0;
+  if (wcRenderWaiting) setTimeout(() => { if (wcRenderWaiting && !wcRackHeld() && G.open) { wcRenderWaiting = false; wcRenderKeys(); } }, 350);
+}
+function wcRackDrag(rowEl) {
+  let d = null, swallowUntil = 0;
+  const others = () => [...rowEl.querySelectorAll('.wc-tile')].filter(b => b !== d.btn);
+  const slotAt = x => others().filter(b => { const r = b.getBoundingClientRect(); return x > r.left + r.width / 2; }).length;
+  const mark = n => {
+    const list = others();
+    list.forEach(b => b.classList.remove('drop-before', 'drop-after'));
+    if (n < list.length) list[n].classList.add('drop-before'); else if (list.length) list[list.length - 1].classList.add('drop-after');
+  };
+  rowEl.addEventListener('pointerdown', e => {
+    const btn = e.target.closest && e.target.closest('.wc-tile');
+    if (!btn || (e.pointerType === 'mouse' && e.button !== 0) || d) return;
+    d = { btn, id: e.pointerId, x0: e.clientX, y0: e.clientY, moving: false, n: 0 };
+    wcRackBusy = Date.now();
+  });
+  rowEl.addEventListener('pointermove', e => {
+    if (!d || e.pointerId !== d.id) return;
+    const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+    if (!d.moving) {
+      if (Math.hypot(dx, dy) < 12) return;
+      d.moving = true;
+      try { rowEl.setPointerCapture(e.pointerId); } catch {}
+      d.btn.classList.add('dragging');
+    }
+    e.preventDefault();
+    d.btn.style.transform = `translate(${dx}px, ${dy}px)`;
+    d.n = slotAt(e.clientX);
+    mark(d.n);
+  });
+  const finish = (e, cancelled) => {
+    if (!d || e.pointerId !== d.id) return;
+    const was = d; d = null;
+    wcRackRelease();
+    if (!was.moving) return;
+    swallowUntil = Date.now() + 400;   // the click the browser sends after a drag is not a tap on a tile
+    was.btn.classList.remove('dragging'); was.btn.style.transform = '';
+    rowEl.querySelectorAll('.drop-before,.drop-after').forEach(b => b.classList.remove('drop-before', 'drop-after'));
+    if (!cancelled) wcMoveTile(+was.btn.dataset.rack, was.n);
+    wcRenderWaiting = false; wcRenderKeys();
+  };
+  rowEl.addEventListener('pointerup', e => finish(e, false));
+  rowEl.addEventListener('pointercancel', e => finish(e, true));
+  rowEl.addEventListener('click', e => { if (Date.now() < swallowUntil) { e.stopPropagation(); e.preventDefault(); } }, true);
+}
+// Shuffle: mixes the rack into a new order (never the same order twice in a row, unless every tile is the same), to help
+// spot words. Allowed at any time, even when it is not your turn, since planning ahead is the point. It only moves tiles
+// on this device; nothing is sent to the server, and a tile held or already placed stays the same tile.
+function wcShuffle() {
+  const me = gMe();
+  if (!G.open || !me || !me.rack || me.rack.length < 2) return;
+  const cur = wcRackOrder(me.rack).map(i => me.rack[i]);
+  let next = cur;
+  for (let n = 0; n < 12 && next.join() === cur.join(); n++) {
+    next = cur.slice();
+    for (let i = next.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [next[i], next[j]] = [next[j], next[i]]; }
+  }
+  G.wcLayout = next;
+  const hadFocus = document.activeElement && document.activeElement.getAttribute('data-act') === 'shuffle';
+  wcRenderKeys();
+  if (hadFocus) G.ui.keys.querySelector('[data-act=shuffle]')?.focus();   // the keys are rebuilt; keep a keyboard user's place
 }
 // Pinch to zoom the board and nothing else: two fingers on the grid change the size of its squares (the page itself never
 // zooms), keeping the point between the fingers where it is. One finger still pans (the grid scrolls natively) and taps
@@ -6277,6 +6383,7 @@ function wcRenderKeys() {
   wcPaintBoard();
   G.el.classList.toggle('wc-choosing', !!G.wcBlank);
   if (!ui.keys) return;
+  if (wcRackHeld()) { wcRenderWaiting = true; return; }   // a tile is being pressed or dragged: redraw once it is let go
   ui.keys.replaceChildren();
   const row = (cls, order, cols, kids, label) => h('div', { class: 'tk-row ' + cls, 'data-row': '', 'data-order': String(order), style: `--cols:${cols}`, role: 'group', 'aria-label': label }, kids);
   const act = (cls, glyph, label, aria, fn, name, disabled) => key('act ' + cls, [h('span', { class: 'g' }, glyph), h('small', {}, label)], aria, fn, { 'data-act': name, disabled });
@@ -6292,12 +6399,19 @@ function wcRenderKeys() {
   const free = wcRackFree();
   const rackRow = free.map(t => {
     const held = G.wcHeld === t.i, marked = exchanging && G.wcExchange.includes(t.i);
-    return key('ch wc-tile' + (held || marked ? ' sel' : ''), [h('span', { class: 'bl' }, t.letter === '?' ? '?' : t.letter), h('small', {}, t.letter === '?' ? 'blank' : String(WC_LETTER_VALUES[t.letter] || 0))],
-      `Tile ${t.letter === '?' ? 'blank' : t.letter}${held ? ', held' : marked ? ', marked to exchange' : squareChosen ? ', tap to place it on the highlighted square' : ''}`,
-      () => exchanging ? wcTogglePick(t.i) : wcToggleHeld(t.i), { 'data-rack': String(t.i), disabled: !myTurn });
+    // Out of turn the tiles stay on show and can still be dragged into a new order (to plan a word), but a tap does nothing, and they
+    // are left out of scanning (no data-item) since there is nothing to choose; they are not `disabled`, because a disabled button
+    // gets no pointer events and so could not be dragged.
+    const tile = key('ch wc-tile' + (held || marked ? ' sel' : '') + (myTurn ? '' : ' idle'), [h('span', { class: 'bl' }, t.letter === '?' ? '?' : t.letter), h('small', {}, t.letter === '?' ? 'blank' : String(WC_LETTER_VALUES[t.letter] || 0))],
+      `Tile ${t.letter === '?' ? 'blank' : t.letter}${held ? ', held' : marked ? ', marked to exchange' : !myTurn ? ', not your turn yet, drag to rearrange' : squareChosen ? ', tap to place it on the highlighted square' : ''}`,
+      () => { if (myTurn) { if (exchanging) wcTogglePick(t.i); else wcToggleHeld(t.i); } }, { 'data-rack': String(t.i) });
+    if (!myTurn) tile.removeAttribute('data-item');
+    return tile;
   });
   while (rackRow.length < 7) rackRow.push(h('span', { class: 'wc-slot', 'aria-hidden': 'true' }));   // an empty slot while a tile is on the board, or the bag is nearly out
-  ui.keys.append(row('wc-rack', 1, 7, rackRow, 'Your tiles'));
+  const rackEl = row('wc-rack', 1, 7, rackRow, 'Your tiles');
+  ui.keys.append(rackEl);
+  wcRackDrag(rackEl);
   if (exchanging) {
     ui.keys.append(row('main', 2, 2, [
       act('say', '✔', `Exchange (${G.wcExchange.length})`, 'Exchange the marked tiles for new ones from the bag', wcConfirmExchange, 'confirm', !G.wcExchange.length),
@@ -6314,9 +6428,10 @@ function wcRenderKeys() {
     act('', '▶', 'Right', 'Move the highlighted square right', () => wcMove(0, 1), 'right', !myTurn),
     act('say', canPickUp ? '↩' : '●', canPickUp ? 'Pick up' : 'Place', canPickUp ? 'Pick the tile back up off the highlighted square' : 'Place the held tile on the highlighted square', wcPlaceOrPickup, 'place', !(canPlace || canPickUp)),
   ], 'Move the highlighted square'));
-  ui.keys.append(row('main', 3, 4, [
+  ui.keys.append(row('main', 3, 5, [
     act('say', '↵', 'Play word', 'Send this move', wcPlayWord, 'playword', !myTurn || !G.wcStaged.length || G.busy),
     act('', '✕', 'Clear', 'Put every tile placed this turn back in your rack', wcClearStaged, 'clear', !G.wcStaged.length),
+    act('', '🔀', 'Shuffle', 'Shuffle the tiles in your rack into a new order', wcShuffle, 'shuffle', free.length < 2),
     act('', '⟲', 'Pass', 'Give up your turn without playing', wcPass, 'pass', !myTurn || !!G.wcStaged.length || G.busy),
     act('', '⇄', 'Exchange', 'Swap some of your tiles for new ones from the bag', wcStartExchange, 'exchange', !myTurn || !!G.wcStaged.length || (g.bagCount || 0) < 7),
   ], 'Main controls'));
@@ -6418,6 +6533,27 @@ async function wcPass() {
   G.busy = false;
   if (G.open) { wcRenderKeys(); gameClock(); scanRefresh(); }
 }
+// Every move is read out loud, not only your own: whenever the game state shows a newer move by someone else (a word, a
+// pass or an exchange), it is spoken with their name and score. Your own move is spoken as you make it (wcPlayWord), so
+// it is skipped here. What was already said before this game was opened is never read out again: wcSpoken is set to the
+// latest move the first time a game is seen. Called from the game poll, and once when a game is opened.
+let wcSpoken = { id: null, at: 0 };
+function wcMoveSpeech(g, m) {
+  const who = m.byName || 'Someone', total = g.players && g.players[m.by] ? g.players[m.by].points : null;
+  if (m.kind === 'pass') return `${who} passed.`;
+  if (m.kind === 'exchange') return `${who} swapped ${plural(m.count || 0, 'tile', 'tiles')}.`;
+  const words = (m.words || []).map(w => `${w.word}, ${plural(w.points, 'point', 'points')}`).join('. ');
+  return `${who} played ${words}.` + (m.bonus ? ` Plus ${m.bonus} for using every tile.` : '') + (total == null ? '' : ` ${who} now has ${plural(total, 'point', 'points')}.`);
+}
+function wcAnnounce(g) {
+  if (!g || g.type !== 'wordcross') return;
+  const m = g.lastMove;
+  if (wcSpoken.id !== g.id) { wcSpoken = { id: g.id, at: m ? m.at : 0 }; return; }
+  if (!m || m.at <= wcSpoken.at) return;
+  wcSpoken.at = m.at;
+  if (S.user && m.by === S.user.id) return;
+  speak(wcMoveSpeech(g, m));
+}
 async function wcPlayWord() {
   if (!G.open || G.busy || !S.game.myTurn || !G.wcStaged.length) return;
   G.busy = true; wcRenderKeys();
@@ -6483,6 +6619,7 @@ function wcRulesSheet() {
       h('li', {}, h('b', {}, '● Place'), ' (or ', h('b', {}, '↩ Pick up'), ') puts the held tile on the highlighted square, or takes back a tile placed this turn.'),
       h('li', {}, h('b', {}, '↵ Play word'), ' sends your move to everyone.'),
       h('li', {}, h('b', {}, '✕ Clear'), ' puts every tile placed this turn back in your rack.'),
+      h('li', {}, h('b', {}, '🔀 Shuffle'), ' mixes up the tiles in your rack into a new order, to help you see words. You can also drag a tile along your rack to put it where you want it. Both work at any time, even when it is not your turn, and only you see the new order.'),
       h('li', {}, h('b', {}, '⟲ Pass'), ' gives up your turn without playing.'),
       h('li', {}, h('b', {}, '⇄ Exchange'), ' swaps some of your tiles for new ones from the bag instead of playing.')),
     h('h4', {}, 'The tiles'),
