@@ -30,7 +30,7 @@ Put the `import` lines directly under the page's front matter, with a blank line
 | Accounts and email | `sign-in`, `create-account`, `confirm-code`, `account-settings` |
 | Push notifications | `settings-notifications` (made by `tests/screenshots/settings.js`) |
 | Admin: Schedule, visits and timetable (`admin-schedule`) | `admin-schedule`, `admin-slot-detail`, `admin-slot-message`, `admin-timetable`, `admin-timetable-drag`, `admin-timetable-handle`, `admin-timetable-weekdays`, `admin-timetable-add`, `admin-timetable-edit` (the timetable ones made by `tests/screenshots/timetable.js`), `admin-timetable-photo-button`, `admin-timetable-photo`, `admin-timetable-photo-camera`, `admin-timetable-photo-check` (made by `tests/screenshots/timetable-photo.js`) |
-| Admin: Schedule settings and board details (`admin-settings`) | `admin-settings`, `admin-board-details`, `admin-map-location` (made by `tests/screenshots/map-link.js`), `admin-theme`, `admin-theme-card`, `theme-picture`, `theme-green` (made by `tests/screenshots/theme.js`), `admin-check-messages`, `admin-check-messages-problem` |
+| Admin: Schedule settings and board details (`admin-settings`) | `admin-settings`, `admin-board-details`, `admin-map-location` (made by `tests/screenshots/map-link.js`), `admin-theme`, `admin-theme-card`, `theme-picture`, `theme-green`, `theme-rnoh`, `theme-rnoh-dark` (made by `tests/screenshots/theme.js`), `admin-check-messages`, `admin-check-messages-problem` |
 | Admin: Users and insights (`admin-users`) | `admin-users`, `admin-make-admin`, `admin-delete-user`, `admin-message-user`, `admin-insights` |
 | Admin: Resets and running the whole site (`admin-site`) | `admin-clear-league`, `operator-site`, `operator-boards`, `operator-space`, `operator-archive`, `operator-archives`, `operator-delete` (all but the first made by `tests/screenshots/operator.js`), `operator-ai` (made by `tests/screenshots/timetable-photo.js`) |
 | Word game | `play-games`, `league`, `new-game-sheet`, `game-screen`, `game-board`, `game-board-menu`, `game-board-newgame`, `game-finished` |
@@ -66,7 +66,7 @@ node tests/screenshots/playing-together.js  # new-game-search, play-games, games
 node tests/screenshots/settings.js # account-settings, settings-sounds, settings-notifications
 node tests/screenshots/header.js    # header-collapsed, header-expanded
 node tests/screenshots/map-link.js  # admin-map-location, header-map
-node tests/screenshots/theme.js     # admin-theme, admin-theme-card, theme-picture, theme-green
+node tests/screenshots/theme.js     # admin-theme, admin-theme-card, theme-picture, theme-green, theme-rnoh, theme-rnoh-dark
 node tests/screenshots/timetable.js # timetable-day, timetable-switch, timetable-week, timetable-week-weekdays, admin-timetable, admin-timetable-drag, admin-timetable-handle, admin-timetable-weekdays, admin-timetable-add, admin-timetable-edit
 node tests/screenshots/talk-menu.js # talk-menu
 node tests/screenshots/timetable-photo.js # admin-timetable-photo-button, admin-timetable-photo, admin-timetable-photo-camera, admin-timetable-photo-check, operator-ai (against the stand-in AI service)
@@ -111,7 +111,7 @@ site), but the compiled site under `help/dist/` is not (see `help/README.md`).
 
 | File | Shows |
 |---|---|
-| `operator-site.png` | Admin, Operator: the site card (boards, texts, budget, pause all texts, months before the owners are emailed and before archiving) |
+| `operator-site.png` | Admin, Operator: the site card (boards, texts, budget, pause all texts, the theme for new boards, months before the owners are emailed and before archiving) |
 | `operator-boards.png` | Admin, Operator: the list of boards with their names, admins and controls |
 | `operator-space.png` | The sheet that sets one board's space limit |
 | `operator-archive.png` | The sheet that archives a board |

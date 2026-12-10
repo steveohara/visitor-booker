@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Soft teal waves">
+  <!-- The background picture that comes with the RNOH theme. Original artwork (not a copy of anything on the charity's site), drawn in the
+       charity's colours: teal blues with one thin orange line, like a path winding on. It follows the device's light or dark setting. -->
+  <style>
+    .sky-a{stop-color:#f4f9f9}.sky-b{stop-color:#d6eaed}
+    .w1{fill:#0594a7;fill-opacity:.20}.w2{fill:#29a2a9;fill-opacity:.22}.w3{fill:#007792;fill-opacity:.20}.w4{fill:#8bd3e3;fill-opacity:.30}
+    .glow{fill:#ffffff;fill-opacity:.55}
+    .path{fill:none;stroke:#ea7134;stroke-opacity:.55;stroke-width:4;stroke-linecap:round}
+    @media (prefers-color-scheme: dark){
+      .sky-a{stop-color:#0b1f23}.sky-b{stop-color:#0f3138}
+      .w1{fill:#0594a7;fill-opacity:.30}.w2{fill:#29a2a9;fill-opacity:.24}.w3{fill:#33b8d0;fill-opacity:.16}.w4{fill:#007792;fill-opacity:.38}
+      .glow{fill:#8bd3e3;fill-opacity:.10}
+      .path{stroke:#ed8652;stroke-opacity:.5}
+    }
+  </style>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop class="sky-a" offset="0"/>
+      <stop class="sky-b" offset="1"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <circle class="glow" cx="1520" cy="230" r="330"/>
+  <circle class="glow" cx="1700" cy="120" r="150"/>
+  <circle class="glow" cx="260" cy="170" r="210"/>
+  <path class="w4" d="M0 640 C 260 540 520 560 800 650 C 1080 740 1380 760 1920 560 L1920 1080 L0 1080 Z"/>
+  <path class="w1" d="M0 720 C 300 620 600 680 900 760 C 1200 840 1560 830 1920 690 L1920 1080 L0 1080 Z"/>
+  <path class="w2" d="M0 820 C 340 740 640 800 960 860 C 1260 916 1600 910 1920 800 L1920 1080 L0 1080 Z"/>
+  <path class="w3" d="M0 930 C 380 880 700 920 1020 960 C 1340 1000 1640 990 1920 920 L1920 1080 L0 1080 Z"/>
+  <path class="path" d="M-20 700 C 280 600 560 650 860 740 C 1160 830 1500 810 1940 640"/>
+</svg>

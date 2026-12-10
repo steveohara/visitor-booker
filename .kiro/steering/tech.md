@@ -8,7 +8,7 @@
 | `docs/multi-tenant.md` | How boards (tenants) work: data layout, addresses, accounts, lifecycle, erasure, security, limits. Read it before touching storage, sessions or file paths. |
 | `public/index.html` | The whole client: one file of vanilla JavaScript, CSS and HTML. No framework and no build step. |
 | `public/vendor/` | Third-party browser files fetched by `npm run vendor` (MediaPipe face model). Git-ignored, never committed. |
-| `help/` | The Help site (Astro + Starlight). Built to `help/dist`, which `server.js` serves at `/help/`. `help/dist` is not committed. |
+| `help/` | The Help site (Astro + Starlight). Built to `help/dist`, which `server.js` serves at `/help/`. `help/dist` is not committed. `npm run build` there also writes `help/dist/visit-booker-help.pdf` (the whole Help in one file, linked beside the search box), the same way as the OKR Manager help site: headless Chrome through Puppeteer, `help/scripts/build-pdf.mjs`. It needs Node 22.12 or later and a Chrome. |
 | `data/` | Live data: `platform.json` and `tenants/<id>/` (each with `db.json`, `pictures/`, `booking-photos/`, `thumbs/`, `backups/`). Git-ignored. Never read, edit or delete it. |
 | `Dockerfile`, `deploy.sh`, `ecosystem.config.js` | Deployment. Keep them in step with anything new the app needs at run time. |
 | `ops/`, `scripts/backup.js`, `restore.js`, `restore-drill.js` | The server setup script, Caddyfile, systemd units, and the encrypted backup, restore and drill (standard library only). A new thing the app writes to `DATA_DIR` outside `tenants/` and `platform.json` must be added to the backup. |

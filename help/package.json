@@ -6,13 +6,20 @@
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/build-pdf.mjs",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "build:site": "astro build"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.35.0",
     "astro": "^5.2.0",
     "sharp": "^0.33.5"
+  },
+  "devDependencies": {
+    "puppeteer": "^26.1.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

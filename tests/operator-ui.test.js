@@ -34,6 +34,7 @@ async function req(S, url, body, headers = {}) {
     const statusOf = rec => (Object.values(plat().tenants).find(r => r.id === rec().id) || {}).status;
     const ARCH = path.join(S.DATA, 'archive'), zips = () => { try { return fs.readdirSync(ARCH).filter(f => f.endsWith('.zip')); } catch { return []; } };
     const FIND = 'input[aria-label^="Find a board "]';
+    const readBoardConfig = id => JSON.parse(fs.readFileSync(path.join(S.DATA, 'tenants', id, 'db.json'), 'utf8')).config;
 
     for (const kind of ['chrome', 'webkit']) {
       const b = await launch(kind); browsers.push(b);
@@ -52,6 +53,19 @@ async function req(S, url, body, headers = {}) {
       t.ok(/Boards \(3\)/.test(body) && body.includes('/b/' + A.slug + '/') && body.includes('/b/' + B.slug + '/') && body.includes('The original board'), `${kind}: the master account sees every board by its address`);
       t.ok(body.includes('Operator Board A') && body.includes('Ola Alpha') && body.includes('opa@example.com') && body.includes('Operator Board B') && body.includes('Olu Beta') && body.includes('opb@example.com'), `${kind}: each board shows its name and its admin's name and email`);
       t.ok(!(await p.getByRole('button', { name: /^Delete Operator Board/ }).first().isDisabled()) && (await p.getByRole('button', { name: 'Disable' }).count()) === 2, `${kind}: each board but the original has its controls (two boards, so two Disable buttons)`);
+
+      // the theme every new board starts with
+      const SEL = 'select[aria-label="The theme every new board starts with"]';
+      t.ok(await p.locator(SEL).count() === 1 && await p.locator(SEL).inputValue() === (plat().defaultTheme || 'blue') && /Theme for new boards/.test(await p.locator('body').innerText()), `${kind}: the site card has a Theme for new boards setting, showing what is chosen`);
+      t.ok(JSON.stringify(await p.$$eval(SEL + ' option', o => o.map(x => x.textContent))) === JSON.stringify(['Blue', 'Violet', 'Green', 'Rose', 'RNOH (with its picture)']), `${kind}: it names every theme in words, and says which has a picture`);
+      await p.selectOption(SEL, 'rnoh'); await p.getByRole('button', { name: 'Save theme for new boards' }).click();
+      t.ok(await until(async () => plat().defaultTheme === 'rnoh', 8000), `${kind}: saving it keeps RNOH for new boards`);
+      await wait(900);
+      t.ok(await p.locator(SEL).inputValue() === 'rnoh' && Object.values(plat().tenants).length === 3, `${kind}: the setting shows what was saved, and no board was made or changed`);
+      t.ok(readBoardConfig(idA().id).theme !== 'rnoh', `${kind}: a board that already existed is still not RNOH`);
+      await p.selectOption(SEL, 'blue'); await p.getByRole('button', { name: 'Save theme for new boards' }).click();
+      t.ok(await until(async () => plat().defaultTheme === 'blue', 8000), `${kind}: and it can be put back to Blue`);
+      await wait(900);
 
       // find by address, name, id, and the admin's name or email
       const onlyB = async what => { await p.locator(FIND).fill(what); await wait(300); const txt = await p.locator('body').innerText(); return (await p.getByRole('button', { name: 'Disable' }).count()) === 1 && txt.includes('/b/' + B.slug + '/') && !txt.includes('/b/' + A.slug + '/'); };

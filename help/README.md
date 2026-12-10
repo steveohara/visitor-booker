@@ -28,6 +28,22 @@ npm run build
 This produces `help/dist/`, which `server.js` serves at `/help/`. If you start the main server without
 having built this first, `/help` shows a short message explaining how to build it instead of a 404.
 
+## The PDF of the whole Help
+
+`npm run build` runs `astro build` and then `scripts/build-pdf.mjs`, which writes `dist/visit-booker-help.pdf`.
+A **PDF** link to the right of the search box (`src/components/SearchWithPdf.astro`) downloads it. This is the same
+method as the OKR Manager help site: headless Chrome, driven by Puppeteer, prints every page of the menu, in menu order,
+as one document with a cover, contents, bookmarks and working links between pages. The script's header explains the steps.
+
+- **Node 22.12 or later is needed**, and a Chrome. `npm install` downloads one for Puppeteer (about 150 MB, once). To use
+  your own, set `PUPPETEER_EXECUTABLE_PATH`. If the download was skipped, run `npx puppeteer browsers install chrome`.
+- `npm run build:site` builds the site only, without the PDF.
+- The build fails if a picture does not load or a link inside the PDF points at nothing.
+- The PDF is not made by `npm run dev`, so the link gives a 404 in the live preview.
+- A new page needs nothing extra: add it to the sidebar in `astro.config.mjs` and it is in the PDF.
+- The file name and title are in `pdf.config.mjs`. Tweak how it prints (page breaks, picture size and quality) in
+  `PRINT_CSS`, `IMAGE_MAX_HEIGHT_PX` and `JPEG_QUALITY` at the top of `scripts/build-pdf.mjs`.
+
 ## Local preview while writing docs
 
 ```bash

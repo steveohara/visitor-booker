@@ -1,0 +1,157 @@
+---
+/*
+  SearchWithPdf.astro: a Starlight "Search" override that adds a PDF download
+  link to the right of the search box. Same method as the OKR Manager help site.
+
+  WHY THIS IS A SEPARATE COMPONENT
+  Starlight renders <Search /> in the header with no slot for extra controls.
+  Overriding the Search component (see `components` in astro.config.mjs) is the
+  supported way to put something beside it. The stock search is rendered
+  unchanged; this wrapper only adds the link and the layout around it.
+
+  The PDF itself is made after `astro build` by scripts/build-pdf.mjs. The link
+  is a plain file download, so it works without JavaScript. During `astro dev`
+  the PDF does not exist yet, so the link will 404 there.
+
+  THE TOOLTIP
+  It says what the file is, and shows on hover and on keyboard focus (a plain
+  `title` shows only on hover, after a delay). It is also the link's description
+  for a screen reader, and Escape hides it. A touch screen has no hover, so the
+  link also carries a visible label ("PDF").
+*/
+import DefaultSearch from '@astrojs/starlight/components/Search.astro'
+import {Icon} from '@astrojs/starlight/components'
+
+import {PDF_FILENAME} from '../../pdf.config.mjs'
+
+// BASE_URL is '/help' (no trailing slash guaranteed), so normalise before joining.
+const href = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${PDF_FILENAME}`
+const label = 'Download the whole Help as a PDF'
+const tip =
+  'Download the whole Help as one PDF file. It has every page and picture, in the same order as the menu, so you can read it without the internet or print it.'
+---
+
+<!-- Search box plus PDF download link -->
+<div class="search-with-pdf">
+  <DefaultSearch {...Astro.props} />
+  <div class="pdf-wrap">
+    <a class="pdf-download" href={href} download={PDF_FILENAME} aria-label={label} aria-describedby="pdf-download-tip">
+      <Icon name="download" size="1.25rem" />
+      <span aria-hidden="true">PDF</span>
+    </a>
+    <span class="pdf-tip" id="pdf-download-tip" role="tooltip">{tip}</span>
+  </div>
+</div>
+
+<script>
+  // Escape hides the tooltip while it is showing, even if only the pointer is on the link, and it
+  // stays hidden until both the pointer and the focus have left and come back.
+  const wrap = document.querySelector('.pdf-wrap')
+  if (wrap) {
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && wrap.matches(':hover, :focus-within')) wrap.setAttribute('data-dismissed', '')
+    })
+    const reset = () =>
+      setTimeout(() => {
+        if (!wrap.matches(':hover, :focus-within')) wrap.removeAttribute('data-dismissed')
+      }, 0)
+    for (const ev of ['mouseleave', 'focusout']) wrap.addEventListener(ev, reset)
+  }
+</script>
+
+<style>
+  .search-with-pdf {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  @media (min-width: 50rem) {
+    .search-with-pdf {
+      width: 100%;
+      max-width: 28rem;
+    }
+  }
+
+  /* Let the stock search button take the remaining width beside the link. */
+  .search-with-pdf :global(button[data-open-modal]) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .pdf-wrap {
+    position: relative;
+    flex: none;
+  }
+
+  .pdf-download {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    padding-inline: 0.6rem;
+    border-radius: 0.5rem;
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  @media (min-width: 50rem) {
+    .pdf-download {
+      border: 1px solid var(--sl-color-gray-5);
+      background-color: var(--sl-color-black);
+    }
+  }
+
+  .pdf-download:hover,
+  .pdf-download:focus-visible {
+    color: var(--sl-color-white);
+    background-color: var(--sl-color-gray-6);
+  }
+
+  /* The gap above the box belongs to the tooltip, so the pointer can move onto it without it vanishing. */
+  .pdf-tip {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 10;
+    box-sizing: border-box;
+    width: 19rem;
+    max-width: calc(100vw - 1.5rem);
+    margin-top: 0.4rem;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 0.5rem;
+    background-color: var(--sl-color-gray-6);
+    color: var(--sl-color-white);
+    box-shadow: var(--sl-shadow-md);
+    font-size: var(--sl-text-sm);
+    font-weight: 400;
+    line-height: 1.45;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+
+  .pdf-wrap:hover:not([data-dismissed]) .pdf-tip,
+  .pdf-wrap:focus-within:not([data-dismissed]) .pdf-tip {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pdf-tip {
+      transition: none;
+    }
+  }
+
+  @media print {
+    .search-with-pdf {
+      display: none;
+    }
+  }
+</style>

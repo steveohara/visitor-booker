@@ -10,6 +10,8 @@ import adminTheme from '../../assets/screenshots/admin-theme.png';
 import adminThemeCard from '../../assets/screenshots/admin-theme-card.png';
 import themePicture from '../../assets/screenshots/theme-picture.png';
 import themeGreen from '../../assets/screenshots/theme-green.png';
+import themeRnoh from '../../assets/screenshots/theme-rnoh.png';
+import themeRnohDark from '../../assets/screenshots/theme-rnoh-dark.png';
 import adminMapLocation from '../../assets/screenshots/admin-map-location.png';
 import checkMessages from '../../assets/screenshots/admin-check-messages.png';
 import checkProblem from '../../assets/screenshots/admin-check-messages-problem.png';
@@ -54,14 +56,14 @@ You can change the colours of the whole board and put a picture behind it. **Eve
 <Steps>
 
 1. Open **Admin → Board** and choose **Change theme…** on the **Theme** card.
-2. Under **Colour scheme**, pick **Blue**, **Violet**, **Green** or **Rose**. Blue is how the site always looked, so it is the one chosen until you change it. The page behind the sheet changes as you pick, so you can see the result before you keep it.
+2. Under **Colour scheme**, pick **Blue**, **Violet**, **Green**, **Rose** or **RNOH**. Blue is how the site always looked, so it is the one chosen until you change it. The page behind the sheet changes as you pick, so you can see the result before you keep it. **RNOH** is the teal of the Royal National Orthopaedic Hospital Charity, and it brings its own picture (see below).
 3. To add a picture, choose **Choose a picture** and pick one from your phone or computer. It is made smaller on your device first, so a large photo is fine. It is stretched across the whole screen, behind everything else. If its shape is not the same as the screen, the edges are cropped, not squashed.
 4. Move the **Transparency** slider. **0%** shows the picture at full strength. A higher number makes it fainter so that words are easier to read. The most you can choose is 90%. The slider is switched off until you choose a picture.
 5. Choose **Save**. Nothing changes for anyone else until you do. **Cancel** (or the Escape key) puts the page back as it was.
 
 </Steps>
 
-<Screenshot src={adminTheme} alt="The Theme sheet: four colour schemes (Blue, Violet, Green and Rose, with Rose chosen), a small preview of the picture, Choose a different picture and Remove picture buttons, a Transparency slider at 40% and Cancel and Save buttons" caption="The Theme sheet, with Rose and a picture chosen." />
+<Screenshot src={adminTheme} alt="The Theme sheet: five colour schemes (Blue, Violet, Green, Rose and RNOH, with Rose chosen), a small preview of the picture, Choose a different picture and Remove picture buttons, a Transparency slider at 40% and Cancel and Save buttons" caption="The Theme sheet, with Rose and a picture chosen." />
 
 This is what a visitor then sees:
 
@@ -69,12 +71,26 @@ This is what a visitor then sees:
 
 <Screenshot src={themeGreen} alt="The booking page in the Green colours, with no background picture" caption="Green, with no picture." />
 
+### The RNOH theme and its picture
+
+Choosing **RNOH** gives the board teal colours and a soft picture of teal waves with one thin orange line behind it. The picture is drawn for this site, in the charity's colours. It is chosen for you as soon as you pick RNOH, so you do not need to find one. You can then:
+
+- change how faint it is with the **Transparency** slider,
+- choose **Use my own picture** to put a picture of your own in its place, or
+- choose **Remove picture** to have the colours only.
+
+If you pick another colour scheme while the RNOH picture is showing, the picture goes with it. A picture you chose yourself is always kept.
+
+<Screenshot src={themeRnoh} alt="The booking page in the RNOH colours: a teal header, teal free slots and soft teal waves behind the schedule" caption="RNOH, in light mode." />
+
+<Screenshot src={themeRnohDark} alt="The booking page in the RNOH colours in dark mode: a dark teal background with the same waves" caption="RNOH, in dark mode. The picture changes to a darker version by itself." />
+
 Good to know:
 
 - To go back to no picture, open **Change theme…**, choose **Remove picture** and **Save**. The colour scheme and the transparency you chose are kept.
 - With a picture, the slowly drifting coloured backdrop is switched off, because the picture takes its place.
 - Every scheme has a light and a dark version. People see the one that matches their phone or computer.
-- In the Green scheme, the visits that are yours are shown in blue, so they are still easy to tell from free slots, which are tinted green.
+- In the Green and RNOH schemes, the visits that are yours are shown in blue, so they are still easy to tell from free slots, which are tinted in the scheme's own colour.
 - A picture of busy detail makes the words harder to read. If that happens, raise the transparency or choose a calmer picture.
 - The picture is kept with the rest of the board's details. It is included when the board is downloaded, backed up or archived, and is removed if the board is deleted.
 

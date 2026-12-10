@@ -6,7 +6,10 @@
 #     (public/ includes public/vendor/, the Talk board's face-tracking files, which
 #     `npm run vendor` fetches locally just before the copy -- it is not committed to git)
 #   - the Help site, pre-built locally (help/dist/) -- the host only needs the compiled
-#     output, never help/src, help/node_modules or Astro's own package.json.
+#     output, never help/src, help/node_modules or Astro's own package.json. It includes
+#     visit-booker-help.pdf, the whole Help as one file, made by `npm run build` in help/
+#     (headless Chrome, so Node 22.12+ and a Chrome are needed here; if that step fails,
+#     this script stops before anything is sent).
 #   - VERSION, a one-line marker written fresh by this script every run (a UTC timestamp,
 #     the current short git commit, and +dirty if there are uncommitted changes), so an
 #     admin can check in the app (Admin, any tab, bottom of the page) that a restart really

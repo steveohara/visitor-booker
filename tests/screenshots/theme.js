@@ -1,5 +1,5 @@
 'use strict';
-// Takes the Help screenshots for the board's theme (Admin → Board → Theme): admin-theme-card, admin-theme, theme-picture, theme-green
+// Takes the Help screenshots for the board's theme (Admin → Board → Theme): admin-theme-card, admin-theme, theme-picture, theme-green, theme-rnoh, theme-rnoh-dark
 //   node tests/screenshots/theme.js                       writes into help/src/assets/screenshots/
 //   OUT=/tmp/shots node tests/screenshots/theme.js        writes somewhere else, to look at them first
 // Everything is made up, in a throwaway copy of the app. The background picture is a landscape drawn here, pixel by pixel.
@@ -70,6 +70,15 @@ function scene(x, y, w, h) {
     await v.waitForSelector('.day .slot'); await wait(1200);
     await v.screenshot({ path: path.join(OUT, 'theme-green.png') }); console.log('shot theme-green');
     await v.ctx.close();
+
+    // ---------- RNOH, which brings its own picture: light, then dark
+    await call(S, '/api/admin/config', { config: { theme: 'rnoh', backgroundPreset: 'rnoh', backgroundUrl: '' } }, S.adminHeaders);
+    for (const scheme of ['light', 'dark']) {
+      v = await openAs(browser, S, null, { viewport: { width: 430, height: 900 }, scale: 2, scheme });
+      await v.waitForSelector('.day .slot'); await until(() => v.$('#bgpic'), 8000); await wait(1200);
+      await v.screenshot({ path: path.join(OUT, scheme === 'light' ? 'theme-rnoh.png' : 'theme-rnoh-dark.png') }); console.log('shot theme-rnoh ' + scheme);
+      await v.ctx.close();
+    }
   } catch (e) { console.error(e); process.exitCode = 1; }
   finally { await browser.close(); await S.close(); fs.rmSync(tmp, { recursive: true, force: true }); }
 })();

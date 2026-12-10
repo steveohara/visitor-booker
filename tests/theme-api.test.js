@@ -2,6 +2,8 @@
 // The board's theme on the server (Admin → Board → Theme): one of four colour schemes, and an optional background picture with a transparency.
 // What is accepted and refused, who may set it, that everyone (signed out too, for the sign-in screen) is told it, that the picture is served from
 // its own address and not sent inside the settings, that boards keep their own, and that it survives a restart.
+const fs = require('fs');
+const path = require('path');
 const { suite, startApp, call, makeUsers, asUser, readTenantDb, wait } = require('./helpers');
 
 const t = suite('Theme API');
@@ -135,6 +137,85 @@ async function get(S, url, headers = {}) {
     t.ok((await me()).theme === 'green', 'nor is the original ward');
     r = await call(S, `/b/${B.slug}/api/admin/config`, { config: { theme: 'rose' } }, { cookie: A.cookie });
     t.ok(r.status === 401 || r.status === 403 || r.status === 404, 'and an owner of one board cannot set another board\'s theme: ' + r.status);
+
+    // ---------- the RNOH theme and its own picture (kept by name, never copied into the board)
+    const PRESET_RE = /^(?:\/b\/[a-z0-9]+)?\/themes\/rnoh\.svg\?v=[0-9a-f]{16}$/;
+    await setConfig({ theme: 'blue', backgroundUrl: '', backgroundTransparency: 40 });
+    r = await setConfig({ theme: 'rnoh', backgroundPreset: 'rnoh' });
+    t.ok(r.ok && r.j.config.theme === 'rnoh' && r.j.config.backgroundPreset === 'rnoh' && PRESET_RE.test(r.j.config.backgroundUrl), 'RNOH is a colour scheme, and its picture is offered as an address: ' + r.j.config.backgroundUrl);
+    c = await week(); m = await me();
+    t.ok(c.backgroundPreset === 'rnoh' && PRESET_RE.test(c.backgroundUrl) && m.backgroundPreset === 'rnoh' && m.backgroundUrl === c.backgroundUrl && !JSON.stringify([c, m]).includes('<svg'), 'visitors and the sign-in screen are told the same address, and no picture data');
+    const stored2 = readTenantDb(S.DATA).config;
+    t.ok(stored2.theme === 'rnoh' && stored2.backgroundPreset === 'rnoh' && stored2.backgroundUrl === '', 'the board keeps only the name of the picture, not a copy');
+    const pic = await get(S, c.backgroundUrl);
+    const svg = pic.body.toString('utf8');
+    t.ok(pic.status === 200 && pic.headers.get('content-type') === 'image/svg+xml' && /^<svg /m.test(svg), 'the address returns the picture as an SVG, with nobody signed in');
+    t.ok(/immutable/.test(pic.headers.get('cache-control') || '') && !!pic.headers.get('etag') && (await get(S, c.backgroundUrl, { 'if-none-match': pic.headers.get('etag') })).status === 304, 'it may be kept for a year, and asking again with the ETag costs nothing (304)');
+    t.ok(/default-src 'none'/.test(pic.headers.get('content-security-policy') || '') && pic.headers.get('x-content-type-options') === 'nosniff' && !/<script|onload|<foreignObject|href=/i.test(svg), 'it is served locked down, and holds no script, link or embedded page');
+    t.ok(!svg.includes('\u2014'), 'and no em dash');
+    const notServed = async u => { const x = await get(S, u); return (x.status === 404 || x.status === 401) && !/svg|function /.test(x.body.toString('utf8').slice(0, 300)); };
+    t.ok((await get(S, '/themes/violet.svg')).status === 404 && await notServed('/themes/rnoh.png') && await notServed('/themes/..%2Fserver.js') && await notServed('/themes/rnoh.svg/x'), 'only the pictures that exist are served (a theme with no picture is a 404, anything else is not served)');
+    for (const [label, cfg] of [['a picture that does not exist', { backgroundPreset: 'nope' }], ['a made-up word as a path', { backgroundPreset: '../server' }], ['a number', { backgroundPreset: 7 }], ['an object', { backgroundPreset: {} }]]) {
+      r = await setConfig({ ...cfg, title: 'Changed too' });
+      t.ok(r.status === 400, `refused: ${label}`);
+    }
+    r = await setConfig({ backgroundPreset: 'rnoh', backgroundUrl: PNG });
+    t.ok(r.status === 400 && (await week()).backgroundPreset === 'rnoh' && (await week()).title !== 'Changed too', 'the theme\'s picture and a picture of your own together are refused, and nothing in that save is applied');
+    t.ok((await setConfig({ title: 'Ward visits' })).j.config.backgroundPreset === 'rnoh', 'a save that does not mention the picture leaves it alone');
+    r = await setConfig({ backgroundUrl: PNG });
+    t.ok(r.ok && r.j.config.backgroundPreset === '' && URL_RE.test(r.j.config.backgroundUrl) && (await get(S, r.j.config.backgroundUrl)).body.equals(bytesOf(PNG)), 'a picture of your own replaces the theme\'s');
+    r = await setConfig({ backgroundPreset: 'rnoh' });
+    t.ok(r.ok && PRESET_RE.test(r.j.config.backgroundUrl) && readTenantDb(S.DATA).config.backgroundUrl === '', 'choosing the theme\'s picture replaces yours, and yours is not kept');
+    r = await setConfig({ backgroundUrl: '' });
+    t.ok(r.ok && r.j.config.backgroundUrl === '' && r.j.config.backgroundPreset === '' && r.j.config.theme === 'rnoh', 'removing the picture removes the theme\'s too, and keeps the colours');
+    r = await setConfig({ backgroundUrl: '', backgroundPreset: 'rnoh' });
+    t.ok(r.ok && PRESET_RE.test(r.j.config.backgroundUrl), 'asking for no picture of your own and the theme\'s picture gives the theme\'s');
+    r = await call(S, '/api/admin/config', { config: { theme: 'rose', backgroundPreset: '' } }, vis);
+    t.ok(r.status === 403 && (await week()).backgroundPreset === 'rnoh', 'a visitor cannot take it off: ' + r.status);
+    await S.restart();
+    c = (await call(S, '/api/week', undefined, vis)).j.config;
+    t.ok(c.theme === 'rnoh' && c.backgroundPreset === 'rnoh' && PRESET_RE.test(c.backgroundUrl), 'it is still there after a restart');
+    await setConfig({ theme: 'green', backgroundPreset: '', backgroundUrl: '' });
+
+    // ---------- the operator chooses what new boards start with
+    const op = { cookie: users.sam.cookie };
+    const sum = async () => (await call(S, '/api/operator/summary', undefined, op)).j;
+    const setDefault = (theme, who = op) => call(S, '/api/operator/new-board-theme', { theme }, who);
+    t.ok((await sum()).newBoardTheme === 'blue', 'the operator\'s summary says new boards start blue until it is changed');
+    for (const [label, who] of [['a visitor', { cookie: users.vic.cookie }], ['an admin of a board who is not the operator', { cookie: A.cookie }], ['someone signed out', {}]]) {
+      r = await setDefault('rnoh', who);
+      t.ok(r.status === 401 || r.status === 403 || r.status === 404, `${label} cannot set it: ${r.status}`);
+    }
+    t.ok((await sum()).newBoardTheme === 'blue', 'and it is unchanged');
+    for (const [label, v] of [['a colour that is not on offer', 'orange'], ['nothing', ''], ['a number', 3], ['a script', '<script>'], ['a path', '../x']]) {
+      r = await setDefault(v);
+      t.ok(r.status === 400, `refused: ${label}`);
+    }
+    t.ok((await sum()).newBoardTheme === 'blue', 'and refusals change nothing');
+    r = await setDefault('rnoh');
+    t.ok(r.ok && r.j.newBoardTheme === 'rnoh' && (await sum()).newBoardTheme === 'rnoh', 'the operator chooses RNOH for new boards');
+    t.ok(JSON.parse(fs.readFileSync(path.join(S.DATA, 'platform.json'), 'utf8')).defaultTheme === 'rnoh', 'and it is kept with the site\'s own settings');
+    const C = await makeBoard('cara@example.com', 'Cara Lee', 'Ward Eleven');
+    t.ok(C.ok, 'a new board is made');
+    const cMe = (await call(S, `/b/${C.slug}/api/auth/me`)).j;
+    t.ok(cMe.theme === 'rnoh' && cMe.backgroundPreset === 'rnoh' && cMe.backgroundUrl.startsWith(`/b/${C.slug}/themes/rnoh.svg?v=`), 'it starts with RNOH and its picture, also on the sign-in screen: ' + cMe.backgroundUrl);
+    const cPic = await get(S, cMe.backgroundUrl);
+    t.ok(cPic.status === 200 && cPic.headers.get('content-type') === 'image/svg+xml' && cPic.body.equals(pic.body), 'the picture loads under that board\'s own address');
+    const boardDb = slug => { const pf = JSON.parse(fs.readFileSync(path.join(S.DATA, 'platform.json'), 'utf8')); const rec = Object.values(pf.tenants).find(x => x.slug === slug); return JSON.parse(fs.readFileSync(path.join(S.DATA, 'tenants', rec.id, 'db.json'), 'utf8')); };
+    t.ok(boardDb(C.slug).config.backgroundUrl === '' && boardDb(C.slug).config.backgroundPreset === 'rnoh', 'and the board holds only the name of the picture, no copy');
+    t.ok((await call(S, `/b/${A.slug}/api/auth/me`)).j.theme === 'violet' && (await call(S, `/b/${B.slug}/api/auth/me`)).j.theme === 'blue' && (await me()).theme === 'green', 'boards that already exist are not changed, nor is the original ward');
+    r = await call(S, `/b/${C.slug}/api/admin/config`, { config: { theme: 'rose', backgroundPreset: '' } }, { cookie: C.cookie });
+    t.ok(r.ok && r.j.config.theme === 'rose' && r.j.config.backgroundUrl === '', 'the new board\'s own admin can still change it');
+    await setDefault('violet');
+    const D = await makeBoard('dan@example.com', 'Dan Hill', 'Ward Twelve');
+    const dMe = (await call(S, `/b/${D.slug}/api/auth/me`)).j;
+    t.ok(D.ok && dMe.theme === 'violet' && dMe.backgroundPreset === '' && dMe.backgroundUrl === '', 'a theme with no picture of its own starts a board with no picture');
+    t.ok((await call(S, `/b/${C.slug}/api/auth/me`)).j.theme === 'rose', 'and changing the choice does not reach back to boards already made');
+    await setDefault('rnoh');
+    await S.restart();
+    t.ok((await sum()).newBoardTheme === 'rnoh', 'the choice survives a restart');
+    const E = await makeBoard('eve@example.com', 'Eve Ng', 'Ward Thirteen');
+    t.ok(E.ok && (await call(S, `/b/${E.slug}/api/auth/me`)).j.theme === 'rnoh', 'and still applies to the next new board');
   } catch (e) { console.error(e); t.ok(false, 'unexpected error: ' + e.message); }
   finally { await S.close(); }
   process.exit(t.done() ? 1 : 0);

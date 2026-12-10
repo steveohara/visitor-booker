@@ -15,6 +15,11 @@ export default defineConfig({
       social: [],
       // No "Edit this page" links -- this isn't a public open-source docs site.
       editLink: { baseUrl: undefined },
+      // Puts a "download the whole Help as a PDF" link beside the search box. The PDF itself
+      // is made by scripts/build-pdf.mjs after `astro build` (`npm run build` does both).
+      components: {
+        Search: './src/components/SearchWithPdf.astro',
+      },
       sidebar: [
         {
           label: 'Getting started',

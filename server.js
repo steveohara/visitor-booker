@@ -101,7 +101,7 @@ const HELP_DIR = process.env.HELP_DIR || path.join(__dirname, 'help', 'dist');  
 const STATIC_MIME = { ...PICTURE_MIME, '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.xml': 'application/xml; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
-  '.woff': 'font/woff', '.woff2': 'font/woff2', '.map': 'application/json; charset=utf-8' };
+  '.woff': 'font/woff', '.woff2': 'font/woff2', '.map': 'application/json; charset=utf-8', '.pdf': 'application/pdf' };   // .pdf: the whole Help as one file, made by help/scripts/build-pdf.mjs
 const HELP_MISSING_PAGE = `<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>Help not built</title>
 <body style="font:16px/1.5 system-ui;max-width:640px;margin:48px auto;padding:0 20px;color:#1d2433">
 <h1>Help site isn't built yet</h1><p>The help site's source is committed to git, but the compiled version isn't. Build it with:</p>
@@ -190,6 +190,7 @@ const DEFAULT_CONFIG = {
   notice: '',              // free text shown at the top (ward rules, what to bring...)
   theme: 'blue',           // the colour scheme, one of THEMES ('blue' is the original look)
   backgroundUrl: '',       // data: URL image, stretched across the whole screen behind the app; '' for none
+  backgroundPreset: '',    // the picture that comes with a theme (one of BACKGROUND_PRESETS), shown when there is no backgroundUrl of the board's own; '' for none
   backgroundTransparency: 40,   // how see-through the background picture is, 0 (solid) to BACKGROUND_MAX_TRANSPARENCY
   timezone: 'Europe/London',
   slotMinutes: 60,
@@ -562,7 +563,15 @@ function week(from, days, key, admin) {
 // asks again only when it has changed. The sign-in screen shows the photo before anyone has signed in, as it always did, so that address needs no sign-in.
 const CONFIG_IMAGES = { person: 'personPhotoUrl', favicon: 'faviconUrl', background: 'backgroundUrl' };
 // The colour schemes an admin can choose for the board (Admin → Board → Theme). 'blue' is the original look and the default; the colours themselves are in public/index.html.
-const THEMES = ['blue', 'violet', 'green', 'rose'];
+const THEMES = ['blue', 'violet', 'green', 'rose', 'rnoh'];   // 'rnoh' is the Royal National Orthopaedic Hospital Charity's teal and orange, and comes with a picture
+// Pictures that come with a theme, from public/themes/<id>.svg (the picture of theme <id>). A board keeps only the name (config.backgroundPreset), never a copy, so db.json does not
+// grow and a board follows an improved picture. Each file is read once at start-up; its fingerprint (?v=) lets a browser keep it for a year. A theme with no file has no picture.
+const BACKGROUND_PRESETS = {};
+for (const id of THEMES) {
+  try { const buf = fs.readFileSync(path.join(__dirname, 'public', 'themes', id + '.svg')); BACKGROUND_PRESETS[id] = { buf, v: crypto.createHash('sha256').update(buf).digest('hex').slice(0, 16) }; } catch {}
+}
+const presetOf = v => typeof v === 'string' && Object.hasOwn(BACKGROUND_PRESETS, v) ? v : '';
+const presetUrl = id => tenantBase() + '/themes/' + id + '.svg?v=' + BACKGROUND_PRESETS[id].v;
 const BACKGROUND_MAX_CHARS = 1_400_000;   // the background picture as a data: URL (the page makes it about 1920 pixels wide, well under this)
 const BACKGROUND_MAX_TRANSPARENCY = 90;   // never fully see-through: to have no picture, remove it
 const themeOf = v => THEMES.includes(v) ? v : 'blue';
@@ -578,8 +587,15 @@ function configImage(kind) {
 const configImageUrl = kind => { const e = configImage(kind); return e ? tenantBase() + '/config-image/' + kind + '?v=' + e.v : ''; };
 // What the admin's form sends back for a picture they did not change (it holds the address it was given), which must not be read as a new picture.
 const isConfigImageUrl = v => typeof v === 'string' && /^(?:\/b\/[a-z0-9]+)?\/config-image\/(?:person|favicon|background)\?v=[0-9a-f]{16}$/.test(v);
-// The board's theme as the page needs it: the colour scheme, the address of the background picture ('' for none) and how see-through it is. Needs no sign-in (the sign-in screen is themed too).
-const themeInfo = () => ({ theme: themeOf(db.config.theme), backgroundUrl: configImageUrl('background'), backgroundTransparency: transparencyOf(db.config.backgroundTransparency) });
+// The board's theme as the page needs it: the colour scheme, the address of the background picture ('' for none), which theme picture that is (if it is one, else ''), and how see-through it is.
+// A picture the board chose itself wins over the theme's. Needs no sign-in (the sign-in screen is themed too).
+const themeInfo = () => {
+  const own = configImageUrl('background'), preset = own ? '' : presetOf(db.config.backgroundPreset);
+  return { theme: themeOf(db.config.theme), backgroundUrl: own || (preset ? presetUrl(preset) : ''), backgroundPreset: preset, backgroundTransparency: transparencyOf(db.config.backgroundTransparency) };
+};
+// What a new board starts with: the operator's choice of theme (Admin → Operator → New boards, kept in platform.json) and that theme's own picture, if it has one.
+const defaultThemeId = () => themeOf(PLATFORM.defaultTheme);
+const applyDefaultTheme = () => { const t = defaultThemeId(); db.config.theme = t; db.config.backgroundPreset = presetOf(t); };
 function publicConfig() {
   const { title, personName, location, mapUrl, notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone, timetable } = db.config;
   return { title, personName, faviconUrl: configImageUrl('favicon'), personPhotoUrl: configImageUrl('person'), ...themeInfo(), location, mapUrl: mapUrl || '', notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone, timetable: timetable || [], smsReminders: smsAvailable(), pushPublicKey: PUSH_ENABLED ? VAPID_PUBLIC_KEY : '' };
@@ -3545,7 +3561,7 @@ async function platformRoute(req, res, p) {
     nb.n++; nb.emails.push(eh); savePlatform();
     return runIn(getTenant(tid), async () => {
       db.config.personName = boardName;
-      const u = { id: id(), key: crypto.randomBytes(18).toString('base64url'), email, name, hash, createdAt: Date.now(), verified: false, blocked: false, tv: 0, role: 'owner' };
+      applyDefaultTheme();      const u = { id: id(), key: crypto.randomBytes(18).toString('base64url'), email, name, hash, createdAt: Date.now(), verified: false, blocked: false, tv: 0, role: 'owner' };
       db.users.push(u);
       const code = newCode(u, 'verify');   // saves the board
       try { await sendMail(mailCodeMsg(u, 'verify', code, siteUrl(req, false))); }
@@ -4062,7 +4078,7 @@ async function operatorRoute(req, res, p) {
     let archives = 0; try { archives = fs.readdirSync(ARCHIVE_DIR).filter(f => ARCHIVE_FILE_RE.test(f)).length; } catch {}
     return send(res, 200, {
       sms: { month: s.month, used: s.used, budget: smsBudget() || null, killed: !!s.killed, provider: !!SMS_PROVIDER, tenantAllowance: SMS_TENANT_ALLOWANCE },
-      boards: byStatus, disk: { freeMb: Number.isFinite(diskFree()) ? Math.floor(diskFree() / 1048576) : null, minFreeMb: Math.round(MIN_FREE_DISK / 1048576) }, storageCapMb: STORAGE_CAP ? Math.round(STORAGE_CAP / 1048576) : null, visitPictureDays: VISIT_PHOTO_DAYS || null,
+      boards: byStatus, newBoardTheme: defaultThemeId(), disk: { freeMb: Number.isFinite(diskFree()) ? Math.floor(diskFree() / 1048576) : null, minFreeMb: Math.round(MIN_FREE_DISK / 1048576) }, storageCapMb: STORAGE_CAP ? Math.round(STORAGE_CAP / 1048576) : null, visitPictureDays: VISIT_PHOTO_DAYS || null,
       archive: { afterMonths: archiveMonths(), defaultMonths: ARCHIVE_AFTER_MONTHS, warnMonths: inactiveMonths(), defaultWarnMonths: INACTIVE_MONTHS, dir: ARCHIVE_DIR, count: archives },
       erasures: Object.values(PLATFORM.erasureJobs || {}).map(j => ({ id: j.id, started: j.started, boardsDone: j.done.length, removedFrom: j.removedFrom, deleted: j.deleted, skipped: j.skipped, via: j.via || 'person' })),
       errors: RECENT_ERRORS.slice(-20), version: APP_VERSION,
@@ -4189,6 +4205,12 @@ async function operatorRoute(req, res, p) {
     savePlatform();
     return send(res, 200, { ok: true });
   }
+  if (p === '/api/operator/new-board-theme') {
+    // The look every board made from now on starts with (a board's admins can change their own afterwards). Boards that already exist are never touched.
+    if (!THEMES.includes(b.theme)) return send(res, 400, { error: 'That is not one of the colour schemes.' });
+    PLATFORM.defaultTheme = b.theme; savePlatform();
+    return send(res, 200, { ok: true, newBoardTheme: defaultThemeId() });
+  }
   if (p === '/api/operator/sms') {
     const s = platSms();
     if ('budget' in b) { const n = b.budget === null ? null : parseInt(b.budget, 10); if (n !== null && !(n >= 0 && n <= 10_000_000)) return send(res, 400, { error: 'Budget must be a number.' }); s.budget = n; s.alerted = []; }
@@ -4314,6 +4336,19 @@ async function route(req, res) {
     const buf = Buffer.from(m[2], 'base64');
     res.writeHead(200, { ...headers, 'Content-Length': buf.length });
     return res.end(buf);
+  }
+
+  // The picture that comes with a theme (see BACKGROUND_PRESETS). The same for every board, so the address carries the fingerprint of the file; no sign-in, for the same reason as above.
+  const tp = p.match(/^\/themes\/([a-z]+)\.svg$/);
+  if (req.method === 'GET' && tp) {
+    const e = BACKGROUND_PRESETS[presetOf(tp[1])];
+    if (!e) return send(res, 404, { error: 'not found' });
+    const etag = `"${e.v}"`;
+    const headers = { 'Content-Type': 'image/svg+xml', ETag: etag, 'Cache-Control': url.searchParams.get('v') === e.v ? 'public, max-age=31536000, immutable' : 'no-cache',
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'", 'X-Content-Type-Options': 'nosniff' };
+    if (notModified(req, etag)) { res.writeHead(304, headers); return res.end(); }
+    res.writeHead(200, { ...headers, 'Content-Length': e.buf.length });
+    return res.end(e.buf);
   }
 
   // The app's own addresses (see routeTo in public/index.html), so a bookmark or a reload of any screen opens it. Anything else is still a 404.
@@ -5019,7 +5054,12 @@ async function route(req, res) {
       if ('personPhotoUrl' in n && !isConfigImageUrl(n.personPhotoUrl)) { photo = cleanImage(n.personPhotoUrl, 1_500_000); if (photo === null) return send(res, 400, { error: 'Photo is invalid or too large' }); }
       if ('backgroundUrl' in n && !isConfigImageUrl(n.backgroundUrl)) { background = cleanImage(n.backgroundUrl, BACKGROUND_MAX_CHARS); if (background === null) return send(res, 400, { error: 'The background picture is not a picture this site can use, or it is too large.' }); }
       if ('theme' in n && !THEMES.includes(n.theme)) return send(res, 400, { error: 'That is not one of the colour schemes.' });
-      if ('backgroundTransparency' in n && !Number.isFinite(Number(n.backgroundTransparency))) return send(res, 400, { error: 'The transparency must be a number.' });
+      let preset;
+      if ('backgroundPreset' in n) {
+        if (n.backgroundPreset && !presetOf(n.backgroundPreset)) return send(res, 400, { error: 'That is not one of the pictures that come with a theme.' });
+        preset = n.backgroundPreset || '';
+        if (preset && background) return send(res, 400, { error: "Choose either your own picture or the theme's picture, not both." });
+      }      if ('backgroundTransparency' in n && !Number.isFinite(Number(n.backgroundTransparency))) return send(res, 400, { error: 'The transparency must be a number.' });
       if ('mapUrl' in n) { mapUrl = cleanMapUrl(n.mapUrl); if (mapUrl === null) return send(res, 400, { error: MAP_LINK_PROBLEM }); }
       // `title` is the board's name: what emails, texts and the page title call it. It can be changed at any time (the board's address and id never change)
       // but not emptied, as every message would then have a blank where the name goes.
@@ -5031,7 +5071,8 @@ async function route(req, res) {
       if ('showNames' in n) c.showNames = !!n.showNames;
       if (favicon !== undefined) c.faviconUrl = favicon;
       if (photo !== undefined) c.personPhotoUrl = photo;
-      if (background !== undefined) c.backgroundUrl = background;
+      if (background !== undefined) { c.backgroundUrl = background; if (background || preset === undefined) c.backgroundPreset = ''; }   // a picture of the board's own, or removing the picture, replaces the theme's
+      if (preset !== undefined) { c.backgroundPreset = preset; if (preset) c.backgroundUrl = ''; }
       if ('theme' in n) c.theme = n.theme;
       if ('backgroundTransparency' in n) c.backgroundTransparency = transparencyOf(n.backgroundTransparency);
       if (mapUrl !== undefined) c.mapUrl = mapUrl;      if (n.hours && typeof n.hours === 'object') {

@@ -50,6 +50,9 @@ html[data-theme=green]{--brand-1:#1a7f43;--brand-2:#0f6b6b;--accent:#1a7f43;--ac
   --seq-1:#d3f0de;--seq-2:#a6e0bd;--seq-3:#74cc98;--seq-4:#43b574;--seq-5:#2a9559;--seq-6:#1c7344;--seq-7:#115231}
 html[data-theme=rose]{--brand-1:#c92a6e;--brand-2:#8e2a9e;--accent:#c92a6e;--accent-2:#8e2a9e;--accent-rgb:201,42,110;--free:rgba(201,42,110,.09);--free-ink:#a31d57;
   --seq-1:#fadbe8;--seq-2:#f5b4d0;--seq-3:#ee86b2;--seq-4:#e25a93;--seq-5:#c93a76;--seq-6:#a02559;--seq-7:#751a41}
+html[data-theme=rnoh]{--brand-1:#00829a;--brand-2:#00566b;--accent:#007792;--accent-2:#00566b;--accent-rgb:0,119,146;--free:rgba(0,119,146,.10);--free-ink:#00566b;
+  --aqua:#2a78d6;--aqua-ink:#1c5cab;--mine:rgba(42,120,214,.16);
+  --seq-1:#cdebf0;--seq-2:#a6dce6;--seq-3:#74c6d4;--seq-4:#43acbf;--seq-5:#14899f;--seq-6:#006a80;--seq-7:#00495a}
 html[data-theme]{--heat-1:var(--seq-3);--heat-2:var(--seq-4);--heat-3:var(--seq-5);--heat-4:var(--seq-6);--heat-5:var(--seq-7)}
 @media (prefers-color-scheme:dark){
   html[data-theme=violet]{--brand-1:#8a63f0;--brand-2:#6a5bea;--accent:#a28af0;--accent-2:#8a77f0;--accent-rgb:162,138,240;--accent-ink:#12082e;--free:rgba(162,138,240,.14);--free-ink:#c6b8fa;
@@ -59,17 +62,20 @@ html[data-theme]{--heat-1:var(--seq-3);--heat-2:var(--seq-4);--heat-3:var(--seq-
     --seq-1:#115231;--seq-2:#1c7344;--seq-3:#2a9559;--seq-4:#43b574;--seq-5:#74cc98;--seq-6:#a6e0bd;--seq-7:#d3f0de}
   html[data-theme=rose]{--brand-1:#e0508c;--brand-2:#b84bc0;--accent:#f06fa4;--accent-2:#cf6ad6;--accent-rgb:240,111,164;--accent-ink:#2a0615;--free:rgba(240,111,164,.14);--free-ink:#f8b4d0;
     --seq-1:#751a41;--seq-2:#a02559;--seq-3:#c93a76;--seq-4:#e25a93;--seq-5:#ee86b2;--seq-6:#f5b4d0;--seq-7:#fadbe8}
+  html[data-theme=rnoh]{--brand-1:#0a96ad;--brand-2:#00677f;--accent:#4fc3d0;--accent-2:#33b8d0;--accent-rgb:79,195,208;--accent-ink:#04181b;--free:rgba(79,195,208,.14);--free-ink:#a6e3eb;
+    --aqua:#3987e5;--aqua-ink:#9ec5f4;--mine:rgba(57,135,229,.24);
+    --seq-1:#00495a;--seq-2:#006a80;--seq-3:#14899f;--seq-4:#43acbf;--seq-5:#74c6d4;--seq-6:#a6dce6;--seq-7:#cdebf0}
 }
 /* The board's background picture: one fixed layer across the whole screen, behind the app, with the picture covering all of it (the middle of it, when its shape differs
    from the screen's). Its transparency is its opacity, set by applyTheme. With a picture there is no drifting colour backdrop, and the sign-in screen lets the picture show. */
 #bgpic{position:fixed;inset:0;z-index:0;pointer-events:none;background:center/cover no-repeat}
 html.has-bg body::before,html.has-bg body::after,html.has-bg .auth-screen::before{display:none}
 html.has-bg .auth-screen{background:transparent}
-/* The Theme sheet (th-): four colour schemes to pick from, a small preview, the picture and its transparency. */
+/* The Theme sheet (th-): five colour schemes to pick from, a small preview, the picture and its transparency. */
 .th-set{border:0;margin:14px 0 0;padding:0;min-width:0}
 .th-set legend{font-weight:650;font-size:14.5px;padding:0}
 .th-opts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:8px}
-@media (min-width:640px){.th-opts{grid-template-columns:repeat(4,1fr)}}
+@media (min-width:640px){.th-opts{grid-template-columns:repeat(5,1fr)}}
 .th-opt{display:flex;flex-direction:column;gap:8px;margin:0;padding:10px;border:2px solid var(--line-strong);border-radius:16px;background:var(--glass);cursor:pointer;font-weight:650}
 .th-opt:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.22)}
 .th-opt:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
@@ -1390,7 +1396,7 @@ const amAdmin = () => S.adminRoles ? !!(S.user && S.user.admin) : !!S.adminPw;
 const faviconEl = $('#favicon');
 const DEFAULT_FAVICON = faviconEl.href;
 
-// The board's theme (Admin → Board → Theme): one of four colour schemes, set as data-theme on <html> (blue, the original, sets none), and an optional background picture
+// The board's theme (Admin → Board → Theme): one of five colour schemes, set as data-theme on <html> (blue, the original, sets none), and an optional background picture
 // that covers the whole screen behind the app, with a transparency. Called with the board's settings (or the sign-in information, which carries the same three fields),
 // and again with what is being chosen while the Theme sheet is open. It does nothing when nothing has changed, so the once-a-minute refresh costs nothing.
 const THEMES = [
@@ -1398,7 +1404,9 @@ const THEMES = [
   { id: 'violet', name: 'Violet', from: '#7a4de0', to: '#4b3fd0' },
   { id: 'green', name: 'Green', from: '#1a7f43', to: '#0f6b6b' },
   { id: 'rose', name: 'Rose', from: '#c92a6e', to: '#8e2a9e' },
+  { id: 'rnoh', name: 'RNOH', from: '#00829a', to: '#00566b', picture: true, note: 'RNOH is the teal of the Royal National Orthopaedic Hospital Charity, and it comes with its own picture.' },   // picture: there is a theme picture, public/themes/<id>.svg
 ];
+const themePictureUrl = id => U('/themes/' + id + '.svg');   // the picture that comes with a theme (the page shows the board's own address for it, from the server)
 const BG_MAX_TRANSPARENCY = 90;
 function applyTheme(c) {
   c = c || {};
@@ -7729,7 +7737,7 @@ function boardDetailsSheet() {
     h('label', {}, 'Website icon ', h('span', { class: 'muted' }, '(browser tab favicon)'), faviconRow),
     h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), saveBtn)));
 }
-// Admin → Board → Change theme: the board's colour scheme (one of four, the first being the original look) and an optional picture across the whole screen with its transparency.
+// Admin → Board → Change theme: the board's colour scheme (one of five, the first being the original look) and an optional picture across the whole screen with its transparency.
 // What is chosen shows on the page behind the sheet as it is chosen (applyTheme), and goes back to what is saved if the sheet is closed without saving. Everyone who opens the board sees the theme.
 const BG_MAX_CHARS = 1_300_000;   // a little under what the server accepts (BACKGROUND_MAX_CHARS)
 async function backgroundFromFile(file) {
@@ -7738,7 +7746,8 @@ async function backgroundFromFile(file) {
 }
 function themeSheet() {
   const c = S.data.config;
-  let theme = (THEMES.find(x => x.id === c.theme) || THEMES[0]).id, picture = c.backgroundUrl || '';
+  let theme = (THEMES.find(x => x.id === c.theme) || THEMES[0]).id, preset = c.backgroundPreset || '', picture = preset ? '' : c.backgroundUrl || '';
+  const shown = () => picture || (preset ? themePictureUrl(preset) : '');   // what is on the screen: the board's own picture, else the theme's
   let clear = Number.isFinite(Number(c.backgroundTransparency)) ? Number(c.backgroundTransparency) : 40;
   const prevPic = h('div', { class: 'th-prev-pic' });
   const preview = h('div', { class: 'th-prev', 'aria-hidden': 'true' }, prevPic,
@@ -7748,27 +7757,28 @@ function themeSheet() {
   const hint = h('p', { class: 'muted th-note', role: 'status', 'aria-live': 'polite' });
   const file = h('input', { type: 'file', accept: 'image/*' });
   const choose = h('button', { class: 'btn', type: 'button', onclick: () => file.click() });
-  const remove = h('button', { class: 'btn', type: 'button', onclick: () => { picture = ''; paint(); } }, 'Remove picture');
+  const remove = h('button', { class: 'btn', type: 'button', onclick: () => { picture = ''; preset = ''; paint(); } }, 'Remove picture');
   file.addEventListener('change', async () => {
     const picked = file.files[0]; file.value = '';
     if (!picked) return;
-    try { picture = await backgroundFromFile(picked); paint(); } catch (err) { toast(err.message); }
+    try { picture = await backgroundFromFile(picked); preset = ''; paint(); } catch (err) { toast(err.message); }
   });
   const paint = () => {
-    prevPic.style.backgroundImage = picture ? `url("${picture.replace(/"/g, '%22')}")` : '';
+    const pic = shown();
+    prevPic.style.backgroundImage = pic ? `url("${pic.replace(/"/g, '%22')}")` : '';
     prevPic.style.opacity = String((100 - clear) / 100);
-    range.value = String(clear); range.disabled = !picture; range.setAttribute('aria-valuetext', `${clear} percent see-through`);
-    val.textContent = picture ? clear + '%' : 'No picture';
-    choose.textContent = picture ? '🖼️ Choose a different picture' : '🖼️ Choose a picture';
-    remove.hidden = !picture;
-    hint.textContent = picture ? '0% shows the picture at full strength. A higher number makes it fainter, so words are easier to read.' : 'The picture is stretched across the whole screen, behind everything else.';
-    applyTheme({ theme, backgroundUrl: picture, backgroundTransparency: clear });
+    range.value = String(clear); range.disabled = !pic; range.setAttribute('aria-valuetext', `${clear} percent see-through`);
+    val.textContent = pic ? clear + '%' : 'No picture';
+    choose.textContent = picture ? '🖼️ Choose a different picture' : preset ? '🖼️ Use my own picture' : '🖼️ Choose a picture';
+    remove.hidden = !pic;
+    hint.textContent = pic ? (preset ? 'This picture comes with the theme. ' : '') + '0% shows the picture at full strength. A higher number makes it fainter, so words are easier to read.' : 'The picture is stretched across the whole screen, behind everything else.';
+    applyTheme({ theme, backgroundUrl: pic, backgroundTransparency: clear });
   };
   const saveBtn = h('button', { class: 'btn primary' }, 'Save');
   const close = sheet(h('form', { onsubmit: async e => {
     e.preventDefault();
     try {
-      const r = await api('/api/admin/config', { config: { theme, backgroundUrl: picture, backgroundTransparency: clear } });
+      const r = await api('/api/admin/config', { config: { theme, backgroundUrl: picture, backgroundPreset: preset, backgroundTransparency: clear } });
       S.data.config = r.config;
       await successMorph(saveBtn, 'Saved');
       close(); toast('Saved'); sfx('done'); load();
@@ -7778,9 +7788,10 @@ function themeSheet() {
     h('p', { class: 'muted th-note' }, 'Everyone who opens this board sees these colours and this picture.'),
     h('fieldset', { class: 'th-set' }, h('legend', {}, 'Colour scheme'),
       h('div', { class: 'th-opts' }, THEMES.map(t => h('label', { class: 'th-opt' },
-        h('span', { class: 'th-opt-top' }, h('input', { type: 'radio', name: 'th-scheme', value: t.id, checked: t.id === theme, onchange: () => { theme = t.id; paint(); } }), t.name),
+        h('span', { class: 'th-opt-top' }, h('input', { type: 'radio', name: 'th-scheme', value: t.id, checked: t.id === theme, onchange: () => { theme = t.id; if (!picture) preset = t.picture ? t.id : ''; paint(); } }), t.name),
         h('span', { class: 'th-swatch', 'aria-hidden': 'true', style: `background:linear-gradient(135deg,${t.from},${t.to})` })))),
-      h('p', { class: 'muted th-note' }, 'Blue is how the site looked before.')),
+      h('p', { class: 'muted th-note' }, 'Blue is how the site looked before.'),
+      h('p', { class: 'muted th-note' }, THEMES.find(x => x.id === 'rnoh').note)),
     h('div', { class: 'th-set', style: 'margin-top:18px' }, h('b', { style: 'font-size:14.5px' }, 'Background picture'), preview,
       h('div', { class: 'pic-add' }, choose, remove, file),
       h('label', {}, h('span', { class: 'th-row' }, 'Transparency', val), range), hint),
@@ -8096,7 +8107,8 @@ function operatorView() {
       catch (e) { input.value = saved; err.textContent = e.message; err.hidden = false; toast(e.message); }
     };
   };
-  const warnErr = problem(), monthsErr = problem(), budgetErr = problem();
+  const warnErr = problem(), monthsErr = problem(), budgetErr = problem(), themeErr = problem();
+  const newTheme = h('select', { 'aria-label': 'The theme every new board starts with', style: 'flex:1 1 10em;min-width:0;margin:0' }, THEMES.map(t => h('option', { value: t.id, selected: t.id === sm.newBoardTheme }, t.name + (t.picture ? ' (with its picture)' : ''))));
   // A section heading, and one setting: what it is called, what it does, then the box and its Save button (and, if a save is refused, why).
   const head = text => h('div', { style: 'font-weight:700;margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line)' }, text);
   const setting = (title, hint, err, ...controls) => h('div', { style: 'margin:10px 0 0' },
@@ -8112,6 +8124,9 @@ function operatorView() {
       h('button', { class: 'btn small' + (sm.sms.killed ? '' : ' danger'), type: 'button', onclick: () => opConfirm(sm.sms.killed ? 'Let texts go out again?' : 'Stop every text now?',
         sm.sms.killed ? 'Boards with texts on, and texts left, can send again.' : 'No board can send a text until you switch this back. Email reminders carry on.', sm.sms.killed ? 'Resume texts' : 'Pause all texts', () => opApi('/api/operator/sms', { killed: !sm.sms.killed })) },
       ic(sm.sms.killed ? 'play' : 'pause'), ' ', sm.sms.killed ? 'Resume texts' : 'Pause all texts')),
+    head('New boards'),
+    setting('Theme for new boards', "The colours that boards made from now on start with (and the theme's own picture, if it has one). Boards that already exist keep theirs, and each board's admins can still change their own.", themeErr, newTheme,
+      save('Save theme for new boards', saving(newTheme, sm.newBoardTheme, themeErr, 'Theme for new boards', () => opApi('/api/operator/new-board-theme', { theme: newTheme.value })))),
     head('Boards nobody uses'),
     h('div', { class: 'muted', style: 'font-size:13px;margin:6px 0 0' }, 'A board is in use on any day someone signs in and does something. The original board is never emailed or archived. Owners are always emailed first, and a board is archived at least 14 days after that email.'),
     setting('Email the owners after', 'Tells them the board will be archived if nobody uses it. It cannot be more than the archive time. 0 means never email them.', warnErr, warn, h('span', { class: 'muted' }, 'months unused'),
@@ -8326,7 +8341,7 @@ function boardView() {
     h('div', { class: 'muted', style: 'margin:2px 0 10px' }, 'The colours of the whole board, and a picture behind it if you like. Everyone who opens this board sees it.'),
     line('Colour scheme', scheme.name),
     cfg.backgroundUrl
-      ? h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0' }, h('span', { class: 'muted' }, `Background picture, ${cfg.backgroundTransparency}% see-through`),
+      ? h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0' }, h('span', { class: 'muted' }, `Background picture${cfg.backgroundPreset ? ' that comes with the theme' : ''}, ${cfg.backgroundTransparency}% see-through`),
           h('img', { class: 'img-preview', src: cfg.backgroundUrl, alt: 'The background picture', style: 'width:56px;height:36px;object-fit:cover;border-radius:8px' }))
       : line('Background picture', 'None'),
     acts(h('button', { class: 'btn small', type: 'button', onclick: () => themeSheet() }, 'Change theme…'))));

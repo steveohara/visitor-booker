@@ -3,7 +3,13 @@
 # because its compiled output is deliberately not committed to git (only its MDX source and screenshots are).
 
 # ---- build the help site (Astro/Starlight) in its own stage, so its node_modules never reach the final image ----
-FROM node:20-slim AS help-build
+# Node 22 here (the app itself stays on 20): the Help build also makes help/dist/visit-booker-help.pdf with headless Chrome, driven by Puppeteer, which needs Node 22.12 or later.
+# Debian's own Chromium (and fonts, including colour emoji for the cover) is used instead of the Chrome Puppeteer would download; build-pdf.mjs starts it without
+# the sandbox because the build runs as root.
+FROM node:22-slim AS help-build
+RUN apt-get update && apt-get install -y --no-install-recommends chromium fonts-liberation fonts-noto-color-emoji \
+ && rm -rf /var/lib/apt/lists/*
+ENV PUPPETEER_SKIP_DOWNLOAD=1 PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 WORKDIR /help
 COPY help/package.json help/package-lock.json* ./
 RUN npm install
