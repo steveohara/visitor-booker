@@ -1,6 +1,6 @@
 ---
 title: Wordcross
-description: Build words on a shared board with tiles from your rack, in turn, 2 to 4 players, no clock on your turn.
+description: Build words on a shared board with tiles from your rack, in turn, 2 to 4 players, with an optional time limit for each turn.
 ---
 
 import {Aside, Steps} from '@astrojs/starlight/components';
@@ -10,11 +10,14 @@ import board from '../../assets/screenshots/wordcross-board.png';
 import rules from '../../assets/screenshots/wordcross-rules.png';
 import blank from '../../assets/screenshots/wordcross-blank.png';
 import newGame from '../../assets/screenshots/wordcross-new-game.png';
+import turnLimit from '../../assets/screenshots/wordcross-turn-limit.png';
+import turnClock from '../../assets/screenshots/wordcross-turn-clock.png';
 
 Wordcross sits beside the other games in the **Play** tab. It is a tile-and-board word game for 2 to 4 people: a shared
 15 by 15 board, a bag of letter tiles with the usual points, and squares that double or triple a letter's or a word's
 score. Everyone takes a turn in order, building a word onto the board from the tiles in their own hand. There is no
-clock on your turn, so there is no need to rush while choosing and placing tiles.
+clock on your turn, so there is no need to rush while choosing and placing tiles. Whoever starts a game can choose to
+set a time limit for each turn instead (see [Setting a time limit for each turn](#setting-a-time-limit-for-each-turn)).
 
 Like the other games, you need to be signed in (see [Accounts and email](/help/accounts-and-email/)).
 
@@ -23,7 +26,7 @@ Like the other games, you need to be signed in (see [Accounts and email](/help/a
 <Steps>
 
 1. Open **Play → Games → New game** and choose **Wordcross**.
-2. Tick 1 to 3 people to invite (2 to 4 players altogether, counting you) and choose **Create game**.
+2. Tick 1 to 3 people to invite (2 to 4 players altogether, counting you) and choose **Create game**. If you want a clock on each turn, switch on **Limit the time for each turn** first (see below).
 3. Wait for everyone to join, then choose **Start the round**. You need at least 2 players to start.
 
 </Steps>
@@ -33,6 +36,46 @@ started. Anyone invited finds the game in their **Play → Games** list and join
 had joined is dealt 7 tiles and the board opens for you straight away.
 
 <Screenshot src={lobby} alt="The Wordcross lobby, with Sam Okafor waiting for Priya Nair to join and a Start the round button" caption="The lobby. The round only starts when the host chooses Start the round." width={430} />
+
+## Setting a time limit for each turn
+
+Normally there is no clock, which suits someone who needs time to choose and place each tile. If your group plays quickly, or
+you do not want a game to wait for someone who has wandered off, the person who starts the game can set a time limit for each
+turn. It is optional, and it is chosen for that one game.
+
+<Steps>
+
+1. Open **Play → Games → New game** and choose **Wordcross**.
+2. Switch on **Limit the time for each turn**. A row of times appears.
+3. Choose one: 30 seconds, 1 minute, 2 minutes, 5 minutes, 10 minutes, 30 minutes, 1 hour or 1 day. 5 minutes is chosen to begin with.
+4. Invite people and choose **Create game**, as usual.
+
+</Steps>
+
+<Screenshot src={turnLimit} alt="The New game sheet with Wordcross chosen and Limit the time for each turn switched on, showing eight times to choose from with 2 minutes chosen, and a note that a turn that runs out counts as a pass" caption="Switching on the limit, with 2 minutes chosen." width={430} />
+
+What happens:
+
+- **The first clock starts when you start the round**, not in the lobby. The lobby tells everyone what the limit is.
+- **Every turn has the same time.** As soon as someone plays, passes or swaps tiles, the next person's clock starts.
+- **Everyone can see the time left**, in the small label beside the title. On a phone it shows just the time, for example
+  **1:17**. On a wider screen it also says whose turn it is. In the last 10 seconds it turns amber, and on your own turn the
+  message under the board says that time is nearly up.
+- **If the time runs out, that turn counts as a pass.** Nothing is scored and nothing is taken off, and it is the next
+  person's turn. A moment of grace, a couple of seconds, is allowed for a move that was already on its way.
+- **Tiles you had placed but not sent go back in your rack**, and you are told why, in writing and out loud.
+- **A time-out is a pass in every way.** Passes and time-outs add up together, so if every player in a row passes or runs
+  out of time, the round ends as a stuck round (see **The rules** below). A game that everyone has walked away from ends by itself.
+- **It works when nobody has the game open.** The turn is passed on and the others are told, with a notification if they have
+  turned notifications on (see [Push notifications](/help/push-notifications/)).
+- **Playing again keeps the limit.** Choosing **Next round** starts the next round with the same time for each turn.
+
+<Screenshot src={turnClock} alt="The top of the Wordcross board with a clock in a small green label beside the title, showing 1:17 left on this turn" caption="The clock beside the title, with 1:17 left on this turn." width={430} />
+
+<Aside type="tip">
+  Choose a time that is generous for the slowest player, especially if anyone uses the head pointer or a switch. A long limit
+  such as 1 hour or 1 day suits a game played over a few days, with a notification to say it is your turn.
+</Aside>
 
 ## The board
 
@@ -62,7 +105,7 @@ had joined is dealt 7 tiles and the board opens for you straight away.
   up your turn, and any tile you have already placed stays where it is. After you play, the tiles you kept stay in the
   order you left them and the new ones join on the end. Dragging needs a finger or a mouse; if you cannot drag, Shuffle
   does the same job with one press.
-- **Pass** gives up your turn without playing (only once nothing is pending).
+- **Pass** gives up your turn without playing (only once nothing is pending). In a game with a time limit, a turn that runs out of time counts as a pass too.
 - **Exchange** swaps some of your tiles for new ones from the bag instead of playing. Mark the tiles to swap, then
   confirm. This also gives up your turn, and needs at least 7 tiles left in the bag.
 - **Rules**, beside Menu, opens the full how-to-play: what each button does, what the tiles and their numbers mean,
@@ -77,13 +120,13 @@ had joined is dealt 7 tiles and the board opens for you straight away.
 
 Wordcross tells you what everyone plays, not just you.
 
-- **Out loud.** While the game is open, each time another player plays a word, passes or swaps tiles, it is read out
+- **Out loud.** While the game is open, each time another player plays a word, passes, swaps tiles or runs out of time, it is read out
   with their name. For a word it says the word, the points, and their new total, for example *Priya Nair played CATS,
-  6 points. Priya Nair now has 6 points.* Your own word is read out as you play it. It is read out by your device, so
+  6 points. Priya Nair now has 6 points.* For a time-out it says *Priya Nair ran out of time and passed*, and if it was your own turn that ran out, *Your time ran out. Your turn was a pass.* Your own word is read out as you play it. It is read out by your device, so
   it follows your device's sound and voice settings. Moves made before you opened the game are not read out.
 - **A notification when you are somewhere else.** If you have notifications turned on (see
   [Push notifications](/help/push-notifications/)), you get one when another player has played, even if you are in
-  another app or another browser page. It says what they played, and when it is your turn next the title says
+  another app or another browser page. It says what they played (or that they passed, swapped tiles or ran out of time), and when it is your turn next the title says
   *Your turn in Wordcross*. Tapping it opens the game. There is one notification per game at a time, so a newer
   one replaces the one before it. You are not sent one for your own moves, and while you have that very game open
   on screen it is silent and disappears after a few seconds, because it has just been read out to you.
@@ -120,7 +163,7 @@ follow the key order you chose in **Menu**, the same as in the word game, so you
 - **Using every tile in your rack in one move** scores an extra 50 points.
 - **The round ends** when the bag and a player's rack are both empty (whoever just emptied their rack gains the value
   of everyone else's unplayed tiles, and everyone else loses the value of their own), or when every player in a row
-  passes or exchanges without anyone scoring (everyone simply loses the value of what is still in their rack).
+  passes, exchanges or runs out of time without anyone scoring (everyone simply loses the value of what is still in their rack).
 
 ## Switches, face gestures and the head pointer
 
@@ -138,7 +181,7 @@ the screen awake.
 
 ## The game screen
 
-<Screenshot src={newGame} alt="The New game sheet with Wordcross chosen, its blurb, and Priya Nair ticked to invite" caption="The New game sheet, with Wordcross chosen. There is no round length to set: there is no clock." width={430} />
+<Screenshot src={newGame} alt="The New game sheet with Wordcross chosen, its blurb, the Limit the time for each turn switch turned off, and Priya Nair ticked to invite" caption="The New game sheet, with Wordcross chosen. There is no round length to set, and Limit the time for each turn is switched off, so there is no clock." width={430} />
 
 The normal game screen (behind the board) shows everyone's score so far, or, while the round is live, each person's
 points together with whose turn it is and how many tiles each person still holds (never which letters). **Open the

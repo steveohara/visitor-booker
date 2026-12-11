@@ -45,6 +45,7 @@ sometimes by someone who is paralysed and using only their eyes. Build for that 
   never sent to a focused button.
 - **Word game:** the alphabet board is the default way to play, with an explicit opt-out. Key colours follow the best result
   per letter and never go backwards. When a round ends, one big New game key replaces Delete/Guess/Clear.
+- **Wordcross:** turn-based, with **no clock on a turn by default**, because someone who can only act by looking or dwelling may need time to choose and place each tile. The person who starts a game may switch on a time limit for each turn, for that game only (off unless asked for). A turn that runs out counts as a pass in every way (nothing scored or lost, and a whole round of passes and time-outs ends a stuck round); the server judges it. Do not make a limit the default or add one for a game whose host did not set it.
 - **Letters and Numbers games:** played by everyone at once for 60 seconds, started by the host from a lobby. Answers stay hidden
   until the round ends. The server judges everything. Each game has its own league and scoring (see the README and the Help).
 - **Leagues:** only winners score in Letters and Numbers; everyone in the round counts as played. Clearing the leagues takes a copy

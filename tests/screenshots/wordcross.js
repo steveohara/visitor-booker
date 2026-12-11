@@ -1,11 +1,11 @@
 'use strict';
-// Takes the Help screenshots for Wordcross.
+// Takes the Help screenshots for Wordcross: wordcross-lobby, wordcross-board, wordcross-rules, wordcross-blank, wordcross-new-game, wordcross-turn-limit, wordcross-turn-clock
 //   node tests/screenshots/wordcross.js                     writes into help/src/assets/screenshots/
 //   OUT=/tmp/shots node tests/screenshots/wordcross.js      writes somewhere else, to look at them first
 // Everything is made up, in a throwaway copy of the app: a ward called Rowan Ward, and Sam and Priya.
 const fs = require('fs');
 const path = require('path');
-const { ROOT, startApp, call, makeUsers, asUser, launch, openAs, wait } = require('../helpers');
+const { ROOT, startApp, call, makeUsers, asUser, dropGames, launch, openAs, wait } = require('../helpers');
 
 const OUT = process.env.OUT || path.join(ROOT, 'help', 'src', 'assets', 'screenshots');
 fs.mkdirSync(OUT, { recursive: true });
@@ -65,6 +65,27 @@ const openCard = (page, re) => page.evaluate(src => [...document.querySelectorAl
     await shot(board, 'wordcross-blank');
     await board.ctx.close();
 
+    // ---- a game with a time limit: the clock in the board's top bar, with a minute or so left (the time is set in the data, so it is about the same each time)
+    await dropGames(S, users.sam); await dropGames(S, users.priya);
+    const g2 = (await call(S, '/api/game/create', { type: 'wordcross', invited: [users.priya.id], turnSeconds: 120 }, as('sam'))).j;
+    await call(S, '/api/game/join', { id: g2.id }, as('priya'));
+    await call(S, '/api/game/wordcross/start', { id: g2.id }, as('sam'));
+    await S.patchDb(d => {
+      const game = d.games.find(x => x.id === g2.id);
+      game.players[users.sam.id].rack = ['C', 'A', 'T', 'N', 'N', 'N', 'N'];
+      game.players[users.priya.id].rack = ['S', 'N', 'N', 'N', 'N', 'N', 'N'];
+      game.bag = Array(50).fill('E');
+      game.turnDeadline = Date.now() + 80_000;   // so the chip shows about a minute and a quarter when the picture is taken
+    });
+    const clock = await openAs(browser, S, users.sam, { viewport: { width: 430, height: 900 }, scale: 2 });
+    await goGames(clock);
+    await openCard(clock, 'Your Wordcross'); await wait(500);
+    if (!(await clock.$('.gk .wc-cell'))) await clock.click('button:has-text("Open the board")');
+    await clock.waitForSelector('.gk .wc-cell'); await wait(600);
+    await clock.mouse.move(215, 300); await wait(300);
+    await shot(clock, 'wordcross-turn-clock', { clip: { x: 0, y: 0, width: 430, height: 250 } });
+    await clock.ctx.close();
+
     // ---- the New game sheet with Wordcross chosen
     const sheet = await openAs(browser, S, users.sam, { viewport: { width: 430, height: 900 }, scale: 2 });
     await sheet.click('.tabs button[aria-label="Play"]'); await wait(900);
@@ -72,6 +93,10 @@ const openCard = (page, re) => page.evaluate(src => [...document.querySelectorAl
     await sheet.evaluate(() => [...document.querySelectorAll('.sheet .kind-seg button')].find(x => x.textContent === 'Wordcross').click()); await wait(300);
     await sheet.evaluate(() => { const b = [...document.querySelectorAll('.sheet label.check')].find(x => /Priya/.test(x.textContent)); if (b && !b.querySelector('input').checked) b.querySelector('input').click(); });
     await sheet.locator('.sheet').screenshot({ path: path.join(OUT, 'wordcross-new-game.png') }); console.log('shot wordcross-new-game');
+    // ---- and with the time limit switched on, and two minutes chosen
+    await sheet.locator('.sheet label.switch', { hasText: 'Limit the time for each turn' }).locator('input').check(); await wait(200);
+    await sheet.locator('.sheet .wc-turn-seg button[aria-label="2 minutes"]').click(); await wait(300);
+    await sheet.locator('.sheet').screenshot({ path: path.join(OUT, 'wordcross-turn-limit.png') }); console.log('shot wordcross-turn-limit');
     await sheet.ctx.close();
   } catch (e) { console.error(e); process.exitCode = 1; }
   finally { await browser.close(); await S.close(); }

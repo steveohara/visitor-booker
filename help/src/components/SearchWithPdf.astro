@@ -1,37 +1,48 @@
 ---
 /*
   SearchWithPdf.astro: a Starlight "Search" override that adds a PDF download
-  link to the right of the search box. Same method as the OKR Manager help site.
+  link to the right of the search box, and a video download link to the right of that
+  (only when a video has been recorded). Same method as the OKR Manager help site.
 
   WHY THIS IS A SEPARATE COMPONENT
   Starlight renders <Search /> in the header with no slot for extra controls.
   Overriding the Search component (see `components` in astro.config.mjs) is the
   supported way to put something beside it. The stock search is rendered
-  unchanged; this wrapper only adds the link and the layout around it.
+  unchanged; this wrapper only adds the links and the layout around it.
 
   The PDF itself is made after `astro build` by scripts/build-pdf.mjs. The link
   is a plain file download, so it works without JavaScript. During `astro dev`
   the PDF does not exist yet, so the link will 404 there.
 
-  THE TOOLTIP
-  It says what the file is, and shows on hover and on keyboard focus (a plain
-  `title` shows only on hover, after a delay). It is also the link's description
-  for a screen reader, and Escape hides it. A touch screen has no hover, so the
-  link also carries a visible label ("PDF").
+  THE TOOLTIPS
+  Each says what the file is, and shows on hover and on keyboard focus (a plain
+  `title` shows only on hover, after a delay). Each is also its link's description
+  for a screen reader, and Escape hides it. A touch screen has no hover, so each
+  link also carries a visible label ("PDF", "Video").
 */
 import DefaultSearch from '@astrojs/starlight/components/Search.astro'
 import {Icon} from '@astrojs/starlight/components'
+import {existsSync, statSync} from 'node:fs'
 
 import {PDF_FILENAME} from '../../pdf.config.mjs'
+import {VIDEO_FILENAME, VIDEO_SOURCE} from '../../video.config.mjs'
 
 // BASE_URL is '/help' (no trailing slash guaranteed), so normalise before joining.
-const href = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${PDF_FILENAME}`
+const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+const href = `${base}/${PDF_FILENAME}`
 const label = 'Download the whole Help as a PDF'
 const tip =
   'Download the whole Help as one PDF file. It has every page and picture, in the same order as the menu, so you can read it without the internet or print it.'
+
+// The video link is there only when a video has been recorded (see scripts/tour-video.mjs, which copies it into the built site).
+const hasVideo = existsSync(VIDEO_SOURCE)
+const videoHref = `${base}/${VIDEO_FILENAME}`
+const videoLabel = 'Download the video tour'
+const videoMb = hasVideo ? Math.max(1, Math.round(statSync(VIDEO_SOURCE).size / 1048576)) : 0
+const videoTip = `Download a short video tour of the main features: setting up a board, booking a visit, the games and the Talk board. It has captions and no sound (about ${videoMb} MB).`
 ---
 
-<!-- Search box plus PDF download link -->
+<!-- Search box plus the PDF and video download links -->
 <div class="search-with-pdf">
   <DefaultSearch {...Astro.props} />
   <div class="pdf-wrap">
@@ -41,13 +52,24 @@ const tip =
     </a>
     <span class="pdf-tip" id="pdf-download-tip" role="tooltip">{tip}</span>
   </div>
+  {hasVideo && (
+    <div class="video-wrap">
+      <a class="video-download" href={videoHref} download={VIDEO_FILENAME} aria-label={videoLabel} aria-describedby="video-download-tip">
+        <svg class="video-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="6" width="13" height="12" rx="2.5"></rect>
+          <path d="M15 10.5 21.5 7v10L15 13.5"></path>
+        </svg>
+        <span aria-hidden="true">Video</span>
+      </a>
+      <span class="video-tip" id="video-download-tip" role="tooltip">{videoTip}</span>
+    </div>
+  )}
 </div>
 
 <script>
   // Escape hides the tooltip while it is showing, even if only the pointer is on the link, and it
   // stays hidden until both the pointer and the focus have left and come back.
-  const wrap = document.querySelector('.pdf-wrap')
-  if (wrap) {
+  for (const wrap of document.querySelectorAll('.pdf-wrap, .video-wrap')) {
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && wrap.matches(':hover, :focus-within')) wrap.setAttribute('data-dismissed', '')
     })
@@ -80,12 +102,14 @@ const tip =
     min-width: 0;
   }
 
-  .pdf-wrap {
+  .pdf-wrap,
+  .video-wrap {
     position: relative;
     flex: none;
   }
 
-  .pdf-download {
+  .pdf-download,
+  .video-download {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -101,20 +125,51 @@ const tip =
   }
 
   @media (min-width: 50rem) {
-    .pdf-download {
+    .pdf-download,
+    .video-download {
       border: 1px solid var(--sl-color-gray-5);
       background-color: var(--sl-color-black);
     }
   }
 
   .pdf-download:hover,
-  .pdf-download:focus-visible {
+  .pdf-download:focus-visible,
+  .video-download:hover,
+  .video-download:focus-visible {
     color: var(--sl-color-white);
     background-color: var(--sl-color-gray-6);
   }
 
+  /* On a phone the header is tight, and the site title was being squeezed to "Visit booker H" with both words showing. So the video link
+     shows just its picture (its name and explanation are still there for a screen reader), and on the narrowest phones the PDF link does too. */
+  @media (max-width: 49.99rem) {
+    .video-download span {
+      display: none;
+    }
+  }
+
+  @media (max-width: 26rem) {
+    .pdf-download span {
+      display: none;
+    }
+  }
+
+  /* Smaller phones still (375 pixels and under): a little closer together, so the title still fits. They are still bigger than the 24 pixel minimum for a target. */
+  @media (max-width: 24rem) {
+    .search-with-pdf {
+      gap: 0.125rem;
+    }
+
+    .pdf-download,
+    .video-download {
+      min-width: 2.25rem;
+      padding-inline: 0.3rem;
+    }
+  }
+
   /* The gap above the box belongs to the tooltip, so the pointer can move onto it without it vanishing. */
-  .pdf-tip {
+  .pdf-tip,
+  .video-tip {
     position: absolute;
     top: 100%;
     right: 0;
@@ -138,13 +193,16 @@ const tip =
   }
 
   .pdf-wrap:hover:not([data-dismissed]) .pdf-tip,
-  .pdf-wrap:focus-within:not([data-dismissed]) .pdf-tip {
+  .pdf-wrap:focus-within:not([data-dismissed]) .pdf-tip,
+  .video-wrap:hover:not([data-dismissed]) .video-tip,
+  .video-wrap:focus-within:not([data-dismissed]) .video-tip {
     visibility: visible;
     opacity: 1;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .pdf-tip {
+    .pdf-tip,
+    .video-tip {
       transition: none;
     }
   }

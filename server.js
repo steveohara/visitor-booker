@@ -101,7 +101,7 @@ const HELP_DIR = process.env.HELP_DIR || path.join(__dirname, 'help', 'dist');  
 const STATIC_MIME = { ...PICTURE_MIME, '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.xml': 'application/xml; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
-  '.woff': 'font/woff', '.woff2': 'font/woff2', '.map': 'application/json; charset=utf-8', '.pdf': 'application/pdf' };   // .pdf: the whole Help as one file, made by help/scripts/build-pdf.mjs
+  '.woff': 'font/woff', '.woff2': 'font/woff2', '.map': 'application/json; charset=utf-8', '.pdf': 'application/pdf', '.mp4': 'video/mp4' };   // .pdf: the whole Help as one file, made by help/scripts/build-pdf.mjs; .mp4: the quick tour video, copied in by help/scripts/tour-video.mjs
 const HELP_MISSING_PAGE = `<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>Help not built</title>
 <body style="font:16px/1.5 system-ui;max-width:640px;margin:48px auto;padding:0 20px;color:#1d2433">
 <h1>Help site isn't built yet</h1><p>The help site's source is committed to git, but the compiled version isn't. Build it with:</p>
@@ -813,7 +813,7 @@ function removeFromGame(g, uid) {
     const nextUid = wasTurn ? order[(idx + 1) % order.length] : order[g.turn];
     g.turnOrder = order.filter(x => x !== uid);
     if (g.turnOrder.length < WC_MIN_PLAYERS) wcEndGame(g, 'left');
-    else g.turn = Math.max(0, g.turnOrder.indexOf(nextUid));
+    else { g.turn = Math.max(0, g.turnOrder.indexOf(nextUid)); if (wasTurn) wcStartClock(g); }
   }
   delete g.players[uid];
   g.invited = g.invited.filter(x => x !== uid);
@@ -1380,12 +1380,15 @@ function publicConnectionsGame(g, viewerId) {
 // ---------- Wordcross ----------
 // A tile-and-board word game played by 2 to 4 people in turn, on a shared 15 x 15 board: the standard letter values, tile
 // counts and double/triple letter and word squares, so the scoring feels the same as the familiar tile game it is based
-// on, under a different name. There is no per-turn clock: it is someone's turn until they place a word, pass, or swap
-// tiles, which suits a player who can only act by looking or dwelling and may need time to choose and place each tile.
+// on, under a different name. By default there is no per-turn clock: it is someone's turn until they place a word, pass, or
+// swap tiles, which suits a player who can only act by looking or dwelling and may need time to choose and place each tile.
+// The person who starts a game may choose, for that game only, a time limit for each turn (`turnSeconds`); a turn that runs
+// out counts as a pass. See "The optional time limit for a turn" below.
 // Placing a tile never needs a drag: a player picks a tile from their rack, then either taps the square they want (for
 // anyone pointing or touching) or nudges a cursor there with four big arrow keys and presses Place (for anyone who
 // cannot point precisely), the same "pick up, then put down" pattern Wordz and Annagram already use.
 const WC_SIZE = 15, WC_CENTER = 7, WC_RACK = 7, WC_MIN_PLAYERS = 2, WC_MAX_PLAYERS = 4, WC_BONUS = 50;
+const WC_TURN_MIN = 10, WC_TURN_MAX = 86400, WC_TURN_GRACE_MS = 2000;   // the shortest and longest time limit for a turn (seconds), and the moment's grace a move that was already on its way is given
 const WC_LETTER_VALUES = { A: 1, B: 3, C: 3, D: 2, E: 1, F: 4, G: 2, H: 4, I: 1, J: 8, K: 5, L: 1, M: 3, N: 1, O: 1, P: 3, Q: 10, R: 1, S: 1, T: 1, U: 1, V: 4, W: 4, X: 8, Y: 4, Z: 10, '?': 0 };
 const WC_LETTER_COUNTS = { A: 9, B: 2, C: 2, D: 4, E: 12, F: 2, G: 3, H: 2, I: 9, J: 1, K: 1, L: 4, M: 2, N: 6, O: 8, P: 2, Q: 1, R: 6, S: 4, T: 6, U: 4, V: 2, W: 2, X: 1, Y: 2, Z: 1, '?': 2 };
 // The standard board, as rows of fifteen characters: . plain, D double letter, T triple letter, 2 double word, 3 triple
@@ -1500,13 +1503,14 @@ function wcPlaceWord(g, uid, rawTiles) {
   const bonus = tiles.length === WC_RACK ? WC_BONUS : 0;
   return { tiles, words: found, score: total + bonus, bonus, rackLeft };
 }
-function wcAdvanceTurn(g) { g.turn = (g.turn + 1) % g.turnOrder.length; }
+function wcAdvanceTurn(g, from) { g.turn = (g.turn + 1) % g.turnOrder.length; wcStartClock(g, from); }
 // Ends the round: whoever emptied their rack (with the bag also empty) gains everyone else's remaining rack value, and
 // everyone else loses their own; if instead a full round passed with nobody playing, every rack still in hand is simply
 // lost from that player's score, as the real game does.
-function wcEndGame(g, reason, finisherId) {
+function wcEndGame(g, reason, finisherId, when) {
   if (g.endedAt) return;
-  g.endedAt = Date.now(); g.endReason = reason;
+  g.endedAt = when || Date.now(); g.endReason = reason;
+  g.turnDeadline = null; wcArmTimer(g);   // nobody's clock is running once the round is over
   if (reason === 'emptied' && g.players[finisherId]) {
     let othersTotal = 0;
     for (const [uid, p] of Object.entries(g.players)) {
@@ -1520,8 +1524,63 @@ function wcEndGame(g, reason, finisherId) {
 }
 function wordcrossStatus(g) {
   if (!g.startedAt) return Date.now() - g.createdAt > LOBBY_MS ? 'ended' : 'lobby';
+  wcApplyTimeouts(g);   // a turn that has run out is a pass, whoever happens to ask first (see below)
   return g.endedAt ? 'ended' : 'live';
 }
+// ---- The optional time limit for a turn ----
+// By default Wordcross has no clock. The person who makes a game may set `turnSeconds` (WC_TURN_MIN to WC_TURN_MAX seconds, or null for
+// none). Then every turn has a `turnDeadline` (an absolute time, so it survives a restart): when a turn ends the next one's clock
+// starts. A turn that runs out counts as a Pass in every way (it adds to the count of passes in a row, so a whole round of them ends a stuck
+// round, and nothing is scored or lost), except that its `lastMove.kind` is 'timeout', so everyone can be told why.
+// Two things make a turn run out. Every read and every move applies any turn that is due first (wcApplyTimeouts, called from
+// wordcrossStatus), so the answer never depends on when someone happened to look and a late move is refused like any other move
+// out of turn. And a timer set for the deadline (wcArmTimer) applies it with nobody looking, so the next player is told by push and
+// the finished round is scored. The timers live in memory: they are set again when the server starts (wcRearm) and whenever a game is read.
+// Several turns can run out between two looks (everyone gone away): each one's clock starts when the one before ran out, not when
+// someone looked, so the result is the same however late it is applied.
+const wcTurnTimers = new Map();   // `${board id}:${game id}` -> { at: the deadline it is set for, handle }
+function wcStartClock(g, from) {
+  g.turnDeadline = g.turnSeconds ? (from || Date.now()) + g.turnSeconds * 1000 : null;
+  wcArmTimer(g);
+}
+function wcArmTimer(g) {
+  const T = cur(), key = T.id + ':' + g.id, have = wcTurnTimers.get(key);
+  if (!g.turnDeadline || g.endedAt || T.gone) { if (have) { clearTimeout(have.handle); wcTurnTimers.delete(key); } return; }
+  if (have && have.at === g.turnDeadline) return;
+  if (have) clearTimeout(have.handle);
+  const handle = setTimeout(() => {
+    wcTurnTimers.delete(key);
+    if (T.gone) return;
+    runIn(T, () => { const game = db.games.find(x => x.id === g.id); if (game) wcTick(game); });
+  }, Math.min(Math.max(0, g.turnDeadline + WC_TURN_GRACE_MS - Date.now()) + 50, 2 ** 31 - 1));
+  handle.unref();
+  wcTurnTimers.set(key, { at: g.turnDeadline, handle });
+}
+// Turns that have run out, applied: each is a pass by whoever's turn it was. Returns true if anything changed.
+function wcApplyTimeouts(g) {
+  if (!g.turnSeconds || !g.startedAt || g.endedAt || !g.turnDeadline) return false;
+  const late = [];
+  while (!g.endedAt && g.turnDeadline && Date.now() >= g.turnDeadline + WC_TURN_GRACE_MS) {
+    const at = g.turnDeadline;
+    late.push(g.turnOrder[g.turn]);
+    g.passes = (g.passes || 0) + 1;
+    g.lastMove = { by: late[late.length - 1], kind: 'timeout', at };
+    if (g.passes >= g.turnOrder.length) wcEndGame(g, 'passed', null, at); else wcAdvanceTurn(g, at);
+  }
+  if (!late.length) { wcArmTimer(g); return false; }
+  save();
+  const names = [...new Set(late.map(nameOf))], list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
+  pushWordcrossMove(g, { id: null }, `${list} ran out of time and passed.`);   // everyone is told, including whoever ran out
+  return true;
+}
+// What the clock does when nobody is looking: apply what is due, score a finished round, and set the next timer.
+function wcTick(g) {
+  try { wcApplyTimeouts(g); finalizeWordcross(g); } catch (e) { console.warn('Wordcross turn timer failed:', e.message); }
+}
+// When the server starts: every live game with a time limit gets its timer back (and anything that ran out while it was off is applied now).
+function wcRearm() { for (const g of db.games) if (g.type === 'wordcross' && g.turnSeconds && g.startedAt && !g.endedAt) wcTick(g); }
+// What to say to someone who tries to move after their turn was passed for them, or just out of turn.
+const wcNotYourTurn = (g, me) => g.lastMove && g.lastMove.kind === 'timeout' && g.lastMove.by === me.id ? 'Your time ran out, so that turn counted as a pass.' : 'It is not your turn.';
 // Once the round is over, the highest score wins (a tie is a shared win), and everyone who joined is rolled into the
 // Wordcross league with their final score.
 function finalizeWordcross(g) {
@@ -1552,6 +1611,8 @@ function publicWordcrossGame(g, viewerId) {
     bagCount: g.startedAt ? g.bag.length : undefined,
     turnOrder: g.startedAt ? g.turnOrder.map(uid => ({ id: uid, name: names(uid) })) : undefined,
     turnId: g.startedAt && !ended ? g.turnOrder[g.turn] : undefined,
+    turnSeconds: g.turnSeconds || null,
+    turnDeadline: g.startedAt && !ended && g.turnDeadline ? g.turnDeadline : undefined,
     myTurn: !!(me && g.startedAt && !ended && g.turnOrder[g.turn] === viewerId),
     lastMove: g.lastMove ? { ...g.lastMove, byName: names(g.lastMove.by) } : null,
     endReason: ended ? g.endReason : undefined,
@@ -4606,8 +4667,15 @@ async function route(req, res) {
       if (b.type === 'wordcross') {
         if (!WC_WORDS.size) return send(res, 503, { error: 'Wordcross is not available right now.' });
         if (invited.length + 1 > WC_MAX_PLAYERS) return send(res, 400, { error: `Wordcross is for up to ${WC_MAX_PLAYERS} players.` });
+        // An optional time limit for each turn, in seconds: left out (or 0) for none. A number is kept between the shortest and longest allowed.
+        let turnSeconds = null;
+        if (b.turnSeconds !== undefined && b.turnSeconds !== null && b.turnSeconds !== '' && b.turnSeconds !== false && Number(b.turnSeconds) !== 0) {
+          const n = parseInt(b.turnSeconds);
+          if (!Number.isFinite(n)) return send(res, 400, { error: 'Choose how long each turn may take, or leave the time limit off.' });
+          turnSeconds = Math.min(Math.max(n, WC_TURN_MIN), WC_TURN_MAX);
+        }
         const newId = id(), { seriesId, roundNo } = nextRound(b, newId, p => p.type === 'wordcross');
-        const g = { id: newId, type: 'wordcross', hostId: me.id, createdAt: now, startedAt: null, seriesId, roundNo,
+        const g = { id: newId, type: 'wordcross', hostId: me.id, createdAt: now, startedAt: null, seriesId, roundNo, turnSeconds, turnDeadline: null,
           invited, players: { [me.id]: { joinedAt: now, rack: [], points: 0 } } };
         db.games.push(g);
         save();
@@ -4806,6 +4874,7 @@ async function route(req, res) {
       for (const uid of order) g.players[uid].rack = wcDraw(g, WC_RACK);
       g.turnOrder = order; g.turn = 0; g.passes = 0;
       g.startedAt = Date.now();
+      wcStartClock(g, g.startedAt);   // the first player's clock starts now, if the game has a time limit
       save();
       return send(res, 200, publicGame(g, me.id));
     }
@@ -4819,7 +4888,7 @@ async function route(req, res) {
       const status = wordcrossStatus(g);
       if (status === 'lobby') return send(res, 400, { error: 'The round has not started yet.' });
       if (status === 'ended') return send(res, 400, { error: 'This game has ended.' });
-      if (g.turnOrder[g.turn] !== me.id) return send(res, 400, { error: 'It is not your turn.' });
+      if (g.turnOrder[g.turn] !== me.id) return send(res, 400, { error: wcNotYourTurn(g, me) });
       const result = wcPlaceWord(g, me.id, b.tiles);
       if (result.error) return send(res, 400, { error: result.error });
       for (const t of result.tiles) g.board[t.row * WC_SIZE + t.col] = { letter: t.letter, blank: t.blank, by: me.id };
@@ -4843,7 +4912,7 @@ async function route(req, res) {
       const status = wordcrossStatus(g);
       if (status === 'lobby') return send(res, 400, { error: 'The round has not started yet.' });
       if (status === 'ended') return send(res, 400, { error: 'This game has ended.' });
-      if (g.turnOrder[g.turn] !== me.id) return send(res, 400, { error: 'It is not your turn.' });
+      if (g.turnOrder[g.turn] !== me.id) return send(res, 400, { error: wcNotYourTurn(g, me) });
       g.passes = (g.passes || 0) + 1;
       g.lastMove = { by: me.id, kind: 'pass', at: Date.now() };
       if (g.passes >= g.turnOrder.length) wcEndGame(g, 'passed'); else wcAdvanceTurn(g);
@@ -4861,7 +4930,7 @@ async function route(req, res) {
       const status = wordcrossStatus(g);
       if (status === 'lobby') return send(res, 400, { error: 'The round has not started yet.' });
       if (status === 'ended') return send(res, 400, { error: 'This game has ended.' });
-      if (g.turnOrder[g.turn] !== me.id) return send(res, 400, { error: 'It is not your turn.' });
+      if (g.turnOrder[g.turn] !== me.id) return send(res, 400, { error: wcNotYourTurn(g, me) });
       if (g.bag.length < WC_RACK) return send(res, 400, { error: 'There are not enough tiles left in the bag to exchange.' });
       const letters = Array.isArray(b.letters) ? b.letters.map(l => String(l || '').toUpperCase().slice(0, 1)) : [];
       if (!letters.length) return send(res, 400, { error: 'Choose at least one tile to exchange.' });
@@ -5391,6 +5460,7 @@ http.createServer((req, res) => handle(req, res).catch(e => { console.error(e); 
     if (!ACCESS_CODE && !ACCOUNTS) console.warn('WARNING: ACCESS_CODE is not set, so anyone with the link can use the site. Set ACCESS_CODE to require a password.');
     console.log(SMS_PROVIDER ? `SMS reminders on via ${SMS_PROVIDER === 'vonage' ? 'Vonage' : 'Twilio'} (UK mobiles only)` : 'SMS reminders off (set VONAGE_API_KEY/VONAGE_API_SECRET, or TWILIO_ACCOUNT_SID/TWILIO_AUTH_TOKEN/TWILIO_FROM_NUMBER, to enable)');
     for (const id of Object.keys(PLATFORM.tenants)) runIn(getTenant(id), syncThumbs);
+    for (const [id, rec] of Object.entries(PLATFORM.tenants)) if (rec.status === 'active') runIn(getTenant(id), wcRearm);   // Wordcross turn timers (in memory only) start again
     if (diskLow()) console.warn(`WARNING: only ${Math.floor(diskFree() / 1048576)} MB of disk is free (MIN_FREE_DISK_MB is ${Math.round(MIN_FREE_DISK / 1048576)}), so pictures and new boards are refused until space is freed.`);
     scheduleDailyReminders();
     dailyMaintenance();

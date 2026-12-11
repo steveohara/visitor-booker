@@ -41,6 +41,18 @@ as one document with a cover, contents, bookmarks and working links between page
 - The build fails if a picture does not load or a link inside the PDF points at nothing.
 - The PDF is not made by `npm run dev`, so the link gives a 404 in the live preview.
 - A new page needs nothing extra: add it to the sidebar in `astro.config.mjs` and it is in the PDF.
+
+## The video tour
+
+A **Video** link to the right of the PDF link (same component, `src/components/SearchWithPdf.astro`) downloads a short video tour of the main features.
+The video is not made here: `tests/videos/walkthrough.js` records it into `../docs/video/visit-booker-tour.mp4` (see `tests/videos/README.md`), and the
+`tour-video` integration (`scripts/tour-video.mjs`, listed first in `astro.config.mjs`) copies it into `dist/` after every build (`npm run build` and
+`npm run build:site`), so the server finds it at `/help/visit-booker-tour.mp4`.
+
+- **No video, no link.** If `docs/video/visit-booker-tour.mp4` does not exist when the Help is built, nothing is copied, the build says so, and the link is not drawn.
+- The link's tooltip says how big the file is (read from the file at build time). On a phone it shows only its picture, and on the narrowest phones so does the PDF link, so the site title is not squeezed.
+- To change the video, record it again, then build the Help again (`npm run build`). The name and place are set in `video.config.mjs`.
+- Like the PDF, the link gives a 404 in the live preview (`npm run dev`).
 - The file name and title are in `pdf.config.mjs`. Tweak how it prints (page breaks, picture size and quality) in
   `PRINT_CSS`, `IMAGE_MAX_HEIGHT_PX` and `JPEG_QUALITY` at the top of `scripts/build-pdf.mjs`.
 

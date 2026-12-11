@@ -9,6 +9,7 @@ tests/
   helpers.js          start a throwaway server, sign cookies, fake mail, seed data, launch browsers, ok()/until()/shot()
   <feature>.test.js   one plain Node script per feature or area
   screenshots/        scripts that take the Help screenshots (see the docs steering file)
+  videos/             the script that records the quick tour video (see videos/README.md); not part of npm test
   run-all.js          runs every *.test.js in parallel, prints a summary, exits non-zero on any failure
 ```
 

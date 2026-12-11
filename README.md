@@ -37,6 +37,7 @@ you need to remember when running the app directly with `node server.js`.
 - **Needs Node 22.12 or later and a Chrome** to build the Help (the app itself still runs on Node 18 or later). `npm install` in `help/` downloads Puppeteer's own Chrome (about 150 MB, once). To use one you already have, set `PUPPETEER_EXECUTABLE_PATH`; if the download was skipped, run `npx puppeteer browsers install chrome` in `help/`. As root, or with `CI` set, Chrome is started without its sandbox. The `Dockerfile`'s Help stage uses Node 22 and Debian's Chromium (`PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium`); the app image is unchanged. **That Docker stage has not been built here**, so check the first `docker build`.
 - The screenshots are put into the PDF as 1.5x JPEGs at quality 0.9 (Chrome stores a WebP as raw pixels, which made the file 35 MB). `npm run build:site` builds the site without the PDF. The PDF is not made by `npm run dev`, so the link gives a 404 there. `deploy.sh` sends the whole of `help/dist/`, so the PDF goes too, and stops if the build (or the PDF) fails. The **Visit booker** run configuration in IntelliJ builds the Help first, so it makes the PDF each time and starts a few seconds later.
 - Test: `tests/help-pdf.test.js` (needs the Help built first): the file as the server serves it, every group and page of the menu as a bookmark in the same order, and the link in Chrome and WebKit (placement, tooltip on hover and keyboard focus, phone width, dark mode, a real download).
+- **The video tour.** A **Video** link beside the PDF link downloads `help/dist/visit-booker-tour.mp4` (about 25 MB, served at `/help/visit-booker-tour.mp4`). The video is recorded by `node tests/videos/walkthrough.js` into `docs/video/` (see `tests/videos/README.md`); the Help build copies it into `help/dist/` (`help/scripts/tour-video.mjs`), the `Dockerfile`'s Help stage copies `docs/` in for that, and `deploy.sh` sends it with the rest of `help/dist/`. With no video recorded, the build works and the link is not shown. After recording a new video, build the Help again. Test: `tests/help-video.test.js` (needs the Help built first).
 
 See `help/README.md` for how to preview changes live (`npm run dev`) and how to add a screenshot.
 
@@ -179,8 +180,9 @@ shared board and bag that persist across turns, rather than everyone playing at 
   join (`/api/game/join`); the host calls `POST /api/game/wordcross/start`, which needs at least 2 players, deals 7
   tiles to each, and fixes the turn order to the order people joined (the host first). A player who joins after the
   round has started gets no tiles and never gets a turn in that round.
-- **No clock on a turn.** Unlike every other game, Wordcross has no `deadline`: it is simply someone's turn until they
-  act. This suits a player who can only act by looking or dwelling and may need time to choose and place each tile.
+- **No clock on a turn, unless the host sets one.** Unlike every other game, Wordcross has no `deadline` for the round: it is
+  simply someone's turn until they act. This suits a player who can only act by looking or dwelling and may need time to
+  choose and place each tile. See **The optional time limit for each turn** below.
 - **Placing a word** (`POST /api/game/wordcross/place`, `{ id, tiles: [{ row, col, letter, blank }] }`, 0-based) is
   checked and scored by `wcPlaceWord()`, which never writes to the board itself: it is a pure check, so a move that
   breaks a rule leaves everything exactly as it was. The tiles must be letters the player actually holds (rack-checked
@@ -191,23 +193,54 @@ shared board and bag that persist across turns, rather than everyone playing at 
   every tile on the rack in one move adds a 50-point bonus (`WC_BONUS`). The tiles used are replaced from the bag, and
   play moves to the next player (`wcAdvanceTurn()`).
 - **Passing and exchanging** (`POST /api/game/wordcross/pass`, `POST /api/game/wordcross/exchange` with `{ id, letters }`)
-  give up a turn without playing; exchanging needs at least 7 tiles left in the bag. Either counts toward `g.passes`:
-  if every player in the game passes or exchanges in a row, the round is stuck and ends there (`wcEndGame(g, 'passed')`),
+  give up a turn without playing; exchanging needs at least 7 tiles left in the bag. Either counts toward `g.passes`
+  (and so does a turn that runs out, see above): if every player in the game passes, exchanges or runs out of time in a row, the round is stuck and ends there (`wcEndGame(g, 'passed')`),
   each player's score simply losing the value of whatever tiles are still in their rack.
 - **Ending by emptying the rack.** If a move leaves a player's rack empty with the bag also empty, the round ends at
   once (`wcEndGame(g, 'emptied', winnerId)`): that player gains the value of everyone else's unplayed racks, and
   everyone else loses the value of their own.
+- **The optional time limit for each turn** (off by default, chosen per game). `POST /api/game/create` with
+  `type: 'wordcross'` takes an optional `turnSeconds`: left out, `null`, `''`, `false` or `0` means no limit; a number is kept
+  between `WC_TURN_MIN` (10) and `WC_TURN_MAX` (86,400, a day); anything that is not a number is refused with a 400. It is
+  stored on the game as `turnSeconds` (and echoed in the public game, `null` when there is none). **The New game sheet** has a
+  *Limit the time for each turn* switch, shown for Wordcross only and off to begin with, which reveals eight buttons (30 seconds,
+  1, 2, 5 (the first choice), 10 and 30 minutes, 1 hour, 1 day: buttons rather than a typed number, so a head pointer or a switch
+  can use them), and the Next round key sends the same limit again. **The clock** is `g.turnDeadline`, an absolute time in
+  milliseconds that is saved with the game (so it survives a restart) and is sent as `turnDeadline` while the round is live.
+  `wcStartClock()` sets it: when the host starts the round (`/api/game/wordcross/start`), and whenever the turn moves on
+  (`wcAdvanceTurn()`, which every place, pass and exchange goes through), and when the player whose turn it was leaves
+  (`removeFromGame()`); `wcEndGame()` clears it. **A turn that runs out is a pass.** `wcApplyTimeouts(g)` does it: while the
+  deadline has passed (plus `WC_TURN_GRACE_MS`, 2 seconds, so a move already on its way still counts), it adds one to `g.passes`,
+  sets `lastMove = { by, kind: 'timeout', at }` and moves on, or ends the round as a stuck one (`endReason: 'passed'`) when
+  that is a whole round of passes and time-outs in a row. Nothing is scored or lost for a time-out. Each following clock starts
+  when the one before ran out (not when someone looked), so several turns running out between two looks come out the same
+  however late they are applied, and `endedAt` is the moment the last clock ran out. It runs **from `wordcrossStatus()`**, so
+  every read and every move applies what is due first, and a late move is refused (400, "Your time ran out, so that turn
+  counted as a pass.", from `wcNotYourTurn()`) like any other move out of turn. **A timer** (`wcArmTimer()`, one per live timed
+  game, in memory, unref'd, run inside the board's own tenant scope and skipped for a deleted board) fires just after
+  the deadline and calls `wcTick()`: it applies the time-out, scores a finished round (`finalizeWordcross()`) and sends the
+  push with nobody looking. Timers are lost on a restart, so `wcRearm()` sets them again for every live timed game of every
+  active board at start-up (and applies anything that ran out while the server was off), and reading a game sets its timer if it
+  has none. **Push:** a time-out sends everyone in the round, the player who ran out included, "Priya Nair ran out of time and
+  passed." through `pushWordcrossMove()` (with "It is your turn." for the next player); several turns applied together are one
+  notification. **On screen** (`public/index.html`): the board's chip counts the turn down (`wcTurnLeft()`, using the server's
+  own clock measured when the state arrived, so a wrong device clock does not matter) and shows the word as well on a wide screen,
+  only the time on a phone, with its full text as the label for a screen reader; it turns amber and the message line says so with
+  ten seconds left; at zero the board asks the server what happened a moment after the grace is over; a turn that was lost puts
+  placed-but-unsent tiles back in the rack and says why, in the message line and out loud (`wcMoveSpeech()`, `wcAnnounce()`); the lobby and
+  the ordinary game screen state the limit. Tests: `tests/wordcross-turnlimit-api.test.js` (the rules, the grace, the timer
+  and its push, a restart) and `tests/wordcross-turnlimit-ui.test.js` (the sheet, the chip, the run-out, in Chrome and WebKit).
 - **Leaving mid-game** puts the leaving player's rack straight back in the bag and takes them out of the turn order
   (`removeFromGame()`); with fewer than 2 players left there is no one to play against, so the round ends
   (`wcEndGame(g, 'left')`).
 - **Hidden until it matters.** A player's own rack (`rack`, as letters) is sent only to themselves, or to everyone
   once the round has ended; everyone always sees how many tiles (`tiles`) another player holds. The board, the bag
   count, the turn order and whose turn it is (`myTurn`) are shared with everyone in the game.
-- **Hearing and being told about every move.** When any player plays a word, passes or swaps tiles, everyone in the
+- **Hearing and being told about every move.** When any player plays a word, passes, swaps tiles or runs out of time, everyone in the
   round is told. **On screen:** the game poll (`wcAnnounce()`, every 2.5 seconds, board open or not) reads a newer
   `lastMove` by someone else out loud with the player's name, each word with its points, the 50-point bonus if there
   was one, and their new total (`wcMoveSpeech()`: "Priya Nair played CATS, 6 points. Priya Nair now has 6 points.",
-  "Sam Okafor passed.", "Tom Becker swapped 3 tiles."). Your own move is still read out as you make it, and is not read
+  "Sam Okafor passed.", "Tom Becker swapped 3 tiles.", "Priya Nair ran out of time and passed."). Your own move is still read out as you make it, and is not read
   again from the poll; opening a game never reads out moves made before you opened it (`wcSpoken`). **By push:**
   `pushWordcrossMove()` sends every *other* player in the round, who has notifications turned on (see **Web push
   notifications**), a push after a word, a pass or an exchange: "Sam Okafor played CAT for 10 points.", with the title
@@ -534,6 +567,8 @@ Each test starts its own throwaway copy of the app on a free port, with a tempor
 - `push-ssrf.test.js`: a push subscription's address must be a public `https` push service (not plain `http`, loopback, private, link-local or the cloud metadata address), so the server cannot be made to send requests to its own network.
 - `trust-proxy.test.js`: the log warns once when requests carry `X-Forwarded-For` but `TRUST_PROXY` is not set, and stays quiet otherwise.
 - `help-pdf.test.js`: the Help as one PDF (`help/dist/visit-booker-help.pdf`, served at `/help/visit-booker-help.pdf`): a complete PDF with every group and page of the Help as a bookmark in the order of the menu, and the PDF link beside the search box (placement, tooltip, phone, dark, a real download), in Chrome and WebKit. Needs the Help built first.
+- `wordcross-turnlimit-api.test.js`, `wordcross-turnlimit-ui.test.js`: Wordcross's optional time limit for each turn: the setting and its limits, the clock starting with the round and each turn, a turn that runs out counting as a pass (and a whole round of passes and time-outs ending a stuck round), a late move refused with a reason, the grace for a move on its way, several turns running out between two looks, a leaver's turn passing on with a fresh clock, a game with no limit never timing out, the server's own timer passing the turn with nobody looking and telling the next player by push, a restart; the New game sheet (switch, eight times, phone), the countdown chip (phone and wide), the last ten seconds, and the run-out itself putting unsent tiles back, in Chrome and WebKit.
+- `help-video.test.js`: the quick tour video in the Help (`docs/video/visit-booker-tour.mp4`, copied to `help/dist/` by the Help build): served as video byte for byte, checked by ETag and not compressed again; the copy step copies it when there is one and does nothing when there is not; the Video link beside the PDF link (placement, tooltip on hover and keyboard focus, phone and narrow phones where the site title must not be squeezed, dark, a real download), in Chrome and WebKit. Needs the Help built first.
 - `theme-api.test.js`, `theme-ui.test.js`: the board's colour scheme (including RNOH and its own picture, and the operator's choice of theme for new boards) and background picture (allowed values, whole-save refusal, who may set it, the picture's own cacheable address, per-board, restart; the sheet, live preview and cancel in Chrome and WebKit, what a visitor sees in light and dark).
 - `config-image.test.js`: the person's photo and the website icon are served from their own cacheable address instead of inside the settings (kept for a year, `304` when unchanged, no sign-in needed, one per board, emails still carry the photo).
 - `conditional-get.test.js`: the app page, the face-tracking files, gallery pictures, thumbnails and visit pictures carry an `ETag` and answer `304` when the browser's copy is current (the page's policy still on the `304`).

@@ -14,6 +14,8 @@ WORKDIR /help
 COPY help/package.json help/package-lock.json* ./
 RUN npm install
 COPY help/ ./
+# docs/video/ holds the quick tour video, which the Help build copies into help/dist/ (help/scripts/tour-video.mjs) for the Video link beside the PDF link
+COPY docs/ /docs/
 RUN npm run build
 
 # ---- fetch the face-tracking files for the Talk board's camera gestures (public/vendor, not committed to git) ----

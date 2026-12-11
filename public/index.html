@@ -988,6 +988,10 @@ textarea{min-height:70px;resize:vertical}
    pill out of sight. */
 .kind-seg{display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .kind-seg::-webkit-scrollbar{display:none}
+.wc-turn{margin-top:6px}
+@media (max-width:600px){.tk-chip.wc-timed .wc-chip-word{display:none}}
+.wc-turn-seg{display:grid;grid-template-columns:repeat(4,1fr);border-radius:18px;margin-bottom:8px}
+.wc-turn-seg button{justify-content:center;min-height:44px;padding-left:6px;padding-right:6px}
 .kind-seg button{flex:none;white-space:nowrap;scroll-snap-align:start}
 /* ---- Connections ---- */
 .cg-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
@@ -2190,7 +2194,7 @@ async function gamePlayAgain() {
   const others = Object.keys(g.players).filter(uid => uid !== S.user.id);   // the people who were in the game, not everyone who was invited
   const timed = isTimedGame(g), fixedLength = g.type === 'letters' || g.type === 'numbers';
   const minutes = fixedLength ? undefined : Math.min(180, Math.max(1, Math.round((g.deadline - g.createdAt) / 60000)));
-  const r = await api('/api/game/create', { invited: others, minutes, type: g.type, theme: g.type === 'anagram' ? g.theme : undefined, maxMistakes: g.type === 'connections' ? g.maxMistakes : undefined, raceToFinish: (g.type === 'word' || g.type === 'anagram') ? g.raceToFinish : undefined, competitive: g.type === 'connections' ? g.competitive : undefined, fromId: g.id });
+  const r = await api('/api/game/create', { invited: others, minutes, type: g.type, theme: g.type === 'anagram' ? g.theme : undefined, maxMistakes: g.type === 'connections' ? g.maxMistakes : undefined, raceToFinish: (g.type === 'word' || g.type === 'anagram') ? g.raceToFinish : undefined, competitive: g.type === 'connections' ? g.competitive : undefined, turnSeconds: g.type === 'wordcross' ? g.turnSeconds || undefined : undefined, fromId: g.id });
   sfx('done'); toast((timed || g.type === 'wordcross') ? `Round ${r.roundNo} ready: start it when everyone has joined` : `Round ${r.roundNo} started 🎮`);
   await openGame(r.id);
 }
@@ -3388,8 +3392,24 @@ const GAME_BLURBS = {
   wordz: 'A grid of 16 letters. Join touching tiles to spell as many words as you can before time runs out. Every word is recognised as you spell it.',
   anagram: 'A jumbled word of 8 letters or more from a theme you choose, with a hint. Put the letters back in order before time runs out. The quicker you solve it, the more points you get.',
   connections: 'A grid of 16 words that sort into 4 groups of 4. Race to find them all first, or untick below to play as one team instead.',
-  wordcross: 'A tile-and-board word game for 2 to 4 people, in turn: build words on a shared board from the letters you hold, with no clock on your turn. You start the round when everyone has joined.',
+  wordcross: 'A tile-and-board word game for 2 to 4 people, in turn: build words on a shared board from the letters you hold. There is no clock on a turn unless you set a time limit below. You start the round when everyone has joined.',
 };
+// Wordcross only: the time limits the host can choose for each turn, in seconds (the server accepts 10 seconds to a day), as short words for the buttons and full words for a screen reader.
+const WC_TURN_CHOICES = [[30, '30 sec', '30 seconds'], [60, '1 min', '1 minute'], [120, '2 min', '2 minutes'], [300, '5 min', '5 minutes'], [600, '10 min', '10 minutes'], [1800, '30 min', '30 minutes'], [3600, '1 hour', '1 hour'], [86400, '1 day', '1 day']];
+const WC_TURN_GRACE_MS = 2000;   // the same as the server's: a move already on its way is still accepted for this long after the clock reaches zero
+function wcLimitWords(s) {   // 120 -> '2 minutes', for the lobby and the rules
+  if (s < 60) return plural(s, 'second', 'seconds');
+  if (s < 3600) return plural(Math.round(s / 60), 'minute', 'minutes');
+  if (s < 86400) return s % 3600 ? plural(Math.round(s / 60), 'minute', 'minutes') : plural(s / 3600, 'hour', 'hours');
+  return s % 86400 ? plural(Math.round(s / 3600), 'hour', 'hours') : plural(s / 86400, 'day', 'days');
+}
+function wcClockText(ms) {   // the time left on a turn: 1:05, or hours and minutes when it is long
+  if (ms <= 0) return 'Time up';
+  const s = Math.ceil(ms / 1000);
+  if (s < 3600) return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`;
+  return `${Math.floor(s / 86400)} d ${Math.floor((s % 86400) / 3600)} h`;
+}
 const GAME_MINUTES = { word: 5, wordz: 1, anagram: 5, connections: 10 };   // the length offered when starting a game that runs for a chosen time
 const timesLength = k => k === 'word' || k === 'wordz' || k === 'anagram' || k === 'connections';   // these run for a length of time chosen by whoever starts them
 // A few playing facts about someone, as small symbols with the numbers beside them: games played, games won, games played with me, and whether
@@ -3445,12 +3465,23 @@ function inviteSheet() {
   // keep playing until time runs out.
   const race = h('input', { type: 'checkbox', checked: true });
   const raceLabel = h('label', { class: 'switch', style: 'margin-top:8px;' + (type === 'word' || type === 'anagram' ? '' : 'display:none') }, race, 'End the round as soon as someone finishes it');
+  // Wordcross only: an optional time limit for each turn. Off by default (there is no clock on a turn); a turn that runs out counts as a pass.
+  // The times are buttons, not a typed number or a pop-up list, so they work with a finger, a head pointer or a switch.
+  let wcSecs = 300;
+  const wcLimit = h('input', { type: 'checkbox', onchange: () => { wcTurnBox.style.display = wcLimit.checked ? '' : 'none'; } });
+  const wcLimitLabel = h('label', { class: 'switch', style: 'margin-top:8px;' + (type === 'wordcross' ? '' : 'display:none') }, wcLimit, 'Limit the time for each turn');
+  const wcTurnBtns = WC_TURN_CHOICES.map(([secs, short, full]) => h('button', { type: 'button', 'aria-pressed': secs === wcSecs, 'aria-label': full, 'data-secs': secs, onclick: () => {
+    wcSecs = secs; wcTurnBtns.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.secs) === secs)));
+  } }, short));
+  const wcTurnBox = h('div', { class: 'wc-turn', style: 'display:none' },
+    h('div', { class: 'seg wc-turn-seg', role: 'group', 'aria-label': 'Time for each turn' }, wcTurnBtns),
+    h('p', { class: 'muted', style: 'margin:0 0 8px;font-size:13px' }, 'If someone has not moved when their time is up, their turn counts as a pass, and play moves on. The clock for the next turn starts at once.'));
   const go = h('button', { class: 'btn primary', type: 'submit' }, goLabel(type));
   const err = h('p', { class: 'auth-err', role: 'alert' });
   const kindsLabel = h('b', { id: 'jn-kind-label' }, 'Choose a game');
   const kinds = h('div', { class: 'seg kind-seg', role: 'group', 'aria-labelledby': 'jn-kind-label' }, Object.entries(GAME_KINDS).map(([k, label]) =>
     h('button', { type: 'button', 'aria-pressed': k === type, onclick: () => {
-      type = k; if (!edited && GAME_MINUTES[k]) minutes.value = GAME_MINUTES[k]; blurb.textContent = GAME_BLURBS[k]; minutesLabel.style.display = timesLength(k) ? '' : 'none'; themeBox.style.display = k === 'anagram' ? '' : 'none'; maxMistakesLabel.style.display = k === 'connections' ? '' : 'none'; competitiveLabel.style.display = k === 'connections' ? '' : 'none'; raceLabel.style.display = k === 'word' || k === 'anagram' ? '' : 'none'; go.textContent = goLabel(k);
+      type = k; if (!edited && GAME_MINUTES[k]) minutes.value = GAME_MINUTES[k]; blurb.textContent = GAME_BLURBS[k]; minutesLabel.style.display = timesLength(k) ? '' : 'none'; themeBox.style.display = k === 'anagram' ? '' : 'none'; maxMistakesLabel.style.display = k === 'connections' ? '' : 'none'; competitiveLabel.style.display = k === 'connections' ? '' : 'none'; raceLabel.style.display = k === 'word' || k === 'anagram' ? '' : 'none'; wcLimitLabel.style.display = k === 'wordcross' ? '' : 'none'; wcTurnBox.style.display = k === 'wordcross' && wcLimit.checked ? '' : 'none'; go.textContent = goLabel(k);
       kinds.querySelectorAll('button').forEach(btn => btn.setAttribute('aria-pressed', String(btn === kinds._btns[k])));
       if (k === 'anagram') requestAnimationFrame(() => themeBtnsByKey[theme]?.scrollIntoView({ inline: 'center', block: 'nearest' }));
     } }, label)));
@@ -3476,7 +3507,7 @@ function inviteSheet() {
     err.textContent = '';
     go.disabled = true; go.textContent = 'Starting…';
     try {
-      const r = await api('/api/game/create', { invited: [...picked], minutes: minutes.value, type, theme: type === 'anagram' ? theme : undefined, maxMistakes: type === 'connections' ? maxMistakes.value : undefined, raceToFinish: (type === 'word' || type === 'anagram') ? race.checked : undefined, competitive: type === 'connections' ? competitive.checked : undefined });
+      const r = await api('/api/game/create', { invited: [...picked], minutes: minutes.value, type, theme: type === 'anagram' ? theme : undefined, maxMistakes: type === 'connections' ? maxMistakes.value : undefined, raceToFinish: (type === 'word' || type === 'anagram') ? race.checked : undefined, competitive: type === 'connections' ? competitive.checked : undefined, turnSeconds: type === 'wordcross' && wcLimit.checked ? wcSecs : undefined });
       if (type === 'anagram') ls.set('vanatheme', theme);
       close(); sfx('done'); toast(hasLobby(type) ? `Round ${r.roundNo} ready: start it when everyone has joined` : `Round ${r.roundNo} started 🎮`);
       openGame(r.id);
@@ -3489,6 +3520,8 @@ function inviteSheet() {
     maxMistakesLabel,
     competitiveLabel,
     raceLabel,
+    wcLimitLabel,
+    wcTurnBox,
     h('div', { class: 'jn-invite-wrap', style: 'margin-top:8px' }, h('b', {}, 'Invite'), h('div', { class: 'jn-invite-inner', style: 'margin-top:4px' }, rows)),
     err,
     h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), go));
@@ -6022,13 +6055,13 @@ function gkRows(layout) {
   return rows;
 }
 const gMe = () => S.game && S.user ? S.game.players[S.user.id] : null;
-// Can this person still guess right now? (joined, not finished, round not over). Wordcross has no deadline: it is
-// someone's turn until they act, so a game with no deadline at all is never ruled out on time alone.
+// Can this person still guess right now? (joined, not finished, round not over). Wordcross has no deadline for the round: it is
+// someone's turn until they act (or, if the host set a limit, until that turn runs out), so a game with no deadline at all is never ruled out on time alone.
 const gActive = () => { const g = S.game, me = gMe(); return !!g && !!me && !me.finishedAt && g.status !== 'ended' && (g.deadline == null || Date.now() < g.deadline); };
 
 function openGameBoard() {
   if (G.open || !S.game || !S.openGameId || T.id) return;
-  Object.assign(G, { open: true, id: S.openGameId, set: gkLoad(), word: '', msg: '', msgErr: false, menu: false, busy: false, ui: {}, closeArmedAt: 0, ptr: null, refreshedAtEnd: false, over: null, readyAt: 0, path: [], seq: 0, fresh: '', wcHeld: null, wcStaged: [], wcCursor: { row: 7, col: 7 }, wcExchange: null, wcPicked: false, wcBlank: null, wcLayout: null });
+  Object.assign(G, { open: true, id: S.openGameId, set: gkLoad(), word: '', msg: '', msgErr: false, menu: false, busy: false, ui: {}, closeArmedAt: 0, ptr: null, refreshedAtEnd: false, over: null, readyAt: 0, path: [], seq: 0, fresh: '', wcHeld: null, wcStaged: [], wcCursor: { row: 7, col: 7 }, wcExchange: null, wcPicked: false, wcBlank: null, wcLayout: null, wcSkew: null, wcWarned: null, wcFetchedFor: null, wcLostMsg: false, wcLostAt: S.game.lastMove ? S.game.lastMove.at : 0 });
   buildGameBoard();
   renderGameKeys(); renderGameBoard();
   clearInterval(G.timer); G.timer = setInterval(gameClock, 1000); gameClock();
@@ -6127,7 +6160,7 @@ async function gameNewGame() {
 }
 // A new game was opened while the board is showing: carry on in the same overlay, so a running camera and the scan are not interrupted.
 function gameBoardSwitch() {
-  Object.assign(G, { id: S.openGameId, word: '', msg: '', msgErr: false, busy: false, refreshedAtEnd: false, over: null, readyAt: 0, path: [], seq: 0, fresh: '', wcHeld: null, wcStaged: [], wcCursor: { row: 7, col: 7 }, wcExchange: null, wcPicked: false, wcBlank: null, wcLayout: null });
+  Object.assign(G, { id: S.openGameId, word: '', msg: '', msgErr: false, busy: false, refreshedAtEnd: false, over: null, readyAt: 0, path: [], seq: 0, fresh: '', wcHeld: null, wcStaged: [], wcCursor: { row: 7, col: 7 }, wcExchange: null, wcPicked: false, wcBlank: null, wcLayout: null, wcSkew: null, wcWarned: null, wcFetchedFor: null, wcLostMsg: false, wcLostAt: S.game && S.game.lastMove ? S.game.lastMove.at : 0 });
   renderGameBoard(); gameClock(); scanRefresh();
 }
 function gameLetter(ch) {
@@ -6629,6 +6662,7 @@ let wcSpoken = { id: null, at: 0 };
 function wcMoveSpeech(g, m) {
   const who = m.byName || 'Someone', total = g.players && g.players[m.by] ? g.players[m.by].points : null;
   if (m.kind === 'pass') return `${who} passed.`;
+  if (m.kind === 'timeout') return m.by === (S.user && S.user.id) ? 'Your time ran out. Your turn was a pass.' : `${who} ran out of time and passed.`;
   if (m.kind === 'exchange') return `${who} swapped ${plural(m.count || 0, 'tile', 'tiles')}.`;
   const words = (m.words || []).map(w => `${w.word}, ${plural(w.points, 'point', 'points')}`).join('. ');
   return `${who} played ${words}.` + (m.bonus ? ` Plus ${m.bonus} for using every tile.` : '') + (total == null ? '' : ` ${who} now has ${plural(total, 'point', 'points')}.`);
@@ -6639,7 +6673,7 @@ function wcAnnounce(g) {
   if (wcSpoken.id !== g.id) { wcSpoken = { id: g.id, at: m ? m.at : 0 }; return; }
   if (!m || m.at <= wcSpoken.at) return;
   wcSpoken.at = m.at;
-  if (S.user && m.by === S.user.id) return;
+  if (S.user && m.by === S.user.id && m.kind !== 'timeout') return;   // your own move is spoken as you make it; a turn that ran out is not one you made
   speak(wcMoveSpeech(g, m));
 }
 async function wcPlayWord() {
@@ -6700,7 +6734,8 @@ function wcRulesSheet() {
       h('li', {}, 'Tap a tile already placed this turn to take it back.'),
       h('li', {}, 'No pointing or touch needed: move the highlighted square with the arrow buttons, then press the place button.'),
       h('li', {}, 'Press Play word to send your move. A word must join one already on the board (the very first word must cross the centre square).'),
-      h('li', {}, "If you don't want to or can't play, press Pass, or Exchange to swap some tiles for new ones from the bag.")),
+      h('li', {}, "If you don't want to or can't play, press Pass, or Exchange to swap some tiles for new ones from the bag."),
+      h('li', {}, 'Some games have a time limit for each turn, chosen by whoever started the game. The clock beside the title counts down on every turn. If it reaches zero before you have played, your turn counts as a pass, any tiles you had placed but not sent go back in your rack, and play moves on.')),
     h('h4', {}, 'The buttons'),
     h('ul', {},
       h('li', {}, h('b', {}, '◀ ▲ ▼ ▶'), ' move the highlighted square.'),
@@ -6727,6 +6762,27 @@ function wcRulesSheet() {
   // would otherwise scroll straight to it and land the reader at the bottom instead of the top. Put it back.
   setTimeout(() => { const s = scrim.querySelector('.sheet'); if (s) s.scrollTop = 0; }, 80);
 }
+// The time left on the turn under way, in milliseconds, or null when the game has no time limit (or is not live). The server's clock is
+// used, not this device's: the difference is measured once, when the state arrived, so a device with the wrong time is still right.
+function wcTurnLeft(g) {
+  if (!g || g.status === 'ended' || !g.turnDeadline || !G.open) return null;
+  if (!G.wcSkew || G.wcSkew.at !== g.now) G.wcSkew = { at: g.now, by: g.now - Date.now() };
+  return g.turnDeadline - (Date.now() + G.wcSkew.by);
+}
+// The line under the board: an error or a result stays until the next action; otherwise it says whose turn it is (and, with ten seconds or
+// less to go on yours, that time is nearly up).
+function wcMsg() {
+  const g = S.game, me = gMe(), ended = g.status === 'ended';
+  let msg = G.msg, err = G.msgErr;
+  if (G.wcBlank) { msg = `Choose the letter for the blank tile on row ${G.wcBlank.row + 1}, column ${G.wcBlank.col + 1}. A blank scores no points.`; err = false; }
+  else if (!msg) {
+    err = false;
+    const left = wcTurnLeft(g);
+    msg = !me ? 'Join the game from the game screen first.' : ended ? '' : g.myTurn ? (left != null && left > 0 && left <= 10000 ? `Time is nearly up: ${plural(Math.ceil(left / 1000), 'second', 'seconds')} left. Play, pass or exchange now.` : 'Your turn: place a word, pass, or exchange tiles.') : `Waiting for ${(g.turnOrder || []).find(p => p.id === g.turnId)?.name || 'the next player'}.`;
+    if (left != null && left > 0 && left <= 10000 && g.myTurn) err = true;
+  }
+  return [msg, err];
+}
 // The per-poll update: repaints the board and the controls, the standings (points, or whose turn it is), and the
 // message line (an error or a result stays until the next action; otherwise it says whose turn it is).
 function renderWordcrossBoard() {
@@ -6736,6 +6792,15 @@ function renderWordcrossBoard() {
   const me = gMe();
   if (!me) { G.wcStaged = []; G.wcHeld = null; G.wcExchange = null; G.wcPicked = false; }
   if (G.wcBlank && (!me || !g.myTurn || g.status === 'ended' || !me.rack || me.rack[G.wcBlank.rackIndex] !== '?')) G.wcBlank = null;   // the turn moved on while choosing
+  // My time ran out while I was choosing: that turn was a pass, so whatever I had placed but not sent goes back in my rack, and I am told why.
+  const lm = g.lastMove;
+  if (me && lm && lm.kind === 'timeout' && lm.by === S.user.id && G.wcLostAt !== lm.at) {
+    G.wcLostAt = lm.at;
+    const had = G.wcStaged.length > 0;
+    G.wcStaged = []; G.wcHeld = null; G.wcPicked = false; G.wcExchange = null; G.wcBlank = null;
+    G.msg = 'Your time ran out, so that turn counted as a pass.' + (had ? ' The tiles you had placed are back in your rack.' : ''); G.msgErr = true; G.wcLostMsg = true;
+  }
+  if (G.wcLostMsg && g.myTurn) { G.msg = ''; G.msgErr = false; G.wcLostMsg = false; }   // it is my turn again: that message has done its job
   wcRenderKeys();
   const ended = g.status === 'ended';
   if (G.over !== ended) { G.over = ended; G.readyAt = ended ? Date.now() + 1500 : 0; }
@@ -6747,12 +6812,7 @@ function renderWordcrossBoard() {
   const rows = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p })).sort((a, b) => (b.points || 0) - (a.points || 0));
   ui.standings.replaceChildren(...rows.map(p => h('span', { class: 'gk-standing' }, h('b', {}, p.name, p.uid === S.user.id ? ' (you)' : ''), ' ',
     `${plural(p.points || 0, 'point', 'points')}` + (ended ? '' : ` · ${g.turnId === p.uid ? 'Their turn' : `${p.tiles} ${p.tiles === 1 ? 'tile' : 'tiles'}`}`))));
-  let msg = G.msg, err = G.msgErr;
-  if (G.wcBlank) { msg = `Choose the letter for the blank tile on row ${G.wcBlank.row + 1}, column ${G.wcBlank.col + 1}. A blank scores no points.`; err = false; }
-  else if (!msg) {
-    err = false;
-    msg = !me ? 'Join the game from the game screen first.' : ended ? '' : g.myTurn ? 'Your turn: place a word, pass, or exchange tiles.' : `Waiting for ${(g.turnOrder || []).find(p => p.id === g.turnId)?.name || 'the next player'}.`;
-  }
+  const [msg, err] = wcMsg();
   ui.msg.textContent = msg; ui.msg.classList.toggle('err', !!err);
   G.el.classList.toggle('tk--scan', G.set.mode === 'scan');
   if (scanOn()) scanPaint();
@@ -6777,6 +6837,7 @@ function wordcrossScreen() {
   if (lobby) {
     const waiting = g.invited.filter(p => !p.joined).map(p => p.name);
     if (waiting.length) out.push(h('p', { class: 'muted', style: 'font-size:13px' }, `Waiting to join: ${waiting.join(', ')}`));
+    if (g.turnSeconds) out.push(h('p', { class: 'muted', style: 'font-size:13px' }, `Each turn is limited to ${wcLimitWords(g.turnSeconds)}. A turn that runs out counts as a pass.`));
     if (g.hostId === S.user.id) {
       const joined = Object.keys(g.players).length;
       const go = h('button', { class: 'btn primary', type: 'button', style: 'margin-top:8px', disabled: joined < 2, onclick: async () => {
@@ -6801,6 +6862,7 @@ function wordcrossScreen() {
     return h('div', { class: 'list wg-game' }, out);
   }
   out.push(h('p', {}, `You have ${plural(me.tiles, 'tile', 'tiles')}.`));
+  if (g.turnSeconds && g.turnDeadline) out.push(h('p', { class: 'muted' }, `Each turn is limited to ${wcLimitWords(g.turnSeconds)}. ${g.myTurn ? 'Your turn' : `${(g.turnOrder || []).find(p => p.id === g.turnId)?.name || 'Someone'}'s turn`}: `, countdownSpan(g.turnDeadline - (g.now - Date.now()))));
   out.push(h('button', { class: 'btn primary', style: 'margin:10px 0', onclick: () => openGameBoard() }, 'Open the board'));
   return h('div', { class: 'list wg-game' }, out);
 }
@@ -6986,10 +7048,25 @@ function renderGameBoard() {
 function gameClock() {
   const { ui } = G, g = S.game;
   if (!G.open || !ui || !g) return;
-  if (g.type === 'wordcross') {   // no clock: it is just someone's turn until they act
-    const ended = g.status === 'ended';
-    ui.time.textContent = ended ? 'Finished' : g.myTurn ? 'Your turn' : 'Waiting';
-    ui.time.className = 'tk-chip ' + (ended ? 'warn' : g.myTurn ? 'live' : '');
+  if (g.type === 'wordcross') {   // normally no clock: it is just someone's turn until they act. With a time limit, the chip counts down the turn under way.
+    const ended = g.status === 'ended', left = wcTurnLeft(g);
+    const word = ended ? 'Finished' : g.myTurn ? 'Your turn' : 'Waiting';
+    // The chip holds the word and, with a limit, the time left. The top bar is narrow on a phone, so there only the time is shown (the word is
+    // in the message line and the standings, and in the chip's label for a screen reader); wider screens show both.
+    if (!ui.timeLeft) { ui.timeWord = h('span', { class: 'wc-chip-word' }); ui.timeLeft = h('span'); ui.time.replaceChildren(ui.timeWord, ui.timeLeft); }
+    ui.timeWord.textContent = left == null ? word : word + ' · ';
+    ui.timeLeft.textContent = left == null ? '' : wcClockText(left);
+    ui.time.setAttribute('aria-label', left == null ? word : `${word}, ${left > 0 ? wcClockText(left) + ' left on this turn' : 'time is up'}`);
+    ui.time.className = 'tk-chip' + (left != null ? ' wc-timed ' : ' ') + (ended || (left != null && left <= 10000) ? 'warn' : g.myTurn ? 'live' : '');
+    if (left != null && left > 0 && left <= 10000 && G.wcWarned !== g.turnDeadline) {   // ten seconds to go: say so once, in the message line (a status, so a screen reader reads it)
+      G.wcWarned = g.turnDeadline;
+      if (g.myTurn) { const [m, e] = wcMsg(); ui.msg.textContent = m; ui.msg.classList.toggle('err', e); }
+    }
+    if (left != null && left <= 0 && G.wcFetchedFor !== g.turnDeadline) {   // the clock has reached zero: ask what happened a moment after the server's grace is over, rather than wait for the next refresh
+      const due = g.turnDeadline, gid = G.id;
+      G.wcFetchedFor = due;
+      setTimeout(() => api('/api/game/state?id=' + encodeURIComponent(gid)).then(f => { if (G.open && G.id === gid) { S.game = f; wcAnnounce(f); gameBoardSync(); } }).catch(() => {}), WC_TURN_GRACE_MS + 400);
+    }
     if (ended && !G.refreshedAtEnd) { G.refreshedAtEnd = true; api('/api/game/state?id=' + encodeURIComponent(G.id)).then(f => { if (G.open) { S.game = f; renderGameBoard(); } }).catch(() => {}); }
     return;
   }
