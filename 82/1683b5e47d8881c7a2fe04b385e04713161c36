@@ -1,0 +1,61 @@
+tests/videos/walkthrough.js
+  h_32373f709924d7 1-383
+  h_32373f709924d7 384
+.kiro/steering/product.md
+  h_32373f709924d7 48
+Dockerfile
+  h_32373f709924d7 17-18
+README.md
+  h_32373f709924d7 40,183-185,196-197,202-232,239,243,570-571
+deploy.sh
+  h_32373f709924d7 12-13
+docs/video/chapters.txt
+  h_32373f709924d7 1-8
+help/README.md
+  h_32373f709924d7 44-55
+help/astro.config.mjs
+  h_32373f709924d7 6,12,20-21
+help/scripts/tour-video.mjs
+  h_32373f709924d7 1-28
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 39,64
+help/src/components/SearchWithPdf.astro
+  h_32373f709924d7 4-5,11,17-21,25,28,31-32,36-42,45,55-66,72,105-106,111-112,128-129,136-138,143-169,171-172,196-198,204-205
+help/src/content/docs/index.mdx
+  h_32373f709924d7 67,107-114
+help/src/content/docs/push-notifications.mdx
+  h_32373f709924d7 49-50
+help/src/content/docs/wordcross.mdx
+  h_32373f709924d7 3,13-14,19-20,29,40-79,108,123,125,129,166,184
+help/video.config.mjs
+  h_32373f709924d7 1-16
+public/index.html
+  h_32373f709924d7 991-994,2197,3395,3397-3412,3468-3478,3484,3510,3523-3524,6058-6059,6064,6163,6665,6676,6737-6738,6765-6785,6795-6803,6815,6840,6865,7051-7069
+server.js
+  h_32373f709924d7 104,816,1383-1386,1391,1506,1510,1512-1513,1527,1530-1583,1614-1615,4670-4676,4678,4877,4891,4915,4933,5463
+tests/README.md
+  h_32373f709924d7 12
+tests/help-video.test.js
+  h_32373f709924d7 1-156
+tests/screenshots/wordcross.js
+  h_32373f709924d7 2,8,68-88,96-99
+tests/videos/README.md
+  h_32373f709924d7 1-45
+tests/videos/stage.js
+  h_32373f709924d7 1-320
+tests/wordcross-turnlimit-api.test.js
+  h_32373f709924d7 1-161
+tests/wordcross-turnlimit-ui.test.js
+  h_32373f709924d7 1-174
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "821683b5e47d8881c7a2fe04b385e04713161c36",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
