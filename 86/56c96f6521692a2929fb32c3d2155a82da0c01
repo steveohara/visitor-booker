@@ -1,0 +1,18 @@
+README.md
+  h_32373f709924d7 208
+public/index.html
+  h_32373f709924d7 712-716,723-725,3478,3485,3491,3508,3511-3512,3514-3515,3536
+tests/new-game-sheet.test.js
+  h_32373f709924d7 52-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8656c96f6521692a2929fb32c3d2155a82da0c01",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
