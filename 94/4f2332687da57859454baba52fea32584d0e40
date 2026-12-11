@@ -1,0 +1,60 @@
+.kiro/steering/tech.md
+  h_32373f709924d7 11
+Dockerfile
+  h_32373f709924d7 6-12
+README.md
+  h_32373f709924d7 36-40,289,536-537
+deploy.sh
+  h_32373f709924d7 9-12
+docs/multi-tenant.md
+  h_32373f709924d7 25
+help/README.md
+  h_32373f709924d7 31-46
+help/astro.config.mjs
+  h_32373f709924d7 18-22
+help/package-lock.json
+  h_32373f709924d7 14-19,1343-1371,2740-2756,2784-2798,3105-3111,3313-3322,3511-3520,4160-4172,5323-5339,5706-5745,6502-6508,7426-7432,7474-7495,7502-7529,7539-7565
+help/package.json
+  h_32373f709924d7 9,11-12,18-23
+help/pdf.config.mjs
+  h_32373f709924d7 1-15
+help/scripts/build-pdf.mjs
+  h_32373f709924d7 1-509
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 33,69,114
+help/src/components/SearchWithPdf.astro
+  h_32373f709924d7 1-157
+help/src/content/docs/admin-settings.mdx
+  h_32373f709924d7 13-14,59,66,74-87,93
+help/src/content/docs/admin-site.mdx
+  h_32373f709924d7 45,49
+help/src/content/docs/index.mdx
+  h_32373f709924d7 101-106
+public/index.html
+  h_32373f709924d7 53-55,65-67,74,78,1399,1407,1409,7740,7749-7750,7760,7764,7767-7768,7770-7775,7781,7791,7793-7794,8110-8111,8127-8129,8344
+public/themes/rnoh.svg
+  h_32373f709924d7 1-31
+server.js
+  h_32373f709924d7 104,193,566-574,590-598,3564,4081,4208-4213,4341-4353,5057-5062,5074-5075
+tests/help-pdf.test.js
+  h_32373f709924d7 1-170
+tests/operator-ui.test.js
+  h_32373f709924d7 37,57-69
+tests/screenshots/theme.js
+  h_32373f709924d7 2,73-81
+tests/theme-api.test.js
+  h_32373f709924d7 5-6,140-218
+tests/theme-ui.test.js
+  h_32373f709924d7 2,36-37,121-176
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "944f2332687da57859454baba52fea32584d0e40",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
