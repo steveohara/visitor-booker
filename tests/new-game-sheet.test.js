@@ -49,6 +49,19 @@ const { suite, startApp, makeUsers, launch, openAs, wait } = require('./helpers'
       await page.evaluate(() => { document.querySelector('.jn-list').scrollTop = 999999; });
       await wait(100);
       t.ok(await page.evaluate(() => document.body.innerText.includes('Extra Person 29')), `at ${height}px tall, the last invited person is still reachable by scrolling the list itself`);
+
+      // The Wordcross time limit adds a switch and a row of buttons to the form. With that on, the list of people to invite must not be squeezed out
+      // of sight (it once shrank to nothing on a short screen): at least three people stay in view, the sheet scrolls to the buttons, and the whole list can still be reached.
+      await page.evaluate(() => [...document.querySelectorAll('.sheet .kind-seg button')].find(x => x.textContent === 'Wordcross').click());
+      await page.locator('.sheet label.switch', { hasText: 'Limit the time for each turn' }).locator('input').check(); await wait(300);
+      const lim = await page.evaluate(() => { const s = document.querySelector('.sheet'), l = document.querySelector('.jn-list'), r = e => e.getBoundingClientRect();
+        return { listH: r(l).height, rows: [...l.querySelectorAll('label.check')].filter(x => r(x).bottom <= r(l).bottom + 1 && r(x).top >= r(l).top - 1).length, range: s.scrollHeight - s.clientHeight, canScroll: getComputedStyle(s).overflowY !== 'visible' }; });
+      t.ok(lim.rows >= 3, `at ${height}px tall with the Wordcross time limit on, at least three people to invite are in view in the list (${lim.rows}, ${Math.round(lim.listH)}px)`);
+      t.ok(lim.range < 330, `and the sheet's scroll range (${Math.round(lim.range)}px) is only what really does not fit, not a blank stretch`);
+      await page.evaluate(() => { document.querySelector('.sheet').scrollTop = 999999; }); await wait(150);
+      t.ok(await page.evaluate(() => { const c = [...document.querySelectorAll('.actions button')].find(b => b.textContent.trim() === 'Cancel'); const r = c.getBoundingClientRect(), s = document.querySelector('.sheet').getBoundingClientRect(); return r.bottom <= s.bottom + 1 && r.top >= s.top; }), `at ${height}px tall with the time limit on, scrolling the sheet down brings Cancel and Create into view`);
+      await page.evaluate(() => { document.querySelector('.jn-list').scrollTop = 999999; }); await wait(100);
+      t.ok(await page.evaluate(() => { const l = document.querySelector('.jn-list'), last = [...l.querySelectorAll('label.check')].pop(), a = l.getBoundingClientRect(), b = last.getBoundingClientRect(); return b.bottom <= a.bottom + 1 && b.top >= a.top - 1; }), `and with the time limit on, scrolling the list itself still reaches the last person (${height}px tall)`);
     }
   } finally {
     for (const b of browsers) await b.close();

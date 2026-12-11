@@ -205,7 +205,7 @@ shared board and bag that persist across turns, rather than everyone playing at 
   stored on the game as `turnSeconds` (and echoed in the public game, `null` when there is none). **The New game sheet** has a
   *Limit the time for each turn* switch, shown for Wordcross only and off to begin with, which reveals eight buttons (30 seconds,
   1, 2, 5 (the first choice), 10 and 30 minutes, 1 hour, 1 day: buttons rather than a typed number, so a head pointer or a switch
-  can use them), and the Next round key sends the same limit again. **The clock** is `g.turnDeadline`, an absolute time in
+  can use them), and the Next round key sends the same limit again. With the switch on, the sheet's form gets the class `jn-roomy` and the invite list keeps a floor of up to three people (`--jn-floor`, set in `inviteSheet()`), so on a short screen the sheet scrolls to reach Cancel and Create instead of the people to invite being squeezed out of sight (`tests/new-game-sheet.test.js` checks it at several heights). Without the switch the sheet is as it was: the list gives up space first and the buttons stay on screen. **The clock** is `g.turnDeadline`, an absolute time in
   milliseconds that is saved with the game (so it survives a restart) and is sent as `turnDeadline` while the round is live.
   `wcStartClock()` sets it: when the host starts the round (`/api/game/wordcross/start`), and whenever the turn moves on
   (`wcAdvanceTurn()`, which every place, pass and exchange goes through), and when the player whose turn it was leaves

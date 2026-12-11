@@ -709,13 +709,20 @@ textarea{min-height:70px;resize:vertical}
    Invite heading, search box and invited-count line): the numbers are just enough for those three, with the list
    given nothing. jn-invite-inner's overflow:hidden is the last-resort safety net for a font size or a long name this
    estimate did not allow for, a clipped edge, never something sitting on top of the Cancel/Create buttons. The list's
-   own contain:layout (above) keeps the sheet itself from ever needing to scroll as a whole; see that rule's comment. */
+   own contain:layout (above) keeps the sheet itself from ever needing to scroll as a whole; see that rule's comment.
+   The one exception is a form with more in it than usual (class jn-roomy: the Wordcross time limit switched on, which adds a row of
+   buttons): there --jn-floor (set in inviteSheet, up to three people's worth of rows) is a minimum for the list and the two wrappers around
+   it, so the people to invite are never squeezed out of sight (they were, with the time limit on); on a short screen the sheet scrolls to reach
+   Cancel and Create instead, which is the one case where the buttons are not kept on screen. */
 .sheet:has(.jn-form){display:flex;flex-direction:column}
 .jn-form{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
 .jn-invite-wrap{display:flex;flex-direction:column;flex:1 1 auto;min-height:100px}
 .jn-invite-inner{display:flex;flex-direction:column;flex:1 1 auto;min-height:74px;overflow:hidden}
 .jn-form .jn-list{flex:0 1 auto;min-height:0}
 .jn-form .actions{flex:none}
+.jn-roomy .jn-invite-wrap{min-height:calc(100px + var(--jn-floor,0px))}
+.jn-roomy .jn-invite-inner{min-height:calc(74px + var(--jn-floor,0px))}
+.jn-roomy .jn-list{min-height:var(--jn-floor,0px)}
 .jn-name{font-weight:550;font-size:15px;flex:1 1 auto;min-width:0}
 .jn-stats{display:inline-flex;align-items:center;gap:9px;margin-left:auto;font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
 .jn-busy{font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
@@ -3468,20 +3475,20 @@ function inviteSheet() {
   // Wordcross only: an optional time limit for each turn. Off by default (there is no clock on a turn); a turn that runs out counts as a pass.
   // The times are buttons, not a typed number or a pop-up list, so they work with a finger, a head pointer or a switch.
   let wcSecs = 300;
-  const wcLimit = h('input', { type: 'checkbox', onchange: () => { wcTurnBox.style.display = wcLimit.checked ? '' : 'none'; } });
+  const wcLimit = h('input', { type: 'checkbox', onchange: () => { wcTurnBox.style.display = wcLimit.checked ? '' : 'none'; roomy(); } });
   const wcLimitLabel = h('label', { class: 'switch', style: 'margin-top:8px;' + (type === 'wordcross' ? '' : 'display:none') }, wcLimit, 'Limit the time for each turn');
   const wcTurnBtns = WC_TURN_CHOICES.map(([secs, short, full]) => h('button', { type: 'button', 'aria-pressed': secs === wcSecs, 'aria-label': full, 'data-secs': secs, onclick: () => {
     wcSecs = secs; wcTurnBtns.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.secs) === secs)));
   } }, short));
   const wcTurnBox = h('div', { class: 'wc-turn', style: 'display:none' },
     h('div', { class: 'seg wc-turn-seg', role: 'group', 'aria-label': 'Time for each turn' }, wcTurnBtns),
-    h('p', { class: 'muted', style: 'margin:0 0 8px;font-size:13px' }, 'If someone has not moved when their time is up, their turn counts as a pass, and play moves on. The clock for the next turn starts at once.'));
+    h('p', { class: 'muted', style: 'margin:0 0 6px;font-size:13px' }, 'A turn that runs out counts as a pass.'));
   const go = h('button', { class: 'btn primary', type: 'submit' }, goLabel(type));
   const err = h('p', { class: 'auth-err', role: 'alert' });
   const kindsLabel = h('b', { id: 'jn-kind-label' }, 'Choose a game');
   const kinds = h('div', { class: 'seg kind-seg', role: 'group', 'aria-labelledby': 'jn-kind-label' }, Object.entries(GAME_KINDS).map(([k, label]) =>
     h('button', { type: 'button', 'aria-pressed': k === type, onclick: () => {
-      type = k; if (!edited && GAME_MINUTES[k]) minutes.value = GAME_MINUTES[k]; blurb.textContent = GAME_BLURBS[k]; minutesLabel.style.display = timesLength(k) ? '' : 'none'; themeBox.style.display = k === 'anagram' ? '' : 'none'; maxMistakesLabel.style.display = k === 'connections' ? '' : 'none'; competitiveLabel.style.display = k === 'connections' ? '' : 'none'; raceLabel.style.display = k === 'word' || k === 'anagram' ? '' : 'none'; wcLimitLabel.style.display = k === 'wordcross' ? '' : 'none'; wcTurnBox.style.display = k === 'wordcross' && wcLimit.checked ? '' : 'none'; go.textContent = goLabel(k);
+      type = k; if (!edited && GAME_MINUTES[k]) minutes.value = GAME_MINUTES[k]; blurb.textContent = GAME_BLURBS[k]; minutesLabel.style.display = timesLength(k) ? '' : 'none'; themeBox.style.display = k === 'anagram' ? '' : 'none'; maxMistakesLabel.style.display = k === 'connections' ? '' : 'none'; competitiveLabel.style.display = k === 'connections' ? '' : 'none'; raceLabel.style.display = k === 'word' || k === 'anagram' ? '' : 'none'; wcLimitLabel.style.display = k === 'wordcross' ? '' : 'none'; wcTurnBox.style.display = k === 'wordcross' && wcLimit.checked ? '' : 'none'; roomy(); go.textContent = goLabel(k);
       kinds.querySelectorAll('button').forEach(btn => btn.setAttribute('aria-pressed', String(btn === kinds._btns[k])));
       if (k === 'anagram') requestAnimationFrame(() => themeBtnsByKey[theme]?.scrollIntoView({ inline: 'center', block: 'nearest' }));
     } }, label)));
@@ -3498,10 +3505,14 @@ function inviteSheet() {
     h('input', { type: 'checkbox', checked: picked.has(p.id), onchange: e => { if (e.target.checked) picked.add(p.id); else picked.delete(p.id); showCount(); } }),
     h('span', { class: 'jn-name' }, p.name), jnFacts(p)) }));
   const search = h('input', { type: 'search', class: 'jn-search', placeholder: 'Search people', 'aria-label': 'Search people to invite', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
-    oninput: () => { const q = norm(search.value.trim()); let shown = 0; for (const { p, el } of items) { const hit = !q || norm(p.name).includes(q); el.hidden = !hit; if (hit) shown++; } none.hidden = shown > 0; },
+    oninput: () => { const q = norm(search.value.trim()); let shown = 0; for (const { p, el } of items) { const hit = !q || norm(p.name).includes(q); el.hidden = !hit; if (hit) shown++; } none.hidden = shown > 0; inviteWrap.style.setProperty('--jn-floor', floorPx(shown) + 'px'); },
     onkeydown: e => { if (e.key === 'Enter') e.preventDefault(); } });   // Enter in the search box must not start the game
   showCount();
+  // The list never gives up all its height on a short screen (the sheet scrolls instead): up to three people always stay on show.
+  const floorPx = n => Math.min(3, n) * 40 + (n ? 2 : 0);
   const rows = players.length ? [search, count, h('div', { class: 'jn-list' }, items.map(x => x.el), none)] : [h('p', { class: 'muted' }, 'No other registered visitors to invite yet.')];
+  let inviteWrap;   // the Invite section: the list's floor is kept on it
+  const roomy = () => form.classList.toggle('jn-roomy', type === 'wordcross' && wcLimit.checked);   // more in the form than usual: the list keeps a floor (see the CSS)
   const form = h('form', { class: 'jn-form', onsubmit: async e => {
     e.preventDefault();
     err.textContent = '';
@@ -3522,7 +3533,7 @@ function inviteSheet() {
     raceLabel,
     wcLimitLabel,
     wcTurnBox,
-    h('div', { class: 'jn-invite-wrap', style: 'margin-top:8px' }, h('b', {}, 'Invite'), h('div', { class: 'jn-invite-inner', style: 'margin-top:4px' }, rows)),
+    inviteWrap = h('div', { class: 'jn-invite-wrap', style: `margin-top:8px;--jn-floor:${floorPx(players.length)}px` }, h('b', {}, 'Invite'), h('div', { class: 'jn-invite-inner', style: 'margin-top:4px' }, rows)),
     err,
     h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), go));
   const close = sheet(form);
