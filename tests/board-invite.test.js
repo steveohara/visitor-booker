@@ -113,7 +113,7 @@ const EMDASH = String.fromCharCode(0x2014);
     info = await call(S, '/api/admin/board', undefined, owner);
     t.ok(info.j.joinCode === rot.j.joinCode && info.j.codeSetOnServer === false, 'the Board tab shows the new code and no longer says it is set on the server');
     t.ok((await call(S, '/api/auth/me', undefined, visitor)).j.user.id === priya.j.user.id, 'people who already have an account carry on, signed in');
-    t.ok((await call(S, '/api/auth/me')).j.needsAccessCode === true, 'the sign-up form is still told a code is needed');
+    t.ok((await call(S, `/b/${slug}/api/auth/me`)).j.needsAccessCode === true, 'the sign-up form is still told a code is needed');
     await S.restart();
     t.ok((await join('Vera Lowe', 'vera@example.com', 'sunflower')).status === 403 && (await join('Vera Lowe', 'vera@example.com', rot.j.joinCode)).ok, 'a restart keeps the new code (the server code does not come back)');
 

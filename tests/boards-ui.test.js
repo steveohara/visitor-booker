@@ -137,7 +137,7 @@ const errOf = async (loc) => { await until(async () => (await loc.innerText().ca
       await wp.goto(S.base + '/'); await wp.waitForSelector('.auth-screen'); await wait(400);
       const boardBox = wp.locator('input[name=board]');
       const platNow = JSON.parse(fs.readFileSync(path.join(S.DATA, 'platform.json'), 'utf8')), wardSlug = platNow.tenants[platNow.defaultTenant].slug;
-      t.ok(await boardBox.count() === 1 && await boardBox.inputValue() === wardSlug && await boardBox.getAttribute('placeholder') === 'Board address', `${kind}: with boards on, the sign-in screen has a Board box holding the site's own board address`);
+      t.ok(await boardBox.count() === 1 && await boardBox.inputValue() === '' && await boardBox.getAttribute('placeholder') === 'Board address', `${kind}: with boards on, a stranger's sign-in screen has an empty Board box (the site's own board is not assumed; see signin-generic.test.js)`);
       t.ok(await wp.getByRole('button', { name: 'Make a new board' }).getAttribute('title') === 'Make a new board', `${kind}: with a + button beside it whose tooltip says what it does`);
       t.ok(!(await wp.getByRole('button', { name: 'Erase me from every board' }).isVisible()) , `${kind}: the erase and information links are not shown on a phone`);
       await boardBox.fill(slug); await wp.locator('input[name=email]').fill(ownerEmail); await wp.locator('input[name=password]').fill('owner-password-1');

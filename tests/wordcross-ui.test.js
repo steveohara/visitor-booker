@@ -100,11 +100,20 @@ const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, unt
     t.ok(await until(async () => /CAT/.test(await sam.innerText('.gk-msg'))), 'Play word sends the move and says what it scored: ' + await sam.innerText('.gk-msg'));
     t.ok((await sam.$$eval('.wc-cell.filled', e => e.length)) === 3, 'the three tiles are now locked in on the board');
     t.ok(await cell(sam, 7, 7).innerText() === 'A', 'a tile covering a bonus square hides its abbreviation (the centre square under the A shows just the letter)');
+    const latest = p => p.$$eval('.wc-cell.latest', e => e.map(x => x.dataset.wcRow + ',' + x.dataset.wcCol).sort().join(' '));
+    t.ok(await latest(sam) === '7,6 7,7 7,8', 'the three tiles just laid are outlined as the latest word, on the screen of the person who laid them too: ' + await latest(sam));
+    t.ok(await sam.$eval('.gk-msg', e => !e.classList.contains('wc-mine')) && await sam.$eval('.gk .tk-chip[role=timer]', e => !e.classList.contains('wc-mine')) && await sam.$eval('.gk', e => !e.classList.contains('wc-myturn')), 'once his turn is over the banner, the filled chip and the frame are gone');
 
     // ---- the hands-free path: Priya moves the cursor with the arrows and places a tile with one button, no tapping a square directly
     const priya = await open('priya');
     await priya.waitForSelector('.gk .wc-cell');
     t.ok(/Your turn/.test(await priya.innerText('.gk-msg')), "it is Priya's turn on her own screen");
+    // ---- it is easy to see that it is your turn, and what the last player laid
+    t.ok(await priya.$eval('.gk-msg', e => e.classList.contains('wc-mine') && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)' && parseFloat(getComputedStyle(e).fontSize) >= 19), 'on her turn the message line is a solid banner in a large type size');
+    t.ok(await priya.$eval('.gk .tk-chip[role=timer]', e => e.classList.contains('wc-mine') && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)') && await priya.$eval('.gk', e => e.classList.contains('wc-myturn')) && await priya.$eval('.gk-grid.wc', e => getComputedStyle(e).borderTopWidth === '3px'), 'the chip is filled in and the board is framed');
+    t.ok(await latest(priya) === '7,6 7,7 7,8', "Sam's three tiles are outlined on Priya's board: " + await latest(priya));
+    t.ok(await cell(priya, 7, 7).evaluate(e => getComputedStyle(e).borderTopWidth === '3px' && /laid by Sam Okafor on the last turn, outlined in orange/.test(e.getAttribute('aria-label'))), 'the outline is a border, and the square says in words who laid it');
+    t.ok(/Sam Okafor played CAT\. Their tiles are outlined in orange on the board\./.test(await priya.innerText('.gk-msg')), 'the banner says who played what, so the outline is not the only clue: ' + await priya.innerText('.gk-msg'));
     await rackTile(priya, 'S').click(); await wait(300);
     // the cursor starts on the centre square (7,7); move to (7,9), just past Sam's T, and place S there to make CATS
     await priya.click('[data-act=right]'); await wait(250); await priya.click('[data-act=right]'); await wait(250);
@@ -113,6 +122,11 @@ const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, unt
     t.ok(await cell(priya, 7, 9).evaluate(e => e.classList.contains('pending')), 'the Place button put the held tile on the highlighted square, no tap on the board itself');
     await priya.click('[data-act=playword]'); await wait(600);
     t.ok(await until(async () => /CATS/.test(await priya.innerText('.gk-msg'))), 'CATS is accepted from the arrow keys and Place: ' + await priya.innerText('.gk-msg'));
+
+    // ---- the outline moves on to the new word, on both screens, and Sam is now the one told it is his turn
+    t.ok(await latest(priya) === '7,9', 'on Priya\'s own screen only the S she just laid is outlined now: ' + await latest(priya));
+    t.ok(await until(async () => await latest(sam) === '7,9', 12000), "on Sam's screen the outline has moved to Priya's S too: " + await latest(sam));
+    t.ok(await until(async () => await sam.$eval('.gk-msg', e => e.classList.contains('wc-mine')), 8000) && /Priya Nair played CATS/.test(await sam.innerText('.gk-msg')), 'and Sam gets the your-turn banner, naming her word');
 
     // ---- every move is read out loud, not just your own: Sam hears Priya's word with her name and score, in the next poll
     const said = p => p.evaluate(() => window.__said.slice());

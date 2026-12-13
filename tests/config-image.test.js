@@ -24,7 +24,8 @@ async function get(S, url, headers = {}) {
     const as = asUser(users.sam), adm = { ...S.adminHeaders, cookie: users.sam.cookie };
     const setConfig = config => call(S, '/api/admin/config', { config }, adm);
     const week = async () => (await call(S, '/api/week', undefined, as));
-    const me = async () => (await call(S, '/api/auth/me')).j;
+    const home = (await call(S, '/api/auth/me', undefined, as)).j.slug;   // the original ward's own board address: its sign-in screen, now that the site's root shows a plain one (see tenancy-signin.test.js)
+    const me = async () => (await call(S, `/b/${home}/api/auth/me`)).j;
 
     // ---------- nothing set yet
     let w = await week();

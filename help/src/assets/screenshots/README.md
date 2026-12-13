@@ -94,7 +94,7 @@ site), but the compiled site under `help/dist/` is not (see `help/README.md`).
 
 | File | Shows |
 |---|---|
-| `boards-signin.png` | The sign-in screen on a phone, with the Board box and the + button |
+| `boards-signin.png` | The plain sign-in screen a first-time visitor sees on a phone (no board's name or photo), with the empty Board box and the + button |
 | `boards-signin-desktop.png` | The sign-in screen on a computer, with the information and erase links beside Need help? |
 | `boards-make.png` | The Make a new board sheet |
 | `boards-about-board.png` | Admin, Board: the About this board card with every detail set |

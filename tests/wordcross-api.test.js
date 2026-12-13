@@ -72,10 +72,15 @@ const { suite, startApp, call, makeUsers, asUser } = require('./helpers');
     g = r.j;
     t.ok(r.ok && g.result.words.length === 1 && g.result.words[0].word === 'CATS' && g.result.score === 6, 'adding an S makes CATS (C+A+T+S = 6, no new bonus square this time)');
     t.ok(g.turnId === users.tom.id, "now it is Tom's turn");
+    t.ok(g.lastPlace && g.lastPlace.by === users.priya.id && g.lastPlace.byName === 'Priya Nair' && JSON.stringify(g.lastPlace.tiles) === JSON.stringify([{ row: 7, col: 9 }]) && g.lastPlace.words.join() === 'CATS',
+      "the tiles just laid (and not Sam's earlier ones) are marked as the latest word: only Priya's S");
+    r = await get('sam', '/api/game/state?id=' + g.id);
+    t.ok(r.j.lastPlace && r.j.lastPlace.by === users.priya.id && r.j.lastPlace.tiles.length === 1, 'everyone in the game sees the same marked tiles');
 
     // ---- passing: a full round of passes with nobody scoring ends the round, each rack costing its own value
     r = await post('tom', '/api/game/wordcross/pass', { id: g.id });
     t.ok(r.ok && r.j.status === 'live' && r.j.turnId === users.sam.id, 'Tom passing moves on to Sam');
+    t.ok(r.j.lastMove.kind === 'pass' && r.j.lastPlace && r.j.lastPlace.by === users.priya.id && r.j.lastPlace.tiles.length === 1, 'a pass leaves the latest word marked where it was, since no new tiles were laid');
     r = await post('sam', '/api/game/wordcross/pass', { id: g.id });
     t.ok(r.j.turnId === users.priya.id, 'Sam passing moves on to Priya');
     r = await post('priya', '/api/game/wordcross/pass', { id: g.id });
@@ -84,6 +89,7 @@ const { suite, startApp, call, makeUsers, asUser } = require('./helpers');
     t.ok(r.j.players[users.priya.id].points === 6 - 9, "Priya's final score loses hers too (B=3 plus 5 N plus 1 E = 9 points)");
     t.ok(r.j.players[users.tom.id].points === 0 - 7, "Tom never played, so his whole rack (7 N) is taken off");
     t.ok(r.j.players[users.sam.id].won && !r.j.players[users.priya.id].won && !r.j.players[users.tom.id].won, 'Sam has the highest score, so he wins the round');
+    t.ok(r.j.lastPlace === null, 'once the round is over nothing is marked any more');
 
     // ---- a fresh game: exchanging tiles instead of playing
     let g5 = (await post('sam', '/api/game/create', { type: 'wordcross', invited: [users.priya.id] })).j;

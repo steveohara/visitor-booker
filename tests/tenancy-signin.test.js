@@ -59,6 +59,29 @@ async function req(S, url, { body, headers = {}, method } = {}) {
     const priyaMe = (await req(S, '/api/auth/me', { headers: { cookie: users.priya.cookie } })).j.user;
     t.ok(priyaMe.role === 'visitor' && priyaMe.admin === false, 'an ordinary account is a visitor');
 
+    // ---------- the site's own address tells a stranger nothing about the original ward ----------
+    // Somebody with no session may be there to make a board of their own, so the root shows the plain sign-in screen. A board's own address, an invitation
+    // made for one person, and a site that does not allow new boards all still show the board.
+    const wardAdmin = { cookie: users.sam.cookie, ...S.adminHeaders };
+    await req(S, '/api/admin/config', { body: { config: { title: 'Visit Margaret', personName: 'Margaret', personPhotoUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', theme: 'rose' } }, headers: wardAdmin });
+    const stranger = await req(S, '/api/auth/me');
+    t.ok(stranger.ok && stranger.j.enabled === true && stranger.j.generic === true && stranger.j.user === null, 'with no session the site\'s own address gives the plain, generic sign-in answer');
+    t.ok(!/Margaret|Visit|rose|config-image|themes\//.test(stranger.text) && !('title' in stranger.j) && !('personName' in stranger.j) && !('personPhotoUrl' in stranger.j) && !('theme' in stranger.j) && !('backgroundUrl' in stranger.j) && !('slug' in stranger.j) && !('needsAccessCode' in stranger.j),
+      'and it carries no name, person, photo, colours, picture, board address or code requirement: ' + stranger.text);
+    const wardOwn = await req(S, `/b/${home.slug}/api/auth/me`);
+    t.ok(wardOwn.j.title === 'Visit Margaret' && wardOwn.j.personName === 'Margaret' && wardOwn.j.theme === 'rose' && /^(\/b\/[a-z0-9]+)?\/config-image\/person\?v=/.test(wardOwn.j.personPhotoUrl) && wardOwn.j.generic === undefined,
+      'the ward\'s own board address still shows its name, person, photo and colours, for a device that remembers it: ' + wardOwn.text);
+    t.ok((await req(S, '/api/auth/me', { headers: { cookie: 'vs=not-a-session' } })).j.generic === true, 'a made-up or old session cookie is no different from none');
+    const signedInRoot = (await req(S, '/api/auth/me', { headers: { cookie: users.sam.cookie } })).j;
+    t.ok(signedInRoot.generic === undefined && signedInRoot.title === 'Visit Margaret' && signedInRoot.user && signedInRoot.slug === home.slug, 'someone signed in at the site\'s own address gets everything as before');
+    const inviteLink = (await req(S, '/api/admin/board/invite-link', { body: { email: 'new@example.com' }, headers: { cookie: users.sam.cookie } })).j.link;
+    const invQs = new URL(inviteLink).search;
+    const invited = (await req(S, '/api/auth/me' + invQs)).j;
+    t.ok(invited.generic === undefined && invited.title === 'Visit Margaret' && invited.personName === 'Margaret', 'a link made for one person that checks out shows the ward it is for');
+    const forged = new URLSearchParams(invQs); forged.set('e', 'someone.else@example.com');
+    t.ok((await req(S, '/api/auth/me?' + forged)).j.generic === true && (await req(S, '/api/auth/me?i=junk&e=new@example.com')).j.generic === true, 'but a link for another address, or a made-up one, shows nothing');
+    t.ok((await req(off, '/api/auth/me')).j.generic === undefined, 'a site that does not allow new boards is one ward, and keeps showing it');
+
     // ---------- making a board ----------
     t.ok((await req(off, '/api/platform/boards/create', { body: { email: 'x@example.com', name: 'X', boardName: 'X', password: 'longenough1' } })).status === 404, 'making a board is switched off unless the operator allows it');
     t.ok((await req(S, '/api/platform/config')).j.boardsOpen === true && (await req(off, '/api/platform/config')).j.boardsOpen === false, 'the page can ask whether boards can be made');
@@ -131,7 +154,7 @@ async function req(S, url, { body, headers = {}, method } = {}) {
     t.ok((await req(S, `/b/${B}/api/auth/me`, { headers: asVic })).j.user.id === vic.j.user.id, 'people who already have accounts carry on, signed in');
     t.ok((await join('Una Boyd', 'una@example.com', rot.j.joinCode)).ok, 'the new code works');
     const wardRot = await req(S, `/api/admin/board/rotate`, { body: {}, headers: { cookie: users.sam.cookie } });
-    t.ok(wardRot.ok && wardRot.j.joinCode !== home.joinCode && (await req(S, '/api/auth/me')).j.needsAccessCode === true, 'the original ward\'s owner can make a new code too, and from then on a code is needed there (see board-invite.test.js)');
+    t.ok(wardRot.ok && wardRot.j.joinCode !== home.joinCode && (await req(S, `/b/${home.slug}/api/auth/me`)).j.needsAccessCode === true, 'the original ward\'s owner can make a new code too, and from then on a code is needed there (see board-invite.test.js)');
 
     // ---------- one board cannot reach another ----------
     // Sam has an account on the original ward (and is its master admin). Sam also joins board B with the same email and a different password.

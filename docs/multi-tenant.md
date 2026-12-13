@@ -43,6 +43,7 @@ DATA_DIR/
 
 - A board is at `/b/<slug>/...` (a random slug). `/b/<slug>` gets its slash, and `/?b=<slug or join code>` goes on to `/b/<slug>/` (a join code also carries
   `?j=<code>`). The original ward is the app at the root.
+- **The site's own address shows a stranger no board.** With `ALLOW_NEW_BOARDS` on, a request at the root with no session gets only `{ generic: true }` from `/api/auth/me` (no name, person, photo, colours or board address), unless it carries an invitation link that checks out. The page then shows a plain sign-in screen, or, if the device remembers a board (`vboard`), asks that board's own address for its name, photo and colours. A board's own address always shows that board.
 - An unknown, closed or mistyped board always gets the same "not found". Slugs and join codes are random; there is no directory or search.
 - Every answer carries `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff` and `X-Frame-Options: DENY`. The app page has a content security
   policy (see the README, Security).

@@ -58,7 +58,7 @@ What happens:
 
 - **The first clock starts when you start the round**, not in the lobby. The lobby tells everyone what the limit is.
 - **Every turn has the same time.** As soon as someone plays, passes or swaps tiles, the next person's clock starts.
-- **Everyone can see the time left**, in the small label beside the title. On a phone it shows just the time, for example
+- **Everyone can see the time left**, in the label beside the title. On a phone it shows just the time, for example
   **1:17**. On a wider screen it also says whose turn it is. In the last 10 seconds it turns amber, and on your own turn the
   message under the board says that time is nearly up.
 - **If the time runs out, that turn counts as a pass.** Nothing is scored and nothing is taken off, and it is the next
@@ -70,16 +70,40 @@ What happens:
   turned notifications on (see [Push notifications](/help/push-notifications/)).
 - **Playing again keeps the limit.** Choosing **Next round** starts the next round with the same time for each turn.
 
-<Screenshot src={turnClock} alt="The top of the Wordcross board with a clock in a small green label beside the title, showing 1:17 left on this turn" caption="The clock beside the title, with 1:17 left on this turn." width={430} />
+<Screenshot src={turnClock} alt="The top of the Wordcross board with a clock in a blue label beside the title, showing 1:17 left on this turn" caption="The clock beside the title, with 1:17 left on this turn." width={430} />
 
 <Aside type="tip">
   Choose a time that is generous for the slowest player, especially if anyone uses the head pointer or a switch. A long limit
   such as 1 hour or 1 day suits a game played over a few days, with a notification to say it is your turn.
 </Aside>
 
+## Knowing it is your turn
+
+When it is your turn, the board makes sure you cannot miss it:
+
+- **A solid coloured banner** under the board says **Your turn**, in large letters. While you wait for someone else it
+  says who you are waiting for, in plain text.
+- **The label beside the title** fills in and says **Your turn**.
+- **The board has a coloured frame** around it.
+
+If you played last time, the note about your word (for example *CAT for 10 points*) stays while the others take their
+turns, then gives way to the banner when your turn comes round. In the last 10 seconds of a timed turn the banner turns
+red and says how many seconds are left.
+
+## Which tiles were just played
+
+The tiles of the word played most recently, by you or by anyone else, have an **orange border**. When the next person
+plays, the border moves to their new tiles, so you can always see at a glance what just changed. The banner says it in
+words too, for example *Sam Okafor played VISIT. Their tiles are outlined in orange on the board.* (on a phone held on its
+side this second line is left out to leave room for the board, but each square still says who laid it to a screen reader).
+
+- **A pass, a swap or a turn that runs out of time** does not move the border, because no tiles were laid. It stays on
+  the last word until someone plays another.
+- **When the round ends** the border goes away.
+
 ## The board
 
-<Screenshot src={board} alt="The Wordcross board: a 15 by 15 grid with bonus squares marked DL, TL, DW or TW, a word already placed, a tile pending below it, Priya's rack of tiles, the arrows and Pick up button, and Play word, Clear, Shuffle, Pass and Exchange underneath" caption="The board. Each bonus square shows its short name (DL, TL, DW, TW) until a tile covers it. VISIT is already on the board; the green N is a tile placed this turn but not yet sent. Sam's points are shown above the board while the round is still live." width={430} />
+<Screenshot src={board} alt="The Wordcross board: a 15 by 15 grid with bonus squares marked DL, TL, DW or TW, a word already placed with an orange border, a tile pending below it, a blue Your turn banner, Priya's rack of tiles, the arrows and Pick up button, and Play word, Clear, Shuffle, Pass and Exchange underneath"  caption="The board on Priya's turn. Each bonus square shows its short name (DL, TL, DW, TW) until a tile covers it. VISIT is already on the board, with an orange border because Sam has just played it; the green N is a tile placed this turn but not yet sent. The banner and the frame show that it is her turn." width={430} />
 
 - **Your rack** is the row of tiles along the bottom. It shows only your own letters; nobody else can see them. A
   **blank tile** shows as a plain tile with no points: it can stand in for any letter.
@@ -109,7 +133,7 @@ What happens:
 - **Exchange** swaps some of your tiles for new ones from the bag instead of playing. Mark the tiles to swap, then
   confirm. This also gives up your turn, and needs at least 7 tiles left in the bag.
 - **Rules**, beside Menu, opens the full how-to-play: what each button does, what the tiles and their numbers mean,
-  and what the bonus-square and tile colours mean (see below). It is worth a look before your first game.
+  and what the bonus-square and tile colours mean, including the orange border (see below). It is worth a look before your first game.
 - **Everyone's points** are shown above the board, highest first, while the round is live as well as once it has
   ended, so you can see who is ahead at a glance.
 - **On a wide screen** (a laptop or a PC), your rack and the controls sit beside the board instead of underneath it.

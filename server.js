@@ -1615,6 +1615,7 @@ function publicWordcrossGame(g, viewerId) {
     turnDeadline: g.startedAt && !ended && g.turnDeadline ? g.turnDeadline : undefined,
     myTurn: !!(me && g.startedAt && !ended && g.turnOrder[g.turn] === viewerId),
     lastMove: g.lastMove ? { ...g.lastMove, byName: names(g.lastMove.by) } : null,
+    lastPlace: g.startedAt && !ended && g.lastPlace ? { ...g.lastPlace, byName: names(g.lastPlace.by) } : null,   // the tiles of the most recent word, outlined on the board until the next word is played
     endReason: ended ? g.endReason : undefined,
     invited: g.invited.map(uid => ({ id: uid, name: names(uid), joined: !!g.players[uid] })), players,
   };
@@ -2632,6 +2633,14 @@ async function authRoute(req, res, p) {
   if (!ACCOUNTS) return p === '/api/auth/me' ? send(res, 200, { enabled: false }) : send(res, 404, { error: 'not found' });
   if (req.method === 'GET' && p === '/api/auth/me') {
     const u = sessionUser(req);
+    // Somebody with no account session who has come to the site's own address (not a board's) may be here to make a board of their own, so they are not shown
+    // the original ward's name, photo or colours: they get the plain sign-in screen. A device that has signed in to a board before remembers it (`vboard`) and
+    // asks for that board's own address instead. The one exception is a link made for one person (?i=...&e=...) that checks out: it is for this board, so it shows it.
+    // Only when new boards are allowed; a site that is one ward and nothing else keeps showing it.
+    if (!u && !req._viaSlug && ALLOW_NEW_BOARDS && isDefaultTenant()) {
+      const sp = new URL(req.url, 'http://x').searchParams;
+      if (!(sp.get('i') && sp.get('e') && inviteOk(normEmail(sp.get('e')), sp.get('i')))) return send(res, 200, { enabled: true, generic: true, user: null, backupDays: BACKUP_DAYS });
+    }
     return send(res, 200, { enabled: true, adminRoles: accountAdmins(), user: u ? publicUser(u) : null, title: db.config.title, personName: db.config.personName, personPhotoUrl: configImageUrl('person'), ...themeInfo(), backupDays: BACKUP_DAYS, needsAccessCode: !!accessCode(), slug: PLATFORM.tenants[cur().id].slug });
   }
   if (req.method !== 'POST') return send(res, 404, { error: 'not found' });
@@ -4897,6 +4906,9 @@ async function route(req, res) {
       player.points = (player.points || 0) + result.score;
       g.passes = 0;
       g.lastMove = { by: me.id, kind: 'place', words: result.words, score: result.score, bonus: result.bonus, at: Date.now() };
+      // The squares of the latest word, for everyone to see outlined on the board. Unlike lastMove it is only replaced by the next word
+      // (a pass, an exchange or a time-out leaves it where it is), so the outline always shows the tiles most recently laid.
+      g.lastPlace = { by: me.id, at: g.lastMove.at, words: result.words.map(w => w.word), tiles: result.tiles.map(t => ({ row: t.row, col: t.col })) };
       if (!player.rack.length && !g.bag.length) wcEndGame(g, 'emptied', me.id);
       else wcAdvanceTurn(g);
       save();

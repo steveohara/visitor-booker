@@ -1177,6 +1177,16 @@ textarea{min-height:70px;resize:vertical}
 .gk-msg{flex:none;min-height:1.5em;font-size:clamp(16px,2.5vmin,24px);font-weight:650}
 .gk-msg.err{color:var(--danger)}
 .gk-msg.good{color:var(--aqua-ink)}
+/* Wordcross: when it is your turn the message line becomes a solid banner, the chip beside the title fills in, and the board gets a frame, so it cannot be missed. */
+.gk-msg small.wc-msg-sub{display:block;font-size:clamp(13px,1.8vmin,16px);font-weight:600;margin-top:2px}
+.gk-msg.wc-mine{background:var(--accent);color:var(--accent-ink);border-radius:14px;padding:10px 16px;font-size:clamp(19px,3vmin,30px);font-weight:800;line-height:1.25}
+.gk-msg.wc-mine.err{background:var(--danger);color:#fff}
+.gk-msg.wc-mine small.wc-msg-sub{font-weight:650;opacity:.95}
+.tk-chip.wc-mine{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-size:17px;font-weight:800;padding:4px 14px}
+.tk-chip.wc-mine::before{color:inherit}
+@media (max-width:600px){.tk-chip.wc-mine{font-size:14px;padding:4px 9px}.tk-chip.wc-mine::before{display:none}}
+@media (max-height:520px){.gk-msg.wc-mine{padding:4px 12px;font-size:17px;border-radius:10px}.gk-msg small.wc-msg-sub{display:none}}   /* a phone on its side: the board needs the height more, and the outlined squares say who laid them in their labels */
+.tk.wc-myturn .gk-grid.wc{border:3px solid var(--accent);padding:4px}
 /* Wordz */
 .gk-grid.bog{justify-content:flex-start;gap:6px;min-height:0}
 .bog-now{font-size:clamp(30px,6.5vmin,64px);font-weight:850;letter-spacing:.06em;min-height:1.2em;line-height:1.1;overflow-wrap:anywhere}
@@ -1209,6 +1219,9 @@ textarea{min-height:70px;resize:vertical}
 .wc-cell.tw{background:var(--cg-4);color:var(--cg-4-ink)}
 .wc-cell.filled{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .wc-cell.pending{background:var(--aqua);border-color:var(--aqua);color:#fff}
+/* The tiles of the word played most recently (by anyone) are outlined in orange until the next word is played. The thin inner line in the text colour keeps the
+   outline clear against every theme's accent colour, and the cell's label says it in words too, so colour is never the only clue. */
+.wc-cell.latest{border:3px solid #f08a00;box-shadow:inset 0 0 0 1px var(--ink)}
 .wc-cell.cursor{outline:3px solid var(--ink);outline-offset:-1px;z-index:1}
 .wc-cell.picked{outline:3px solid var(--accent);background:var(--free);color:var(--free-ink)}
 .wc-rack{flex:0 0 clamp(60px,10vh,96px)}
@@ -1239,6 +1252,7 @@ textarea{min-height:70px;resize:vertical}
 .wc-rules-sw.tw{background:var(--cg-4);border-color:transparent}
 .wc-rules-sw.filled{background:var(--accent);border-color:transparent}
 .wc-rules-sw.pending{background:var(--aqua);border-color:transparent}
+.wc-rules-sw.latest{background:var(--accent);border:3px solid #f08a00}
 @media (min-width:900px){
   .tk-main.wc{flex-direction:row;align-items:flex-start}
   .gk-grid.wc{flex:0 0 auto;width:fit-content;max-width:100%}
@@ -6486,6 +6500,8 @@ function wcBuildBoard() {
 // this turn, or empty, and which square is the cursor.
 function wcPaintBoard() {
   const g = S.game;
+  const lp = g.status !== 'ended' && g.lastPlace && g.lastPlace.tiles ? g.lastPlace : null;   // the word played most recently, whoever played it
+  const latest = new Set(lp ? lp.tiles.map(t => wcIndex(t.row, t.col)) : []);
   for (let r = 0; r < WC_SIZE; r++) for (let c = 0; c < WC_SIZE; c++) {
     const btn = wcCellButton(r, c);
     if (!btn) continue;
@@ -6494,12 +6510,13 @@ function wcPaintBoard() {
     btn.querySelector('.wc-letter').textContent = committed ? committed.letter : staged ? staged.letter : '';
     btn.classList.toggle('filled', !!committed);
     btn.classList.toggle('pending', !!staged);
+    btn.classList.toggle('latest', !!committed && latest.has(i));
     btn.classList.toggle('blank', !!((committed && committed.blank) || (staged && staged.blank)));   // a blank stands for a letter but scores nothing
     btn.classList.toggle('cursor', cursor);
     btn.classList.toggle('picked', picked || aiming);
     btn.disabled = !!committed;
     let aria = wcCellLabel(r, c);
-    if (committed) aria += `, ${committed.letter}${committed.blank ? ' (a blank tile, worth nothing)' : ''}`;
+    if (committed) aria += `, ${committed.letter}${committed.blank ? ' (a blank tile, worth nothing)' : ''}` + (latest.has(i) ? `, laid by ${lp.by === S.user.id ? 'you' : lp.byName} on the last turn, outlined in orange` : '');
     else if (staged) aria += `, ${staged.letter}${staged.blank ? ' (a blank tile, worth nothing)' : ''} placed this turn, tap to take it back`;
     else if (aiming) aria += ', the blank tile is going here, choose its letter';
     else if (picked) aria += ', chosen, tap a tile in your rack to place it here, or tap again to cancel';
@@ -6765,7 +6782,8 @@ function wcRulesSheet() {
       h('li', {}, sw('dw'), 'double word, and the centre square: the whole word counts double.'),
       h('li', {}, sw('tw'), 'triple word: the whole word counts triple.'),
       h('li', {}, sw('filled'), 'a tile locked in from an earlier turn.'),
-      h('li', {}, sw('pending'), "a tile you've placed this turn, not sent yet.")));
+      h('li', {}, sw('pending'), "a tile you've placed this turn, not sent yet."),
+      h('li', {}, sw('latest'), 'an orange border: the tiles of the word played most recently, by you or anyone else. The border moves on when the next word is played, and a pass leaves it where it is.')));
   const close = sheet(h('h3', {}, 'Wordcross: how to play'), body, h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close')));
   const scrim = [...document.querySelectorAll('.scrim')].pop();
   scrim.classList.add('top');   // above the board
@@ -6784,15 +6802,26 @@ function wcTurnLeft(g) {
 // less to go on yours, that time is nearly up).
 function wcMsg() {
   const g = S.game, me = gMe(), ended = g.status === 'ended';
-  let msg = G.msg, err = G.msgErr;
+  let msg = G.msg, err = G.msgErr, sub = '';
   if (G.wcBlank) { msg = `Choose the letter for the blank tile on row ${G.wcBlank.row + 1}, column ${G.wcBlank.col + 1}. A blank scores no points.`; err = false; }
   else if (!msg) {
     err = false;
     const left = wcTurnLeft(g);
     msg = !me ? 'Join the game from the game screen first.' : ended ? '' : g.myTurn ? (left != null && left > 0 && left <= 10000 ? `Time is nearly up: ${plural(Math.ceil(left / 1000), 'second', 'seconds')} left. Play, pass or exchange now.` : 'Your turn: place a word, pass, or exchange tiles.') : `Waiting for ${(g.turnOrder || []).find(p => p.id === g.turnId)?.name || 'the next player'}.`;
     if (left != null && left > 0 && left <= 10000 && g.myTurn) err = true;
+    const lp = g.lastPlace;   // say in words which tiles are outlined, so the outline is not the only clue
+    if (me && !ended && lp && lp.words && lp.words.length) sub = `${lp.by === S.user.id ? 'You' : lp.byName} played ${lp.words.join(' and ')}. ${lp.by === S.user.id ? 'Your' : 'Their'} tiles are outlined in orange on the board.`;
   }
-  return [msg, err];
+  return [msg, err, sub];
+}
+// Writes the message line. On your own turn it is a solid banner (class wc-mine), but only while it is the turn prompt: a result or an error stays as plain text.
+function wcPaintMsg() {
+  const { ui } = G, g = S.game;
+  if (!ui || !g) return;
+  const [msg, err, sub] = wcMsg();
+  ui.msg.replaceChildren(msg, sub ? h('small', { class: 'wc-msg-sub' }, sub) : '');
+  ui.msg.classList.toggle('err', !!err);
+  ui.msg.classList.toggle('wc-mine', !!g.myTurn && g.status !== 'ended' && !G.msg && !G.wcBlank);
 }
 // The per-poll update: repaints the board and the controls, the standings (points, or whose turn it is), and the
 // message line (an error or a result stays until the next action; otherwise it says whose turn it is).
@@ -6812,6 +6841,9 @@ function renderWordcrossBoard() {
     G.msg = 'Your time ran out, so that turn counted as a pass.' + (had ? ' The tiles you had placed are back in your rack.' : ''); G.msgErr = true; G.wcLostMsg = true;
   }
   if (G.wcLostMsg && g.myTurn) { G.msg = ''; G.msgErr = false; G.wcLostMsg = false; }   // it is my turn again: that message has done its job
+  // The turn has just come round to me: whatever my last move's result said (CAT for 10 points) is old news, so the your-turn banner takes its place.
+  if (g.myTurn && G.wcWasMine === false && !G.wcBlank) { G.msg = ''; G.msgErr = false; }
+  G.wcWasMine = !!g.myTurn;
   wcRenderKeys();
   const ended = g.status === 'ended';
   if (G.over !== ended) { G.over = ended; G.readyAt = ended ? Date.now() + 1500 : 0; }
@@ -6823,8 +6855,8 @@ function renderWordcrossBoard() {
   const rows = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p })).sort((a, b) => (b.points || 0) - (a.points || 0));
   ui.standings.replaceChildren(...rows.map(p => h('span', { class: 'gk-standing' }, h('b', {}, p.name, p.uid === S.user.id ? ' (you)' : ''), ' ',
     `${plural(p.points || 0, 'point', 'points')}` + (ended ? '' : ` · ${g.turnId === p.uid ? 'Their turn' : `${p.tiles} ${p.tiles === 1 ? 'tile' : 'tiles'}`}`))));
-  const [msg, err] = wcMsg();
-  ui.msg.textContent = msg; ui.msg.classList.toggle('err', !!err);
+  wcPaintMsg();
+  G.el.classList.toggle('wc-myturn', !!g.myTurn && !ended);   // frames the board in the accent colour on your turn
   G.el.classList.toggle('tk--scan', G.set.mode === 'scan');
   if (scanOn()) scanPaint();
 }
@@ -7068,10 +7100,10 @@ function gameClock() {
     ui.timeWord.textContent = left == null ? word : word + ' · ';
     ui.timeLeft.textContent = left == null ? '' : wcClockText(left);
     ui.time.setAttribute('aria-label', left == null ? word : `${word}, ${left > 0 ? wcClockText(left) + ' left on this turn' : 'time is up'}`);
-    ui.time.className = 'tk-chip' + (left != null ? ' wc-timed ' : ' ') + (ended || (left != null && left <= 10000) ? 'warn' : g.myTurn ? 'live' : '');
+    ui.time.className = 'tk-chip' + (left != null ? ' wc-timed ' : ' ') + (ended || (left != null && left <= 10000) ? 'warn' : g.myTurn ? 'live wc-mine' : '');
     if (left != null && left > 0 && left <= 10000 && G.wcWarned !== g.turnDeadline) {   // ten seconds to go: say so once, in the message line (a status, so a screen reader reads it)
       G.wcWarned = g.turnDeadline;
-      if (g.myTurn) { const [m, e] = wcMsg(); ui.msg.textContent = m; ui.msg.classList.toggle('err', e); }
+      if (g.myTurn) wcPaintMsg();
     }
     if (left != null && left <= 0 && G.wcFetchedFor !== g.turnDeadline) {   // the clock has reached zero: ask what happened a moment after the server's grace is over, rather than wait for the next refresh
       const due = g.turnDeadline, gid = G.id;
@@ -8620,7 +8652,9 @@ function showAuth(mode = 'signin', st = {}) {
       ls.set('vboard', slug); location.assign('/b/' + slug + '/');
     }, ...(boardRow ? [boardRow] : []), h('label', {}, 'Email', email), ...password('Password', 'current-password'), submit('Sign in')),
       h('div', { class: 'auth-links' }, h('button', { class: 'linkbtn', type: 'button', onclick: async () => {   // sign up on the board named in the box (a join code takes you to that board's sign-up form with the code filled in)
-        try { const j = authInfo.multi ? await resolveBoard() : { slug: pageSlug }; if (j.slug === pageSlug) go('signup'); else location.assign(boardPath(j.slug, j.joinCode)); } catch (ex) { err.textContent = ex.message; } } }, 'Create an account'), link('Forgot password?', 'forgot')),
+        try {
+          if (authInfo.plainRoot && !board.value.trim()) throw new Error('Type the address or join code of the board first, so we know which one to join.');   // nothing is assumed about which board a stranger means
+          const j = authInfo.multi ? await resolveBoard() : { slug: pageSlug }; if (j.slug === pageSlug) go('signup'); else location.assign(boardPath(j.slug, j.joinCode)); } catch (ex) { err.textContent = ex.message; } } }, 'Create an account'), link('Forgot password?', 'forgot')),
 ];
   }
   el.replaceChildren(h('div', { class: 'auth-card' }, h('div', { class: 'auth-head' }, authInfo.personPhotoUrl ? h('img', { class: 'auth-photo', src: authInfo.personPhotoUrl, alt: authInfo.personName || '' }) : null, h('h1', {}, head[0]), h('p', {}, head[1])), h('div', { class: 'auth-body' }, note, ...body),
@@ -8629,11 +8663,27 @@ function showAuth(mode = 'signin', st = {}) {
   setTimeout(() => el.querySelector('input:not([type=hidden])')?.focus(), 60);
 }
 async function boot() {
-  const me = await authApi('me');
+  const inv0 = invitation();
+  let me = await authApi('me' + (inv0 ? '?i=' + encodeURIComponent(inv0.t) + '&e=' + encodeURIComponent(inv0.e) : ''));   // the link made for one person lets the site's own address show its board
+  // Someone at the site's own address with no account session is told nothing about the original ward (it may not be the board they came for), so they get the
+  // plain sign-in screen. A device that has signed in to a board before (vboard) is shown that board's own name, photo and colours, as it was before.
+  const plainRoot = !!me.generic;
+  if (plainRoot) ss.set('ainv', null);   // the site did not accept this link (made for another address, out of date or made up): it is not for anyone here, so it opens nothing
+  if (me.generic) {
+    const remembered = ls.get('vboard') || '';
+    me = { enabled: true, user: null, backupDays: me.backupDays, slug: '' };
+    if (/^[a-z0-9]{6,32}$/.test(remembered)) {
+      try {
+        const r = await fetch('/b/' + remembered + '/api/auth/me');
+        if (r.ok) { const j = await r.json(); if (j && j.enabled) me = { ...j, user: null, slug: '', needsAccessCode: false }; }
+        else if (r.status === 404) ls.set('vboard', '');   // that board is gone
+      } catch {}
+    }
+  }
   applyTheme(me);   // the colours and background picture, before the sign-in screen or the app is drawn
   S.accounts = !!me.enabled; S.adminRoles = !!me.adminRoles;
   if (me.enabled) {
-    authInfo = { title: me.title || 'Book a visit', personName: me.personName || '', personPhotoUrl: me.personPhotoUrl || '', backupDays: me.backupDays || 14, needsAccessCode: !!me.needsAccessCode, multi: false, boardsOpen: false, rootSlug: me.slug || '' };
+    authInfo = { title: me.title || 'Book a visit', personName: me.personName || '', personPhotoUrl: me.personPhotoUrl || '', backupDays: me.backupDays || 14, needsAccessCode: !!me.needsAccessCode, multi: false, boardsOpen: false, rootSlug: me.slug || '', plainRoot };
     if (!me.user) {
       // With boards switched on (or on a board's own address) the sign-in form asks which board.
       try { authInfo.boardsOpen = !!(await platApi('config')).boardsOpen; } catch {}
@@ -8644,6 +8694,7 @@ async function boot() {
       else showAuth(invitation() ? 'signup' : 'signin');   // a link made for one person opens Create your account, with their address filled in
       return;
     }
+    if (me.slug) ls.set('vboard', me.slug);   // the board this device is signed in to is the one it is shown next time, after signing out
     S.user = me.user; KEY = me.user.key; ss.set('ainv', null);   // already signed in: an invitation link has nothing left to do
     if (S.adminRoles && S.user.admin) S.adminInfo = await api('/api/admin/check').catch(() => null);   // an admin account: no password to type
   }
