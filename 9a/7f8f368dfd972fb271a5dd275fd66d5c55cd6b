@@ -1,0 +1,44 @@
+README.md
+  h_32373f709924d7 275-282,500,566
+docs/multi-tenant.md
+  h_32373f709924d7 46
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 97
+help/src/content/docs/boards.mdx
+  h_32373f709924d7 30-34
+help/src/content/docs/privacy.mdx
+  h_32373f709924d7 64-65
+help/src/content/docs/wordcross.mdx
+  h_32373f709924d7 61,73,80-103,106,136
+public/index.html
+  h_32373f709924d7 1180-1189,1222-1224,1255,6503-6504,6513,6519,6785-6786,6805,6812-6813,6815-6824,6844-6846,6858-6859,7103,7106,8655-8657,8666-8682,8686,8697
+server.js
+  h_32373f709924d7 1618,2636-2643,4909-4911
+tests/board-invite.test.js
+  h_32373f709924d7 116
+tests/boards-ui.test.js
+  h_32373f709924d7 140
+tests/config-image.test.js
+  h_32373f709924d7 27-28
+tests/signin-generic.test.js
+  h_32373f709924d7 1-106
+tests/tenancy-signin.test.js
+  h_32373f709924d7 62-84,157
+tests/theme-api.test.js
+  h_32373f709924d7 27-28
+tests/wordcross-api.test.js
+  h_32373f709924d7 75-78,83,92
+tests/wordcross-ui.test.js
+  h_32373f709924d7 103-105,111-116,126-130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9a7f8f368dfd972fb271a5dd275fd66d5c55cd6b",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
