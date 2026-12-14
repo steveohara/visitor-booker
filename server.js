@@ -199,6 +199,7 @@ const DEFAULT_CONFIG = {
   windowDays: 56,          // how far ahead people can book
   maxRepeatWeeks: 12,
   showNames: true,         // show who has booked to everyone
+  sharePictures: true,     // visit pictures (Photos tab, Visit memories) can be seen by everyone on the board; false keeps each to the person who added it (admins always see all)
   timetable: [],           // what the person is doing each week (see cleanTimetableItem); information only, never affects booking
   // weekday (0 = Sunday) -> list of [start, end] windows
   hours: {
@@ -597,8 +598,8 @@ const themeInfo = () => {
 const defaultThemeId = () => themeOf(PLATFORM.defaultTheme);
 const applyDefaultTheme = () => { const t = defaultThemeId(); db.config.theme = t; db.config.backgroundPreset = presetOf(t); };
 function publicConfig() {
-  const { title, personName, location, mapUrl, notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone, timetable } = db.config;
-  return { title, personName, faviconUrl: configImageUrl('favicon'), personPhotoUrl: configImageUrl('person'), ...themeInfo(), location, mapUrl: mapUrl || '', notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, hours, timezone, timetable: timetable || [], smsReminders: smsAvailable(), pushPublicKey: PUSH_ENABLED ? VAPID_PUBLIC_KEY : '' };
+  const { title, personName, location, mapUrl, notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, sharePictures, hours, timezone, timetable } = db.config;
+  return { title, personName, faviconUrl: configImageUrl('favicon'), personPhotoUrl: configImageUrl('person'), ...themeInfo(), location, mapUrl: mapUrl || '', notice, slotMinutes, capacity, maxPartySize, windowDays, maxRepeatWeeks, showNames, sharePictures: sharePictures !== false, hours, timezone, timetable: timetable || [], smsReminders: smsAvailable(), pushPublicKey: PUSH_ENABLED ? VAPID_PUBLIC_KEY : '' };
 }
 
 const thumbJobs = new Map(); // picture path -> in-flight promise, so a thumbnail is never built twice at once
@@ -654,11 +655,14 @@ function listPictureItems() {
 }
 const listPictures = () => listPictureItems().map(e => e.name);
 
-// Visit pictures a requester may see: their own bookings' (by device key), or everyone's for the admin.
+// Visit pictures a requester may see: everyone's when the board shares them (config.sharePictures, on unless an admin turned it off) and for the
+// admin always; otherwise only their own bookings' (by device key). Another person's visit shows its name only when the board shows names at all
+// (the same rule as the schedule), and only the person who made the booking or an admin may change its pictures (see /api/photo/remove).
 function memories(key, admin) {
-  return db.bookings.filter(b => (b.photos || []).length && (admin || b.key === key))
+  const shared = db.config.sharePictures !== false;
+  return db.bookings.filter(b => (b.photos || []).length && (admin || shared || b.key === key))
     .sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start))
-    .map(b => ({ id: b.id, name: b.name, date: b.date, start: b.start, photos: b.photos, mine: b.key === key }));
+    .map(b => ({ id: b.id, name: b.key === key || admin || db.config.showNames ? b.name : 'A visitor', date: b.date, start: b.start, photos: b.photos, mine: b.key === key, canChange: b.key === key || admin }));
 }
 
 // ---------- word game: a live, timed, Wordle-style round between registered users ----------
@@ -4147,7 +4151,7 @@ async function operatorRoute(req, res, p) {
     for (const r of Object.values(PLATFORM.tenants)) byStatus[r.status] = (byStatus[r.status] || 0) + 1;
     let archives = 0; try { archives = fs.readdirSync(ARCHIVE_DIR).filter(f => ARCHIVE_FILE_RE.test(f)).length; } catch {}
     return send(res, 200, {
-      sms: { month: s.month, used: s.used, budget: smsBudget() || null, killed: !!s.killed, provider: !!SMS_PROVIDER, tenantAllowance: SMS_TENANT_ALLOWANCE },
+      sms: { month: s.month, used: s.used, budget: smsBudget() || null, killed: !!s.killed, provider: !!SMS_PROVIDER, via: SMS_PROVIDER === 'vonage' ? 'Vonage' : SMS_PROVIDER === 'twilio' ? 'Twilio' : null, tenantAllowance: SMS_TENANT_ALLOWANCE },
       boards: byStatus, newBoardTheme: defaultThemeId(), disk: { freeMb: Number.isFinite(diskFree()) ? Math.floor(diskFree() / 1048576) : null, minFreeMb: Math.round(MIN_FREE_DISK / 1048576) }, storageCapMb: STORAGE_CAP ? Math.round(STORAGE_CAP / 1048576) : null, visitPictureDays: VISIT_PHOTO_DAYS || null,
       archive: { afterMonths: archiveMonths(), defaultMonths: ARCHIVE_AFTER_MONTHS, warnMonths: inactiveMonths(), defaultWarnMonths: INACTIVE_MONTHS, dir: ARCHIVE_DIR, count: archives },
       erasures: Object.values(PLATFORM.erasureJobs || {}).map(j => ({ id: j.id, started: j.started, boardsDone: j.done.length, removedFrom: j.removedFrom, deleted: j.deleted, skipped: j.skipped, via: j.via || 'person' })),
@@ -5150,6 +5154,7 @@ async function route(req, res) {
       const num = (k, lo, hi) => { if (k in n) c[k] = Math.min(Math.max(parseInt(n[k]) || lo, lo), hi); };
       num('slotMinutes', 15, 240); num('capacity', 1, 20); num('maxPartySize', 1, 20); num('windowDays', 1, 365); num('maxRepeatWeeks', 1, 52);
       if ('showNames' in n) c.showNames = !!n.showNames;
+      if ('sharePictures' in n) c.sharePictures = !!n.sharePictures;
       if (favicon !== undefined) c.faviconUrl = favicon;
       if (photo !== undefined) c.personPhotoUrl = photo;
       if (background !== undefined) { c.backgroundUrl = background; if (background || preset === undefined) c.backgroundPreset = ''; }   // a picture of the board's own, or removing the picture, replaces the theme's

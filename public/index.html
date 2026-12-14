@@ -3094,12 +3094,12 @@ function bookSheet(date, slot, admin) {
 
 const bookingPhotoUrl = f => U(`/booking-photos/${encodeURIComponent(f)}`);
 const bookingThumbUrl = f => U(`/booking-thumbs/${encodeURIComponent(f)}`);
-// Full-size viewer for a booking's pictures; owner/admin get a Delete button. `after` runs once a picture has been deleted.
-function bookingLightbox(b, index, after) {
-  lightbox([...b.photos], index, { url: bookingPhotoUrl, onDelete: async f => {
+// Full-size viewer for a booking's pictures; owner/admin get a Delete button (`canDelete` false leaves it out, for someone else's visit). `after` runs once a picture has been deleted.
+function bookingLightbox(b, index, after, canDelete = true) {
+  lightbox([...b.photos], index, { url: bookingPhotoUrl, ...(canDelete ? { onDelete: async f => {
     b.photos = (await api('/api/photo/remove', { id: b.id, file: f })).photos;
     if (after) after(); else { if (S.tab === 'mine') { S.mine = await api('/api/mine'); cache.set('mine', S.mine); } load(); }
-  } });
+  } } : {}) });
 }
 // Quick add-a-picture from the slot pill, without opening the full booking sheet.
 function addPhotoSheet(b) {
@@ -7212,7 +7212,7 @@ function gameMenuClose() {
 }
 
 function memoryLightbox(m, idx) {
-  bookingLightbox({ id: m.id, photos: [...m.photos] }, idx, async () => { S.memories = (await api('/api/memories')).memories; render(); });
+  bookingLightbox({ id: m.id, photos: [...m.photos] }, idx, async () => { S.memories = (await api('/api/memories')).memories; render(); }, m.canChange !== false);
 }
 function photosView() {
   const pics = S.pictures;
@@ -8206,6 +8206,8 @@ const opIcon = (icon, label, onclick, extra = '') => h('button', { class: 'um-bt
 const OP_BTN = 'width:32px;height:32px;margin:0';
 const OP_NUM = 'width:5.5em;flex:none;margin:0';
 const OP_ROW = 'display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;margin:6px 0';
+// Whether this server has a text service (VONAGE_* or TWILIO_* keys). Without one the Operator screen has no text settings to offer.
+const opHasTexts = () => !!(S.op && S.op.summary && S.op.summary.sms.provider);
 function operatorView() {
   const op = S.op;
   if (!op) return h('p', { class: 'muted' }, 'Loading…');
@@ -8235,12 +8237,14 @@ function operatorView() {
     h('div', { style: 'font-weight:600' }, title), h('div', { class: 'muted', style: 'font-size:13px;margin:1px 0 4px;overflow-wrap:anywhere' }, hint), err || null, h('div', { style: OP_ROW }, ...controls));
   const site = card('The site',
     h('div', { style: 'display:flex;flex-wrap:wrap;gap:2px 16px;margin:4px 0 0' },
-      stat('Boards', counts), stat('Texts this month', sm.sms.budget ? `${sm.sms.used} of ${sm.sms.budget}` : `${sm.sms.used} (no budget set)`),
-      stat('Text service', sm.sms.killed ? 'Paused for everyone' : sm.sms.provider ? 'Running' : 'Not set up')),
+      stat('Boards', counts), sm.sms.provider ? stat('Texts this month', sm.sms.budget ? `${sm.sms.used} of ${sm.sms.budget}` : `${sm.sms.used} (no budget set)`) : null,
+      stat('Text service', sm.sms.killed ? 'Paused for everyone' : sm.sms.provider ? `Running${sm.sms.via ? ' (' + sm.sms.via + ')' : ''}` : 'Not set up')),
     head('Text messages'),
-    setting('Monthly text budget', 'The most texts all boards together may send in a month. 0 means no limit.', budgetErr, budget, h('span', { class: 'muted' }, 'texts a month'),
+    // With no text service there is nothing to budget or stop. (A site left paused with its keys removed keeps the Resume button, so the pause is not stuck.)
+    !sm.sms.provider && !sm.sms.killed ? h('p', { class: 'muted', style: 'margin:6px 0 0' }, 'Not set up. This server has no text service key, so no board offers text reminders. Whoever looks after the server adds VONAGE_API_KEY and VONAGE_API_SECRET (or TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM_NUMBER) and restarts it.') : null,
+    !sm.sms.provider && !sm.sms.killed ? null : setting('Monthly text budget', 'The most texts all boards together may send in a month. 0 means no limit.', budgetErr, budget, h('span', { class: 'muted' }, 'texts a month'),
       save('Save budget', saving(budget, sm.sms.budget || 0, budgetErr, 'Budget', () => opApi('/api/operator/sms', { budget: +budget.value || 0 })))),
-    setting(sm.sms.killed ? 'Texts are paused' : 'Stop all texts', sm.sms.killed ? 'No board can send a text until you resume. Email reminders carry on.' : 'Use this in an emergency. It stops every text on every board at once. Email reminders carry on.', null,
+    !sm.sms.provider && !sm.sms.killed ? null : setting(sm.sms.killed ? 'Texts are paused' : 'Stop all texts', sm.sms.killed ? 'No board can send a text until you resume. Email reminders carry on.' : 'Use this in an emergency. It stops every text on every board at once. Email reminders carry on.', null,
       h('button', { class: 'btn small' + (sm.sms.killed ? '' : ' danger'), type: 'button', onclick: () => opConfirm(sm.sms.killed ? 'Let texts go out again?' : 'Stop every text now?',
         sm.sms.killed ? 'Boards with texts on, and texts left, can send again.' : 'No board can send a text until you switch this back. Email reminders carry on.', sm.sms.killed ? 'Resume texts' : 'Pause all texts', () => opApi('/api/operator/sms', { killed: !sm.sms.killed })) },
       ic(sm.sms.killed ? 'play' : 'pause'), ' ', sm.sms.killed ? 'Resume texts' : 'Pause all texts')),
@@ -8324,7 +8328,7 @@ function boardRow(b) {
       : opIcon('play', `Open again ${label}`, () => opConfirm('Open this board again?', 'People can use it again.', 'Open it', set('active')))) : null,
     mine ? opIcon('archive', `Archive ${label}`, () => opArchive(b)) : null,
     mine ? opIcon('mail', `Message owners of ${label}`, () => opMessage(b)) : null,
-    mine ? opIcon('message', `Texts for ${label}`, () => opTexts(b)) : null,
+    mine && opHasTexts() ? opIcon('message', `Texts for ${label}`, () => opTexts(b)) : null,
     mine ? opIcon('drive', `Space for ${label}`, () => opSpace(b)) : null,
     opIcon('trash', `Delete ${label}`, () => opDelete(b), ' danger')) : null;
   return h('div', { style: 'border-top:1px solid var(--line);padding:6px 0' },
@@ -8332,7 +8336,7 @@ function boardRow(b) {
       h('div', { style: 'flex:1 1 6em;min-width:0' }, h('b', { style: 'overflow-wrap:anywhere' }, label), h('span', { class: 'muted' }, '  ' + (OP_STATUS[b.status] || b.status))), buttons),
     h('div', { class: 'muted', style: 'font-size:13px;overflow-wrap:anywhere' }, `${b.person ? 'For ' + b.person + '  ·  ' : ''}${address}  ·  id ${b.id}`),
     opOwners(b.owners),
-    h('div', { class: 'muted', style: 'font-size:13px' }, `Made ${opDay(b.created)}  ·  used ${opDay(b.lastActive)}  ·  ${plural(b.accounts ?? 0, 'account', 'accounts')}, ${plural(b.visits ?? 0, 'visit', 'visits')}  ·  pictures ${space}  ·  ${b.smsOn ? `texts ${b.smsUsed}${b.smsAllowance != null ? ' of ' + b.smsAllowance : ''}` : 'texts off'}${b.aiReads ? `  ·  ${plural(b.aiReads, 'timetable photo', 'timetable photos')} read` : ''}`));
+    h('div', { class: 'muted', style: 'font-size:13px' }, `Made ${opDay(b.created)}  ·  used ${opDay(b.lastActive)}  ·  ${plural(b.accounts ?? 0, 'account', 'accounts')}, ${plural(b.visits ?? 0, 'visit', 'visits')}  ·  pictures ${space}${opHasTexts() ? `  ·  ${b.smsOn ? `texts ${b.smsUsed}${b.smsAllowance != null ? ' of ' + b.smsAllowance : ''}` : 'texts off'}` : ''}${b.aiReads ? `  ·  ${plural(b.aiReads, 'timetable photo', 'timetable photos')} read` : ''}`));
 }
 function opArchive(b) {
   const name = b.title || '/b/' + b.slug + '/';
@@ -8465,6 +8469,14 @@ function boardView() {
           h('img', { class: 'img-preview', src: cfg.backgroundUrl, alt: 'The background picture', style: 'width:56px;height:36px;object-fit:cover;border-radius:8px' }))
       : line('Background picture', 'None'),
     acts(h('button', { class: 'btn small', type: 'button', onclick: () => themeSheet() }, 'Change theme…'))));
+  // For every admin: who sees the pictures people add to their visits (the Visit memories on the Photos tab). On unless an admin turns it off.
+  const shared = cfg.sharePictures !== false;
+  const setShared = async on => { await api('/api/admin/config', { config: { sharePictures: on } }); S.memories = null; cache.set('memories', null); await load(); };
+  cards.push(card('Visit pictures',
+    h('div', { class: 'muted', style: 'margin:2px 0 10px' }, 'Pictures that visitors add to their visits show as Visit memories on the Photos tab. Admins always see all of them.'),
+    line('Who can see them', shared ? 'Everyone on this board' : 'Only the person who added them'),
+    acts(h('button', { class: 'btn small', type: 'button', onclick: () => shared ? setShared(false).then(() => toast('Visit pictures are now private to each visitor')) : confirmSheet({ title: 'Let everyone on this board see visit pictures?', body: ['Everyone with an account on this board will see every visit picture, with the name of the person who added it (or "A visitor" if the board hides names).', 'People can still only remove their own.'], confirmLabel: 'Let everyone see them', keepLabel: 'Keep them private',
+      onConfirm: async () => { await setShared(true); toast('Everyone on this board can now see visit pictures'); } }) }, shared ? 'Make them private…' : 'Let everyone see them…'))));
   const hasCode = !!(board && board.joinCode);
   if (board) cards.push(card('Invite people',
     h('div', { class: 'muted', style: 'margin:2px 0 10px' }, hasCode ? 'Anyone with the join code can make an account on this board. Tell them the code, or invite them by email address below.' : 'No join code is needed yet, so anyone who finds this board can make an account. Use the round arrows beside the code to ask for one.'),

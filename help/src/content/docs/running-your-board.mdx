@@ -10,6 +10,8 @@ import inviteEmail from '../../assets/screenshots/boards-owner-invite-email.png'
 import signupInvited from '../../assets/screenshots/boards-signup-invited.png';
 import space from '../../assets/screenshots/boards-owner-space.png';
 import deleteBoard from '../../assets/screenshots/boards-delete-board.png';
+import visitPicturesCard from '../../assets/screenshots/admin-visit-pictures.png';
+import visitPicturesConfirm from '../../assets/screenshots/admin-visit-pictures-confirm.png';
 import {Aside} from '@astrojs/starlight/components';
 
 If you made a board, you are its **owner**. Admin has a **Board** section. Every admin sees its **About this board** card, where the
@@ -28,6 +30,27 @@ Choose **Edit board details…** and change the **Board name**. It is used in em
 know, such as "Grandad Joe's visits". You can change it whenever you like. The board's address never changes, so links people already have keep working.
 
 The **Theme** card below it lets any admin change the board's colours and put a picture behind it (see [Choosing a theme](/help/admin-settings/#choosing-a-theme)).
+
+## Who can see visit pictures
+
+Visitors can add pictures to their visits (a photo of you together, say). They show as **Visit memories** at the top of the **Photos** tab.
+
+<Screenshot src={visitPicturesCard} alt="The Visit pictures card on the Board tab, saying that everyone on this board can see them, with a Make them private button" caption="The Visit pictures card on the Board tab." />
+
+Out of the box, **everyone on the board can see every visit picture**, with the name of the person who added it. This lets the person being visited look through them from their own account, even though they have not booked a visit. People can still only add pictures to, and remove pictures from, their own visits. Admins can always see and remove all of them.
+
+To keep each picture private to the person who added it:
+
+1. Open **Admin → Board** and find the **Visit pictures** card. Any admin can do this.
+2. Choose **Make them private…**. It takes effect straight away. Each person then sees only their own, and admins still see all.
+
+To share them again, choose **Let everyone see them…** and then **Let everyone see them** on the question that follows.
+
+<Screenshot src={visitPicturesConfirm} alt="The question Let everyone on this board see visit pictures, with Keep them private and Let everyone see them buttons" caption="Sharing visit pictures again asks first." width={340} />
+
+<Aside type="note">
+  If **Show visitor names** is switched off in Schedule Settings, other people's pictures say **A visitor** instead of a name. Admins and the person who added the picture still see the name.
+</Aside>
 
 ## Inviting people
 

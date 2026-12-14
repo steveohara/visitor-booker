@@ -26,6 +26,7 @@ Put the `import` lines directly under the page's front matter, with a blank line
 | Booking a visit | `week-list-view`, `week-overview`, `book-sheet`, `header-collapsed`, `header-expanded` (the last two made by `tests/screenshots/header.js`), `header-map` (made by `tests/screenshots/map-link.js`), `timetable-day`, `timetable-switch`, `timetable-week`, `timetable-week-weekdays` (made by `tests/screenshots/timetable.js`) |
 | Managing your visits | `my-visits`, `manage-visit` |
 | Pictures and memories | `photos-tab` |
+| Running your board (Who can see visit pictures) | `admin-visit-pictures`, `admin-visit-pictures-confirm` (made by `tests/screenshots/visit-pictures.js`) |
 | SMS reminders | `book-sheet-sms-optin` |
 | Accounts and email | `sign-in`, `create-account`, `confirm-code`, `account-settings` |
 | Push notifications | `settings-notifications` (made by `tests/screenshots/settings.js`) |

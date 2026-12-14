@@ -65,7 +65,7 @@ $SCP help/dist "$HOST:$REMOTE_DIR/help/"
 echo "==> Installing production dependencies on $HOST"
 ssh -i "$KEY" "$HOST" "cd '$REMOTE_DIR' && npm install --omit=dev"
 
-echo "==> Restarting the app on $HOST (pm2 restart ecosystem.config.js)"
-ssh -i "$KEY" "$HOST" "cd '$REMOTE_DIR' && pm2 restart ecosystem.config.js"
+echo "==> Restarting the app on $HOST (pm2 reload ecosystem.config.js --update-env && pm2 save)"
+ssh -i "$KEY" "$HOST" "cd '$REMOTE_DIR' && pm2 reload ecosystem.config.js --update-env && pm2 save"
 
 echo '==> Done.'
