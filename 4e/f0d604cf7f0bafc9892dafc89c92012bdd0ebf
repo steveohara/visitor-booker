@@ -1,0 +1,38 @@
+deploy.sh
+  h_32373f709924d7 68-69
+README.md
+  h_32373f709924d7 73,363,440
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 29
+help/src/content/docs/admin-site.mdx
+  h_32373f709924d7 47
+help/src/content/docs/managing-your-visits.mdx
+  h_32373f709924d7 40-41
+help/src/content/docs/photos.mdx
+  h_32373f709924d7 3,20-27
+help/src/content/docs/privacy.mdx
+  h_32373f709924d7 32
+help/src/content/docs/running-your-board.mdx
+  h_32373f709924d7 13-14,34-54
+public/index.html
+  h_32373f709924d7 3097-3099,3102,7215,8209-8210,8240-8241,8243-8245,8247,8331,8339,8472-8479
+server.js
+  h_32373f709924d7 202,601-602,658-660,662-663,665,4154,5157
+tests/operator-texts.test.js
+  h_32373f709924d7 1-50
+tests/screenshots/visit-pictures.js
+  h_32373f709924d7 1-35
+tests/visit-pictures.test.js
+  h_32373f709924d7 1-145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4ef0d604cf7f0bafc9892dafc89c92012bdd0ebf",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
