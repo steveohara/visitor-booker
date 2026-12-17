@@ -4,7 +4,7 @@
 // its own address and not sent inside the settings, that boards keep their own, and that it survives a restart.
 const fs = require('fs');
 const path = require('path');
-const { suite, startApp, call, makeUsers, asUser, readTenantDb, wait } = require('./helpers');
+const { suite, startApp, call, makeUsers, asUser, readTenantDb, wait, approveBoard } = require('./helpers');
 
 const t = suite('Theme API');
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -124,6 +124,7 @@ async function get(S, url, headers = {}) {
       const b = await call(S, '/api/platform/boards/create', { email, name, boardName, password: 'board-owner-pw-1' });
       await wait(150);
       const v = await call(S, `/b/${b.j.slug}/api/auth/verify`, { email, code: S.mail.code() });
+      await approveBoard(S, b.j.slug);
       return { slug: b.j.slug, cookie: v.cookie, ok: b.ok && v.ok };
     };
     const A = await makeBoard('owen@example.com', 'Owen Reid', 'Ward Nine'), B = await makeBoard('bob@example.com', 'Bob Hale', 'Ward Ten');

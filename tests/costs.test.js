@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { suite, startApp, makeUsers, stubServer, wait, until } = require('./helpers');
+const { suite, startApp, makeUsers, stubServer, wait, until, approveBoard } = require('./helpers');
 
 const t = suite('Costs and the operator');
 
@@ -40,6 +40,7 @@ const hashOf = pw => { const salt = crypto.randomBytes(16); return `scrypt$${sal
       const m = await req(S, '/api/platform/boards/create', { body: { email, name, boardName, password: 'board-owner-pw-1' } });
       await wait(150);
       const v = await req(S, `/b/${m.j.slug}/api/auth/verify`, { body: { email, code: S.mail.code() } });
+      await approveBoard(S, m.j.slug);
       return { slug: m.j.slug, owner: { cookie: v.cookie }, ownerId: v.j.user && v.j.user.id, email };
     };
     const join = async (b, name, email) => {
@@ -49,9 +50,9 @@ const hashOf = pw => { const salt = crypto.randomBytes(16); return `scrypt$${sal
       const v = await req(S, `/b/${b.slug}/api/auth/verify`, { body: { email, code: S.mail.code() } });
       return { cookie: v.cookie, id: v.j.user && v.j.user.id };
     };
+    const ward = await makeUsers(S, { sam: 'Sam Okafor' });
     const A = await makeBoard('owa@example.com', 'Owa Alpha', 'Board A'), B = await makeBoard('owb@example.com', 'Owb Beta', 'Board B');
     const C = await makeBoard('owc@example.com', 'Owc Gamma', 'Board C'), D = await makeBoard('owd@example.com', 'Owd Delta', 'Board D');
-    const ward = await makeUsers(S, { sam: 'Sam Okafor' });
     const visA = await join(A, 'Vic A', 'vica@example.com');
     const text = async (b, owner, bookingId) => req(S, `/b/${b.slug}/api/admin/bookings/message`, { body: { bookingId, via: 'sms', message: 'Hello' }, headers: owner });
     const bookWithPhone = async (b, who) => {

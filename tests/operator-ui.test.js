@@ -5,7 +5,7 @@
 // A board owner and an ordinary account do not get the tab.
 const fs = require('fs');
 const path = require('path');
-const { suite, startApp, makeUsers, launch, openAs, wait, until } = require('./helpers');
+const { suite, startApp, makeUsers, launch, openAs, wait, until, approveBoard } = require('./helpers');
 
 const t = suite('The operator screen in the browser');
 
@@ -26,6 +26,7 @@ async function req(S, url, body, headers = {}) {
       const m = await req(S, '/api/platform/boards/create', { email, name, boardName, password: 'board-owner-pw-1' });
       await wait(150);
       const v = await req(S, `/b/${m.j.slug}/api/auth/verify`, { email, code: S.mail.code() });
+      await approveBoard(S, m.j.slug);
       await req(S, `/b/${m.j.slug}/api/admin/config`, { config: { title: boardName } }, { cookie: v.cookie });
       return { slug: m.j.slug, owner: { cookie: v.cookie } };
     };

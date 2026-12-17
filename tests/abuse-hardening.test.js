@@ -56,7 +56,7 @@ const { suite, startApp, call } = require('./helpers');
     }
 
     // ---------- making a new board has the same honeypot and disposable-email checks as signing up for one
-    { const S = await startApp({ accounts: true, env: { ALLOW_NEW_BOARDS: '1' } });
+    { const S = await startApp({ accounts: true, env: { ALLOW_NEW_BOARDS: '1', MASTER_ACCOUNT: 'sam@example.com' } });
       try {
         const hp = await call(S, '/api/platform/boards/create', { email: 'x@example.com', name: 'X', boardName: 'Y', password: 'correct-horse-9', website: 'spam' });
         t.ok(hp.status === 400, `a filled-in honeypot refuses a new board too: ${hp.j.error}`);

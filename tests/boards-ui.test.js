@@ -4,7 +4,7 @@
 // delete), leaving a board, and "Send me my information" and "Erase me from every board" from the sign-in screen.
 const fs = require('fs');
 const path = require('path');
-const { suite, startApp, wait, until, launch } = require('./helpers');
+const { suite, startApp, wait, until, launch, approveBoard } = require('./helpers');
 
 const t = suite('Boards in the browser');
 
@@ -42,12 +42,23 @@ const errOf = async (loc) => { await until(async () => (await loc.innerText().ca
       await p.locator('.scrim:not(.closing) .sheet input[name=code]').waitFor({ timeout: 12000 }).catch(async e => { console.log('STUCK', await p.evaluate(() => JSON.stringify({ btn: document.querySelector('.scrim:not(.closing) .sheet button[type=submit]')?.disabled, txt: document.querySelector('.scrim:not(.closing) .sheet')?.innerText.slice(-80), scrims: document.querySelectorAll('.scrim').length, err: document.querySelector('.scrim:not(.closing) .sheet .auth-err')?.textContent, valid: document.querySelector('.scrim:not(.closing) .sheet form')?.checkValidity(), vals: [...document.querySelectorAll('.scrim:not(.closing) .sheet input')].map(i => i.name + '=' + i.value.length) })), S.mail.mails.length); throw e; });
       t.ok(await p.locator('.scrim:not(.closing) .sheet').getByText('Check your email').isVisible(), `${kind}: making a board asks for the emailed code`);
       await p.locator('.scrim:not(.closing) .sheet input[name=code]').fill(await lastCode());
-      await p.getByRole('button', { name: 'Open my board' }).click();
-      await wait(300);   // the screen puts the cursor in its first box a moment after it opens
-      await p.waitForURL(/\/b\/[a-z0-9]+\/$/, { timeout: 10000 });
-      const slug = slugOf(p);
+      await p.getByRole('button', { name: 'Confirm my email' }).click();
+      const waiting = p.locator('.scrim:not(.closing) .sheet');
+      await waiting.getByText('Thank you, your email is confirmed').waitFor({ timeout: 10000 });
+      t.ok(/not open yet/.test(await waiting.innerText()) && !/\/b\//.test(p.url()), `${kind}: confirming the email says the board is waiting for approval, and does not open it`);
+      await waiting.getByRole('button', { name: 'Close' }).click();
+      // The operator is emailed, and the email names the board's address; until it is approved that address only says so.
+      await until(() => S.mail.mails.some(m => m.to.includes('sam@example.com') && /New board to approve: Grandad Joe/.test(m.subject) && m.text.includes(ownerEmail)), 5000, 100);
+      const opMail = S.mail.mails.filter(m => m.to.includes('sam@example.com') && /New board to approve: Grandad Joe/.test(m.subject) && m.text.includes(ownerEmail)).pop();
+      const slug = (opMail.text.match(/\/b\/([a-z0-9]+)\//) || [])[1];
+      t.ok(!!slug && opMail.text.includes('https://visits.example.org/admin/operator'), `${kind}: the operator is emailed, with the board's address and a link to approve it`);
+      await p.goto(S.base + `/b/${slug}/`);
+      await p.getByText('This board is waiting for approval').waitFor({ timeout: 10000 });
+      t.ok(!(await p.locator('.auth-screen').count()), `${kind}: until it is approved its address only says it is waiting`);
+      t.ok((await approveBoard(S, slug)).ok, `${kind}: the operator approves it`);
+      await p.goto(S.base + `/b/${slug}/`);
       await p.waitForSelector('nav, .tabs, .hero', { timeout: 10000 });
-      t.ok(!!slug && (await p.locator('body').innerText()).length > 50 && !(await p.locator('.auth-screen').count()), `${kind}: the new board opens at /b/<address>/ with its owner signed in`);
+      t.ok(!!slug && (await p.locator('body').innerText()).length > 50 && !(await p.locator('.auth-screen').count()), `${kind}: once approved the board opens at /b/<address>/ with its owner still signed in`);
 
       // ---------- the app under the board's address ----------
       await p.goto(S.base + `/b/${slug}/settings`);

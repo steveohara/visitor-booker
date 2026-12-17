@@ -3,7 +3,7 @@
 // roles, and that one board's sign-in, cookies, admins and files do not work on another. Several boards in one app, on a throwaway data folder.
 const fs = require('fs');
 const path = require('path');
-const { suite, startApp, makeUsers, wait } = require('./helpers');
+const { suite, startApp, makeUsers, wait, approveBoard } = require('./helpers');
 
 const t = suite('Boards: finding, making and joining');
 
@@ -105,6 +105,9 @@ async function req(S, url, { body, headers = {}, method } = {}) {
     t.ok(verified.ok && verified.j.user.role === 'owner' && verified.j.user.admin === true, 'the right code opens the board and the person who made it is its owner');
     t.ok(new RegExp(`Path=/b/${B};`).test(verified.setCookie), `their cookie is for the board only (Path=/b/${B})`);
     const owen = { cookie: verified.cookie };
+    t.ok(verified.j.awaiting === true && Object.values(plat().tenants).find(r => r.slug === B).status === 'awaiting', 'but it is not open yet: it waits for the operator to approve it');
+    t.ok((await req(S, `/b/${B}/api/auth/me`, { headers: owen })).status === 404 && (await find(B)).status === 404, 'until then even its owner cannot use it, and it cannot be found');
+    t.ok((await approveBoard(S, B)).ok, 'the operator approves it');
     const brec = plat().tenants[Object.keys(plat().tenants).find(k => plat().tenants[k].slug === B)];
     t.ok(brec.status === 'active' && fs.existsSync(path.join(S.DATA, 'tenants', brec.id, 'db.json')), 'the board is now open and has its own folder');
     const bdb = JSON.parse(fs.readFileSync(path.join(S.DATA, 'tenants', brec.id, 'db.json'), 'utf8'));
@@ -186,6 +189,7 @@ async function req(S, url, { body, headers = {}, method } = {}) {
     const madeC = await mk({ email: 'cora@example.com', name: 'Cora Lane', boardName: 'Ward Ten', password: 'cora-password-1' });
     const C = madeC.j.slug;
     const cOwner = await req(S, `/b/${C}/api/auth/verify`, { body: { email: 'cora@example.com', code: await codeNow() } });
+    await approveBoard(S, C);
     t.ok(madeC.ok && cOwner.ok, 'a second board can be made and opened');
     t.ok((await req(S, `/b/${C}/api/auth/me`, { headers: owen })).j.user === null && (await req(S, `/b/${B}/api/auth/me`, { headers: { cookie: cOwner.cookie } })).j.user === null, 'one board\'s owner is a stranger on the other');
     t.ok((await req(S, `/b/${C}/api/admin/users`, { headers: owen })).status === 401 || (await req(S, `/b/${C}/api/admin/users`, { headers: owen })).status === 403, 'and has no access to its admin section');
@@ -201,7 +205,7 @@ async function req(S, url, { body, headers = {}, method } = {}) {
     t.ok(!prec() && !fs.existsSync(pdir), 'after a week it is removed, folder and all');
     t.ok(plat().tenants[brec.id] && fs.existsSync(path.join(S.DATA, 'tenants', brec.id, 'db.json')), 'and the boards that were confirmed are untouched');
     // a daily cap on new boards for the whole site
-    const capped = await startApp({ accounts: true, env: { ALLOW_NEW_BOARDS: '1', MAX_NEW_BOARDS_PER_DAY: '1' } });
+    const capped = await startApp({ accounts: true, env: { ALLOW_NEW_BOARDS: '1', MASTER_ACCOUNT: 'sam@example.com', MAX_NEW_BOARDS_PER_DAY: '1' } });
     try {
       const mkc = e => req(capped, '/api/platform/boards/create', { body: { email: e, name: 'A Person', boardName: 'A Ward', password: 'long-enough-1' } });
       t.ok((await mkc('one@example.com')).ok && (await mkc('two@example.com')).status === 429, 'the site-wide daily limit on new boards is kept');

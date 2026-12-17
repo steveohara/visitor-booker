@@ -59,8 +59,10 @@ DATA_DIR/
 
 ## Making and joining a board
 
-- **Making** (when `ALLOW_NEW_BOARDS` is on): name, email, password; a code is emailed; the board opens when the owner confirms it. Limits per address and
-  per day. A board nobody confirms is deleted after 7 days.
+- **Making** (when `ALLOW_NEW_BOARDS` is on and someone can approve): name, email, password; a code is emailed; when the owner confirms it the board is `awaiting` and the
+  operator is emailed, with a link to Admin, Operator. **The board opens only when the operator approves it** (`active`); turning it down deletes it and emails the owner.
+  Limits per address and per day. A board nobody confirms is deleted after 7 days; a confirmed board waiting for the operator is not deleted for waiting.
+  An awaiting board is closed: its address shows a fixed page, every call is a 404, it cannot be found or joined, and it is not archived, reminded or counted as in use.
 - **Naming:** a board's name is `config.title` in its own `db.json` (used in emails, texts and the page title) and can be changed at any time from Admin → Board.
   The id and slug never change, and the registry (`platform.json`) holds no name.
 - **Joining:** open the invitation link made for you, or use the join code, then make an account on that board. The owner can block or remove anyone, change roles, and make

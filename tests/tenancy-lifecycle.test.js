@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
-const { suite, startApp, makeUsers, wait, until } = require('./helpers');
+const { suite, startApp, makeUsers, wait, until, approveBoard } = require('./helpers');
 
 const t = suite('Boards: leaving, deleting and erasing');
 
@@ -53,6 +53,7 @@ function unzip(buf) {
     const makeBoard = async (email, name, boardName) => {
       const m = await req(S, '/api/platform/boards/create', { body: { email, name, boardName, password: 'board-owner-pw-1' } });
       const v = await req(S, `/b/${m.j.slug}/api/auth/verify`, { body: { email, code: await until(() => S.mail.code(), 3000, 50).then(() => S.mail.code()) } });
+      await approveBoard(S, m.j.slug);
       return { slug: m.j.slug, owner: { cookie: v.cookie }, ok: m.ok && v.ok };
     };
     const A = await makeBoard('owen@example.com', 'Owen Reid', 'Ward Nine');

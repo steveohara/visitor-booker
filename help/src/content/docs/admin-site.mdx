@@ -12,6 +12,9 @@ import operatorArchive from '../../assets/screenshots/operator-archive.png';
 import operatorArchives from '../../assets/screenshots/operator-archives.png';
 import operatorSpace from '../../assets/screenshots/operator-space.png';
 import operatorAi from '../../assets/screenshots/operator-ai.png';
+import operatorApprovals from '../../assets/screenshots/operator-approvals.png';
+import operatorApprove from '../../assets/screenshots/operator-approve.png';
+import operatorTurnDown from '../../assets/screenshots/operator-turn-down.png';
 import {Aside} from '@astrojs/starlight/components';
 
 ## Clearing the league tables
@@ -39,7 +42,7 @@ page while you are signed in as admin.
 
 ## Running the whole site (master admin only)
 
-If this site holds many boards, the **master admin** (the account named in `MASTER_ACCOUNT`, signed in on the original board) has an extra **Operator** tab in Admin. Nobody else sees it. It shows
+If this site holds many boards, the **master admin** (the account named in `MASTER_ACCOUNT`, signed in on the original board) has an extra **Operator** tab in Admin. Nobody else sees it. It is also where you approve new boards (see below). It shows
 each board's name, who runs it (their name and email address) and a few numbers. It never shows what is on a board: visits, pictures or messages.
 
 <Screenshot src={operatorSite} alt="The Operator tab's site card. A short top part shows how many boards are open or archived, the texts used this month and whether texts are running. Below are three labelled sections: Text messages, with the monthly budget and a Pause all texts button, New boards, with the theme every new board starts with, and Boards nobody uses, with the months before the owners are emailed and the months before a board is archived, each with a Save button" caption="The site card: boards, texts, the budget and what happens to boards nobody uses." />
@@ -50,6 +53,28 @@ each board's name, who runs it (their name and email address) and a few numbers.
 - **Theme for new boards** (under New boards) is the colour scheme every board made from now on starts with. Choose one from the list and press **Save**. **RNOH** (with its picture) also gives each new board the RNOH background picture. It only affects boards made after you save: boards that already exist keep their own, and the admins of any board can still change theirs in Admin → Board (see [Choosing a theme](/help/admin-settings/#choosing-a-theme)). It starts as Blue, which is how the site has always looked.
 - **Email the owners after … months unused** and **Archive the board after … months unused** are explained under Archiving below. Each box has its own **Save** button.
 - **Recent warnings from the server** is a separate box at the bottom of the Operator tab. It only appears when the server has logged a problem, and it lists the latest ones with email addresses taken out.
+
+### Approving new boards
+
+Every new board has to be approved by you before anyone can use it. When someone makes a board and confirms their email address, you get an email at the master account's address (and at `OPERATOR_EMAIL` if that is set). It names the board, who made it and the address it will have, and it has a link to this tab. If the link asks you to sign in, type the board address the email gives, and you land on this tab afterwards.
+
+<Screenshot src={operatorApprovals} alt="A box headed Waiting for your approval (1), with the board's name, its owner's name and email, its address and numbers, and two buttons: Approve and Turn down" caption="The box at the top of the Operator tab." />
+
+The box **Waiting for your approval** is the first thing on the tab. A board in it is closed: its owner cannot use it, and nobody can find or join it. A board is not removed for waiting, however long it takes.
+
+1. Look at the board's name, who it is for and its owner's name and email address.
+2. Choose **Approve** and confirm. The board opens, and its owner is emailed a link to it.
+3. Or choose **Turn down**, write a reason if you want to (it is sent to the owner), and confirm. The board is removed, and the owner is emailed.
+
+<Screenshot src={operatorApprove} alt="The Approve this board sheet, saying the board opens now and its owner is emailed, with Close and Approve it buttons" caption="Approving a board." />
+
+<Screenshot src={operatorTurnDown} alt="The Turn down this board sheet, saying the board is removed with its owner's sign-up, with a box for a reason and Close and Turn it down buttons" caption="Turning a board down." />
+
+Turning a board down removes only the owner's sign-up, because nothing else is on a board that was never open. It cannot be undone.
+
+<Aside type="caution">
+  New boards can only be made when the site has someone able to approve them: the master account (`MASTER_ACCOUNT`), or the operator address and password (`OPERATOR_EMAIL` and `OPERATOR_PASSWORD_HASH`). Without one, the site refuses to make boards. Set `PUBLIC_URL` too, so the email has its link.
+</Aside>
 
 ### Reading printed timetables (AI)
 

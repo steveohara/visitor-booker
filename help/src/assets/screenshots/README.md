@@ -33,7 +33,7 @@ Put the `import` lines directly under the page's front matter, with a blank line
 | Admin: Schedule, visits and timetable (`admin-schedule`) | `admin-schedule`, `admin-slot-detail`, `admin-slot-message`, `admin-timetable`, `admin-timetable-drag`, `admin-timetable-handle`, `admin-timetable-weekdays`, `admin-timetable-add`, `admin-timetable-edit` (the timetable ones made by `tests/screenshots/timetable.js`), `admin-timetable-photo-button`, `admin-timetable-photo`, `admin-timetable-photo-camera`, `admin-timetable-photo-check` (made by `tests/screenshots/timetable-photo.js`) |
 | Admin: Schedule settings and board details (`admin-settings`) | `admin-settings`, `admin-board-details`, `admin-map-location` (made by `tests/screenshots/map-link.js`), `admin-theme`, `admin-theme-card`, `theme-picture`, `theme-green`, `theme-rnoh`, `theme-rnoh-dark` (made by `tests/screenshots/theme.js`), `admin-check-messages`, `admin-check-messages-problem` |
 | Admin: Users and insights (`admin-users`) | `admin-users`, `admin-make-admin`, `admin-delete-user`, `admin-message-user`, `admin-insights` |
-| Admin: Resets and running the whole site (`admin-site`) | `admin-clear-league`, `operator-site`, `operator-boards`, `operator-space`, `operator-archive`, `operator-archives`, `operator-delete` (all but the first made by `tests/screenshots/operator.js`), `operator-ai` (made by `tests/screenshots/timetable-photo.js`) |
+| Admin: Resets and running the whole site (`admin-site`) | `admin-clear-league`, `operator-site`, `operator-boards`, `operator-space`, `operator-archive`, `operator-archives`, `operator-delete`, `operator-approvals`, `operator-approve`, `operator-turn-down` (all but the first made by `tests/screenshots/operator.js`), `operator-ai` (made by `tests/screenshots/timetable-photo.js`) |
 | Word game | `play-games`, `league`, `new-game-sheet`, `game-screen`, `game-board`, `game-board-menu`, `game-board-newgame`, `game-finished` |
 | Annagram | `annagram-new-game`, `annagram-playing`, `annagram-results`, `annagram-league` |
 | Connections | `connections-new-game`, `connections-lobby`, `connections-board`, `connections-results`, `connections-league` |
@@ -98,6 +98,11 @@ site), but the compiled site under `help/dist/` is not (see `help/README.md`).
 | `boards-signin.png` | The plain sign-in screen a first-time visitor sees on a phone (no board's name or photo), with the empty Board box and the + button |
 | `boards-signin-desktop.png` | The sign-in screen on a computer, with the information and erase links beside Need help? |
 | `boards-make.png` | The Make a new board sheet |
+| `boards-waiting.png` | The sheet a new owner sees once their email is confirmed: the board waits for approval |
+| `boards-waiting-page.png` | A board's address while it waits for approval |
+| `operator-approvals.png` | Admin, Operator: the box Waiting for your approval, with Approve and Turn down |
+| `operator-approve.png` | The Approve this board sheet |
+| `operator-turn-down.png` | The Turn down this board sheet, with its reason box |
 | `boards-about-board.png` | Admin, Board: the About this board card with every detail set |
 | `boards-owner-invite.png` | Admin, Board: the Invite people card |
 | `boards-signup-invited.png` | The Create your account screen for a person who opened an invitation link |

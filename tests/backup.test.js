@@ -7,7 +7,7 @@ const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
 const { spawnSync, spawn } = require('child_process');
-const { suite, startApp, makeUsers, wait, until } = require('./helpers');
+const { suite, startApp, makeUsers, wait, until, approveBoard } = require('./helpers');
 const L = require('../scripts/backup-lib');
 
 const t = suite('Backups and restores');
@@ -72,6 +72,7 @@ function s3Stub() {
       const m = await req(S, '/api/platform/boards/create', { body: { email, name, boardName, password: 'board-owner-pw-1' } });
       await wait(150);
       const v = await req(S, `/b/${m.j.slug}/api/auth/verify`, { body: { email, code: S.mail.code() } });
+      await approveBoard(S, m.j.slug);
       return { slug: m.j.slug, owner: { cookie: v.cookie } };
     };
     const book = async (b, name, start = '15:00', headers = b.owner) => req(S, `/b/${b.slug}/api/book`, { body: { name, date: day, start, contact: '07700900123' }, headers });

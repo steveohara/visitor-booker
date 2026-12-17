@@ -1,11 +1,11 @@
 'use strict';
-// Takes the Help screenshots for the operator screen: operator-site, operator-boards, operator-archive, operator-archives, operator-space, operator-delete
+// Takes the Help screenshots for the operator screen: operator-site, operator-boards, operator-archive, operator-archives, operator-space, operator-delete, operator-approvals, operator-approve, operator-turn-down
 //   node tests/screenshots/operator.js                     writes into help/src/assets/screenshots/
 //   OUT=/tmp/shots node tests/screenshots/operator.js      writes somewhere else, to look at them first
 // Everything is made up, in a throwaway copy of the app.
 const fs = require('fs');
 const path = require('path');
-const { ROOT, startApp, makeUsers, launch, openAs, wait } = require('../helpers');
+const { ROOT, startApp, makeUsers, launch, openAs, wait, approveBoard } = require('../helpers');
 
 const OUT = process.env.OUT || path.join(ROOT, 'help', 'src', 'assets', 'screenshots');
 fs.mkdirSync(OUT, { recursive: true });
@@ -23,8 +23,14 @@ async function req(S, url, body, headers = {}) {
     const mk = async (email, name, boardName, title) => {
       const m = await req(S, '/api/platform/boards/create', { email, name, boardName, password: 'a-long-password' }); await wait(250);
       const v = await req(S, `/b/${m.j.slug}/api/auth/verify`, { email, code: S.mail.code() });
+      await approveBoard(S, m.j.slug);   // every new board waits for the operator
       await req(S, `/b/${m.j.slug}/api/admin/config`, { config: { title } }, { cookie: v.cookie });
       return { slug: m.j.slug, cookie: v.cookie };
+    };
+    // Two more boards that are only waiting for the operator (made last, so the other pictures are as they were).
+    const waiting = async (email, name, boardName) => {
+      const m = await req(S, '/api/platform/boards/create', { email, name, boardName, password: 'a-long-password' }); await wait(250);
+      await req(S, `/b/${m.j.slug}/api/auth/verify`, { email, code: S.mail.code() });
     };
     const boards = [await mk('olive@example.com', 'Olive Reid', 'Grandad', 'Visiting Grandad'), await mk('otto@example.com', 'Otto Hale', 'Ward 9', 'Ward 9 visits'), await mk('ola@example.com', 'Ola Park', 'Auntie May', 'Visits for Auntie May')];
     const day = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
@@ -53,5 +59,21 @@ async function req(S, url, body, headers = {}) {
     await p.evaluate(() => document.activeElement && document.activeElement.blur()); await wait(300);
     await p.locator('.scrim:not(.closing) .sheet').last().screenshot({ path: path.join(OUT, 'operator-delete.png') }); console.log('shot operator-delete');
     await p.ctx.close();
+
+    // ---------- boards waiting for approval: the box at the top, and the two sheets ----------
+    await waiting('ivy@example.com', 'Ivy Park', 'Auntie Ivy');   // one only: a site allows five new boards an hour from one address
+    const q = await openAs(browser, S, users.sam, { path: '/admin/operator', viewport: { width: 430, height: 1400 }, scale: 2 });
+    await q.waitForSelector('#op-approvals'); await wait(900);
+    await q.evaluate(() => document.activeElement && document.activeElement.blur());
+    await q.locator('#op-approvals').screenshot({ path: path.join(OUT, 'operator-approvals.png') }); console.log('shot operator-approvals');
+    await q.getByRole('button', { name: /^Approve Auntie Ivy/ }).click(); await wait(600);
+    await q.evaluate(() => document.activeElement && document.activeElement.blur()); await wait(300);
+    await q.locator('.scrim:not(.closing) .sheet').last().screenshot({ path: path.join(OUT, 'operator-approve.png') }); console.log('shot operator-approve');
+    await q.locator('.scrim:not(.closing) .sheet').getByRole('button', { name: 'Close' }).click(); await wait(700);
+    await q.getByRole('button', { name: /^Turn down Auntie Ivy/ }).click(); await wait(600);
+    await q.locator('.scrim:not(.closing) .sheet input[name=reason]').fill('We could not tell who this board is for'); await wait(200);
+    await q.evaluate(() => document.activeElement && document.activeElement.blur()); await wait(300);
+    await q.locator('.scrim:not(.closing) .sheet').last().screenshot({ path: path.join(OUT, 'operator-turn-down.png') }); console.log('shot operator-turn-down');
+    await q.ctx.close();
   } finally { await browser.close(); await S.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

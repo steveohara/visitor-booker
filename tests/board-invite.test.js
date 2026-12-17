@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { suite, stubServer, startApp, call, wait, until, tenantDbFile, tenantKey } = require('./helpers');
+const { suite, stubServer, startApp, call, wait, until, tenantDbFile, tenantKey, approveBoard } = require('./helpers');
 
 const t = suite('Board invitations (API)');
 
@@ -122,6 +122,7 @@ const EMDASH = String.fromCharCode(0x2014);
     t.ok(made.ok, 'a board is made');
     await wait(200);
     const ov = await call(S, `/b/${made.j.slug}/api/auth/verify`, { email: 'owen@example.com', code: S.mail.code() });
+    await approveBoard(S, made.j.slug, { extra: { accessCode: 'sunflower' } });
     const owen = { cookie: ov.cookie };
     const bBefore = S.mail.mails.length;
     r = await invite('eve@example.com', owen, `/b/${made.j.slug}`);

@@ -1,12 +1,12 @@
 'use strict';
 // Takes the Help screenshots for boards (see docs/multi-tenant.md):
-//   boards-signin, boards-signin-desktop, boards-make, boards-about-board, boards-owner-invite, boards-owner-invite-email, boards-signup-invited, boards-owner-space, boards-delete-board, boards-leave, boards-erase-ask, boards-erase-confirm
+//   boards-signin, boards-signin-desktop, boards-make, boards-waiting, boards-waiting-page, boards-about-board, boards-owner-invite, boards-owner-invite-email, boards-signup-invited, boards-owner-space, boards-delete-board, boards-leave, boards-erase-ask, boards-erase-confirm
 //   node tests/screenshots/boards.js                       writes into help/src/assets/screenshots/
 //   OUT=/tmp/shots node tests/screenshots/boards.js        writes somewhere else, to look at them first
 // Everything is made up, in a throwaway copy of the app.
 const fs = require('fs');
 const path = require('path');
-const { ROOT, startApp, launch, wait } = require('../helpers');
+const { ROOT, startApp, launch, wait, approveBoard } = require('../helpers');
 
 const OUT = process.env.OUT || path.join(ROOT, 'help', 'src', 'assets', 'screenshots');
 fs.mkdirSync(OUT, { recursive: true });
@@ -39,12 +39,25 @@ async function req(S, url, body, headers = {}) {
     await sh.locator('input[name=email]').fill('olive@example.com');
     await sh.locator('input[name=password]').fill('a-long-password');
     await sheetShot(page, 'boards-make');
+    // The same sheet, sent for another board: the emailed code, then what the owner is told (the board waits for the operator), then its address.
+    await sh.locator('input[name=boardName]').fill('Auntie Ivy'); await sh.locator('input[name=name]').fill('Ivy Park'); await sh.locator('input[name=email]').fill('ivy@example.com');
+    await sh.getByRole('button', { name: 'Make the board' }).click();
+    await sh.locator('input[name=code]').waitFor({ timeout: 12000 }); await wait(500);
+    await sh.locator('input[name=code]').fill(S.mail.code());
+    await sh.getByRole('button', { name: 'Confirm my email' }).click();
+    await page.getByText('Thank you, your email is confirmed').waitFor({ timeout: 12000 });
+    await sheetShot(page, 'boards-waiting');
+    const opMail = S.mail.mails.filter(m => /New board to approve/.test(m.subject)).pop(), waitSlug = (opMail.text.match(/\/b\/([a-z0-9]+)\//) || [])[1];
+    await page.keyboard.press('Escape'); await wait(400);
+    await page.goto(S.base + `/b/${waitSlug}/`); await page.getByText('This board is waiting for approval').waitFor(); await wait(400);
+    await page.locator('main').screenshot({ path: path.join(OUT, 'boards-waiting-page.png') }); console.log('shot boards-waiting-page');
     await ctx.close();
 
     // an owner, a board with a few pictures, and a visitor
     const made = await req(S, '/api/platform/boards/create', { email: 'olive@example.com', name: 'Olive Reid', boardName: 'Grandad Joe', password: 'a-long-password' });
     await wait(300);
     const v = await req(S, `/b/${made.j.slug}/api/auth/verify`, { email: 'olive@example.com', code: S.mail.code() });
+    await approveBoard(S, made.j.slug);   // every new board waits for the operator
     const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
     for (let i = 0; i < 3; i++) await req(S, `/b/${made.j.slug}/api/admin/pictures/add`, { photo: PNG }, { cookie: v.cookie });
     const day = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);

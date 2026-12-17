@@ -6,6 +6,8 @@ description: Each person being visited has their own board. How to find one, joi
 import Screenshot from '../../components/Screenshot.astro';
 import signIn from '../../assets/screenshots/boards-signin.png';
 import make from '../../assets/screenshots/boards-make.png';
+import waiting from '../../assets/screenshots/boards-waiting.png';
+import waitingPage from '../../assets/screenshots/boards-waiting-page.png';
 import {Aside} from '@astrojs/starlight/components';
 
 One site can hold many **boards**. A board is for one person being visited (for example Grandad Joe, or a ward).
@@ -46,14 +48,22 @@ You can make a board for someone you visit, if this site lets people do that. Yo
 
 1. On the sign-in screen, choose the **+** button beside the **Board** box (its tooltip says **Make a new board**).
 2. Say who the board is for, then enter your name, your email and a password.
-3. Choose **Make the board**, then enter the 6-digit code we email you.
+3. Choose **Make the board**, then enter the 6-digit code we email you and choose **Confirm my email**.
 
 <Screenshot src={make} alt="The Make a new board sheet with boxes for who the board is for, your name, your email and a password" caption="Making a new board." />
 
-Your board opens as soon as you confirm the code. Next, [invite people](/help/running-your-board/).
+Your board does not open yet. The person who runs this site has to approve every new board first, and we tell them as soon as you have confirmed your email address.
+
+<Screenshot src={waiting} alt="A sheet that says Thank you, your email is confirmed, your board is not open yet, and we will email you as soon as it is ready" caption="What you see once your email is confirmed." />
+
+- **Waiting.** Until it is approved, your board's address shows a page that says it is waiting for approval. There is nothing else for you to do, and you can close the page. A board is never removed for waiting.
+- **Approved.** We email you with a link to your board. Sign in with the email address and password you chose (if you stayed signed in on the same device, you still are). Next, [invite people](/help/running-your-board/).
+- **Not approved.** We email you to say so, with the reason if the operator gave one. The board is removed. If you think this is a mistake, contact the person who runs the site.
+
+<Screenshot src={waitingPage} alt="A plain page headed This board is waiting for approval, saying it is not open yet and that whoever made it gets an email when it opens" caption="A board's address while it waits for approval." />
 
 <Aside type="tip">
-  If the **Make a new board** link is missing, this site is not open for new boards. Ask whoever runs it.
+  If the **Make a new board** link is missing, this site is not open for new boards, or it has nobody set up to approve them. Ask whoever runs it.
 </Aside>
 
 <Aside type="note">

@@ -2728,8 +2728,10 @@ async function authRoute(req, res, p) {
     if (u.blocked) return send(res, 403, { error: 'This account has been blocked.' });
     u.verified = true;
     const rec = PLATFORM.tenants[cur().id];
-    if (rec.status === 'pending' && roleOf(u) === 'owner') { rec.status = 'active'; savePlatform(); } // the new board opens once its owner has confirmed the email
-    return login(u);
+    // Confirming the email does not open a board: every new board waits for the operator to approve it (see "boards" below), and the operator is emailed now.
+    let awaiting = false;
+    if (rec.status === 'pending' && roleOf(u) === 'owner') { rec.status = 'awaiting'; rec.awaitingSince = new Date().toISOString(); savePlatform(); awaiting = true; mailOperatorNewBoard(rec, u); }
+    return login(u, awaiting ? { awaiting: true } : undefined);
   }
   if (p === '/api/auth/reset') {
     if (blocked(req)) return tooMany();
@@ -3523,6 +3525,37 @@ async function serveVendor(req, res, reqPath) {
 // ---------- boards: finding one, making one, and the address /b/<slug>/ ----------
 const PENDING_OK = new Set(['/api/auth/verify', '/api/auth/resend']);   // a board that is waiting for its owner to confirm the email can only do this
 
+// Every new board must be approved by the operator. Its life: `pending` (made, the owner has not confirmed the email; removed after a week) then
+// `awaiting` (confirmed, waiting for the operator; nothing on it can be used, and it is never removed for waiting) then `active` (approved) or gone (turned down).
+// The operator is the master account of the original ward and/or the operator identity (OPERATOR_EMAIL with OPERATOR_PASSWORD_HASH). With neither,
+// nobody could approve, so no board can be made. Both addresses are emailed.
+const operatorCanApprove = () => ACCOUNTS && (!!(OPERATOR_EMAIL && OPERATOR_HASH) || ADMIN_ROLES);
+const operatorAddresses = () => [...new Set([OPERATOR_EMAIL, ADMIN_ROLES ? MASTER_ACCOUNT : ''].filter(Boolean))];
+const newBoardsOpen = () => ALLOW_NEW_BOARDS && operatorCanApprove();
+// Where the operator approves boards: Admin, Operator, on the original ward. Only built from PUBLIC_URL: a link in an email must not come from a request's Host header.
+const operatorLink = () => PUBLIC_URL ? PUBLIC_URL + '/admin/operator' : '';
+// The operator is told as soon as an owner has confirmed their email. Call it inside the new board (it reads the board's name). It shows the operator what they may see anyway:
+// the board's name, its owner's name and email, and its address, never what is on it.
+function mailOperatorNewBoard(rec, owner) {
+  const to = operatorAddresses();
+  if (!to.length) return;
+  const f = boardFacts(), name = f.person || f.title || 'A new board', link = operatorLink();
+  const text = `A new board is waiting for your approval. Nobody can use it until you approve it.\n\n`
+    + `Board: ${name}\nMade by: ${owner.name || 'No name'} (${owner.email})\nIts address when approved: ${PUBLIC_URL}/b/${rec.slug}/\n\n`
+    + (link ? `Approve it, or turn it down, here (sign in first if you are asked to):\n${link}\n\nThe board is in the box at the top, "Waiting for your approval".`
+      : 'Open the site, sign in, then choose Admin, Operator. The board is in the box at the top, "Waiting for your approval".')
+    + (PLATFORM.tenants[PLATFORM.defaultTenant] ? `\n\nIf the sign-in asks for a board, type this address: ${PLATFORM.tenants[PLATFORM.defaultTenant].slug}` : '')
+    + `\n\nThe owner has confirmed their email address. They are told by email when you approve the board or turn it down.`;
+  for (const a of to) plainMail(a, `New board to approve: ${name}`, text);
+}
+// What anyone who opens a board's address sees while it waits. It says nothing about the board.
+const AWAITING_PAGE = `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Waiting for approval</title>
+<style>:root{color-scheme:light dark}body{margin:0;font:18px/1.55 system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;display:grid;min-height:100vh;place-items:center;padding:24px;box-sizing:border-box;background:Canvas;color:CanvasText}
+main{max-width:30em}h1{font-size:26px;margin:0 0 12px}p{margin:0 0 14px}</style></head><body><main><h1>This board is waiting for approval</h1>
+<p>It is not open yet. The person who runs this site has been asked to approve it.</p>
+<p>When they have, whoever made the board gets an email, and the board opens at this address.</p>
+<p>If you made it, there is nothing else for you to do.</p></main></body></html>`;
+
 // A board nobody confirmed within a week is removed with everything in it (it only ever held one unconfirmed sign-up).
 function sweepPendingBoards() {
   const cutoff = Date.now() - 7 * 86_400_000;
@@ -3537,7 +3570,7 @@ function sweepPendingBoards() {
 
 // Requests that belong to no board. Nothing here reads or writes a board's data except the one it is making.
 async function platformRoute(req, res, p) {
-  if (req.method === 'GET' && p === '/api/platform/config') return send(res, 200, { boardsOpen: ALLOW_NEW_BOARDS });
+  if (req.method === 'GET' && p === '/api/platform/config') return send(res, 200, { boardsOpen: newBoardsOpen() });
   // How an erasure is going (nobody's name or email in it; the reference is a random number only the requester was given).
   if (req.method === 'GET' && p === '/api/platform/erase/status') {
     const ref = new URL(req.url, 'http://x').searchParams.get('id') || '';
@@ -3607,10 +3640,12 @@ async function platformRoute(req, res, p) {
   if (p === '/api/platform/find') {
     if (limited(req, 'find', 30, 600_000)) return tooMany();
     const b = await body(req), hit = tenantByLabel(b.label);
-    return hit ? send(res, 200, { slug: hit.rec.slug, joinCode: hit.byCode ? hit.rec.joinCode : undefined }) : send(res, 404, { error: 'not found' });
+    return hit ? send(res, 200, { slug: hit.rec.slug, joinCode: hit.byCode ? hit.rec.joinCode : undefined, home: hit.rec.id === PLATFORM.defaultTenant || undefined }) : send(res, 404, { error: 'not found' });   // `home`: the original ward, which is served at the root
   }
   if (p === '/api/platform/boards/create') {
     if (!ALLOW_NEW_BOARDS) return send(res, 404, { error: 'not found' });
+    // Someone has to approve every new board. With nobody able to, a board would wait for ever, so none is made.
+    if (!operatorCanApprove()) return send(res, 503, { error: 'New boards cannot be made just now.' });
     if (limited(req, 'newboard', 5, 3_600_000)) return tooMany();
     if (blocked(req)) return tooMany();
     const b = await body(req);
@@ -4219,6 +4254,33 @@ async function operatorRoute(req, res, p) {
     if (b.status !== 'active') dropTalkClients(c => c.tid === r.id);
     return send(res, 200, { ok: true, status: r.status });
   }
+  // A new board waits here (status `awaiting`) until the operator approves it or turns it down. Approving opens it and tells its owners; turning it down removes it
+  // (it holds only the owner's sign-up) and tells them, with the operator's reason if one was written.
+  const awaitingOwners = () => db.users.filter(u => u.verified && !u.blocked && u.email && roleOf(u) === 'owner');
+  if (p === '/api/operator/boards/approve') {
+    if (limited(req, 'opapprove', 60, 3_600_000)) return tooMany();
+    const r = rec(b.id);
+    if (!r || r.status !== 'awaiting') return send(res, 400, { error: 'That board is not waiting for approval.' });
+    r.status = 'active'; delete r.awaitingSince; savePlatform();
+    const base = PUBLIC_URL ? `${PUBLIC_URL}/b/${r.slug}/` : '';
+    await runIn(getTenant(r.id), async () => {
+      const who = db.config.personName || db.config.title;
+      for (const u of awaitingOwners()) mailLater({ to: u.email, subject: `Your board for ${who} is ready`,
+        text: `Hi ${u.name},\n\nYour board for ${who} has been approved and is open now. Sign in with the email address and password you chose.${base ? `\n\nYour board: ${base}` : ''}`,
+        html: mailShell('Your board is ready', mailP(`Hi ${esc(u.name)}, your board for <b>${esc(who)}</b> has been approved and is open now.`) + mailP('Sign in with the email address and password you chose.'), base, 'Open your board') });
+    });
+    return send(res, 200, { ok: true, status: r.status });
+  }
+  if (p === '/api/operator/boards/reject') {
+    if (limited(req, 'opapprove', 60, 3_600_000)) return tooMany();
+    const r = rec(b.id), why = clean(b.reason, 300);
+    if (!r || r.status !== 'awaiting') return send(res, 400, { error: 'That board is not waiting for approval.' });
+    let who = '', owners = [];
+    await runIn(tenantForScan(r.id), async () => { who = db.config.personName || db.config.title; owners = awaitingOwners().map(u => ({ name: u.name, email: u.email })); });
+    deleteTenant(r.id, false);
+    for (const o of owners) plainMail(o.email, `Your board for ${who} was not approved`, `Hi ${o.name},\n\nYour new board for ${who} was not approved, so it has been removed. Nothing else of yours was kept.${why ? `\n\nThe reason given: ${why}` : ''}\n\nIf you think this is a mistake, please contact the person who runs the site.`);
+    return send(res, 200, { ok: true });
+  }
   const archiveFail = e => { if (e.expose) return send(res, e.status || 400, { error: e.message }); throw e; };
   if (p === '/api/operator/boards/archive') {
     const r = rec(b.id);
@@ -4344,7 +4406,11 @@ async function handle(req, res) {
   }
   const rec = SLUG_RE.test(m[1]) ? Object.values(PLATFORM.tenants).find(r => r.slug === m[1]) : null;
   const rest = m[2] || '';
-  if (!rec || !(rec.status === 'active' || (rec.status === 'pending' && PENDING_OK.has(rest)))) return send(res, 404, { error: 'not found' });
+  // A board that has not been approved yet shows a page that says so (and nothing else about it). Its calls are refused like any board that is not open.
+  if (rec && rec.status === 'awaiting' && (req.method === 'GET' || req.method === 'HEAD') && !/^\/(?:api|ics)\//.test(rest)) {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" });
+    return res.end(req.method === 'HEAD' ? undefined : AWAITING_PAGE);
+  }  if (!rec || !(rec.status === 'active' || (rec.status === 'pending' && PENDING_OK.has(rest)))) return send(res, 404, { error: 'not found' });
   if (!m[2]) { res.writeHead(302, { Location: '/b/' + rec.slug + '/' + qs, 'Cache-Control': 'no-store' }); return res.end(); }
   req.url = rest + qs; req._viaSlug = true;
   return runIn(getTenant(rec.id), () => route(req, res));
@@ -5471,7 +5537,8 @@ http.createServer((req, res) => handle(req, res).catch(e => { console.error(e); 
     if (ACCOUNTS && !MAIL_FROM_OK) console.error(`ERROR: MAIL_FROM is not a valid sender: ${JSON.stringify(MAIL_FROM_RAW)}. Use  you@yourdomain.com  or  Visit booker <you@yourdomain.com>  (quote the whole value if your shell or process manager needs it). Emails will fail until this is fixed.`);
     if (ACCOUNTS && !PUBLIC_URL) console.warn('WARNING: PUBLIC_URL is not set, so sign-up and password-reset emails have no link back to the site (booking emails still do). Set PUBLIC_URL, e.g. https://visits.example.com');
     if (ACCOUNTS) console.log(ACCESS_CODE ? 'Creating an account requires the ACCESS_CODE' : 'ACCESS_CODE not set: anyone who can reach the site may create an account');
-    if (ACCOUNTS) console.log(ALLOW_NEW_BOARDS ? `Anyone can make a new board (at most ${MAX_NEW_BOARDS_PER_DAY} a day)` : 'New boards cannot be made (set ALLOW_NEW_BOARDS=1 to let people make their own)');
+    if (ACCOUNTS) console.log(ALLOW_NEW_BOARDS ? `Anyone can ask for a new board (at most ${MAX_NEW_BOARDS_PER_DAY} a day). The operator approves each one: ${operatorCanApprove() ? 'they are emailed at ' + operatorAddresses().join(' and ') : 'NOBODY CAN, so none can be made. Set MASTER_ACCOUNT (or OPERATOR_EMAIL with OPERATOR_PASSWORD_HASH)'}` : 'New boards cannot be made (set ALLOW_NEW_BOARDS=1 to let people make their own)');
+    if (ALLOW_NEW_BOARDS && operatorCanApprove() && !PUBLIC_URL) console.warn('WARNING: PUBLIC_URL is not set, so the email that tells the operator a new board is waiting has no link to approve it. Set PUBLIC_URL, e.g. https://visits.example.com');
     console.log(ACCOUNTS ? `Accounts on: sign-up with email confirmation, mail from ${MAIL_FROM}` :'Accounts off (set RESEND_API_KEY to require sign-up with email confirmation)');
     if (ACCOUNTS && /onboarding@resend\.dev/.test(MAIL_FROM)) console.warn('WARNING: MAIL_FROM is Resend\'s test sender, which can only email your own Resend account address. Verify a domain in Resend and set MAIL_FROM.');
     if (!ACCESS_CODE && !ACCOUNTS) console.warn('WARNING: ACCESS_CODE is not set, so anyone with the link can use the site. Set ACCESS_CODE to require a password.');

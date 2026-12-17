@@ -8074,7 +8074,7 @@ function makeBoardSheet() {
   const email = textField('Your email', { name: 'email', type: 'email', required: true, autocomplete: 'email', autocapitalize: 'none', spellcheck: 'false' });
   const pw = textField('Choose a password (at least 8 characters)', { name: 'password', type: 'password', required: true, minlength: 8, autocomplete: 'new-password' });
   const hp = honeypotField();
-  formSheet({ title: 'Make a new board', intro: 'You will be its owner. We email you a code to confirm it is you, then you can invite people.', fields: [who.label, name.label, email.label, pw.label, hp.field], submit: 'Make the board',
+  formSheet({ title: 'Make a new board', intro: 'You will be its owner. We email you a code to confirm it is you. Then the person who runs this site approves the board, and we email you when it is ready.', fields: [who.label, name.label, email.label, pw.label, hp.field], submit: 'Make the board',
     fn: async close => {
       const j = await platApi('boards/create', { boardName: who.input.value, name: name.input.value, email: email.input.value.trim(), password: pw.input.value, website: hp.input.value });
       close(); confirmBoardSheet(j.slug, email.input.value.trim().toLowerCase());
@@ -8083,13 +8083,22 @@ function makeBoardSheet() {
 function confirmBoardSheet(slug, email) {
   const code = textField('Code', { class: 'code-input', name: 'code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 7, required: true, placeholder: '······', 'aria-label': '6-digit code' });
   code.input.addEventListener('input', () => { code.input.value = code.input.value.replace(/\D/g, '').slice(0, 6); });
-  formSheet({ title: 'Check your email', intro: `Enter the 6-digit code we sent to ${email}. The board opens when you do.`, fields: [code.label], submit: 'Open my board',
-    fn: async () => {
+  formSheet({ title: 'Check your email', intro: `Enter the 6-digit code we sent to ${email}. After that, the person who runs this site has to approve your board before it opens.`, fields: [code.label], submit: 'Confirm my email',
+    fn: async close => {
       const r = await fetch(`/b/${slug}/api/auth/verify`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, code: code.input.value, deviceKey: DEVICE_KEY }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || 'That code is not right.');
+      if (j.awaiting) { close(); awaitingBoardSheet(); return; }   // every new board waits for the operator
       location.assign(`/b/${slug}/`);
     } });
+}
+// Shown once a new board's owner has confirmed their email: the board opens when the operator approves it.
+function awaitingBoardSheet() {
+  const close = sheet(h('div', {}, h('h3', {}, 'Thank you, your email is confirmed'),
+    h('p', { style: 'margin:6px 0' }, 'Your board is not open yet. The person who runs this site has been told, and needs to approve it first.'),
+    h('p', { class: 'muted', style: 'margin:6px 0 12px' }, 'We will email you as soon as it is ready. You can close this page.'),
+    h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, 'Close'))));
+  [...document.querySelectorAll('.scrim')].pop().classList.add('top');
 }
 // "Send me everything" and "Erase me everywhere": prove the address with an emailed code, then (for erasing) see what will go and type ERASE.
 function yourInfoSheet(purpose) {
@@ -8186,7 +8195,7 @@ let opAiTried = false;   // the models are tested once, the first time the scree
 const usd = n => '$' + (n >= 0.01 ? n.toFixed(2) : n.toFixed(4));
 const aiModelLabel = m => m.name + (m.input == null ? ' (no price yet)' : ` (${usd(m.input)} in, ${usd(m.output)} out)`);   // per million tokens, which the line under the box says
 const opDay = d => d ? String(d).slice(0, 10) : 'never';
-const OP_STATUS = { active: 'Open', suspended: 'Disabled', archiving: 'Being archived', pending: 'Waiting for its owner to confirm' };
+const OP_STATUS = { active: 'Open', suspended: 'Disabled', archiving: 'Being archived', pending: 'Waiting for its owner to confirm', awaiting: 'Waiting for your approval' };
 function opConfirm(title, body, label, fn) { confirmSheet({ title, body, confirmLabel: label, keepLabel: 'Cancel', onConfirm: async () => { await fn(); toast('Done'); await load(); } }); }
 // Searching: a board's name (and the person it is for), address, id, and each owner's name and email. The same for an archive.
 const opMatch = (b, q) => !q || [b.title, b.person, b.slug, b.id, ...(b.owners || []).flatMap(o => [o.name, o.email])].some(s => String(s || '').toLowerCase().includes(q));
@@ -8294,17 +8303,18 @@ function operatorView() {
 
   // The boards: search, filter and sort act on the list already loaded, and are kept when the page is redrawn.
   const search = h('input', { type: 'search', 'aria-label': 'Find a board by its name, address, id, or an admin\'s name or email', placeholder: 'Find a board', value: op.q || '', style: 'flex:1 1 6em;min-width:0;margin:0' });
-  const sel = h('select', { 'aria-label': 'Show boards', style: 'flex:0 1 auto;width:auto;margin:0' }, [['all', 'All'], ['active', 'Open'], ['suspended', 'Disabled'], ['pending', 'Waiting']].map(([v, t]) => h('option', { value: v, selected: v === (op.filter || 'all') }, t)));
+  const waiting = boards.filter(b => b.status === 'awaiting'), listed = boards.filter(b => b.status !== 'awaiting');   // boards waiting for approval have their own box, above
+  const sel = h('select', { 'aria-label': 'Show boards', style: 'flex:0 1 auto;width:auto;margin:0' }, [['all', 'All'], ['active', 'Open'], ['suspended', 'Disabled'], ['pending', 'Not confirmed']].map(([v, t]) => h('option', { value: v, selected: v === (op.filter || 'all') }, t)));
   const sortSel = h('select', { 'aria-label': 'Sort boards by', style: 'flex:0 1 auto;width:auto;max-width:100%;margin:0' }, OP_SORTS.flatMap(([k, t, [up, down]]) => [[k + ':asc', `${t} (${up})`], [k + ':desc', `${t} (${down})`]]).map(([v, t]) => h('option', { value: v, selected: v === op.sort }, t)));
   const list = h('div', {});
   const redraw = () => {
     op.q = search.value; op.filter = sel.value; op.sort = sortSel.value;
-    const qq = search.value.trim().toLowerCase(), r = opSorted(boards.filter(b => (sel.value === 'all' || b.status === sel.value) && opMatch(b, qq)), sortSel.value);
+    const qq = search.value.trim().toLowerCase(), r = opSorted(listed.filter(b => (sel.value === 'all' || b.status === sel.value) && opMatch(b, qq)), sortSel.value);
     list.replaceChildren(...(r.length ? r.map(boardRow) : [h('p', { class: 'muted' }, 'No board matches.')]));
   };
   redraw();
   search.addEventListener('input', redraw); sel.addEventListener('change', redraw); sortSel.addEventListener('change', redraw);
-  const all = card(`Boards (${boards.length})`, h('div', { style: OP_ROW }, search, sel, sortSel), list);
+  const all = card(`Boards (${listed.length})`, h('div', { style: OP_ROW }, search, sel, sortSel), list);
 
   const arch = archivesCard(op, archives, card);
 
@@ -8315,14 +8325,22 @@ function operatorView() {
     h('div', { class: 'muted', style: 'margin:6px 0' }, 'For a request that came by email or post. Check who is asking first, then this runs the same erasure as "Erase me from every board". Archived boards are not searched: restore one first if the person may be on it.'),
     h('form', { onsubmit: async e => { e.preventDefault(); try { const r = await opApi('/api/operator/erase', { email: email.input.value.trim(), reference: ref.input.value.trim(), identityChecked: checked.checked }); toast('Started. Reference ' + r.requestId); email.input.value = ''; ref.input.value = ''; checked.checked = false; } catch (ex) { toast(ex.message); } } },
       email.label, ref.label, h('label', { class: 'check' }, checked, 'I have checked that this person is who they say they are'), h('div', { class: 'actions' }, h('button', { class: 'btn danger', type: 'submit' }, 'Erase them from every board'))));
-  return h('div', {}, site, aiCard, all, arch, erase, problems);
+  // Boards waiting for the operator come first: this is where the link in the email lands.
+  const approvals = h('div', { class: 'help', style: 'margin:0 0 10px', id: 'op-approvals' }, h('b', {}, waiting.length ? `Waiting for your approval (${waiting.length})` : 'Waiting for your approval'),
+    waiting.length ? h('div', { class: 'muted', style: 'margin:2px 0 4px' }, 'Nobody can use a new board until you approve it. Its owner has confirmed their email address.') : h('div', { class: 'muted', style: 'margin:2px 0 0' }, 'No new board is waiting.'),
+    ...waiting.map(boardRow));
+  return h('div', {}, approvals, site, aiCard, all, arch, erase, problems);
 }
 function boardRow(b) {
-  const address = b.original ? 'The original board' : '/b/' + b.slug + '/', label = b.title || (b.original ? 'The original board' : 'Untitled board');
+  const address = b.original ? 'The original board' : '/b/' + b.slug + '/', label = b.status === 'awaiting' ? (b.person || b.title || 'Untitled board') : b.title || (b.original ? 'The original board' : 'Untitled board');   // a new board is still called "Book a visit"; who it is for is what tells it apart
   const space = b.storageCapBytes ? `${fmtBytes(b.storageBytes || 0)} of ${fmtBytes(b.storageCapBytes)}${b.storageCapOverrideMb != null ? ' (set for this board)' : ''}` : `${fmtBytes(b.storageBytes || 0)}, no limit${b.storageCapOverrideMb === 0 ? ' (set for this board)' : ''}`;
   const mine = !b.original && b.status !== 'pending' && b.status !== 'archiving';
   const set = status => () => opApi('/api/operator/boards/status', { id: b.id, status });
-  const buttons = !b.original && b.status !== 'archiving' ? h('div', { style: 'display:flex;gap:4px;flex:none' },
+  const buttons = b.status === 'awaiting' ? h('div', { style: 'display:flex;gap:6px;flex:none;flex-wrap:wrap' },
+    h('button', { class: 'btn small primary', type: 'button', 'aria-label': `Approve ${label}`, onclick: () => formSheet({ title: 'Approve this board?', submit: 'Approve it', fields: [], intro: [`${label} opens now, and its owner is emailed to say so.`, 'It starts with texts switched off, and the usual limits for space.'],
+      fn: async close => { await opApi('/api/operator/boards/approve', { id: b.id }); toast('Board approved'); close(); await load(); } }) }, 'Approve'),
+    h('button', { class: 'btn small danger', type: 'button', 'aria-label': `Turn down ${label}`, onclick: () => opTurnDown(b) }, 'Turn down'))
+  : !b.original && b.status !== 'archiving' ? h('div', { style: 'display:flex;gap:4px;flex:none' },
     mine ? (b.status === 'active'
       ? opIcon('power', `Disable ${label}`, () => opConfirm('Disable this board?', ['Nobody can open it, its live boards close and reminders stop. Everything is kept.', 'You can open it again at any time.'], 'Disable', set('suspended')))
       : opIcon('play', `Open again ${label}`, () => opConfirm('Open this board again?', 'People can use it again.', 'Open it', set('active')))) : null,
@@ -8333,10 +8351,18 @@ function boardRow(b) {
     opIcon('trash', `Delete ${label}`, () => opDelete(b), ' danger')) : null;
   return h('div', { style: 'border-top:1px solid var(--line);padding:6px 0' },
     h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:6px 10px;flex-wrap:wrap' },
-      h('div', { style: 'flex:1 1 6em;min-width:0' }, h('b', { style: 'overflow-wrap:anywhere' }, label), h('span', { class: 'muted' }, '  ' + (OP_STATUS[b.status] || b.status))), buttons),
+      h('div', { style: 'flex:1 1 6em;min-width:0' }, h('b', { style: 'overflow-wrap:anywhere' }, label), b.status === 'awaiting' ? null : h('span', { class: 'muted' }, '  ' + (OP_STATUS[b.status] || b.status))), buttons),   // a board waiting for approval is in a box that says so
     h('div', { class: 'muted', style: 'font-size:13px;overflow-wrap:anywhere' }, `${b.person ? 'For ' + b.person + '  ·  ' : ''}${address}  ·  id ${b.id}`),
     opOwners(b.owners),
     h('div', { class: 'muted', style: 'font-size:13px' }, `Made ${opDay(b.created)}  ·  used ${opDay(b.lastActive)}  ·  ${plural(b.accounts ?? 0, 'account', 'accounts')}, ${plural(b.visits ?? 0, 'visit', 'visits')}  ·  pictures ${space}${opHasTexts() ? `  ·  ${b.smsOn ? `texts ${b.smsUsed}${b.smsAllowance != null ? ' of ' + b.smsAllowance : ''}` : 'texts off'}` : ''}${b.aiReads ? `  ·  ${plural(b.aiReads, 'timetable photo', 'timetable photos')} read` : ''}`));
+}
+// Turning a new board down removes it. It holds only its owner's sign-up, which is why the owner is told, and told why if a reason is written.
+function opTurnDown(b) {
+  const label = b.person || b.title || 'This board';
+  const reason = textField('Reason, to send the owner (optional)', { name: 'reason', maxlength: 300, autocomplete: 'off' });
+  formSheet({ title: 'Turn down this board?', danger: true, submit: 'Turn it down', fields: [reason.label],
+    intro: [`${label} is removed, with the sign-up of ${plural((b.owners || []).length, 'owner', 'owners')}. Nothing else is on it.`, 'The owner is emailed to say it was not approved, with your reason if you write one.'],
+    fn: async close => { await opApi('/api/operator/boards/reject', { id: b.id, reason: reason.input.value }); toast('Board turned down'); close(); await load(); } });
 }
 function opArchive(b) {
   const name = b.title || '/b/' + b.slug + '/';
@@ -8656,12 +8682,13 @@ function showAuth(mode = 'signin', st = {}) {
     const resolveBoard = async () => { const named = board.value.trim(); if (!named || named === pageSlug) return { slug: pageSlug }; return platApi('find', { label: named }); };
     body = [form(async () => {
       st.email = email.value.trim(); st.board = board.value;
-      const slug = authInfo.multi ? (await resolveBoard()).slug : pageSlug;
+      const found = authInfo.multi ? await resolveBoard() : { slug: pageSlug }, slug = found.slug;
       if (slug === pageSlug) { const r = await authApi('login', { email: email.value, password: $('input[name=password]', el).value, deviceKey: DEVICE_KEY }); if (authInfo.multi) ls.set('vboard', slug); signedIn(r); return; }
       const r = await fetch('/b/' + slug + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email.value, password: $('input[name=password]', el).value, deviceKey: DEVICE_KEY }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong'), { data: j });
-      ls.set('vboard', slug); location.assign('/b/' + slug + '/');
+      // The site's own board is served at the root, and its cookie is good there: carry on to the page that was asked for (a link in an email), not the board's second address.
+      ls.set('vboard', slug); location.assign(found.home && !BASE ? location.pathname + location.search : '/b/' + slug + '/');
     }, ...(boardRow ? [boardRow] : []), h('label', {}, 'Email', email), ...password('Password', 'current-password'), submit('Sign in')),
       h('div', { class: 'auth-links' }, h('button', { class: 'linkbtn', type: 'button', onclick: async () => {   // sign up on the board named in the box (a join code takes you to that board's sign-up form with the code filled in)
         try {

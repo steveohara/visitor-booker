@@ -7,7 +7,7 @@ const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
 const { spawnSync, execFileSync } = require('child_process');
-const { suite, startApp, makeUsers, wait, until } = require('./helpers');
+const { suite, startApp, makeUsers, wait, until, approveBoard } = require('./helpers');
 
 const t = suite('Archiving boards');
 const ROOT = path.join(__dirname, '..');
@@ -52,6 +52,7 @@ const hasUnzip = (() => { try { execFileSync('unzip', ['-v'], { stdio: 'ignore' 
       const m = await req(S, '/api/platform/boards/create', { body: { email, name, boardName, password: 'board-owner-pw-1' } });
       await wait(150);
       const v = await req(S, `/b/${m.j.slug}/api/auth/verify`, { body: { email, code: S.mail.code() } });
+      await approveBoard(S, m.j.slug);
       await req(S, `/b/${m.j.slug}/api/admin/config`, { body: { config: { title: boardName } }, headers: { cookie: v.cookie } });   // the board's name (it starts as "Book a visit")
       return { slug: m.j.slug, owner: { cookie: v.cookie }, ownerId: v.j.user && v.j.user.id, email };
     };
@@ -262,6 +263,7 @@ const hasUnzip = (() => { try { execFileSync('unzip', ['-v'], { stdio: 'ignore' 
       const m = await req(cs, '/api/platform/boards/create', { body: { email: 'dee@example.com', name: 'Dee', boardName: 'Elsewhere', password: 'board-owner-pw-1' } });
       await wait(150);
       await req(cs, `/b/${m.j.slug}/api/auth/verify`, { body: { email: 'dee@example.com', code: cs.mail.code() } });
+      await approveBoard(cs, m.j.slug);
       const id = Object.values(JSON.parse(fs.readFileSync(path.join(cs.DATA, 'platform.json'), 'utf8')).tenants).find(r => r.slug === m.j.slug).id;
       const ar = await req(cs, '/api/operator/boards/archive', { body: { id }, headers: { cookie: cw.sam.cookie } });
       t.ok(ar.ok && zips(customDir).includes(ar.j.file) && !fs.existsSync(path.join(cs.DATA, 'archive')) && (await req(cs, '/api/operator/summary', { headers: { cookie: cw.sam.cookie } })).j.archive.dir === customDir, 'ARCHIVE_DIR sets where archives are kept');
@@ -275,6 +277,7 @@ const hasUnzip = (() => { try { execFileSync('unzip', ['-v'], { stdio: 'ignore' 
         const m = await req(w, '/api/platform/boards/create', { body: { email: 'wes@example.com', name: 'Wes', boardName: 'Warned', password: 'board-owner-pw-1' } });
         await wait(150);
         await req(w, `/b/${m.j.slug}/api/auth/verify`, { body: { email: 'wes@example.com', code: w.mail.code() } });
+        await approveBoard(w, m.j.slug);
         const id = Object.values(wp().tenants).find(r => r.slug === m.j.slug).id, wArch = path.join(w.DATA, 'archive');
         const warned = () => w.mail.mails.filter(x => x.to[0] === 'wes@example.com' && /still wanted/i.test(x.subject)).length;
         await w.patchPlatform(p => { p.tenants[id].lastActive = daysAgo(inactive === '0' ? 200 : 80); });

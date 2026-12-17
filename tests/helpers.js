@@ -243,6 +243,32 @@ async function call(S, url, body, headers = {}) {
   return { ok: r.ok, status: r.status, j: await r.json().catch(() => ({})), cookie };
 }
 
+// Every new board waits for the operator before anyone can use it. This does what the operator does: signs in as the master account of the original ward
+// (making that account first if the test has not), finds the board by its address and presses Approve. `as` is the master account's email (the app's
+// MASTER_ACCOUNT); `extra` is sent with the sign-up when the site asks for an access code. Returns the answer to the Approve call.
+async function approveBoard(S, slug, { as = 'sam@example.com', password = 'correct-horse-9', extra = {} } = {}) {
+  const signIn = async () => {
+    let r = await call(S, '/api/auth/login', { email: as, password });
+    if (!r.cookie) {
+      const before = S.mail.mails.length;
+      await call(S, '/api/auth/signup', { name: 'Sam Okafor', email: as, password, ...extra });
+      await until(() => S.mail.mails.length > before, 3000, 25);
+      r = await call(S, '/api/auth/verify', { email: as, code: S.mail.code() });
+    }
+    if (!r.cookie) throw new Error('could not sign in as the master account: ' + JSON.stringify(r.j));
+    return S.operatorCookie = r.cookie;
+  };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const cookie = S.operatorCookie || await signIn();
+    const list = await call(S, '/api/operator/boards', undefined, { cookie });
+    if (list.status === 401) { S.operatorCookie = null; continue; }
+    const row = (list.j.boards || []).find(b => b.slug === slug);
+    if (!row) throw new Error('no board has the address ' + slug);
+    return call(S, '/api/operator/boards/approve', { id: row.id }, { cookie });
+  }
+  throw new Error('could not reach the operator routes as ' + as);
+}
+
 // Takes a person out of every game they are playing, so a test can start another one (a person is in one game at a time).
 async function dropGames(S, user) {
   const r = await call(S, '/api/game/mine', undefined, { cookie: user.cookie });
@@ -373,4 +399,4 @@ function makePng(file, w = 640, h = 400, pixel = (x, y) => [Math.round(255 * x /
   fs.writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]));
 }
 
-module.exports = { tenantKey, tenantDir, tenantDbFile, readTenantDb, sessionValue, FACE_STUB, PUSH_STUB, ROOT, wait, until, suite, stubServer, startApp, call, dropGames, makeUsers, asUser, launch, openAs, SPEECH_STUB, freePort, pushSubscriptionFor, decryptPush, pushStub, makePng };
+module.exports = { tenantKey, tenantDir, tenantDbFile, readTenantDb, sessionValue, FACE_STUB, PUSH_STUB, ROOT, wait, until, suite, stubServer, startApp, call, dropGames, makeUsers, approveBoard, asUser, launch, openAs, SPEECH_STUB, freePort, pushSubscriptionFor, decryptPush, pushStub, makePng };

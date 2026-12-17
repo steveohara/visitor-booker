@@ -8,7 +8,7 @@ const crypto = require('crypto');
 const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
 const { execFile, execFileSync } = require('child_process');
-const { suite, startApp, makeUsers, wait, until } = require('./helpers');
+const { suite, startApp, makeUsers, wait, until, approveBoard } = require('./helpers');
 
 const t = suite('Zip files are streamed, not held in memory');
 const MB = 1048576, LIMIT_MB = 100;   // the whole of the files is about 250 MB; the old code needed several times that at once
@@ -45,6 +45,7 @@ const unzipOk = file => { try { execFileSync('unzip', ['-tq', file], { stdio: 'p
     const m = await call(S, '/api/platform/boards/create', { body: { email: 'ada@example.com', name: 'Ada Archer', boardName: 'Big Board', password: 'board-owner-pw-1' } });
     await wait(150);
     const v = await call(S, `/b/${m.j.slug}/api/auth/verify`, { body: { email: 'ada@example.com', code: S.mail.code() } });
+    await approveBoard(S, m.j.slug);
     const owner = { cookie: v.cookie };
     const id = Object.values(plat().tenants).find(r => r.slug === m.j.slug).id, dir = path.join(S.DATA, 'tenants', id);
 

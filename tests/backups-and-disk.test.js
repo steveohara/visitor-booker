@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
-const { suite, startApp, call, makeUsers, asUser, until, wait } = require('./helpers');
+const { suite, startApp, call, makeUsers, asUser, until, wait, approveBoard } = require('./helpers');
 
 const t = suite('Gzipped daily copies and the free disk guard');
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -104,6 +104,7 @@ const tenantDir = S => { const d = path.join(S.DATA, 'tenants'); return path.joi
     const email = 'olive@example.com', m = await call(S, '/api/platform/boards/create', { email, name: 'Olive Owner', boardName: 'Ward Nine', password: 'board-owner-pw-1' });
     await wait(150);
     const v = await call(S, `/b/${m.j.slug}/api/auth/verify`, { email, code: S.mail.code() });
+    await approveBoard(S, m.j.slug);
     const usage = await call(S, `/b/${m.j.slug}/api/admin/usage`, undefined, { cookie: v.cookie });
     t.ok(m.ok && v.ok && usage.j.storage.capBytes === 50 * 1048576, 'a new board\'s picture limit is 50 MB when STORAGE_CAP_MB is not set: ' + JSON.stringify(usage.j.storage));
   } finally { await S.close(); }

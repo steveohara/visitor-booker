@@ -4,7 +4,7 @@
 // 300 KB to a minute's refresh of every open tab. The picture's address carries a fingerprint (?v=), so a browser keeps it for a year and asks again
 // only when it changes. The sign-in screen shows the photo before anyone has signed in, so the address needs no sign-in. Emails still carry the photo.
 const crypto = require('crypto');
-const { suite, startApp, call, makeUsers, asUser, wait } = require('./helpers');
+const { suite, startApp, call, makeUsers, asUser, wait, approveBoard } = require('./helpers');
 
 const t = suite('Person photo and website icon are served from their own address');
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -104,6 +104,7 @@ async function get(S, url, headers = {}) {
       const m = await call(S, '/api/platform/boards/create', { email, name, boardName, password: 'board-owner-pw-1' });
       await wait(150);
       const v = await call(S, `/b/${m.j.slug}/api/auth/verify`, { email, code: S.mail.code() });
+      await approveBoard(S, m.j.slug);
       return { slug: m.j.slug, cookie: v.cookie, ok: m.ok && v.ok };
     };
     const A = await makeBoard('owen@example.com', 'Owen Reid', 'Ward Nine'), B = await makeBoard('bob@example.com', 'Bob Hale', 'Ward Ten');

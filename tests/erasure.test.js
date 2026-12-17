@@ -5,7 +5,7 @@
 // in the data folder is searched for any trace of them, and everyone else is checked to be exactly as before.
 const fs = require('fs');
 const path = require('path');
-const { suite, startApp, wait, until } = require('./helpers');
+const { suite, startApp, wait, until, approveBoard } = require('./helpers');
 
 const t = suite('Erasure: one person, every board');
 
@@ -35,6 +35,7 @@ const walk = d => { try { return fs.readdirSync(d, { withFileTypes: true }).flat
       const m = await req(S, '/api/platform/boards/create', { body: { email, name, boardName, password: 'board-owner-pw-1' } });
       await wait(150);
       const v = await req(S, `/b/${m.j.slug}/api/auth/verify`, { body: { email, code: S.mail.code() } });
+      await approveBoard(S, m.j.slug);
       return { slug: m.j.slug, owner: { cookie: v.cookie }, ownerId: v.j.user && v.j.user.id, ok: m.ok && v.ok };
     };
     const join = async (b, name, email, password) => {

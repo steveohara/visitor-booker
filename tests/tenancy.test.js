@@ -6,7 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { suite, startApp, wait, until } = require('./helpers');
+const { suite, startApp, wait, until, approveBoard } = require('./helpers');
 
 const t = suite('Boards: tenants cannot see each other');
 
@@ -41,6 +41,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
       const m = await req(S, '/api/platform/boards/create', { body: { email, name, boardName, password: 'board-owner-pw-1' } });
       await wait(150);
       const v = await req(S, `/b/${m.j.slug}/api/auth/verify`, { body: { email, code: S.mail.code() } });
+      await approveBoard(S, m.j.slug);
       return { slug: m.j.slug, owner: { cookie: v.cookie }, ownerId: v.j.user && v.j.user.id, ok: m.ok && v.ok };
     };
     const A = await makeBoard('owen@example.com', 'Owen Reid', 'Ward Nine');
