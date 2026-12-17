@@ -1,0 +1,68 @@
+.kiro/steering/product.md
+  h_32373f709924d7 61
+README.md
+  h_32373f709924d7 469,478,505-506,570
+docs/multi-tenant.md
+  h_32373f709924d7 62-65
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 36,101-105
+help/src/content/docs/admin-site.mdx
+  h_32373f709924d7 15-17,45,57-78
+help/src/content/docs/boards.mdx
+  h_32373f709924d7 9-10,51,55-63,66
+public/index.html
+  h_32373f709924d7 8077,8086-8087,8091,8095-8102,8198,8306-8307,8312,8317,8328-8332,8335,8339-8343,8354,8359-8366,8685,8690-8691
+server.js
+  h_32373f709924d7 2731-2734,3528-3558,3573,3643,3647-3648,4257-4283,4409-4413,5540-5541
+tests/abuse-hardening.test.js
+  h_32373f709924d7 59
+tests/archive.test.js
+  h_32373f709924d7 10,55,266,280
+tests/backup.test.js
+  h_32373f709924d7 10,75
+tests/backups-and-disk.test.js
+  h_32373f709924d7 7,107
+tests/board-approval-ui.test.js
+  h_32373f709924d7 1-106
+tests/board-approval.test.js
+  h_32373f709924d7 1-142
+tests/board-invite.test.js
+  h_32373f709924d7 7,125
+tests/boards-ui.test.js
+  h_32373f709924d7 7,45-59,61
+tests/config-image.test.js
+  h_32373f709924d7 7,107
+tests/costs.test.js
+  h_32373f709924d7 8,43,53
+tests/erasure.test.js
+  h_32373f709924d7 8,38
+tests/helpers.js
+  h_32373f709924d7 246-271,402
+tests/operator-ui.test.js
+  h_32373f709924d7 8,29
+tests/screenshots/boards.js
+  h_32373f709924d7 3,9,42-53,60
+tests/screenshots/operator.js
+  h_32373f709924d7 2,8,26,30-34,62-77
+tests/tenancy-lifecycle.test.js
+  h_32373f709924d7 7,56
+tests/tenancy-signin.test.js
+  h_32373f709924d7 6,108-110,192,208
+tests/tenancy.test.js
+  h_32373f709924d7 9,44
+tests/theme-api.test.js
+  h_32373f709924d7 7,127
+tests/zip-streaming.test.js
+  h_32373f709924d7 11,48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "370ae37ad5b8bf2bb0d5e62bcf2ecc1447fb6e60",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
