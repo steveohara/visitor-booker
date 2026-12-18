@@ -1,7 +1,7 @@
 'use strict';
 // Annagram in a real browser: choosing a theme, the hint and the jumbled tiles, tapping letters into the answer, Delete and Clear, the keyboard,
 // a wrong word, solving it, and what the other player and the results screen show.
-const { suite, startApp, call, makeUsers, asUser, launch, openAs, wait, until, dropGames } = require('./helpers');
+const { suite, startApp, call, makeUsers, asUser, launch, openAs, wait, until, dropGames, openNewGame, cancelSheet } = require('./helpers');
 
 async function run(t, S, users, browser, label) {
   const as = k => asUser(users[k]), id = k => users[k].id;
@@ -22,10 +22,10 @@ async function run(t, S, users, browser, label) {
   // ---------- starting from the New game sheet
   const sam = await openAs(browser, S, users.sam, { viewport: { width: 430, height: 900 }, scale: 1 });
   await goGames(sam);
-  await sam.evaluate(() => [...document.querySelectorAll('button')].find(x => /^New .*game/.test(x.textContent.trim())).click());
-  await sam.waitForSelector('.sheet .kind-seg');
+  await openNewGame(sam, 'Word game');
+  t.ok(await sam.$('.sheet .kind-seg') === null, `${label}: the sheet has no game chooser of its own`);
   t.ok(await sam.$('.sheet .ag-themes:not([style*="none"])') === null, `${label}: the theme choice is not there for the word game`);
-  await sam.click('.sheet .kind-seg button:has-text("Annagram")'); await wait(200);
+  await cancelSheet(sam); await openNewGame(sam, 'Annagram');
   t.ok((await sam.$$eval('.sheet .ag-theme', e => e.map(x => x.textContent))).join() === 'Geography,History,Sport,Science & Technology,Literature,Music', `${label}: choosing Annagram offers the six themes`);
   t.ok(await sam.$eval('.sheet .ag-theme[aria-pressed=true]', e => e.textContent) === 'Geography' && await sam.$eval('.sheet input[type=number]', e => e.value) === '5', `${label}: Geography is chosen to start with, and the length is 5 minutes`);
   t.ok(await sam.$$eval('.sheet .ag-theme', e => e.every(b => b.getBoundingClientRect().height >= 44)), `${label}: the theme buttons are big enough to hit`);
@@ -108,8 +108,7 @@ async function run(t, S, users, browser, label) {
   const again = await openAs(browser, S, users.sam, { viewport: { width: 430, height: 900 }, scale: 1 });
   await dropGames(S, users.sam);
   await goGames(again);
-  await again.evaluate(() => [...document.querySelectorAll('button')].find(x => /^New .*game/.test(x.textContent.trim())).click());
-  await again.click('.sheet .kind-seg button:has-text("Annagram")'); await wait(200);
+  await openNewGame(again, 'Annagram');
   t.ok(await again.$eval('.sheet .ag-theme[aria-pressed=true]', e => e.textContent) === 'Geography', `${label}: a new device starts on Geography`);
   await again.ctx.close();
 }

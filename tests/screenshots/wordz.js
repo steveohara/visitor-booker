@@ -111,6 +111,7 @@ const openCard = (page, re) => page.evaluate(src => [...document.querySelectorAl
     await wait(1500);
     const res = await openAs(browser, S, users.sam, { viewport: { width: 430, height: 1500 }, scale: 2 });
     await goGames(res);
+    await res.evaluate(() => [...document.querySelectorAll('.seg button')].find(x => x.textContent.includes('Past Games')).click()); await wait(400);   // a finished game is under Past Games
     await openCard(res, 'Finished'); await wait(900);
     await shot(res, 'wordz-results', { clip: { x: 0, y: 0, width: 430, height: 1100 } });
     // ---- the league

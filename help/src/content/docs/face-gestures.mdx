@@ -4,6 +4,7 @@ description: Use a blink, a smile or another face movement in place of a tap or 
 ---
 
 import Screenshot from '../../components/Screenshot.astro';
+import cameraChoice from '../../assets/screenshots/settings-camera-choice.png';
 import settingsShot from '../../assets/screenshots/settings-gestures.png';
 import headPointer from '../../assets/screenshots/talk-head-pointer.png';
 import headPointerParked from '../../assets/screenshots/talk-head-pointer-parked.png';
@@ -47,6 +48,22 @@ once, in **Settings → Gestures**, and is kept on the device you set it up on.
    isn't. On a Talk board or an alphabet board the note is in the board's top bar instead.
 
 </Steps>
+
+## If the device has more than one camera
+
+Some computers and bedside terminals have several cameras, for example a built-in one, an infrared one used for signing
+in, or a camera for reading documents. When there is more than one, a **Camera** choice appears in **Settings →
+Gestures**, under the picture.
+
+- **Automatic (the front camera)** is chosen to begin with. The app looks for the camera that faces you, and passes over
+  one whose name says it is infrared, depth, rear or virtual.
+- To use a different one, choose it by name in the list. If the camera is on, it switches straight away. The choice is
+  kept on this device.
+- A line under the picture says **Using:** and the name of the camera in use.
+- If the picture shows only a smear of colour and not your face, the wrong camera is probably being used. Choose another
+  one from the list. If the camera you chose is unplugged later, the app goes back to the front camera.
+
+<Screenshot src={cameraChoice} alt="The Gestures settings with the camera switched on, a Camera list set to Automatic (the front camera), and a line saying Using: Integrated Webcam" caption="The Camera choice, shown when the device has more than one camera." width={430} />
 
 Next time the app opens on this device, the camera starts by itself. To stop it, turn **Camera on this device** off,
 either in Settings or in a board's **Menu**.
@@ -300,6 +317,7 @@ always reads zero for a wrinkled nose, even in clear photos of one. That is a li
 setting can fix.
 
 <Aside type="caution">
-  Face gestures need a secure (https) connection and a working front camera. If the note says **Camera in use
+  Face gestures need a secure (https) connection and a working front camera. If the picture shows only a colour, choose
+  another camera (see above). If the note says **Camera in use
   elsewhere**, the iPad's own Eye Tracking or Head Tracking has the camera (see above).
 </Aside>

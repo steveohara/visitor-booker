@@ -3,7 +3,7 @@
 // mistake dots, that an opponent's progress shows as a count only (not which groups), the round ending the instant someone
 // wins, and the result screen naming the winner.
 const fs = require('fs');
-const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, until, wait, tenantDbFile } = require('./helpers');
+const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, until, wait, tenantDbFile, openNewGame, cancelSheet } = require('./helpers');
 
 async function run(t, S, users, browser, label) {
   const as = k => asUser(users[k]);
@@ -16,13 +16,12 @@ async function run(t, S, users, browser, label) {
   await dropGames(S, users.sam);
   const sheet = await openAs(browser, S, users.sam);
   await goPlay(sheet, 'Games');
-  await sheet.evaluate(() => [...document.querySelectorAll('button')].find(x => /New game/.test(x.textContent)).click()); await wait(500);
-  await sheet.evaluate(() => [...document.querySelectorAll('.sheet .kind-seg button')].find(x => x.textContent === 'Connections').click()); await wait(300);
+  await openNewGame(sheet, 'Connections');
   t.ok(await sheet.locator('.sheet label.switch', { hasText: 'Play against each other' }).isVisible(), `${label}: the sheet offers the setting for Connections`);
   t.ok(await sheet.locator('.sheet label.switch', { hasText: 'Play against each other' }).locator('input').isChecked(), `${label}: and it is ticked by default`);
-  await sheet.click('.sheet .kind-seg button:has-text("Word game")'); await wait(200);
+  await cancelSheet(sheet); await openNewGame(sheet, 'Word game');
   t.ok(!(await sheet.locator('.sheet label.switch', { hasText: 'Play against each other' }).isVisible()), `${label}: and hides it for a different game`);
-  await sheet.click('.sheet .kind-seg button:has-text("Connections")'); await wait(200);
+  await cancelSheet(sheet); await openNewGame(sheet, 'Connections');
   await sheet.locator('.sheet label.switch', { hasText: 'Play against each other' }).locator('input').check();
   await sheet.evaluate(() => [...document.querySelectorAll('.sheet label.check')].find(x => /Priya/.test(x.textContent)).querySelector('input').click());
   await sheet.click('.sheet button[type=submit]');

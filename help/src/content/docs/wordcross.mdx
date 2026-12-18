@@ -1,6 +1,6 @@
 ---
 title: Wordcross
-description: Build words on a shared board with tiles from your rack, in turn, 2 to 4 players, with an optional time limit for each turn.
+description: Build words on a shared board with tiles from your rack, in turn, 2 to 4 players, with a time limit for each turn that you can change or switch off.
 ---
 
 import {Aside, Steps} from '@astrojs/starlight/components';
@@ -15,9 +15,9 @@ import turnClock from '../../assets/screenshots/wordcross-turn-clock.png';
 
 Wordcross sits beside the other games in the **Play** tab. It is a tile-and-board word game for 2 to 4 people: a shared
 15 by 15 board, a bag of letter tiles with the usual points, and squares that double or triple a letter's or a word's
-score. Everyone takes a turn in order, building a word onto the board from the tiles in their own hand. There is no
-clock on your turn, so there is no need to rush while choosing and placing tiles. Whoever starts a game can choose to
-set a time limit for each turn instead (see [Setting a time limit for each turn](#setting-a-time-limit-for-each-turn)).
+score. Everyone takes a turn in order, building a word onto the board from the tiles in their own hand. Each turn has
+a time limit of 2 minutes to begin with. Whoever starts a game can choose a different time, or switch the limit off so
+there is no clock at all (see [Setting a time limit for each turn](#setting-a-time-limit-for-each-turn)).
 
 Like the other games, you need to be signed in (see [Accounts and email](/help/accounts-and-email/)).
 
@@ -25,34 +25,35 @@ Like the other games, you need to be signed in (see [Accounts and email](/help/a
 
 <Steps>
 
-1. Open **Play → Games → New game** and choose **Wordcross**.
-2. Tick 1 to 3 people to invite (2 to 4 players altogether, counting you) and choose **Create game**. If you want a clock on each turn, switch on **Limit the time for each turn** first (see below).
+1. Open **Play → League**, choose **Wordcross** in the row of games above the table, then choose **New game**.
+2. Tick 1 to 3 people to invite (2 to 4 players altogether, counting you) and choose **Create game**. Each turn has 2 minutes unless you change it first (see below).
 3. Wait for everyone to join, then choose **Start the round**. You need at least 2 players to start.
 
 </Steps>
 
 Wordcross opens in a lobby, like Letters, Numbers and Connections: nothing is dealt and no clock runs until the round is
-started. Anyone invited finds the game in their **Play → Games** list and joins it. Once you start the round, everyone who
+started. Anyone invited finds the game in their **Play → Live Games** list and joins it. Once you start the round, everyone who
 had joined is dealt 7 tiles and the board opens for you straight away.
 
 <Screenshot src={lobby} alt="The Wordcross lobby, with Sam Okafor waiting for Priya Nair to join and a Start the round button" caption="The lobby. The round only starts when the host chooses Start the round." width={430} />
 
 ## Setting a time limit for each turn
 
-Normally there is no clock, which suits someone who needs time to choose and place each tile. If your group plays quickly, or
-you do not want a game to wait for someone who has wandered off, the person who starts the game can set a time limit for each
-turn. It is optional, and it is chosen for that one game.
+A new game starts with a time limit of 2 minutes for each turn, so a game does not wait for someone who has wandered off.
+The person who starts the game can choose a different time, or switch the limit off. Some players need longer to choose and
+place each tile, so switch it off, or pick a longer time, if that is you or someone you are playing with. It is chosen for
+that one game.
 
 <Steps>
 
-1. Open **Play → Games → New game** and choose **Wordcross**.
-2. Switch on **Limit the time for each turn**. A row of times appears.
-3. Choose one: 30 seconds, 1 minute, 2 minutes, 5 minutes, 10 minutes, 30 minutes, 1 hour or 1 day. 5 minutes is chosen to begin with.
+1. Open **Play → League**, choose **Wordcross** in the row of games above the table, then choose **New game**.
+2. **Limit the time for each turn** is already switched on, and a row of times is showing. To have no clock at all, switch it off.
+3. Choose a time: 30 seconds, 1 minute, 2 minutes, 5 minutes, 10 minutes, 30 minutes, 1 hour or 1 day. 2 minutes is chosen to begin with.
 4. Invite people and choose **Create game**, as usual.
 
 </Steps>
 
-<Screenshot src={turnLimit} alt="The New game sheet with Wordcross chosen and Limit the time for each turn switched on, showing eight times to choose from with 2 minutes chosen, and a note that a turn that runs out counts as a pass" caption="Switching on the limit, with 2 minutes chosen." width={430} />
+<Screenshot src={turnLimit} alt="The New game: Wordcross sheet with Limit the time for each turn switched on, showing eight times to choose from with 2 minutes chosen, and a note that a turn that runs out counts as a pass" caption="Switching on the limit, with 2 minutes chosen." width={430} />
 
 What happens:
 
@@ -205,7 +206,7 @@ the screen awake.
 
 ## The game screen
 
-<Screenshot src={newGame} alt="The New game sheet with Wordcross chosen, its blurb, the Limit the time for each turn switch turned off, and Priya Nair ticked to invite" caption="The New game sheet, with Wordcross chosen. There is no round length to set, and Limit the time for each turn is switched off, so there is no clock." width={430} />
+<Screenshot src={newGame} alt="The New game: Wordcross sheet, with its blurb, the Limit the time for each turn switch on with 2 minutes chosen, and Priya Nair ticked to invite" caption="The New game sheet, with Wordcross chosen. There is no round length to set, and each turn is limited to 2 minutes unless you change it." width={430} />
 
 The normal game screen (behind the board) shows everyone's score so far, or, while the round is live, each person's
 points together with whose turn it is and how many tiles each person still holds (never which letters). **Open the

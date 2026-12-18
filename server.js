@@ -270,6 +270,34 @@ function writeFileDurable(file, data) {
   fs.renameSync(tmp, file);
 }
 function writeJsonAtomic(file, data) { writeFileDurable(file, JSON.stringify(data, null, 1)); }
+// ---------- node server.js --clean (local development only) ----------
+// Starts from an empty data folder with one board called "Test" and one known account, so there is always a way in while developing:
+//   email CLEAN_EMAIL, password CLEAN_PASSWORD, an owner of the board (and so an admin).
+// Everything in DATA_DIR is removed first. It refuses to run in production or when PUBLIC_URL is not on this machine, so a flag left in a
+// real server's command line cannot wipe real data. The first time, data that is not itself the result of an earlier --clean is moved to
+// DATA_DIR.before-clean-<time> next to the data folder instead of being deleted; data from an earlier --clean is throwaway and is deleted.
+const CLEAN_START = process.argv.includes('--clean');
+const CLEAN_EMAIL = 'sohara@pivotal-solutions.co.uk', CLEAN_PASSWORD = 'password', CLEAN_NAME = 'Test';
+function cleanDataDir() {
+  const host = (() => { try { return process.env.PUBLIC_URL ? new URL(process.env.PUBLIC_URL).hostname : 'localhost'; } catch { return 'invalid'; } })();
+  if (process.env.NODE_ENV === 'production' || !['localhost', '127.0.0.1', '[::1]'].includes(host)) {
+    console.error(`--clean refused: it is only for development on this machine (NODE_ENV=${process.env.NODE_ENV || '(not set)'}, PUBLIC_URL host ${host}). Nothing was removed.`);
+    process.exit(1);
+  }
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const entries = fs.readdirSync(DATA_DIR);
+  let earlier = false;
+  try { earlier = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'platform.json'), 'utf8')).cleanSeed === true; } catch {}
+  let kept = '';
+  if (entries.length && !earlier) {
+    kept = path.resolve(DATA_DIR) + '.before-clean-' + new Date().toISOString().replace(/[:.]/g, '-');
+    fs.mkdirSync(kept);
+    for (const e of entries) fs.renameSync(path.join(DATA_DIR, e), path.join(kept, e));
+  } else for (const e of entries) fs.rmSync(path.join(DATA_DIR, e), { recursive: true, force: true });
+  console.log(`--clean: ${entries.length ? 'the data folder was emptied' : 'the data folder was already empty'}${kept ? `; what was there is kept in ${kept}` : ''}.`);
+}
+if (CLEAN_START) cleanDataDir();
+
 // Keys. The signing key comes from the environment (SESSION_SECRET) and no key sits in any data file or backup. Each tenant
 // signs with its own key, derived from it. Without SESSION_SECRET a key is made once and kept beside the data (session.key,
 // outside every tenant folder and every backup), with a warning.
@@ -432,7 +460,7 @@ function scheduleFor(date) {
 const endOf = start => fromMin(toMin(start) + db.config.slotMinutes);
 const blockFor = (date, start) => db.blocks.find(b => b.date === date && (!b.start || b.start === start));
 const id = () => crypto.randomBytes(9).toString('base64url');
-const APP_PATH = /^\/(?:|book|visits|photos|settings(?:\/(?:account|sounds|gestures|notifications))?|play(?:\/games|\/game\/[A-Za-z0-9_-]{1,64})?|talk(?:\/[A-Za-z0-9_-]{1,64})?|admin(?:\/(?:schedule|insights|users|board|operator))?)\/?$/;
+const APP_PATH = /^\/(?:|book|visits|photos|settings(?:\/(?:account|sounds|gestures|notifications))?|play(?:\/games|\/past|\/game\/[A-Za-z0-9_-]{1,64})?|talk(?:\/[A-Za-z0-9_-]{1,64})?|admin(?:\/(?:schedule|insights|users|board|operator))?)\/?$/;
 
 function problemWith(date, start, key) {
   if (!DATE_RE.test(date) || !TIME_RE.test(start)) return 'invalid slot';
@@ -2641,11 +2669,12 @@ async function authRoute(req, res, p) {
     // the original ward's name, photo or colours: they get the plain sign-in screen. A device that has signed in to a board before remembers it (`vboard`) and
     // asks for that board's own address instead. The one exception is a link made for one person (?i=...&e=...) that checks out: it is for this board, so it shows it.
     // Only when new boards are allowed; a site that is one ward and nothing else keeps showing it.
-    if (!u && !req._viaSlug && ALLOW_NEW_BOARDS && isDefaultTenant()) {
+    // (Not after --clean: there the original board is the Test board, and its sign-in is shown at the root with its own address filled in, so the known login just works.)
+    if (!u && !req._viaSlug && ALLOW_NEW_BOARDS && isDefaultTenant() && !CLEAN_START) {
       const sp = new URL(req.url, 'http://x').searchParams;
       if (!(sp.get('i') && sp.get('e') && inviteOk(normEmail(sp.get('e')), sp.get('i')))) return send(res, 200, { enabled: true, generic: true, user: null, backupDays: BACKUP_DAYS });
     }
-    return send(res, 200, { enabled: true, adminRoles: accountAdmins(), user: u ? publicUser(u) : null, title: db.config.title, personName: db.config.personName, personPhotoUrl: configImageUrl('person'), ...themeInfo(), backupDays: BACKUP_DAYS, needsAccessCode: !!accessCode(), slug: PLATFORM.tenants[cur().id].slug });
+    return send(res, 200, { enabled: true, adminRoles: accountAdmins(), user: u ? publicUser(u) : null, title: db.config.title, personName: db.config.personName, personPhotoUrl: configImageUrl('person'), ...themeInfo(), backupDays: BACKUP_DAYS, needsAccessCode: !!accessCode(), slug: PLATFORM.tenants[cur().id].slug, cleanStart: CLEAN_START || undefined });
   }
   if (req.method !== 'POST') return send(res, 404, { error: 'not found' });
   const b = await body(req);
@@ -5520,13 +5549,24 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { flushSave(); pr
 
 PLATFORM = openPlatform();
 upgradePlatform();
+// --clean: the original board is called Test and has one confirmed owner with a known password (see cleanDataDir).
+async function seedCleanBoard() {
+  const hash = await hashPw(CLEAN_PASSWORD);
+  PLATFORM.cleanSeed = true; savePlatform();
+  runIn(getTenant(PLATFORM.defaultTenant), () => {
+    db.config.title = CLEAN_NAME; db.config.personName = CLEAN_NAME;
+    db.users.push({ id: id(), key: crypto.randomBytes(18).toString('base64url'), email: CLEAN_EMAIL, name: CLEAN_NAME, hash, createdAt: Date.now(), verified: true, blocked: false, tv: 0, role: 'owner', admin: true });
+    save();
+  });
+}
 recoverArchiving(); clearExportTmp();
 sweepPendingBoards();
 sweepDeletedCopies();
 if (!SESSION_SECRET_FROM_ENV) console.warn('WARNING: SESSION_SECRET is not set, so a signing key is kept in DATA_DIR/session.key. Set SESSION_SECRET in the environment so no key sits beside the data.');
 for (const jobId of Object.keys(PLATFORM.erasureJobs)) runErasure(jobId);   // an erasure that was running when the server stopped carries on
-http.createServer((req, res) => handle(req, res).catch(e => { console.error(e); send(res, e && e.message === 'too large' ? 413 : 500, { error: e && e.message === 'too large' ? 'That is too large.' : 'Something went wrong' }); }))
+(CLEAN_START ? seedCleanBoard() : Promise.resolve()).then(() => http.createServer((req, res) => handle(req, res).catch(e => { console.error(e); send(res, e && e.message === 'too large' ? 413 : 500, { error: e && e.message === 'too large' ? 'That is too large.' : 'Something went wrong' }); }))
   .listen(PORT, () => {
+    if (CLEAN_START) console.log(`--clean: board "${CLEAN_NAME}" (the original board, at the root address). Sign in with ${CLEAN_EMAIL} / ${CLEAN_PASSWORD}${ACCOUNTS ? '' : '  (accounts are off: set RESEND_API_KEY to have sign-in)'}.`);
     console.log(`Visit booker on http://localhost:${PORT}${ADMIN_PASSWORD || ADMIN_ROLES ? '' : '  (admin disabled: set ADMIN_PASSWORD)'}`);
     if (ADMIN_ROLES) runIn(tenantFor(), () => {
       const n = db.users.filter(u => u.admin === true && u.email !== MASTER_ACCOUNT).length, master = findUser(MASTER_ACCOUNT);
@@ -5549,4 +5589,4 @@ http.createServer((req, res) => handle(req, res).catch(e => { console.error(e); 
     scheduleDailyReminders();
     dailyMaintenance();
     applyErasedList().catch(e => console.warn('erased list failed:', e.message));
-  });
+  })).catch(e => { console.error('could not start:', e); process.exit(1); });

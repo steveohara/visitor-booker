@@ -1,7 +1,7 @@
 'use strict';
 // Wordz in a real browser: starting a game from the sheet, playing on the board (touch, keyboard, scanning), the found list,
 // what other players can and cannot see, the end of the round, and the ordinary game screen. Chrome first, then the core flow in WebKit.
-const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, until, wait } = require('./helpers');
+const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, until, wait, openNewGame, cancelSheet } = require('./helpers');
 
 const GRID = ['P', 'L', 'A', 'N', 'S', 'R', 'E', 'T', 'O', 'D', 'I', 'C', 'X', 'Y', 'Z', 'Qu'];   // P L A N / S R E T / O D I C / X Y Z Qu
 
@@ -23,7 +23,7 @@ async function run(t, S, users, browser, label) {
   await sam.evaluate(() => [...document.querySelectorAll('.kind-seg button')].find(x => x.textContent === 'Wordz').click()); await wait(300);
   t.ok(/How the Wordz league is scored/.test(await sam.innerText('.wg-score')), `${label}: the League page has a Wordz league`);
   await sam.evaluate(() => [...document.querySelectorAll('button')].find(x => /New game/.test(x.textContent)).click()); await wait(500);
-  t.ok(await sam.$eval('.sheet .kind-seg button[aria-pressed=true]', e => e.textContent) === 'Wordz', `${label}: New game starts on the game chosen on the League page`);
+  t.ok(/Wordz/.test(await sam.innerText('.sheet h3')) && await sam.$('.sheet .kind-seg') === null, `${label}: New game is for the game chosen on the League page, with no chooser of its own`);
   t.ok(await sam.$eval('.sheet input[type=number]', e => e.value === '1' && e.offsetParent !== null), `${label}: the length defaults to 1 minute and can be changed`);
   await sam.fill('.sheet input[type=number]', '7');
   await sam.evaluate(() => [...document.querySelectorAll('.sheet label.check')].find(x => /Priya/.test(x.textContent)).querySelector('input').click());
@@ -183,25 +183,21 @@ async function run(t, S, users, browser, label) {
     // ---------- the length offered on the New game sheet: 1 minute for Wordz, 5 for the word game, and a length the host typed is kept
     const sh = await openAs(chrome, S, users.sam, { viewport: { width: 430, height: 900 }, scale: 1 });
     await sh.click('.tabs button[aria-label="Play"]'); await wait(900);
-    await sh.evaluate(() => [...document.querySelectorAll('.seg button')].find(x => x.textContent.includes('League')).click()); await wait(500);
-    const kind = label => sh.evaluate(l => [...document.querySelectorAll('.sheet .kind-seg button')].find(x => x.textContent === l).click(), label);
     const mins = () => sh.$eval('.sheet input[type=number]', e => e.value);
-    await sh.evaluate(() => [...document.querySelectorAll('button')].find(x => /^New .*game/.test(x.textContent.trim())).click()); await wait(600);
+    await openNewGame(sh, 'Word game');
     t.ok((await mins()) === '5', 'New game sheet: the word game starts at 5 minutes');
-    await kind('Wordz');
-    t.ok((await mins()) === '1', 'New game sheet: choosing Wordz offers 1 minute');
-    await kind('Word game');
-    t.ok((await mins()) === '5', 'New game sheet: and the word game goes back to 5');
-    await sh.fill('.sheet input[type=number]', '7'); await kind('Wordz');
-    t.ok((await mins()) === '7', 'New game sheet: a length the host typed is kept when the game is changed');
+    await cancelSheet(sh); await openNewGame(sh, 'Wordz');
+    t.ok((await mins()) === '1', 'New game sheet: Wordz offers 1 minute');
+    await cancelSheet(sh); await openNewGame(sh, 'Word game');
+    t.ok((await mins()) === '5', 'New game sheet: and the word game is back to 5');
     await sh.ctx.close();
 
     // ---------- the ordinary game screen, and the end result there
     await S.patchDb(d => { const x = d.games.find(y => y.id === g.id); x.deadline = Date.now() - 1000; });
     const dk = await openAs(chrome, S, users.sam, { scheme: 'dark' });
     await dk.click('.tabs button[aria-label="Play"]'); await wait(900);
-    await dk.evaluate(() => [...document.querySelectorAll('.seg button')].find(x => x.textContent.includes('Games')).click()); await wait(400);
-    await dk.evaluate(() => [...document.querySelectorAll('.wg-card')].find(c => /Finished/.test(c.innerText)).click()); await wait(900);   // finished games are listed under the live ones
+    await dk.evaluate(() => [...document.querySelectorAll('.seg button')].find(x => x.textContent.includes('Past Games')).click()); await wait(400);
+    await dk.evaluate(() => [...document.querySelectorAll('.wg-card')].find(c => /Finished/.test(c.innerText)).click()); await wait(900);   // finished games are listed under Past Games
     const txt = await dk.innerText('.wg-game');
     t.ok(/finished/.test(txt) && /Everyone's words/i.test(txt) && /No words/.test(txt), 'The finished game screen shows the result and everyone\'s words (dark mode): ' + txt.replace(/\n+/g, ' / '));
     t.ok(dk.errs.length === 0, 'no page errors on the game screen ' + dk.errs.join('|'));

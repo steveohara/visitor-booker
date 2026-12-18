@@ -3,7 +3,7 @@
 // person actually solves it (not just runs out of guesses), rather than waiting for everyone to finish or for time
 // to run out. Server-side rules first (API only, deterministic), then the sheet's checkbox and the end-of-round message
 // in a real browser.
-const { suite, startApp, call, makeUsers, asUser, dropGames, launch, openAs, wait } = require('./helpers');
+const { suite, startApp, call, makeUsers, asUser, dropGames, launch, openAs, wait, openNewGame, cancelSheet } = require('./helpers');
 
 const t = suite('Word game: race to finish');
 
@@ -42,14 +42,12 @@ const t = suite('Word game: race to finish');
     const b = await launch('chrome'); browsers.push(b);
     const sam = await openAs(b, S, users.sam, { viewport: { width: 430, height: 900 }, scale: 1 });
     await sam.click('.tabs button[aria-label="Play"]'); await wait(600);
-    await sam.evaluate(() => [...document.querySelectorAll('.seg button')].find(x => x.textContent.includes('Games')).click()); await wait(400);
-    await sam.evaluate(() => [...document.querySelectorAll('button')].find(x => /^New .*game/.test(x.textContent.trim())).click());
-    await sam.waitForSelector('.sheet .kind-seg');
+    await openNewGame(sam, 'Word game');
     t.ok(await sam.locator('.sheet label.switch', { hasText: 'End the round as soon as someone finishes it' }).isVisible(), 'the New game sheet offers the setting when Word game is chosen (the default kind)');
     t.ok(await sam.locator('.sheet label.switch', { hasText: 'End the round as soon as someone finishes it' }).locator('input').isChecked(), 'and it is ticked by default');
-    await sam.click('.sheet .kind-seg button:has-text("Wordz")'); await wait(200);
+    await cancelSheet(sam); await openNewGame(sam, 'Wordz');
     t.ok(!(await sam.locator('.sheet label.switch', { hasText: 'End the round as soon as someone finishes it' }).isVisible()), 'and hides it for a game that is not the word game');
-    await sam.click('.sheet .kind-seg button:has-text("Word game")'); await wait(200);
+    await cancelSheet(sam); await openNewGame(sam, 'Word game');
     await sam.locator('.sheet label.switch', { hasText: 'End the round as soon as someone finishes it' }).locator('input').check();
     await sam.evaluate(() => { for (const b of [...document.querySelectorAll('.sheet label.check')]) if (/Priya/.test(b.textContent) && !b.querySelector('input').checked) b.querySelector('input').click(); });
     await sam.click('.sheet button[type=submit]');

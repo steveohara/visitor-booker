@@ -5,7 +5,7 @@
 // Everything is made up, in a throwaway copy of the app: a ward called Rowan Ward, and Sam and Priya.
 const fs = require('fs');
 const path = require('path');
-const { ROOT, startApp, call, makeUsers, asUser, dropGames, launch, openAs, wait } = require('../helpers');
+const { ROOT, startApp, call, makeUsers, asUser, dropGames, launch, openAs, wait, openNewGame } = require('../helpers');
 
 const OUT = process.env.OUT || path.join(ROOT, 'help', 'src', 'assets', 'screenshots');
 fs.mkdirSync(OUT, { recursive: true });
@@ -89,8 +89,7 @@ const openCard = (page, re) => page.evaluate(src => [...document.querySelectorAl
     // ---- the New game sheet with Wordcross chosen
     const sheet = await openAs(browser, S, users.sam, { viewport: { width: 430, height: 900 }, scale: 2 });
     await sheet.click('.tabs button[aria-label="Play"]'); await wait(900);
-    await sheet.evaluate(() => [...document.querySelectorAll('button')].find(x => /New game/.test(x.textContent)).click()); await wait(700);
-    await sheet.evaluate(() => [...document.querySelectorAll('.sheet .kind-seg button')].find(x => x.textContent === 'Wordcross').click()); await wait(300);
+    await openNewGame(sheet, 'Wordcross');   // the sheet makes the game picked on the Play page
     await sheet.evaluate(() => { const b = [...document.querySelectorAll('.sheet label.check')].find(x => /Priya/.test(x.textContent)); if (b && !b.querySelector('input').checked) b.querySelector('input').click(); });
     await sheet.locator('.sheet').screenshot({ path: path.join(OUT, 'wordcross-new-game.png') }); console.log('shot wordcross-new-game');
     // ---- and with the time limit switched on, and two minutes chosen

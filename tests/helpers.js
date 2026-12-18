@@ -399,4 +399,17 @@ function makePng(file, w = 640, h = 400, pixel = (x, y) => [Math.round(255 * x /
   fs.writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]));
 }
 
-module.exports = { tenantKey, tenantDir, tenantDbFile, readTenantDb, sessionValue, FACE_STUB, PUSH_STUB, ROOT, wait, until, suite, stubServer, startApp, call, dropGames, makeUsers, approveBoard, asUser, launch, openAs, SPEECH_STUB, freePort, pushSubscriptionFor, decryptPush, pushStub, makePng };
+// The New game sheet has no game chooser of its own: it makes the game picked on the Play page, in the row of games above the league table.
+// openNewGame() picks that game (opening the League part of the Play page first, which the Play tab must already be showing) and opens the sheet.
+// The sheet must not be open already: it makes the rest of the page inert. To change game, Cancel the sheet and call this again.
+async function openNewGame(page, game = 'Word game') {
+  await page.evaluate(() => { const b = [...document.querySelectorAll('.seg button')].find(x => x.textContent.includes('League')); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); });
+  await wait(400);
+  await page.evaluate(l => [...document.querySelectorAll('.kind-seg button')].find(x => x.textContent === l).click(), game);
+  await wait(300);
+  await page.evaluate(() => [...document.querySelectorAll('button')].find(x => /^New .*game/.test(x.textContent.trim())).click());
+  await page.waitForSelector('.sheet .jn-form'); await wait(300);
+}
+const cancelSheet = async page => { await page.evaluate(() => [...document.querySelectorAll('.sheet button')].find(x => x.textContent.trim() === 'Cancel').click()); await wait(300); };
+
+module.exports = { openNewGame, cancelSheet, tenantKey, tenantDir, tenantDbFile, readTenantDb, sessionValue, FACE_STUB, PUSH_STUB, ROOT, wait, until, suite, stubServer, startApp, call, dropGames, makeUsers, approveBoard, asUser, launch, openAs, SPEECH_STUB, freePort, pushSubscriptionFor, decryptPush, pushStub, makePng };

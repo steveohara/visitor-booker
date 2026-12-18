@@ -2,7 +2,7 @@
 // Wordcross in a real browser: the New game sheet offers it, the lobby and starting the round, placing a word by
 // tapping a rack tile then a square, placing one with the arrow keys and the Place button instead (the hands-free
 // path), Play word scoring it, and Pass.
-const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, until, wait } = require('./helpers');
+const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, until, wait, openNewGame } = require('./helpers');
 
 (async () => {
   const t = suite('Wordcross UI');
@@ -20,8 +20,8 @@ const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, unt
     // ---- the New game sheet offers Wordcross, with no round-length field (there is no clock) and lobby wording
     const first = await openAs(browser, S, users.sam);
     await goPlay(first, 'Games');
-    await first.evaluate(() => [...document.querySelectorAll('button')].find(x => /New game/.test(x.textContent)).click()); await wait(500);
-    await first.evaluate(() => [...document.querySelectorAll('.sheet .kind-seg button')].find(x => x.textContent === 'Wordcross').click()); await wait(300);
+    await openNewGame(first, 'Wordcross');
+    t.ok(/Wordcross/.test(await first.innerText('.sheet h3')) && await first.$('.sheet .kind-seg') === null, 'the sheet is for the game picked on the Play page and says so, with no chooser of its own');
     t.ok(/tile-and-board word game for 2 to 4 people/.test(await first.innerText('.sheet p.muted')), 'choosing Wordcross shows its own blurb');
     t.ok(await first.$eval('.sheet input[type=number]', e => e.offsetParent === null), 'no round-length field for Wordcross');
     t.ok((await first.innerText('.sheet button[type=submit]')) === 'Create game', 'Wordcross opens a lobby, so the button says Create game, not Start game');

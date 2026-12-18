@@ -5,7 +5,7 @@
 // Everything is made up, in a throwaway copy of the app. The word in the game is fixed (edinburgh) so the pictures read well.
 const fs = require('fs');
 const path = require('path');
-const { ROOT, startApp, call, makeUsers, asUser, launch, openAs, wait, until } = require('../helpers');
+const { ROOT, startApp, call, makeUsers, asUser, launch, openAs, wait, until, openNewGame } = require('../helpers');
 
 const OUT = process.env.OUT || path.join(ROOT, 'help', 'src', 'assets', 'screenshots');
 fs.mkdirSync(OUT, { recursive: true });
@@ -23,10 +23,7 @@ const shot = async (page, name, opts = {}) => { await page.screenshot({ path: pa
     // the New game sheet with Annagram chosen and the themes to pick from
     const sheet = await openAs(browser, S, users.sam, { viewport: { width: 430, height: 1000 }, scale: 2 });
     await sheet.click('.tabs button[aria-label="Play"]'); await wait(900);
-    await sheet.evaluate(() => [...document.querySelectorAll('.seg button')].find(x => x.textContent.includes('Games')).click()); await wait(500);
-    await sheet.evaluate(() => [...document.querySelectorAll('button')].find(x => /^New .*game/.test(x.textContent.trim())).click());
-    await sheet.waitForSelector('.sheet .kind-seg');
-    await sheet.click('.sheet .kind-seg button:has-text("Annagram")'); await wait(300);
+    await openNewGame(sheet, 'Annagram');   // the sheet makes the game picked on the Play page
     await sheet.click('.sheet .ag-theme:has-text("Geography")'); await wait(200);
     await sheet.evaluate(() => { for (const b of [...document.querySelectorAll('.sheet label.check')]) if (/Priya|Tom/.test(b.textContent) && !b.querySelector('input').checked) b.querySelector('input').click(); });
     await sheet.evaluate(() => document.activeElement && document.activeElement.blur());

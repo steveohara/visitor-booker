@@ -43,7 +43,7 @@ Put the `import` lines directly under the page's front matter, with a blank line
 | Wordz | `wordz-new-game`, `wordz-board`, `wordz-menu`, `wordz-board-phone`, `wordz-game-screen`, `wordz-results`, `wordz-league` |
 | Talk board | `talk-tab`, `talk-board`, `talk-history`, `talk-invite`, `talk-invite-role`, `talk-menu` (made by `tests/screenshots/talk-menu.js`), `talk-helper-phone` |
 | Settings (Accounts and email page) | `account-settings`, `settings-sounds` (made by `tests/screenshots/settings.js`) |
-| Face gestures and head pointer | `settings-gestures`, `talk-head-pointer`, `talk-head-pointer-parked` (made by `tests/screenshots/gestures.js`, which also retakes the word game's `game-board-menu`) |
+| Face gestures and head pointer | `settings-gestures`, `settings-camera-choice` (made by `tests/screenshots/camera-choice.js`), `talk-head-pointer`, `talk-head-pointer-parked` (made by `tests/screenshots/gestures.js`, which also retakes the word game's `game-board-menu`) |
 
 ## Retaking them
 

@@ -202,6 +202,11 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .rules .ic{margin-top:1px;color:var(--accent)}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
 .nav b{font-size:15px;letter-spacing:-.01em}
+/* The Play page: League, Live Games and Past Games with New game beside them. On a phone they do not all fit one row at full size (nothing is shrunk or
+   allowed to wrap inside a button), so New game drops to the next row, at the right. */
+.play-nav{flex-wrap:wrap}
+.play-nav .seg button{white-space:nowrap}
+.play-nav > .btn{white-space:nowrap;margin:0 0 10px auto}
 .nav-today{display:flex;justify-content:center;margin:-2px 0 10px}
 .nav-today .btn{min-height:44px;padding:5px 18px}
 @media (max-width:640px){.nav-today{margin-bottom:7px}}
@@ -988,10 +993,10 @@ textarea{min-height:70px;resize:vertical}
 .tg-result.tg-best-possible{border-style:dashed;background:transparent}
 .tg-result .tg-w{font-size:22px;font-weight:850;letter-spacing:.04em;text-transform:uppercase}
 .tg-result ul{margin:4px 0 0;padding-left:20px;font-size:14px;color:var(--muted)}
-/* The New game sheet's game-kind picker: six choices now, more than comfortably fit a phone-width row at their
+/* The game-kind picker (the row of games above the league table, which also chooses the game the New game sheet makes): seven choices, more than comfortably fit a phone-width row at their
    normal, easy-to-tap size (shrinking them to fit, or letting them wrap to a second row, was tried and rejected --
    see product.md on target spacing). A single row that scrolls sideways keeps every button full size; the selected
-   one is scrolled into view by itself (see inviteSheet in index.html) so switching games never leaves the pressed
+   one is scrolled into view by itself where the page does that, so switching games never leaves the pressed
    pill out of sight. */
 .kind-seg{display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .kind-seg::-webkit-scrollbar{display:none}
@@ -1497,6 +1502,7 @@ const ICONS = {
   pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
   cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   ticket: '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>',
   sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
   chart: '<path d="M18 20V10M12 20V4M6 20v-6"/>',
@@ -2028,6 +2034,7 @@ function parseRoute(pathname) {
   if (a === 'settings' && n === 2 && SET_TABS.includes(b)) return { ...r, tab: 'settings', setTab: b };
   if (a === 'play' && n === 1) return { ...r, tab: 'play' };
   if (a === 'play' && n === 2 && b === 'games') return { ...r, tab: 'play', playTab: 'games' };
+  if (a === 'play' && n === 2 && b === 'past') return { ...r, tab: 'play', playTab: 'past' };
   if (a === 'play' && n === 3 && b === 'game' && ROUTE_ID.test(c)) return { ...r, tab: 'play', playTab: 'games', gameId: c };
   if (a === 'talk' && n === 1) return { ...r, tab: 'talk' };
   if (a === 'talk' && n === 2 && ROUTE_ID.test(b)) return { ...r, tab: 'talk', talkId: b };
@@ -2038,7 +2045,7 @@ function parseRoute(pathname) {
 // the address of what is on screen now
 function routePath() {
   if (T.id) return '/talk/' + T.id;
-  if (S.tab === 'play') return S.openGameId ? '/play/game/' + S.openGameId : S.playTab === 'games' ? '/play/games' : '/play';
+  if (S.tab === 'play') return S.openGameId ? '/play/game/' + S.openGameId : S.playTab === 'games' ? '/play/games' : S.playTab === 'past' ? '/play/past' : '/play';
   if (S.tab === 'admin') return S.adminTab && S.adminTab !== 'schedule' ? '/admin/' + S.adminTab : '/admin';
   if (S.tab === 'settings') return setTabNow() === setTabs()[0] ? '/settings' : '/settings/' + setTabNow();   // the first section is plain /settings
   return TAB_PATH[S.tab] || '/';
@@ -2146,7 +2153,7 @@ async function openGame(id) {
   try { S.game = await api('/api/game/state?id=' + encodeURIComponent(id)); } catch (ex) { S.openGameId = null; S.game = null; throw ex; }
   wcSpoken = { id: null, at: 0 }; wcAnnounce(S.game);   // opening a game starts from what has been said so far: only newer moves are read out
   jnCheck();   // whatever brought us here (the invitations bar, a game card, a bookmark) may have just joined this game, or it may be a second invitation: either way the list of outstanding ones should be current
-  S.tab = 'play'; S.playTab = 'games';
+  S.tab = 'play'; S.playTab = S.game.status === 'ended' ? 'past' : 'games';   // closing the game goes back to the list it came from: Past games for a finished one
   if (isTimedGame(S.game)) { stopGamePoll(); tgOpen(); return; }
   render();
   if (G.open) gameBoardSwitch(); else if (gameBoardWanted()) openGameBoard(); else focusGuessInput();
@@ -3340,11 +3347,20 @@ function gestureCard() {
   const gestureRows = gestureActionRows(redraw);
   GX.status = h('p', { class: 'muted', role: 'status', style: 'margin:6px 0' }, CAM.note || (CAM.on ? '' : 'Off'));
   GX.preview = h('div', { class: 'tk-previewbox' });
+  GX.using = h('p', { class: 'muted tk-note', role: 'status' }); gxUsing();
+  { const mine = GX.preview, before = CAM.devices.length;   // the list of cameras is read each time this card is drawn; if it turns out different, draw again
+    camScan().then(() => { if (GX.preview === mine && mine.isConnected && CAM.devices.length !== before) redraw(); }); }
   return h('div', { class: 'help gx-card', style: 'margin-top:0' },
     h('b', {}, 'Face gestures and head pointer'),
     h('p', { class: 'muted tk-note' }, 'Uses this device’s front camera to notice a deliberate blink, eyebrow raise, smile, pursed lips, frown or open mouth, and turns each into an action anywhere in the app: a tap, a key such as Enter or Delete, going back, or scrolling. A head pointer can move a ring around the screen for the taps. The pictures are processed on this device and never sent anywhere. These settings are kept on this device.'),
     row('Camera on this device', seg([['on', 'On'], ['off', 'Off']], () => CAM.on ? 'on' : 'off', v => { if (v === 'on') camStart().then(redraw); else { camStop(); redraw(); } }, 'Camera on this device')),
     GX.status, GX.preview,
+    CAM.devices.length > 1 ? row('Camera', h('select', { 'aria-label': 'Which camera to use for face gestures and the head pointer', onchange: e => {
+      set.cam = e.target.value; gxSave();
+      if (CAM.on) { camStop(true); camStart().then(redraw); } else redraw();
+    } }, h('option', { value: '', selected: !CAM.devices.some(d => d.deviceId === set.cam) }, 'Automatic (the front camera)'),
+      CAM.devices.map(d => h('option', { value: d.deviceId, selected: d.deviceId === set.cam }, d.label || `Camera ${d.n}`)))) : null,
+    GX.using,
     row('Tracking speed', seg([['auto', 'Automatic'], ['light', 'Lighter'], ['smooth', 'Smoother']], () => set.speed, v => { set.speed = v; gxSave(); camApplyRate(); redraw(); }, 'Tracking speed')),
     h('p', { class: 'muted tk-note' }, set.speed === 'light' ? 'Lighter looks at the face 15 times a second. It uses the least battery and keeps the iPad cool, and it is fast enough for gestures and for steering with the head.'
       : set.speed === 'smooth' ? 'Smoother looks at the face 30 times a second, which uses about twice as much battery and makes the iPad work harder. Use it if the ring feels slow to answer.'
@@ -3413,10 +3429,11 @@ const GAME_BLURBS = {
   wordz: 'A grid of 16 letters. Join touching tiles to spell as many words as you can before time runs out. Every word is recognised as you spell it.',
   anagram: 'A jumbled word of 8 letters or more from a theme you choose, with a hint. Put the letters back in order before time runs out. The quicker you solve it, the more points you get.',
   connections: 'A grid of 16 words that sort into 4 groups of 4. Race to find them all first, or untick below to play as one team instead.',
-  wordcross: 'A tile-and-board word game for 2 to 4 people, in turn: build words on a shared board from the letters you hold. There is no clock on a turn unless you set a time limit below. You start the round when everyone has joined.',
+  wordcross: 'A tile-and-board word game for 2 to 4 people, in turn: build words on a shared board from the letters you hold. Each turn has a time limit of 2 minutes, which you can change or switch off below. You start the round when everyone has joined.',
 };
 // Wordcross only: the time limits the host can choose for each turn, in seconds (the server accepts 10 seconds to a day), as short words for the buttons and full words for a screen reader.
 const WC_TURN_CHOICES = [[30, '30 sec', '30 seconds'], [60, '1 min', '1 minute'], [120, '2 min', '2 minutes'], [300, '5 min', '5 minutes'], [600, '10 min', '10 minutes'], [1800, '30 min', '30 minutes'], [3600, '1 hour', '1 hour'], [86400, '1 day', '1 day']];
+const WC_TURN_DEFAULT = 120;   // the time limit the New game form starts on, in seconds (2 minutes)
 const WC_TURN_GRACE_MS = 2000;   // the same as the server's: a move already on its way is still accepted for this long after the clock reaches zero
 function wcLimitWords(s) {   // 120 -> '2 minutes', for the lobby and the rules
   if (s < 60) return plural(s, 'second', 'seconds');
@@ -3459,11 +3476,10 @@ function lastGroup() {
 function inviteSheet() {
   const players = S.players || [];
   const picked = new Set();
-  let type = GAME_KINDS[S.leagueGame] ? S.leagueGame : 'word';   // the game picked on the League page is the one offered here
+  const type = GAME_KINDS[S.leagueGame] ? S.leagueGame : 'word';   // the game picked on the Play page (the row of games above the league) is the game made here; there is no second chooser
   const hasLobby = k => k === 'letters' || k === 'numbers' || k === 'connections' || k === 'wordcross';   // these open a lobby; the clock only starts when the host presses Start
   const goLabel = k => hasLobby(k) ? 'Create game' : timesLength(k) ? 'Start game' : 'Create game';
-  let edited = false;   // once the host has typed a length, choosing another game does not change it
-  const minutes = h('input', { type: 'number', min: 1, max: 180, value: GAME_MINUTES[type] || 5, inputmode: 'numeric', oninput: () => { edited = true; } });
+  const minutes = h('input', { type: 'number', min: 1, max: 180, value: GAME_MINUTES[type] || 5, inputmode: 'numeric' });
   const minutesLabel = h('label', { style: 'margin-top:8px;' + (timesLength(type) ? '' : 'display:none') }, 'Round length (minutes)', minutes);
   const blurb = h('p', { class: 'muted', style: 'margin:0 0 8px;font-size:13.5px' }, GAME_BLURBS[type]);
   // Annagram only: the host chooses the theme the word comes from (the last one used is remembered on this device)
@@ -3486,27 +3502,19 @@ function inviteSheet() {
   // keep playing until time runs out.
   const race = h('input', { type: 'checkbox', checked: true });
   const raceLabel = h('label', { class: 'switch', style: 'margin-top:8px;' + (type === 'word' || type === 'anagram' ? '' : 'display:none') }, race, 'End the round as soon as someone finishes it');
-  // Wordcross only: an optional time limit for each turn. Off by default (there is no clock on a turn); a turn that runs out counts as a pass.
+  // Wordcross only: a time limit for each turn. On by default at 2 minutes (the host can untick it for no clock); a turn that runs out counts as a pass.
   // The times are buttons, not a typed number or a pop-up list, so they work with a finger, a head pointer or a switch.
-  let wcSecs = 300;
-  const wcLimit = h('input', { type: 'checkbox', onchange: () => { wcTurnBox.style.display = wcLimit.checked ? '' : 'none'; roomy(); } });
+  let wcSecs = WC_TURN_DEFAULT;
+  const wcLimit = h('input', { type: 'checkbox', checked: true, onchange: () => { wcTurnBox.style.display = wcLimit.checked ? '' : 'none'; roomy(); } });
   const wcLimitLabel = h('label', { class: 'switch', style: 'margin-top:8px;' + (type === 'wordcross' ? '' : 'display:none') }, wcLimit, 'Limit the time for each turn');
   const wcTurnBtns = WC_TURN_CHOICES.map(([secs, short, full]) => h('button', { type: 'button', 'aria-pressed': secs === wcSecs, 'aria-label': full, 'data-secs': secs, onclick: () => {
     wcSecs = secs; wcTurnBtns.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.secs) === secs)));
   } }, short));
-  const wcTurnBox = h('div', { class: 'wc-turn', style: 'display:none' },
+  const wcTurnBox = h('div', { class: 'wc-turn', style: type === 'wordcross' ? '' : 'display:none' },
     h('div', { class: 'seg wc-turn-seg', role: 'group', 'aria-label': 'Time for each turn' }, wcTurnBtns),
     h('p', { class: 'muted', style: 'margin:0 0 6px;font-size:13px' }, 'A turn that runs out counts as a pass.'));
   const go = h('button', { class: 'btn primary', type: 'submit' }, goLabel(type));
   const err = h('p', { class: 'auth-err', role: 'alert' });
-  const kindsLabel = h('b', { id: 'jn-kind-label' }, 'Choose a game');
-  const kinds = h('div', { class: 'seg kind-seg', role: 'group', 'aria-labelledby': 'jn-kind-label' }, Object.entries(GAME_KINDS).map(([k, label]) =>
-    h('button', { type: 'button', 'aria-pressed': k === type, onclick: () => {
-      type = k; if (!edited && GAME_MINUTES[k]) minutes.value = GAME_MINUTES[k]; blurb.textContent = GAME_BLURBS[k]; minutesLabel.style.display = timesLength(k) ? '' : 'none'; themeBox.style.display = k === 'anagram' ? '' : 'none'; maxMistakesLabel.style.display = k === 'connections' ? '' : 'none'; competitiveLabel.style.display = k === 'connections' ? '' : 'none'; raceLabel.style.display = k === 'word' || k === 'anagram' ? '' : 'none'; wcLimitLabel.style.display = k === 'wordcross' ? '' : 'none'; wcTurnBox.style.display = k === 'wordcross' && wcLimit.checked ? '' : 'none'; roomy(); go.textContent = goLabel(k);
-      kinds.querySelectorAll('button').forEach(btn => btn.setAttribute('aria-pressed', String(btn === kinds._btns[k])));
-      if (k === 'anagram') requestAnimationFrame(() => themeBtnsByKey[theme]?.scrollIntoView({ inline: 'center', block: 'nearest' }));
-    } }, label)));
-  kinds._btns = Object.fromEntries(Object.keys(GAME_KINDS).map((k, i) => [k, kinds.children[i]]));
   // The people to invite: in alphabetical order (capitals ignored), with a search box that only filters this list on the device. Anyone who was in
   // the game before this one starts ticked, so a group can play on without choosing everyone again. Ticks stay when a search hides someone.
   const sorted = players.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
@@ -3538,8 +3546,7 @@ function inviteSheet() {
       openGame(r.id);
     } catch (ex) { err.textContent = ex.message; go.disabled = false; go.textContent = goLabel(type); }
   } },
-    h('h3', {}, 'New game'),
-    h('div', { style: 'margin-top:8px' }, kindsLabel, h('div', { style: 'margin-top:4px' }, kinds)), blurb,
+    h('h3', {}, 'New game: ' + GAME_KINDS[type]), blurb,
     themeBox,
     minutesLabel,
     maxMistakesLabel,
@@ -3550,9 +3557,9 @@ function inviteSheet() {
     inviteWrap = h('div', { class: 'jn-invite-wrap', style: `margin-top:8px;--jn-floor:${floorPx(players.length)}px` }, h('b', {}, 'Invite'), h('div', { class: 'jn-invite-inner', style: 'margin-top:4px' }, rows)),
     err,
     h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), go));
+  roomy();   // Wordcross can already be the chosen game, with its time limit on
   const close = sheet(form);
-  requestAnimationFrame(() => kinds._btns[type]?.scrollIntoView({ inline: 'center', block: 'nearest' }));   // the kind picker scrolls sideways now (seven games); start on whichever one is already chosen, not wherever the row happens to start
-  if (type === 'anagram') requestAnimationFrame(() => themeBtnsByKey[theme]?.scrollIntoView({ inline: 'center', block: 'nearest' }));   // same for the theme row, if Annagram is already the chosen game when the sheet opens
+  if (type === 'anagram') requestAnimationFrame(() => themeBtnsByKey[theme]?.scrollIntoView({ inline: 'center', block: 'nearest' }));   // the theme row scrolls sideways: start on the chosen theme
 }
 // A row of 5 letter tiles for one guess, coloured by the per-letter result (or blank/grey while the game is still live
 // and it's not your own guess being shown).
@@ -4177,6 +4184,7 @@ function leagueView() {
   const game = S.leagueGame || 'word', L = (S.leagues || {})[game] || { rows: [], scoring: null }, rows = L.rows;
   const pick = h('div', { class: 'seg kind-seg', role: 'group', 'aria-label': 'League for' }, Object.entries(GAME_KINDS).map(([k, label]) =>
     h('button', { type: 'button', 'aria-pressed': k === game, onclick: () => { S.leagueGame = k; render(); } }, label)));
+  requestAnimationFrame(() => { const on = pick.querySelector('[aria-pressed=true]'); if (on && pick.isConnected) on.scrollIntoView({ inline: 'center', block: 'nearest' }); });   // the row scrolls sideways (seven games) and picks the game New game makes: keep the chosen one in sight after a redraw
   const since = S.leagueSince ? h('p', { class: 'muted', style: 'margin:0 0 8px;font-size:13.5px' }, `Counting rounds finished since ${new Date(S.leagueSince).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}.`) : null;
   const table = !rows.length ? h('p', { class: 'muted' }, 'No finished games yet. Play one to appear on the league table!')
     : h('table', { class: 'wg-league' },
@@ -4424,8 +4432,9 @@ function playView() {
   const live = games.filter(g => g.status !== 'ended'), ended = games.filter(g => g.status === 'ended');
   const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Word game section' },
     h('button', { 'aria-pressed': S.playTab === 'league', onclick: () => { S.playTab = 'league'; render(); } }, ic('award'), 'League'),
-    h('button', { 'aria-pressed': S.playTab === 'games', onclick: () => { S.playTab = 'games'; render(); } }, ic('ticket'), 'Games'));
-  const bar = h('div', { class: 'nav' }, seg, h('button', { class: 'btn primary small', onclick: inviteSheet }, ic('award'), ' New game'));
+    h('button', { 'aria-pressed': S.playTab === 'games', onclick: () => { S.playTab = 'games'; render(); } }, ic('ticket'), 'Live Games'),
+    h('button', { 'aria-pressed': S.playTab === 'past', onclick: () => { S.playTab = 'past'; render(); } }, ic('clock'), 'Past Games'));
+  const bar = h('div', { class: 'nav play-nav' }, seg, h('button', { class: 'btn primary small', onclick: inviteSheet }, ic('award'), ' New game'));
   if (S.playTab === 'games') {
     const inGame = games.some(g => g.status !== 'ended' && g.players[S.user.id] && !g.players[S.user.id].finishedAt && !g.players[S.user.id].done);
     const open = S.openGames || [];
@@ -4434,8 +4443,11 @@ function playView() {
       h('div', { class: 'h-section' }, 'Games you can join'),
       inGame && open.length ? h('p', { class: 'muted', style: 'margin:0 0 8px;font-size:14px' }, 'You are in a game, so you cannot join another one until you leave it.') : null,
       open.length ? open.map(o => openGameCard(o, inGame)) : h('p', { class: 'muted', style: 'margin:0 0 8px;font-size:14px' }, 'No one else is playing right now. When someone starts a game, you will see it here and can ask to join.'),
-      ended.length ? [h('div', { class: 'h-section' }, 'Recent games'), ended.slice(0, 8).map(gameCard)] : null,
       !games.length ? h('div', { class: 'empty-state' }, illus('ticket'), h('b', {}, 'No games yet'), 'Start one above and invite other registered visitors.') : null));
+  }
+  if (S.playTab === 'past') {
+    return h('div', {}, bar, h('div', { class: 'list' },
+      ended.length ? ended.map(gameCard) : h('div', { class: 'empty-state' }, illus('ticket'), h('b', {}, 'No past games yet'), 'Games that have finished will be listed here.')));
   }
   return h('div', {}, bar, h('div', { class: 'list' }, leagueView()));
 }
@@ -5066,7 +5078,7 @@ function makeGestureEngine(fire) {
     },
   };
 }
-const CAM = { on: false, lm: null, stream: null, video: null, engine: null, faceAt: 0, vals: {}, due: 0, frameGap: 0, lastVT: -1, note: '', flash: '', busy: false, retry: null, muteT: null, watch: null, frameAt: 0, cost: 0, halve: false, idle: false, done: 0, since: 0, rate: 0 };
+const CAM = { devices: [], devId: '', label: '', on: false, lm: null, stream: null, video: null, engine: null, faceAt: 0, vals: {}, due: 0, frameGap: 0, lastVT: -1, note: '', flash: '', busy: false, retry: null, muteT: null, watch: null, frameAt: 0, cost: 0, halve: false, idle: false, done: 0, since: 0, rate: 0 };
 // Only one thing can use the iPad's front camera at a time, and the iPad's own Head Tracking and Eye Tracking use it too. When they (or another app) take it,
 // the page cannot share it. So that is treated as an ordinary state: the board says why, the choice to have the camera on is kept, and the page tries again
 // every few seconds, so face gestures start again by themselves as soon as the camera is free.
@@ -5104,7 +5116,7 @@ function gxScreen() {
   return null;
 }
 const GX_REARM = 0.85;   // a gesture can fire again once it has dropped below 85% of its level (see the engine)
-const gxDefaults = () => ({ on: false, hold: 450, speed: 'auto',
+const gxDefaults = () => ({ on: false, hold: 450, speed: 'auto', cam: '',   // cam: the camera chosen in Settings (its device id), or '' for Automatic
   map: { blink: 'tap', brow: 'none', smile: 'enter', pucker: 'delete', frown: 'none', mouth: 'none' },
   thr: { blink: 0.6, brow: 0.5, smile: 0.6, pucker: 0.6, frown: 0.3, mouth: 0.5 },
   over: Object.fromEntries(Object.keys(GX_SCREENS).map(s => [s, { blink: 'use', brow: 'use', smile: 'use', pucker: 'use', frown: 'use', mouth: 'use' }])) });
@@ -5122,6 +5134,7 @@ function gxLoad() {
   }
   d.on = n.on === true;
   if (CAM_SPEEDS.includes(n.speed)) d.speed = n.speed;
+  if (typeof n.cam === 'string' && n.cam.length <= 300) d.cam = n.cam;
   d.hold = Math.round(num(n.hold, 150, 2000, d.hold));
   for (const k of Object.keys(d.map)) {
     if (n.map && GX_ACTIONS[n.map[k]]) d.map[k] = n.map[k];
@@ -5168,11 +5181,58 @@ function camLookRate(now) {
 // What the camera is asked for. The picture stays 640 x 480: a smaller one hardly saves anything (the model shrinks it itself) and gives it less to see
 // with at the distance a tablet on a stand is used. The frame rate is only a request, to spare the camera's own work, and camLoop never looks more
 // often than camLookRate allows whatever the camera sends. The same list is used again by camApplyRate, because applying only a frame rate would reset the rest.
-const camConstraints = () => ({ facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: camRate() } });
+// Which camera: the one chosen in Settings, else the front-facing one (facingMode), and camOpen then checks the browser's pick against the cameras' names.
+// With a camera named, facingMode is left out, so the two cannot disagree about which one is wanted.
+const camConstraints = id => ({ ...(id ? { deviceId: { exact: id } } : { facingMode: 'user' }), width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: camRate() } });
 function camApplyRate() {
   const track = CAM.stream && CAM.stream.getVideoTracks()[0];
-  if (track && track.applyConstraints) track.applyConstraints(camConstraints()).catch(() => {});
+  if (track && track.applyConstraints) track.applyConstraints(camConstraints(CAM.devId)).catch(() => {});
 }
+// The cameras this device has (a computer or a bedside terminal may have several: a built-in one, an infrared one for sign-in, a document camera,
+// a virtual one). Names are only given once the camera has been allowed, so before that they are blank and the list says "Camera 1", "Camera 2".
+async function camScan() {
+  try {
+    const all = await navigator.mediaDevices.enumerateDevices();
+    CAM.devices = all.filter(d => d.kind === 'videoinput').map((d, i) => ({ deviceId: d.deviceId, label: d.label || '', n: i + 1 }));
+  } catch { CAM.devices = []; }
+  return CAM.devices;
+}
+// Left alone, the browser may start the wrong camera (its first one, which can be an infrared or a rear or a virtual camera). With no camera chosen in
+// Settings, a camera whose name says it faces the user is preferred, and one whose name says it is infrared, depth, rear or virtual is not.
+const CAM_NOT_FRONT = /\b(ir|infra-?red|depth|tof|rear|back|environment|virtual|obs|ndi|screen|document|visuali[sz]er)\b/i, CAM_FRONT = /\b(front|user|facetime|face|integrated|built-?in|internal|webcam)\b/i;
+const camScore = label => (CAM_NOT_FRONT.test(label) ? -2 : 0) + (CAM_FRONT.test(label) ? 1 : 0);
+function camBetter(haveId) {   // the id of a camera that looks more like the front one than the one now open, or ''
+  const have = CAM.devices.find(d => d.deviceId === haveId);
+  let best = null;
+  for (const d of CAM.devices) if (d.label && (!best || camScore(d.label) > camScore(best.label))) best = d;
+  return best && have && have.label && camScore(best.label) > camScore(have.label) ? best.deviceId : '';
+}
+// Opens the camera. The chosen one if there is a choice; otherwise the browser's front camera, and if the names then show that it was handed a
+// worse one (infrared, rear, virtual) and a better one exists, that one instead. Also puts a camera that was left zoomed in back to its widest.
+async function camOpen() {
+  // A camera is only reliably chosen with "exact" (an "ideal" id is ignored by Chrome), so one that has been unplugged since is refused: then the front camera is used.
+  const open = async id => {
+    try { return await navigator.mediaDevices.getUserMedia({ video: camConstraints(id), audio: false }); }
+    catch (ex) { if (id && ex && (ex.name === 'OverconstrainedError' || ex.name === 'NotFoundError')) return navigator.mediaDevices.getUserMedia({ video: camConstraints(''), audio: false }); throw ex; }
+  };
+  let stream = await open(GX.set.cam);
+  await camScan();   // names are known now that the camera is allowed
+  let track = stream.getVideoTracks()[0], have = track.getSettings && track.getSettings().deviceId;
+  const better = GX.set.cam ? '' : camBetter(have);
+  if (better) {
+    stream.getTracks().forEach(t => t.stop());
+    try { stream = await open(better); } catch { stream = await open(''); }
+    track = stream.getVideoTracks()[0]; have = track.getSettings && track.getSettings().deviceId;
+  }
+  CAM.devId = have || GX.set.cam || '';
+  CAM.label = (CAM.devices.find(d => d.deviceId === have) || {}).label || track.label || '';
+  try {   // only where the camera says it can zoom (and the browser lets the page ask): a camera left zoomed in shows only a blur of colour
+    const caps = track.getCapabilities ? track.getCapabilities() : {};
+    if (caps.zoom && Number.isFinite(caps.zoom.min)) await track.applyConstraints({ advanced: [{ zoom: caps.zoom.min }] });
+  } catch {}
+  return stream;
+}
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => { camScan().then(() => { if (GX.preview && GX.preview.isConnected) render(); }); });
 async function camStart() {
   if (CAM.on) return;
   CAM.on = true; if (!GX.set.on) { GX.set.on = true; gxSave(); }
@@ -5186,9 +5246,9 @@ async function camStart() {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('The camera needs a secure (https) connection.');
     // The camera is asked for first: that is quick, and says at once if something else has it, so a busy camera does not make the page load the
     // face-tracking model again and again while it waits.
-    const stream = await navigator.mediaDevices.getUserMedia({ video: camConstraints(), audio: false });
+    const stream = await camOpen();
     if (!current()) { stream.getTracks().forEach(t => t.stop()); return; }   // switched off or taken while waiting: let this camera go at once
-    CAM.stream = stream;
+    CAM.stream = stream; gxUsing();
     // The camera itself is on from here (that is what the device's own camera light shows). What is left is loading the face-tracking
     // model, which is a one-off download of several megabytes the first time and otherwise a WebAssembly start-up: on some iPads this
     // takes a few seconds, so the message says so instead of still saying "starting", which would read as stuck.
@@ -5258,10 +5318,16 @@ function camStop(keepPref) {
   try { CAM.stream?.getTracks().forEach(t => t.stop()); } catch {}
   try { CAM.lm?.close(); } catch {}
   CAM.video?.remove();
-  headStop(keepPref);
+  headStop(keepPref); gxUsing();
   Object.assign(CAM, { lm: null, stream: null, video: null, engine: null, vals: {}, faceAt: 0, due: 0, frameGap: 0, lastVT: -1, cost: 0, halve: false, idle: false, done: 0, since: 0, rate: 0 });
   if (!keepPref) camNote('');
   camPaint();
+}
+// Which camera is in use, said under the picture when this device has more than one.
+function gxUsing() {
+  const el = GX.using; if (!el) return;
+  const on = CAM.devices.length > 1 && CAM.on && CAM.label;
+  el.hidden = !on; el.textContent = on ? `Using: ${CAM.label}. If the picture is not a face, choose another camera.` : '';
 }
 function camNote(t) {
   CAM.note = t; camPaint();
@@ -8719,6 +8785,7 @@ async function boot() {
       } catch {}
     }
   }
+  if (me.cleanStart && me.slug) ls.set('vboard', me.slug);   // started with --clean (development): the board to sign in to is this one, not one remembered from an earlier run
   applyTheme(me);   // the colours and background picture, before the sign-in screen or the app is drawn
   S.accounts = !!me.enabled; S.adminRoles = !!me.adminRoles;
   if (me.enabled) {

@@ -9,6 +9,9 @@ The site holds real people's names, emails, phone numbers, pictures and, on the 
   change needs it.
 - Do not use the real `db.json` for screenshots, examples or tests. Do not paste real data into docs, commits or chat.
 - Do not commit unless asked. The developer commits. Leave changes in the working tree and list what changed.
+- **`node server.js --clean`** empties `DATA_DIR` on purpose (development only, see README, Running from IntelliJ). It moves the first real data to
+  `DATA_DIR.before-clean-<time>` and refuses under `NODE_ENV=production` or a `PUBLIC_URL` that is not this machine. Never add `--clean` to
+  `ecosystem.config.js`, the Dockerfile, `deploy.sh` or any server's start command, and never run it against a real `DATA_DIR`.
 
 ## Privacy
 

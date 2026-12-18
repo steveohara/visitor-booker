@@ -30,8 +30,9 @@ async function visit(b, S, uid, { vp, pref = {}, gameId, enter = true } = {}) {
   await ctx.addInitScript(p => { try { if (!sessionStorage.getItem('__i')) { sessionStorage.setItem('__i', '1'); for (const [k, v] of Object.entries(p)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } } catch {} }, pref);
   const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load resource|^INFO:/.test(m.text())) p.errs.push(m.text()); }); p.ctx = ctx; p.S = S;
   await p.goto(S.base + '/'); await p.waitForSelector('.tabs'); await p.click('.tabs button[aria-label="Play"]'); await p.waitForSelector('text=New game');
-  await p.evaluate(() => { const x = [...document.querySelectorAll('.seg button')].find(y => /Games/.test(y.textContent)); x && x.click(); }); await wait(300);
-  if (enter) { const idx = (await api(p, '/api/game/mine')).games.findIndex(g => g.id === gameId); await p.click(`.wg-card >> nth=${idx}`); await p.waitForSelector('.wg-game'); }
+  const all = (await api(p, '/api/game/mine')).games, mineG = all.find(g => g.id === gameId), pastOne = !!mineG && mineG.status === 'ended';   // a finished game is listed under Past Games, a live one under Live Games
+  await p.evaluate(past => { const x = [...document.querySelectorAll('.seg button')].find(y => past ? /Past Games/.test(y.textContent) : /Live Games/.test(y.textContent)); x && x.click(); }, pastOne); await wait(300);
+  if (enter) { const idx = all.filter(g => (g.status === 'ended') === pastOne).findIndex(g => g.id === gameId); await p.click(`.wg-card >> nth=${idx}`); await p.waitForSelector('.wg-game'); }
   return p;
 }
 const myGames = async p => (await api(p, '/api/game/mine')).games;

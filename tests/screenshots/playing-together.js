@@ -63,6 +63,7 @@ const closeBoard = async page => { await page.click('.gk .tk-btn:has-text("Close
     await goGames(tom);
     await tom.waitForSelector('.jn-open'); await wait(500);
     const top = await tom.$eval('.jn-open', e => e.getBoundingClientRect().top + window.scrollY);
+    await tom.mouse.move(2, 600); await wait(600);   // off the Play tab, so its tooltip is not in the picture
     await shot(tom, 'games-you-can-join', { clip: { x: 0, y: Math.max(0, top - 150), width: 430, height: 640 } });
     await tom.ctx.close();
 
@@ -70,6 +71,7 @@ const closeBoard = async page => { await page.click('.gk .tk-btn:has-text("Close
     const sam = await openAs(browser, S, users.sam, { viewport: { width: 430, height: 1000 }, scale: 2 });
     await goGames(sam);
     await sam.waitForSelector('.jn-note'); await wait(500);
+    await sam.mouse.move(2, 900); await wait(600);
     await shot(sam, 'play-games', { clip: { x: 0, y: 0, width: 430, height: 880 } });
 
     // the game screen behind the board: who is asking, and the two answers

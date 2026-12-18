@@ -3,7 +3,7 @@
 // not become scrollable past its own content. Before the fix, a long invite list made the whole sheet's scrollable
 // range run far past where the title and the Cancel/Create buttons actually are, so scrolling down landed on a
 // blank sheet with nothing on screen and no way to tell where the real content went.
-const { suite, startApp, makeUsers, launch, openAs, wait } = require('./helpers');
+const { suite, startApp, makeUsers, launch, openAs, wait, openNewGame, cancelSheet } = require('./helpers');
 
 (async () => {
   const t = suite('New game sheet: nothing scrolls out of view');
@@ -52,7 +52,7 @@ const { suite, startApp, makeUsers, launch, openAs, wait } = require('./helpers'
 
       // The Wordcross time limit adds a switch and a row of buttons to the form. With that on, the list of people to invite must not be squeezed out
       // of sight (it once shrank to nothing on a short screen): at least three people stay in view, the sheet scrolls to the buttons, and the whole list can still be reached.
-      await page.evaluate(() => [...document.querySelectorAll('.sheet .kind-seg button')].find(x => x.textContent === 'Wordcross').click());
+      await cancelSheet(page); await openNewGame(page, 'Wordcross');   // the sheet makes the game picked on the Play page
       await page.locator('.sheet label.switch', { hasText: 'Limit the time for each turn' }).locator('input').check(); await wait(300);
       const lim = await page.evaluate(() => { const s = document.querySelector('.sheet'), l = document.querySelector('.jn-list'), r = e => e.getBoundingClientRect();
         return { listH: r(l).height, rows: [...l.querySelectorAll('label.check')].filter(x => r(x).bottom <= r(l).bottom + 1 && r(x).top >= r(l).top - 1).length, range: s.scrollHeight - s.clientHeight, canScroll: getComputedStyle(s).overflowY !== 'visible' }; });

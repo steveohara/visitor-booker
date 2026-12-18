@@ -7,6 +7,7 @@
 *.db
 
 /data/
+/data.before-clean-*/
 /pictures/
 /node_modules/
 # Written fresh by deploy.sh each time it ships the app (see deploy.sh and APP_VERSION in server.js); never committed.

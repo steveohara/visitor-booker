@@ -3,7 +3,7 @@
 // and connecting them, what a teammate sees update on their own screen, a wrong guess, and the end of the round.
 const fs = require('fs');
 const path = require('path');
-const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, until, wait } = require('./helpers');
+const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, until, wait, openNewGame } = require('./helpers');
 
 async function run(t, S, users, browser, label) {
   const as = k => asUser(users[k]);
@@ -16,8 +16,7 @@ async function run(t, S, users, browser, label) {
   await dropGames(S, users.sam);
   const sam0 = await openAs(browser, S, users.sam);
   await goPlay(sam0, 'Games');
-  await sam0.evaluate(() => [...document.querySelectorAll('button')].find(x => /New game/.test(x.textContent)).click()); await wait(500);
-  await sam0.evaluate(() => [...document.querySelectorAll('.sheet .kind-seg button')].find(x => x.textContent === 'Connections').click()); await wait(300);
+  await openNewGame(sam0, 'Connections');
   const mistakesField = () => sam0.$$eval('.sheet label', ls => { const l = ls.find(x => /Mistakes allowed|Mistakes the team/.test(x.textContent)); return l && l.querySelector('input').value; });
   t.ok((await mistakesField()) === '4', `${label}: Connections offers a mistake limit, defaulting to 4`);
   t.ok(await sam0.$eval('.sheet button[type=submit]', e => e.textContent) === 'Create game', `${label}: Connections opens a lobby, so the button says Create game`);

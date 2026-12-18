@@ -6,6 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "start:clean": "node server.js --clean",
     "vendor": "node scripts/vendor.js",
     "test": "node tests/run-all.js"
   },

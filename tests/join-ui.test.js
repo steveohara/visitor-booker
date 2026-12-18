@@ -1,7 +1,7 @@
 'use strict';
 // Starting, finding, asking to join, letting people in and leaving games, in a real browser: the invitation list (alphabetical, searchable, the
 // last game's people ticked), the games you can ask to join, the "let them in" panel, and leaving by closing a game.
-const { suite, startApp, call, makeUsers, asUser, launch, openAs, wait, until, dropGames } = require('./helpers');
+const { suite, startApp, call, makeUsers, asUser, launch, openAs, wait, until, dropGames, openNewGame } = require('./helpers');
 
 async function run(t, S, users, browser, label) {
   const as = k => asUser(users[k]), id = k => users[k].id;
@@ -14,7 +14,7 @@ async function run(t, S, users, browser, label) {
     await p.click('.tabs button[aria-label="Play"]'); await p.waitForSelector('.seg'); await wait(500);
     await p.evaluate(n => [...document.querySelectorAll('.seg button')].find(x => x.textContent.includes(n)).click(), seg); await wait(500);
   };
-  const newGameSheet = async p => { await p.evaluate(() => [...document.querySelectorAll('button')].find(x => /^New .*game/.test(x.textContent.trim())).click()); await p.waitForSelector('.sheet .jn-search'); await wait(300); };
+  const newGameSheet = async (p, game = 'Wordz') => { await openNewGame(p, game); await p.waitForSelector('.sheet .jn-search'); };   // the sheet makes the game picked on the Play page
   const listed = p => p.$$eval('.sheet .jn-list label.check', e => e.filter(x => !x.hidden).map(x => x.querySelector('.jn-name').textContent.trim()));
   const ticked = p => p.$$eval('.sheet .jn-list label.check input:checked', e => e.map(x => x.parentElement.querySelector('.jn-name').textContent.trim()));
   const facts = (p, name) => p.evaluate(n => { const row = [...document.querySelectorAll('.sheet .jn-list label.check')].find(x => x.querySelector('.jn-name').textContent.trim() === n); return { chips: [...row.querySelectorAll('.jn-stats [aria-hidden]')].map(x => x.textContent.trim()), words: row.querySelector('.jn-stats').title, height: Math.round(row.getBoundingClientRect().height) }; }, name);
@@ -75,7 +75,7 @@ async function run(t, S, users, browser, label) {
   await sam.evaluate(() => document.querySelector('.sheet .jn-list label.check:not([hidden]) input').click());
   await sam.fill('.sheet .jn-search', 'zoe');
   t.ok((await ticked(sam)).join() === 'Adam Brown,bea Clarke,Charlie Day', `${label}: people ticked while the list was filtered are still ticked`);
-  await sam.click('.sheet .kind-seg button:has-text("Wordz")'); await sam.fill('.sheet input[type=number]', '30');
+  await sam.fill('.sheet input[type=number]', '30');
   await sam.click('.sheet button[type=submit]');
   await sam.waitForSelector('.gk .tk-key.bogtile', { timeout: 8000 });
   const first = (await mine('sam'))[0];
@@ -103,6 +103,7 @@ async function run(t, S, users, browser, label) {
   await again.evaluate(() => document.querySelector('.sheet .jn-list label.check input:checked').click());
   t.ok((await ticked(again)).join() === 'Charlie Day', `${label}: any of them can be unticked`);
   await again.click('.sheet button:has-text("Cancel")'); await wait(500);
+  await again.evaluate(() => [...document.querySelectorAll('.seg button')].find(x => x.textContent.includes('Past Games')).click()); await wait(500);   // the sheet was opened from the League part of the Play page; the game that has finished is under Past Games
   // the New game button on a finished game does the same
   await card(again, 'Your Wordz'); await again.waitForSelector('.gk, .wg-game'); await wait(800);
   if (await again.$('.gk')) { await closeBoard(again); }
@@ -177,7 +178,6 @@ async function run(t, S, users, browser, label) {
   t.ok(await until(async () => /You are in a game, so you cannot join another one until you leave it/.test(await zoe.innerText('body')), 8000), `${label}: while in a game, the list says you cannot join another one`);
   t.ok(await zoe.$$eval('.jn-open button', e => e.length > 0 && e.every(b => b.disabled)), `${label}: and the Ask to join buttons are switched off`);
   await newGameSheet(zoe);
-  await zoe.click('.sheet .kind-seg button:has-text("Wordz")');
   await zoe.click('.sheet button[type=submit]'); await wait(800);
   t.ok(/already in a game/.test(await zoe.innerText('.sheet .auth-err')), `${label}: starting a new game says you are already in one: ${await zoe.innerText('.sheet .auth-err')}`);
   await zoe.ctx.close();
@@ -206,7 +206,7 @@ async function run(t, S, users, browser, label) {
   await post('charlie', '/api/game/start', { id: lobby.id });
   await S.patchDb(d => { const x = d.games.find(y => y.id === lobby.id); x.deadline = Date.now() - 1000; });
   const fin = await openAs(browser, S, users.charlie, { viewport: view, scale: 1 });
-  await goPlay(fin); await card(fin, 'Your Letters'); await fin.waitForSelector('.wg-game button:has-text("All games"), .nav button:has-text("All games")');
+  await goPlay(fin); await fin.evaluate(() => [...document.querySelectorAll('.seg button')].find(x => x.textContent.includes('Past Games')).click()); await wait(400); await card(fin, 'Your Letters'); await fin.waitForSelector('.wg-game button:has-text("All games"), .nav button:has-text("All games")');
   await fin.click('button:has-text("All games")'); await wait(900);
   t.ok(await fin.$('.sheet') === null && await fin.$('.tabs') !== null, `${label}: a finished game closes straight away, without asking`);
   t.ok((await names('charlie', lobby.id)).includes('Charlie Day'), `${label}: and its results keep everyone who played`);
