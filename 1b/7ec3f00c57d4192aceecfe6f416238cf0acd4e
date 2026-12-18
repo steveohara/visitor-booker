@@ -1,0 +1,88 @@
+.dockerignore
+  h_32373f709924d7 3
+.gitignore
+  h_32373f709924d7 10
+.kiro/steering/product.md
+  h_32373f709924d7 46,49
+.kiro/steering/safety-and-data.md
+  h_32373f709924d7 12-14
+README.md
+  h_32373f709924d7 56-66,89,96-97,128,195-198,215,219-221,338-339,595
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 46
+help/src/content/docs/annagram.mdx
+  h_32373f709924d7 23,33,36
+help/src/content/docs/connections.mdx
+  h_32373f709924d7 27,36,39
+help/src/content/docs/countdown-games.mdx
+  h_32373f709924d7 29-30,32,39
+help/src/content/docs/face-gestures.mdx
+  h_32373f709924d7 7,52-67,320-321
+help/src/content/docs/index.mdx
+  h_32373f709924d7 67
+help/src/content/docs/playing-together.mdx
+  h_32373f709924d7 22-24,60
+help/src/content/docs/word-game.mdx
+  h_32373f709924d7 22-26,30
+help/src/content/docs/wordcross.mdx
+  h_32373f709924d7 3,18-20,28-29,35,42-45,49-51,56,209
+help/src/content/docs/wordz.mdx
+  h_32373f709924d7 26,34,37
+package.json
+  h_32373f709924d7 9
+public/index.html
+  h_32373f709924d7 205-209,996,999,1505,2037,2048,2156,3350-3352,3358-3363,3432,3436,3479,3482,3505,3507-3508,3513,3549,3560,3562,4187,4435-4437,4448-4451,5081,5119,5137,5184-5186,5189-5233,5235,5249,5251,5321,5326-5331,8788
+server.js
+  h_32373f709924d7 273-300,463,2672-2673,2677,5552-5561,5567,5569,5592
+tests/annagram-ui.test.js
+  h_32373f709924d7 4,25-26,28,111
+tests/camera-choice.test.js
+  h_32373f709924d7 1-76
+tests/clean-start.test.js
+  h_32373f709924d7 1-103
+tests/connections-competitive-ui.test.js
+  h_32373f709924d7 6,19,22,24
+tests/connections-ui.test.js
+  h_32373f709924d7 6,19
+tests/game-newgame.test.js
+  h_32373f709924d7 33-35
+tests/game-race.test.js
+  h_32373f709924d7 6,45,48,50
+tests/games-tabs.test.js
+  h_32373f709924d7 1-66
+tests/helpers.js
+  h_32373f709924d7 402-415
+tests/join-ui.test.js
+  h_32373f709924d7 4,17,78,106,209
+tests/new-game-sheet.test.js
+  h_32373f709924d7 6,55
+tests/screenshots/annagram.js
+  h_32373f709924d7 8,26
+tests/screenshots/camera-choice.js
+  h_32373f709924d7 1-33
+tests/screenshots/connections.js
+  h_32373f709924d7 8,26
+tests/screenshots/playing-together.js
+  h_32373f709924d7 66,74
+tests/screenshots/wordcross.js
+  h_32373f709924d7 8,92
+tests/screenshots/wordz.js
+  h_32373f709924d7 114
+tests/wordcross-turnlimit-ui.test.js
+  h_32373f709924d7 2,7,26-27,31,33-37,41,49-50,60,63,67-79,156-157
+tests/wordcross-ui.test.js
+  h_32373f709924d7 5,23-24
+tests/wordz-ui.test.js
+  h_32373f709924d7 4,26,187,189-192,199-200
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1b7ec3f00c57d4192aceecfe6f416238cf0acd4e",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
