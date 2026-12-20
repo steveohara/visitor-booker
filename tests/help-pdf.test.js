@@ -157,7 +157,9 @@ async function run(t, S, browser, kind) {
     t.ok(ordered, `in the same order as the menu${brokeAt ? ' (out of place: ' + brokeAt + ')' : ''}`);
     t.ok(marks.length > wanted.length + groups.length + 50, `and the sections inside each page are bookmarks too (${marks.length} in all)`);
     t.ok(pos('The RNOH theme and its picture') > 0, 'it holds what was written most recently (the RNOH theme section)');
-    t.ok(!buf.toString('latin1').includes('\u00e2\u0080\u0094') && !marks.some(x => x.includes('\u2014')), 'with no em dash in its titles');
+    // The three bytes of an em dash can turn up by chance inside a compressed picture (about one in 16 million places, in a file of 10 MiB), so only what lies outside the binary streams is looked at.
+    const outsideStreams = buf.toString('latin1').replace(/stream\r?\n[\s\S]*?endstream/g, '');
+    t.ok(!outsideStreams.includes('\u00e2\u0080\u0094') && !marks.some(x => x.includes('\u2014')), 'with no em dash in its titles');
 
     // ---------- the link
     const chrome = await launch('chrome'); browsers.push(chrome);

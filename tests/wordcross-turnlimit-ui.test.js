@@ -53,7 +53,7 @@ async function run(t, S, users, browser, kind) {
   t.ok(await until(async () => (await mine('sam')).some(g => g.type === 'wordcross'), 8000, 100), label('Create game makes the game'));
   let g = (await mine('sam')).find(x => x.type === 'wordcross');
   t.ok(g.turnSeconds === 60 && g.status === 'lobby', label('with the limit that was chosen (60 seconds)'));
-  t.ok(await until(async () => /Each turn is limited to 1 minute\. A turn that runs out counts as a pass\./.test(await p.innerText('.wg-game').catch(() => '')), 6000, 100), label('and the lobby says so'));
+  t.ok(await until(async () => /Each turn is limited to 1 minute\. A turn that runs out counts as a pass and costs 5 points\./.test(await p.innerText('.wg-game').catch(() => '')), 6000, 100), label('and the lobby says so'));
   await p.ctx.close();
   await free();
 
@@ -133,12 +133,12 @@ async function run(t, S, users, browser, kind) {
     t.ok(await until(async () => /Time is nearly up/.test(await p.innerText('.gk-msg')), 8000, 100), label(`with ten seconds or less left the message line says so: ${await p.innerText('.gk-msg')}`));
     t.ok(await chip(p).evaluate(e => e.classList.contains('warn')), label('and the chip is marked as urgent'));
     t.ok(await until(async () => /^Waiting, /.test(await chip(p).getAttribute('aria-label')), 14000, 150), label(`when the time runs out the board moves on by itself, with nobody pressing anything, and now it is Priya's clock that is shown: ${await chip(p).getAttribute('aria-label')}`));
-    t.ok(/Your time ran out, so that turn counted as a pass\./.test(await p.innerText('.gk-msg')) && /back in your rack/.test(await p.innerText('.gk-msg')), label(`the message says what happened: ${await p.innerText('.gk-msg')}`));
+    t.ok(/Your time ran out, so that turn counted as a pass and cost you 5 points\./.test(await p.innerText('.gk-msg')) && /back in your rack/.test(await p.innerText('.gk-msg')), label(`the message says what happened: ${await p.innerText('.gk-msg')}`));
     t.ok((await p.$$eval('.wc-cell.pending', e => e.length)) === 0 && (await p.$$eval('.wc-tile', e => e.length)) === 7, label('the tile that was placed but not sent is back in the rack (seven tiles, none pending)'));
     const now = (await call(S, '/api/game/state?id=' + game.id, undefined, as('sam'))).j;
     t.ok(now.lastMove.kind === 'timeout' && now.turnId === users.priya.id, label('the server agrees: Sam\'s turn was a time-out and it is Priya\'s turn'));
     const said = await p.evaluate(() => window.__said.slice());
-    t.ok(said.some(x => /Your time ran out\. Your turn was a pass\./.test(x)), label(`it was said out loud too: ${JSON.stringify(said)}`));
+    t.ok(said.some(x => /Your time ran out\. Your turn was a pass and you lost 5 points\./.test(x)), label(`it was said out loud too: ${JSON.stringify(said)}`));
     await p.ctx.close();
   }
   await free();

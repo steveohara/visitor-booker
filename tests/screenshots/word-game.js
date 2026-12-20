@@ -1,12 +1,13 @@
 'use strict';
-// Takes the Help screenshots for the plain word game: game-screen, game-board, game-board-newgame, game-finished.
+// Takes the Help screenshots for the plain word game: game-screen, game-board, game-board-newgame, game-finished, and the cup shown
+// when a round ends: game-winner (Sam) and game-loser (Priya, who came 2nd).
 // (game-board-menu is taken by tests/screenshots/gestures.js, and the game picker/league shots by tests/screenshots/games.js.)
 //   node tests/screenshots/word-game.js                    writes into help/src/assets/screenshots/
 //   OUT=/tmp/shots node tests/screenshots/word-game.js     writes somewhere else, to look at them first
 // Everything is made up, in a throwaway copy of the app: a ward called Rowan Ward, and Sam, Priya and Tom.
 const fs = require('fs');
 const path = require('path');
-const { ROOT, startApp, call, makeUsers, asUser, dropGames, launch, openAs, wait, until } = require('../helpers');
+const { ROOT, startApp, call, makeUsers, asUser, dropGames, launch, openAs, wait, until, closeCup } = require('../helpers');
 
 const OUT = process.env.OUT || path.join(ROOT, 'help', 'src', 'assets', 'screenshots');
 fs.mkdirSync(OUT, { recursive: true });
@@ -42,10 +43,20 @@ const openCard = (page, re) => page.evaluate(src => [...document.querySelectorAl
     await tablet.mouse.move(1180, 820); await wait(300);
     await shot(tablet, 'game-board');
 
+    // Priya is watching on her phone, still playing, when Sam solves it
+    const priyaPhone = await openAs(browser, S, users.priya, { viewport: { width: 430, height: 900 }, scale: 2, path: '/play/game/' + g.id });
+    await priyaPhone.waitForSelector('.gk .tk-key.letter'); await wait(600);
     await call(S, '/api/game/guess', { id: g.id, word: 'crane' }, as('sam'));   // Sam solves it: the round ends there and then
     await until(() => tablet.evaluate(() => /won the round|solved it first/.test(document.querySelector('.gk-result')?.textContent || '')), 8000);
+    await tablet.waitForSelector('.cup-scrim .cup-go'); await priyaPhone.waitForSelector('.cup-scrim .cup-go');
+    await wait(2200);   // the cup has finished zooming out and its words are in
+    await tablet.mouse.move(1180, 820); await priyaPhone.mouse.move(430, 900);
+    await shot(tablet, 'game-winner');
+    await shot(priyaPhone, 'game-loser');
+    await closeCup(tablet); await closeCup(priyaPhone);
     await wait(500);
     await shot(tablet, 'game-board-newgame');
+    await priyaPhone.ctx.close();
     await tablet.ctx.close();
 
     // ---- game-screen: the device keyboard, mid-round, on a phone

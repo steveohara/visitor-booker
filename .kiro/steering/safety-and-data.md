@@ -51,6 +51,7 @@ reset, when a lobby is abandoned? Handle each case, or write down why not.
 ## What leaves the server
 
 - **Timetable from a photo** sends the one photo an admin takes or chooses to DigitalOcean, when they press the button, and nothing else about the board or anyone on it. The photo is not stored or logged. The prompt tells the model not to copy a patient's name, and the screen and the Help ask admins to keep it out of the picture. The privacy notice names DigitalOcean. The key (`DO_INFERENCE_API_KEY`) is only in the environment: never in a data file, a page, a log, a test or a screenshot.
+- **Wordcross lucky dip** (only with `DO_INFERENCE_API_KEY`, and only when a player pays for one) sends DigitalOcean the letters on that game's board and on that one player's rack as text, and nothing else: no name, no account, no id. The reply is parsed as data, never trusted (it must pass `wcPlaceWord()` like any move), and neither it nor the request is stored or logged. A lucky dip bought by a person is removed with them (`purgeUser()`, `removeFromGame()`).
 
 ## Secrets and security
 

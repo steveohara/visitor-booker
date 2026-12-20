@@ -12,6 +12,7 @@ import blank from '../../assets/screenshots/wordcross-blank.png';
 import newGame from '../../assets/screenshots/wordcross-new-game.png';
 import turnLimit from '../../assets/screenshots/wordcross-turn-limit.png';
 import turnClock from '../../assets/screenshots/wordcross-turn-clock.png';
+import luckyDip from '../../assets/screenshots/wordcross-lucky-dip.png';
 
 Wordcross sits beside the other games in the **Play** tab. It is a tile-and-board word game for 2 to 4 people: a shared
 15 by 15 board, a bag of letter tiles with the usual points, and squares that double or triple a letter's or a word's
@@ -62,10 +63,11 @@ What happens:
 - **Everyone can see the time left**, in the label beside the title. On a phone it shows just the time, for example
   **1:17**. On a wider screen it also says whose turn it is. In the last 10 seconds it turns amber, and on your own turn the
   message under the board says that time is nearly up.
-- **If the time runs out, that turn counts as a pass.** Nothing is scored and nothing is taken off, and it is the next
-  person's turn. A moment of grace, a couple of seconds, is allowed for a move that was already on its way.
+- **If the time runs out, you lose 5 points and that turn counts as a pass.** It is the next person's turn. Your score can go
+  below nothing. A moment of grace, a couple of seconds, is allowed for a move that was already on its way. In a game with no time limit
+  this never happens.
 - **Tiles you had placed but not sent go back in your rack**, and you are told why, in writing and out loud.
-- **A time-out is a pass in every way.** Passes and time-outs add up together, so if every player in a row passes or runs
+- **A time-out is a pass as well as a loss of points.** Passes and time-outs add up together, so if every player in a row passes or runs
   out of time, the round ends as a stuck round (see **The rules** below). A game that everyone has walked away from ends by itself.
 - **It works when nobody has the game open.** The turn is passed on and the others are told, with a notification if they have
   turned notifications on (see [Push notifications](/help/push-notifications/)).
@@ -90,6 +92,25 @@ When it is your turn, the board makes sure you cannot miss it:
 If you played last time, the note about your word (for example *CAT for 10 points*) stays while the others take their
 turns, then gives way to the banner when your turn comes round. In the last 10 seconds of a timed turn the banner turns
 red and says how many seconds are left.
+
+## Lucky dip
+
+If you are stuck, you can pay **10 points** for a move worked out for you from your tiles and what is on the board. It is only for your own turn, and you need at least 10 points.
+
+<Steps>
+
+1. On your turn, press **Lucky dip · 10 pts**. It asks first: the button changes to **Press again: spend 10** and the message line asks if you want to spend the points. Nothing is taken yet. If you do nothing, the question goes away after a few seconds.
+2. Press it again to buy it. The 10 points are taken and the suggested word appears on the board in **dashed green squares**, with the word and what it would score read out and written under the board. Only you can see it. The others can see only that your score went down.
+3. Press **Use it** to put those tiles on the board, then **Play word** to send it. Or play something else, or ignore it.
+
+</Steps>
+
+<Screenshot src={luckyDip} alt="The Wordcross board with a suggested word in dashed green squares going down the board, the message DANSEUR, VISITS for 87 points, and a green Use it button" caption="A lucky dip: the suggested tiles in dashed green, and Use it." />
+
+- **It lasts for that turn.** Press the button again in the same turn and you see the same suggestion again, at no cost. Once a turn has passed, it is gone, and the next one is a new purchase.
+- **It is always a move you can really play,** for exactly the score shown. It may use a blank tile.
+- **You are not charged if there is nothing to suggest.** If no word can be made from your tiles on this board, you are told, nothing is taken, and you could exchange some tiles or pass instead.
+- **How it is worked out.** The game looks through the word list for a high-scoring move. On a site that has the AI service set up, the AI is asked for a move too (it is sent only the letters on the board and on your rack, nothing about anyone) and its move is used if it is a legal one that scores well; if not, or if the AI is not available, the game's own search is used. Either way you get a legal move.
 
 ## Which tiles were just played
 
@@ -130,13 +151,15 @@ side this second line is left out to leave room for the board, but each square s
   up your turn, and any tile you have already placed stays where it is. After you play, the tiles you kept stay in the
   order you left them and the new ones join on the end. Dragging needs a finger or a mouse; if you cannot drag, Shuffle
   does the same job with one press.
-- **Pass** gives up your turn without playing (only once nothing is pending). In a game with a time limit, a turn that runs out of time counts as a pass too.
+- **Pass** gives up your turn without playing (only once nothing is pending). In a game with a time limit, a turn that runs out of time counts as a pass too, and costs 5 points.
 - **Exchange** swaps some of your tiles for new ones from the bag instead of playing. Mark the tiles to swap, then
   confirm. This also gives up your turn, and needs at least 7 tiles left in the bag.
 - **Rules**, beside Menu, opens the full how-to-play: what each button does, what the tiles and their numbers mean,
   and what the bonus-square and tile colours mean, including the orange border (see below). It is worth a look before your first game.
 - **Everyone's points** are shown above the board, highest first, while the round is live as well as once it has
-  ended, so you can see who is ahead at a glance.
+  ended, so you can see who is ahead at a glance. Whoever's turn it is has their name in a coloured pill, saying **Your turn**
+  or **Their turn**. Whoever is ahead has a small gold crown in front of their name (if two players are level at the top, both have one).
+- **Lucky dip** is for when you are stuck. See [Lucky dip](#lucky-dip) below.
 - **On a wide screen** (a laptop or a PC), your rack and the controls sit beside the board instead of underneath it.
 
 <Screenshot src={rules} alt="The Wordcross Rules sheet: how to play, what each button does, what the tiles mean, and what the bonus-square and tile colours mean" caption="Rules opens the full how-to-play, with the buttons, the tiles and the colours explained." width={430} />
@@ -147,7 +170,7 @@ Wordcross tells you what everyone plays, not just you.
 
 - **Out loud.** While the game is open, each time another player plays a word, passes, swaps tiles or runs out of time, it is read out
   with their name. For a word it says the word, the points, and their new total, for example *Priya Nair played CATS,
-  6 points. Priya Nair now has 6 points.* For a time-out it says *Priya Nair ran out of time and passed*, and if it was your own turn that ran out, *Your time ran out. Your turn was a pass.* Your own word is read out as you play it. It is read out by your device, so
+  6 points. Priya Nair now has 6 points.* For a time-out it says *Priya Nair ran out of time, lost 5 points and passed*, and if it was your own turn that ran out, *Your time ran out. Your turn was a pass and you lost 5 points.* Your own word is read out as you play it. It is read out by your device, so
   it follows your device's sound and voice settings. Moves made before you opened the game are not read out.
 - **A notification when you are somewhere else.** If you have notifications turned on (see
   [Push notifications](/help/push-notifications/)), you get one when another player has played, even if you are in
@@ -189,6 +212,9 @@ follow the key order you chose in **Menu**, the same as in the word game, so you
 - **The round ends** when the bag and a player's rack are both empty (whoever just emptied their rack gains the value
   of everyone else's unplayed tiles, and everyone else loses the value of their own), or when every player in a row
   passes, exchanges or runs out of time without anyone scoring (everyone simply loses the value of what is still in their rack).
+- **Losing points for running out of time.** In a game with a time limit, a turn that runs out costs that player 5 points, on top of losing the turn.
+- **Spending points on a lucky dip** takes 10 points off your score (see [Lucky dip](#lucky-dip)).
+- **The winner** is whoever has the most points when the round ends (a tie is a shared win). Everyone then sees the winner's cup or the place they came, as in the other games.
 
 ## Switches, face gestures and the head pointer
 

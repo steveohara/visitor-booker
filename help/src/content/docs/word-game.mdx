@@ -12,6 +12,8 @@ import board from '../../assets/screenshots/game-board.png';
 import boardMenu from '../../assets/screenshots/game-board-menu.png';
 import boardNewGame from '../../assets/screenshots/game-board-newgame.png';
 import gameFinished from '../../assets/screenshots/game-finished.png';
+import winner from '../../assets/screenshots/game-winner.png';
+import loser from '../../assets/screenshots/game-loser.png';
 import {Aside, Steps} from '@astrojs/starlight/components';
 
 Once you're signed in to an account (see [Accounts and email](/help/accounts-and-email/)), the **Play**
@@ -35,8 +37,11 @@ see the result and everyone's words, or start the next round.
 2. Everyone races the same secret 5-letter word against the same deadline. Joining partway through
    just means less time, since the clock starts when the game is created, not when each player joins.
 3. You get up to 6 guesses. Each one has to be a real 5-letter word from our word list, which has around five thousand everyday words. People's names are not accepted, and neither are made-up words, and the game tells you if a word is turned away so you can try another.
-4. While the round is live, everyone else's progress shows above your own guesses as a count only, such as "Priya
-   Nair 2/6". It never shows their actual letters, so nobody can read an opponent's guesses mid-round.
+4. While the round is live, you can see everyone else in the game, above your own guesses: how many guesses they have
+   used and how close they are to the word, for example "Priya Nair 2/6 guesses · 3 of 5 letters right", with five small
+   lights beside the name, one lit for each place in the word they have found. It never shows their actual letters,
+   which places they have found or what they guessed, so nobody can read an opponent's guesses mid-round. A place counts once,
+   however many guesses had the right letter there.
 5. The round ends when the first person solves it (the default), everyone still playing has finished, or time
    runs out. Then everyone's guesses and the answer are revealed, and a clear line says who won: the first
    solver with "End the round as soon as someone solves it" on, or everyone who solved it (there can be more
@@ -91,9 +96,9 @@ board** on the game screen brings it back.
 
 - **Which round this is, at the top.** The title says **Word game · Round N**, the same round number the Games list and
   the normal game screen use, so it's always clear this is one round of a longer game, not a one-off.
-- **Everyone's progress, right there on the board.** A line above your guesses shows every player's progress live, as a
-  count only (for example "Priya Nair 1/6"), the same as the normal game screen and the same way Connections shows how
-  many groups each opponent has found. Nobody's actual letters show up on anyone else's board.
+- **Everyone's progress, right there on the board.** A line above your guesses shows every player's progress live: their
+  guesses and how many letters they have right (for example "Priya Nair 1/6 guesses · 1 of 5 letters right", with the little lights),
+  the same as the normal game screen. Nobody's actual letters show up on anyone else's board.
 - **How to play, at the top.** On a wide screen (about 960 pixels or more, such as an iPad on its side) a short reminder sits
   beside the title: find the secret 5-letter word in 6 guesses, what green, yellow and grey mean, and that fewer guesses and a
   faster finish score more. It is only shown when all of it fits next to the title and the status chips, so with the camera
@@ -146,8 +151,18 @@ board** on the game screen brings it back.
 
 <Screenshot src={gameFinished} alt="The normal game screen after a win, with a Next round, same players button" caption="The same button on the normal game screen (shown here on a wide screen)." width={640} />
 
+## When the round ends
+
+When the round ends and you have been playing, a big picture zooms out of the middle of the screen. If you won, it is a golden cup
+with **Congratulations, Winner!** and the voice says it too. If someone else won, it is a grey cup tipped over with the place you came,
+such as **You came 2nd**, who won and what you scored, and the voice says that. Choose **Continue** (or press Escape) to put it away; it also
+goes by itself after a little while. If nobody solved the word, there is no picture. It is shown for every game in this app, not only this one.
+
+<Screenshot src={winner} alt="A big golden cup in the middle of the screen with the words Congratulations, Winner! and a Continue button" caption="The winner's cup." />
+<Screenshot src={loser} alt="A grey cup tipped over with a badge saying 2nd, the words You came 2nd, who won and what you scored, and a Continue button" caption="Everyone else sees the place they came." />
+
 ## Voice support
 
 The word game works by typing on any device, or with the alphabet board above. For anyone who'd rather not type, there's spoken read-back
 of each guess's result (works everywhere, including iOS Safari) and a microphone button for
-speech-to-text where the browser supports it.
+speech-to-text where the browser supports it. Everyone chooses their own voice and speaking speed in **Settings → Sounds** (see [Accounts and email](/help/accounts-and-email/)).

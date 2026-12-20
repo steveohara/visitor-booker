@@ -1,6 +1,6 @@
 'use strict';
 // Wordcross's optional time limit for each turn, on the server: setting it when the game is made (off by default, kept between 10 seconds and a day),
-// the clock starting with the round and again with every turn, a turn that runs out counting as a pass (so a whole round of passes and
+// the clock starting with the round and again with every turn, a turn that runs out counting as a pass that costs 5 points (so a whole round of passes and
 // time-outs ends a stuck round), a move that arrives too late being refused with a reason, the moment's grace for a move already on its way, several turns
 // running out between two looks, a leaver's turn passing to the next player with a fresh clock, a game with no limit never timing out, and the clock
 // working with nobody looking: the server's own timer passes the turn, saves it and tells the next player by push. Times are rigged in the data
@@ -70,7 +70,8 @@ const VAPID = webpush.generateVAPIDKeys();
     t.ok(r.j.status === 'live' && r.j.turnId === users.sam.id, "Tom's turn has been passed on to Sam");
     t.ok(r.j.lastMove.kind === 'timeout' && r.j.lastMove.by === users.tom.id && r.j.lastMove.byName === 'Tom Becker', `the last move says it was a time-out, and whose: ${JSON.stringify(r.j.lastMove)}`);
     t.ok(r.j.turnDeadline === gone + 120000, "Sam's clock started when Tom's ran out, not when someone looked");
-    t.ok(r.j.players[users.tom.id].points === 0 && r.j.players[users.tom.id].tiles === 7, 'nothing was scored or lost: Tom keeps his tiles');
+    t.ok(r.j.players[users.tom.id].points === -5 && r.j.players[users.tom.id].tiles === 7 && r.j.lastMove.penalty === 5, 'Tom loses 5 points for running out of time, and keeps his tiles');
+    t.ok(r.j.players[users.sam.id].points === 10 && r.j.players[users.priya.id].points === 0, "and nobody else's score changes");
     r = await post('tom', '/api/game/wordcross/place', { id: g.id, tiles: [{ row: 6, col: 7, letter: 'N' }] });
     t.ok(r.status === 400 && /time ran out/i.test(r.j.error), `a move from the player who ran out is refused, and says why: ${r.j.error}`);
     r = await post('tom', '/api/game/wordcross/pass', { id: g.id });
@@ -103,7 +104,7 @@ const VAPID = webpush.generateVAPIDKeys();
     r = await get('sam', '/api/game/state?id=' + g.id);
     t.ok(r.j.status === 'ended' && r.j.endReason === 'passed' && r.j.turnDeadline === undefined, 'two turns in a row running out, with two players, ends the round as a stuck one');
     t.ok(readTenantDb(S.DATA).games.find(x => x.id === g.id).endedAt === gone + 60000, 'it ended at the moment the last clock ran out');
-    t.ok(r.j.players[users.sam.id].points === -9 && r.j.players[users.priya.id].points === -7, "each player's score loses their rack, as in any stuck round");
+    t.ok(r.j.players[users.sam.id].points === -14 && r.j.players[users.priya.id].points === -12, "each player loses 5 for running out of time, and then the value of their rack, as in any stuck round");
     const lg = (await get('sam', '/api/game/league')).j.leagues.wordcross;
     t.ok(lg.rows.some(x => x.name === 'Sam Okafor' && x.played >= 1) && lg.rows.some(x => x.name === 'Priya Nair' && x.played >= 1), 'and the round is in the league');
     t.ok((await post('sam', '/api/game/create', { type: 'wordcross', invited: [users.priya.id] })).ok, 'a finished round does not keep anyone from starting another game');
@@ -145,8 +146,8 @@ const VAPID = webpush.generateVAPIDKeys();
     await until(() => push.seen.slice(mark).some(x => x.url === pathOf('priya')) && push.seen.slice(mark).some(x => x.url === pathOf('sam')), 8000, 100);
     const toPriya = push.seen.slice(mark).filter(x => x.url === pathOf('priya')), toSam = push.seen.slice(mark).filter(x => x.url === pathOf('sam'));
     const pp = toPriya.length && decryptPush(device.priya, toPriya[0].body), ps = toSam.length && decryptPush(device.sam, toSam[0].body);
-    t.ok(pp && pp.title === 'Your turn in Wordcross' && /Sam Okafor ran out of time and passed\. It is your turn\.$/.test(pp.body), `Priya is told it is her turn, and why: ${pp && pp.body}`);
-    t.ok(ps && ps.title === 'Wordcross' && /Sam Okafor ran out of time and passed\.$/.test(ps.body), `Sam is told too, with no "your turn": ${ps && ps.body}`);
+    t.ok(pp && pp.title === 'Your turn in Wordcross' && /Sam Okafor ran out of time, lost 5 points and passed\. It is your turn\.$/.test(pp.body), `Priya is told it is her turn, and why: ${pp && pp.body}`);
+    t.ok(ps && ps.title === 'Wordcross' && /Sam Okafor ran out of time, lost 5 points and passed\.$/.test(ps.body), `Sam is told too, with no "your turn": ${ps && ps.body}`);
     t.ok(toPriya.length === 1 && toSam.length === 1, 'one notification each');
     r = await get('priya', '/api/game/state?id=' + g.id);
     t.ok(r.j.turnId === users.priya.id && r.j.myTurn === true && r.j.turnDeadline > Date.now() + 40000, "and Priya's own clock is running when she looks");

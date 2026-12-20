@@ -1,5 +1,6 @@
 'use strict';
-// Takes the Help screenshots for Wordcross: wordcross-lobby, wordcross-board, wordcross-rules, wordcross-blank, wordcross-new-game, wordcross-turn-limit, wordcross-turn-clock
+// Takes the Help screenshots for Wordcross: wordcross-lobby, wordcross-board, wordcross-rules, wordcross-blank, wordcross-new-game, wordcross-turn-limit, wordcross-turn-clock,
+// wordcross-lucky-dip (a bought suggestion on the board)
 //   node tests/screenshots/wordcross.js                     writes into help/src/assets/screenshots/
 //   OUT=/tmp/shots node tests/screenshots/wordcross.js      writes somewhere else, to look at them first
 // Everything is made up, in a throwaway copy of the app: a ward called Rowan Ward, and Sam and Priya.
@@ -42,7 +43,7 @@ const openCard = (page, re) => page.evaluate(src => [...document.querySelectorAl
       game.bag = Array(40).fill('E');
     });
     await call(S, '/api/game/wordcross/place', { id: g.id, tiles: [{ row: 7, col: 5, letter: 'V' }, { row: 7, col: 6, letter: 'I' }, { row: 7, col: 7, letter: 'S' }, { row: 7, col: 8, letter: 'I' }, { row: 7, col: 9, letter: 'T' }] }, as('sam'));
-    await S.patchDb(d => { const game = d.games.find(x => x.id === g.id); game.players[users.priya.id].rack = ['N', 'U', 'R', 'S', 'E', 'D', '?']; });   // one blank tile in the hand, for the blank pictures
+    await S.patchDb(d => { const game = d.games.find(x => x.id === g.id); game.players[users.priya.id].rack = ['N', 'U', 'R', 'S', 'E', 'D', '?']; game.players[users.priya.id].points = 12; });   // one blank tile in the hand, for the blank pictures; and enough points for a lucky dip
 
     const board = await openAs(browser, S, users.priya, { viewport: { width: 430, height: 900 }, scale: 2 });
     await goGames(board);
@@ -63,6 +64,12 @@ const openCard = (page, re) => page.evaluate(src => [...document.querySelectorAl
     await board.locator('.wc-cell[data-wc-row="6"][data-wc-col="7"]').click(); await wait(1000);
     await board.mouse.move(215, 50); await wait(300);
     await shot(board, 'wordcross-blank');
+    // ---- the lucky dip: bought (the button asks twice, which the test of it covers), and its move shown on the board in dashed green
+    await board.click('[data-act=cancelblank]'); await wait(300);
+    await call(S, '/api/game/wordcross/luckydip', { id: g.id }, as('priya'));
+    await board.waitForSelector('.wc-cell.dip', { timeout: 10000 }); await wait(600);
+    await board.mouse.move(215, 50); await wait(300);
+    await shot(board, 'wordcross-lucky-dip');
     await board.ctx.close();
 
     // ---- a game with a time limit: the clock in the board's top bar, with a minute or so left (the time is set in the data, so it is about the same each time)

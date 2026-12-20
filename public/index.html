@@ -605,6 +605,21 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .chart-legend i.sw-past{background:var(--seq-4)}.chart-legend i.sw-future{background:var(--seq-3)}.chart-legend i.sw-cur{background:var(--accent-2)}
 @media (prefers-color-scheme:dark){.chart-legend i.sw-past{background:var(--seq-6)}.chart-legend i.sw-future{background:var(--seq-3)}}
 .spark{position:absolute;right:16px;top:16px;width:120px;height:34px}
+/* ---- the result of a game: a cup zooms out of the middle of the screen (winner: gold; everyone else: grey, tipped over, with the place they came) ---- */
+.scrim.cup-scrim{align-items:center;background:radial-gradient(circle at 50% 42%,rgba(40,28,0,.6),rgba(6,10,30,.88))}
+.scrim.cup-scrim .sheet{background:none;box-shadow:none;border:0;border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none;max-width:640px;max-height:100svh;animation:none;overflow:visible;text-align:center;padding:12px 16px}
+.scrim.cup-scrim .sheet::before{display:none}
+.cup-card{display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff}
+.cup-art{width:min(58vmin,360px);height:auto;filter:drop-shadow(0 14px 26px rgba(0,0,0,.5));transform-origin:50% 50%;animation:cupZoom .95s cubic-bezier(.2,1.35,.35,1) both}
+.cup-title{margin:4px 0 0;font-size:clamp(28px,7vmin,56px);font-weight:900;letter-spacing:-.02em;line-height:1.1;text-shadow:0 3px 14px rgba(0,0,0,.55);animation:cupText .6s .55s ease both}
+.cup-win .cup-title{color:#ffe680}
+.cup-lose .cup-title{color:#e2e6ee}
+.cup-sub{margin:0;max-width:30em;font-size:clamp(16px,3.2vmin,24px);font-weight:650;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.5);animation:cupText .6s .75s ease both}
+.cup-go{margin-top:14px;min-width:220px;min-height:58px;font-size:20px;animation:cupText .6s .95s ease both}
+@keyframes cupZoom{0%{transform:scale(.03) rotate(-14deg);opacity:0}55%{transform:scale(1.18) rotate(4deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+@keyframes cupText{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.cup-art,.cup-title,.cup-sub,.cup-go{animation:none}}
+@media (max-height:520px){.cup-art{width:min(42vh,240px)}.cup-card{gap:4px}.cup-go{margin-top:6px;min-height:48px}}
 /* ---- sheet / forms ---- */
 .scrim{position:fixed;inset:0;background:rgba(6,10,30,.5);display:flex;align-items:flex-end;justify-content:center;z-index:10;animation:scrimIn .25s var(--ease) both;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .scrim.closing{animation:scrimOut .18s var(--ease) forwards}
@@ -936,6 +951,9 @@ textarea{min-height:70px;resize:vertical}
 .wg-standings{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin-bottom:10px}
 .wg-standing-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
 .wg-standing-row:first-child{border-top:0}
+.wg-pips{display:inline-flex;gap:3px;margin-right:8px;vertical-align:middle}
+.wg-pips i{width:9px;height:9px;border-radius:50%;border:2px solid var(--line-strong);background:transparent}
+.wg-pips i.on{background:var(--aqua);border-color:var(--aqua)}
 .wg-history{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:0 0 10px;font-size:13.5px}
 .wg-history b{display:block;margin-bottom:2px;font-size:14.5px}
 .wg-history ol{color:var(--muted)}
@@ -1154,6 +1172,12 @@ textarea{min-height:70px;resize:vertical}
 .gk-standings{flex:none;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:clamp(13px,1.8vmin,15px);color:var(--muted)}
 .gk-standings:empty{display:none}
 .gk-standing b{color:var(--ink);font-weight:650}
+/* Wordcross: whoever's turn it is sits in a pill, and whoever is ahead has a crown. */
+.gk-standing.wc-turn,.wc-pill{background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:3px 12px;font-weight:700}
+.gk-standing.wc-turn b{color:inherit}
+.wc-crown{display:inline-flex;margin-right:4px;color:#d99a00;vertical-align:-.15em}
+.wc-crown .ic{width:1.2em;height:1.2em;fill:currentColor;fill-opacity:.35}
+.gk-standing.wc-turn .wc-crown{color:#ffd24d}
 .gk-result{flex:none;margin:0;font-weight:700;color:var(--ink);font-size:clamp(15px,2.2vmin,19px)}
 .gk-about{display:none;flex:1;min-width:0;margin:0 0 0 8px;font-size:clamp(14px,1.9vmin,17px);line-height:1.35;color:var(--muted);overflow:hidden;max-height:4.2em}
 .gk-about b{color:var(--ink)}
@@ -1228,6 +1252,9 @@ textarea{min-height:70px;resize:vertical}
    outline clear against every theme's accent colour, and the cell's label says it in words too, so colour is never the only clue. */
 .wc-cell.latest{border:3px solid #f08a00;box-shadow:inset 0 0 0 1px var(--ink)}
 .wc-cell.cursor{outline:3px solid var(--ink);outline-offset:-1px;z-index:1}
+/* A lucky dip you have bought: where its tiles would go, drawn as dashed green squares with the letter in them (and said in each square's label), until you use it or play something else. */
+.wc-cell.dip{border:2px dashed var(--aqua);background:color-mix(in srgb,var(--aqua) 24%,var(--bg));color:var(--ink)}
+.wc-cell.dip .wc-bonus-label{display:none}
 .wc-cell.picked{outline:3px solid var(--accent);background:var(--free);color:var(--free-ink)}
 .wc-rack{flex:0 0 clamp(60px,10vh,96px)}
 .wc-tile .bl{font-size:1.1em}
@@ -1240,6 +1267,9 @@ textarea{min-height:70px;resize:vertical}
 .wc-tile.drop-after{box-shadow:9px 0 0 -1px var(--accent)}
 .wc-slot{border:2px dashed var(--line);border-radius:20px}
 .wc-pad{flex:0 0 clamp(56px,8.5vh,88px)}
+.wc-dip{flex:0 0 clamp(48px,7.5vh,72px)}
+.gk .tk-key.armed{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.wc-dip .tk-key .g .ic{width:1.1em;height:1.1em}
 /* A blank tile on the board stands for its letter but is worth nothing: the letter is shown slanted with a dotted line under it. */
 .wc-cell.blank .wc-letter{font-style:italic;text-decoration:underline dotted;text-decoration-thickness:2px;text-underline-offset:2px}
 /* The mini alphabet board that replaces the rack while a blank tile is being placed: the letter keys keep a sensible height so all four rows fit under (or beside) the board. */
@@ -1258,6 +1288,7 @@ textarea{min-height:70px;resize:vertical}
 .wc-rules-sw.filled{background:var(--accent);border-color:transparent}
 .wc-rules-sw.pending{background:var(--aqua);border-color:transparent}
 .wc-rules-sw.latest{background:var(--accent);border:3px solid #f08a00}
+.wc-rules-sw.dip{background:color-mix(in srgb,var(--aqua) 24%,var(--bg));border:2px dashed var(--aqua)}
 @media (min-width:900px){
   .tk-main.wc{flex-direction:row;align-items:flex-start}
   .gk-grid.wc{flex:0 0 auto;width:fit-content;max-width:100%}
@@ -1538,6 +1569,8 @@ const ICONS = {
   drive: '<path d="M22 12H2M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11zM6 16h.01M10 16h.01"/>',
   undo: '<path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
   bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+  crown: '<path d="M3 19h18M4 17L3 7l5 4 4-7 4 7 5-4-1 10z"/>',
+  dice: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" stroke-width="3"/>',
 };
 const SVGNS = 'http://www.w3.org/2000/svg';
 function ic(name) {
@@ -1659,6 +1692,76 @@ function toast(msg) {
     t.classList.add('leaving');
     t.addEventListener('animationend', () => t.remove(), { once: true });
   }, 4500);
+}
+// ---------- the result of a game: the winner's cup, and for everyone else the place they came ----------
+// Whenever a game you are in ends while you are looking at it, a big picture zooms out of the middle of the screen and the voice says what it is: for a winner a
+// golden cup under "Congratulations, Winner!", for anyone else a grey cup tipped over, with the place they came (2nd, 3rd...). It works the same for every kind of
+// game, because every kind of game says on each player who won and with how many points. A round nobody won shows nothing. It is shown once for each game, and only when this
+// page saw the game change from still playing to ended, so opening an old game never shows it. S.game is where every screen puts the game it is showing, so
+// watching it here covers them all.
+const GAME_RESULT_SEEN = new Set();
+{
+  let current = S.game;
+  Object.defineProperty(S, 'game', { enumerable: true, configurable: true, get: () => current, set(v) { const was = current; current = v; try { gameResultWatch(was, v); } catch (e) { console.warn('game result', e); } } });
+}
+const ordinal = n => { const t = n % 100, u = n % 10; return n + (t >= 11 && t <= 13 ? 'th' : u === 1 ? 'st' : u === 2 ? 'nd' : u === 3 ? 'rd' : 'th'); };
+function gameResultWatch(was, now) {
+  if (!was || !now || !S.user || now.id !== was.id || was.status === 'ended' || now.status !== 'ended' || GAME_RESULT_SEEN.has(now.id)) return;
+  GAME_RESULT_SEEN.add(now.id);
+  const o = gameOutcome(now);
+  if (o) setTimeout(() => showGameResult(o), 450);   // a moment for the screen to show the end of the game first
+}
+// What this player's result was: { won, points, shared (the others who tied for the win) } or { won: false, position, total, winners, winPoints, points }, or null for no result to show.
+function gameOutcome(g) {
+  const mine = S.user && g.players && g.players[S.user.id];
+  if (!mine) return null;
+  if (g.type === 'connections' && !g.competitive) return g.won ? { won: true, team: true, shared: [] } : null;   // a team game: everyone wins together, or nobody does
+  const rows = Object.entries(g.players).map(([uid, p]) => ({ uid, name: p.name, won: !!p.won, points: p.points || 0 }));
+  const winners = rows.filter(r => r.won), me = rows.find(r => r.uid === S.user.id);
+  if (!winners.length) return null;
+  if (me.won) return { won: true, points: me.points, shared: winners.filter(w => w.uid !== me.uid).map(w => w.name) };
+  const ahead = rows.filter(r => r.uid !== me.uid && (r.won || r.points > me.points)).length;
+  return { won: false, position: ahead + 1, total: rows.length, winners: winners.map(w => w.name), winPoints: winners[0].points, points: me.points };
+}
+// The pictures are drawn here, not loaded, so they are sharp at any size and need nothing from the network.
+function cupArt(o) {
+  const won = o.won, ps = (pts, r1, r2) => pts.map(([a, k]) => { const ang = (-90 + k * 36) * Math.PI / 180, r = k % 2 ? r2 : r1; return `${(a + r * Math.cos(ang)).toFixed(1)},${(82 + r * Math.sin(ang)).toFixed(1)}`; }).join(' ');
+  const stop = (offset, c) => sv('stop', { offset, 'stop-color': c });
+  const fill = 'url(#cup-grad)', ink = won ? '#a86f00' : '#59616e';
+  const cup = [
+    sv('path', { d: 'M54 52 C14 52 14 106 66 114', fill: 'none', stroke: fill, 'stroke-width': 11, 'stroke-linecap': 'round' }),
+    sv('path', { d: 'M146 52 C186 52 186 106 134 114', fill: 'none', stroke: fill, 'stroke-width': 11, 'stroke-linecap': 'round' }),
+    sv('path', { d: 'M50 34 H150 V78 C150 116 128 138 100 138 C72 138 50 116 50 78 Z', fill, stroke: ink, 'stroke-width': 3, 'stroke-linejoin': 'round' }),
+    sv('path', { d: 'M65 46 C61 80 67 108 86 124', fill: 'none', stroke: '#fff', 'stroke-opacity': '.5', 'stroke-width': 6, 'stroke-linecap': 'round' }),
+    sv('rect', { x: 89, y: 136, width: 22, height: 24, fill, stroke: ink, 'stroke-width': 3 }),
+    sv('path', { d: 'M64 184 H136 L126 158 H74 Z', fill, stroke: ink, 'stroke-width': 3, 'stroke-linejoin': 'round' }),
+    sv('rect', { x: 54, y: 180, width: 92, height: 13, rx: 5, fill: won ? '#8a5a00' : '#4c5460' }),
+    won ? sv('polygon', { points: ps([[100, 0], [100, 1], [100, 2], [100, 3], [100, 4], [100, 5], [100, 6], [100, 7], [100, 8], [100, 9]], 21, 9), fill: '#fff7cf', stroke: ink, 'stroke-width': 2, 'stroke-linejoin': 'round' }) : null,
+  ];
+  const spark = (x, y, k) => sv('path', { d: 'M0 -11 L3 -3 L11 0 L3 3 L0 11 L-3 3 L-11 0 L-3 -3Z', transform: `translate(${x} ${y}) scale(${k})`, fill: '#fff6c0', stroke: '#e0a800', 'stroke-width': 1.5 });
+  const drop = (x, y) => sv('path', { d: 'M0 -8 C6 0 7 5 0 8 C-7 5 -6 0 0 -8Z', transform: `translate(${x} ${y})`, fill: '#8fb4e8', stroke: '#5d86c2', 'stroke-width': 1.5 });
+  return sv('svg', { viewBox: '0 0 200 200', class: 'cup-art', role: 'img', 'aria-label': won ? 'A golden winner’s cup' : `A grey cup tipped on its side, for coming ${ordinal(o.position)}` },
+    sv('defs', {}, sv('linearGradient', { id: 'cup-grad', x1: 0, y1: 0, x2: 1, y2: 1 }, stop('0', won ? '#ffe680' : '#d5dae2'), stop('.55', won ? '#f3b600' : '#a0a9b6'), stop('1', won ? '#c88a00' : '#707a88'))),
+    won ? [spark(26, 30, 1), spark(176, 24, 0.8), spark(20, 150, 0.7), spark(180, 140, 1.1)]
+      : [drop(34, 28), drop(170, 20), drop(150, 52)],
+    sv('g', won ? {} : { transform: 'rotate(-34 100 120) translate(-8 8)' }, cup),
+    won ? null : sv('g', {}, sv('circle', { cx: 152, cy: 150, r: 33, fill: '#fff', stroke: '#707a88', 'stroke-width': 6 }), sv('text', { x: 152, y: 161, 'text-anchor': 'middle', 'font-size': 29, 'font-weight': 800, fill: '#454d5a', 'font-family': 'system-ui, sans-serif' }, ordinal(o.position))));
+}
+function showGameResult(o) {
+  const title = o.won ? 'Congratulations, Winner!' : `You came ${ordinal(o.position)}`;
+  const names = a => a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0];
+  const sub = o.won
+    ? (o.team ? 'Your team found all four groups.' : o.shared.length ? `You shared the win with ${names(o.shared)}${o.points ? `, on ${plural(o.points, 'point', 'points')}` : ''}.` : o.points ? `You won with ${plural(o.points, 'point', 'points')}.` : 'You won.')
+    : `${names(o.winners)} won${o.winPoints ? ` with ${plural(o.winPoints, 'point', 'points')}` : ''}. You scored ${plural(o.points, 'point', 'points')}. Better luck next time!`;
+  const go = h('button', { class: 'btn primary cup-go', type: 'button', onclick: () => close() }, 'Continue');
+  const close = sheet(h('div', { class: 'cup-card ' + (o.won ? 'cup-win' : 'cup-lose') }, cupArt(o), h('h2', { id: 'cup-title', class: 'cup-title' }, title), h('p', { class: 'cup-sub' }, sub), go));
+  const scrim = [...document.querySelectorAll('.scrim')].pop();
+  scrim.classList.add('top', 'cup-scrim');
+  scrim.querySelector('.sheet').setAttribute('aria-labelledby', 'cup-title');
+  close.onClose = () => { G.readyAt = Math.max(G.readyAt || 0, Date.now() + 1200); };   // a gaze still resting on the New game key must not start a game the moment this closes
+  speak(o.won ? title : `${title}.`, true);
+  if (o.won) { sfx('book'); celebrate(); } else sfx('remove');
+  setTimeout(() => { if (scrim.isConnected && !scrim.classList.contains('closing')) close(); }, 20000);   // nobody is left stuck behind it
 }
 // A small celebratory flourish, purely visual, skipped under reduced-motion.
 function celebrate() {
@@ -3221,6 +3324,12 @@ async function pushTurnOff() {
   const sub = reg && await reg.pushManager.getSubscription();
   if (sub) { try { await api('/api/push/unsubscribe', { endpoint: sub.endpoint }); } catch {} await sub.unsubscribe(); }
 }
+// Sends this device a sample notification, to show what they look like and that this device receives them.
+async function pushTest() {
+  const sub = await pushSubscription();
+  if (!sub) throw new Error('Notifications are not turned on for this device.');
+  await api('/api/push/test', { endpoint: sub.endpoint });
+}
 async function refreshPushStatus() {
   if (S.pushChecking) return;
   S.pushChecking = true;
@@ -3245,6 +3354,16 @@ function notificationsCard() {
       catch (ex) { toast(ex.message || 'Could not change notifications'); }
       S.pushBusy = false; render();
     } }), 'Notifications on this device');
+    body = h('div', {}, body, on
+      ? h('div', { style: 'margin-top:12px' },
+        h('button', { class: 'btn small', type: 'button', id: 'push-test', disabled: !!S.pushTesting, onclick: async () => {
+          S.pushTesting = true; render();
+          try { await pushTest(); toast('Test sent. It should appear in a few seconds.'); sfx('done'); }
+          catch (ex) { toast(ex.message || 'The test could not be sent'); }
+          S.pushTesting = false; render();
+        } }, ic('bell'), S.pushTesting ? ' Sending…' : ' Send me a test notification'),
+        h('p', { class: 'muted tk-note', style: 'margin:6px 0 0' }, 'Shows what a notification looks like on this device. It is only a test: nothing is booked or changed. If nothing appears, check this device is not on silent or Do Not Disturb, and that notifications are allowed for your browser.'))
+      : h('p', { class: 'muted tk-note', style: 'margin:8px 0 0' }, 'Once this is on, you can send yourself a test notification to see what they look like.'));
   }
   return h('div', { class: 'help', style: 'margin-top:0' }, body,
     h('p', { class: 'muted tk-note', style: 'margin:8px 0 0' }, 'Alongside the usual emails, not instead of them: a visit confirmed or cancelled, the morning reminder, a message from the admin, being added to a Talk board, and a new game invitation. This is kept on this device: turn it on separately on each phone or computer you use.'));
@@ -3298,15 +3417,44 @@ function settingsView() {
     segBtns[t] = h('button', { type: 'button', 'aria-pressed': now === t, onclick: () => { if (S.setTab === t && now === t) return; S.setTab = t; render(); } }, ic(names[t][0]), names[t][1])));
   requestAnimationFrame(() => segBtns[now]?.scrollIntoView({ inline: 'center', block: 'nearest' }));   // the row scrolls sideways on a narrow phone; keep whichever section is open in view
   const body = now === 'account' ? accountCard
-    : now === 'sounds' ? h('div', { class: 'help', style: 'margin-top:0' },
-      h('label', { class: 'check', style: 'margin:0' }, h('input', { type: 'checkbox', checked: soundOn(),
-        onchange: e => { ls.set('vsound', e.target.checked ? 'on' : 'off'); if (e.target.checked) sfx('done'); } }), 'Play sounds'),
-      h('p', { class: 'muted tk-note', style: 'margin:8px 0 0' }, 'Short sounds when you book, cancel or finish something. This is kept on this device and takes effect straight away. A Talk board’s voice and key clicks are set in that board’s menu.'))
+    : now === 'sounds' ? h('div', {},
+      h('div', { class: 'help', style: 'margin-top:0' },
+        h('label', { class: 'check', style: 'margin:0' }, h('input', { type: 'checkbox', checked: soundOn(),
+          onchange: e => { ls.set('vsound', e.target.checked ? 'on' : 'off'); if (e.target.checked) sfx('done'); } }), 'Play sounds'),
+        h('p', { class: 'muted tk-note', style: 'margin:8px 0 0' }, 'Short sounds when you book, cancel or finish something. This is kept on this device and takes effect straight away. A Talk board’s key clicks are set in that board’s menu.')),
+      voiceCard())
     : now === 'notifications' ? notificationsCard()
     : gestureCard();
   // The Gestures card fills whatever height is left in the window and scrolls inside itself; Account and Sounds
   // are short and stay their natural height, so only this tab gets the filling treatment.
   return h('div', { class: 'list' + (now === 'gestures' ? ' gx-fill' : '') }, h('div', { class: 'nav' }, seg), body);
+}
+// Your voice: the one that reads out the games (a move in Wordcross, a word guess, the winner) and, on a Talk board with no voice of its own chosen, the board.
+// Each person has their own, kept on this device under their account. Which voices exist depends on the device, so the list is whatever it offers.
+function voiceCard() {
+  const voices = englishVoices(), prefs = voicePrefs(), out = h('output', {}, `${Math.round(prefs.rate * 100)}%`);
+  const note = h('p', { class: 'muted tk-note', role: 'status', style: 'margin:8px 0 0' }, '');
+  const supported = !!window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined';
+  const tryIt = () => {
+    if (!supported) { note.textContent = 'This browser cannot speak aloud.'; return; }
+    speak('This is how your voice will sound.');
+    note.textContent = 'Speaking now. If you cannot hear it, turn the volume up' + (/iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? ' and check the silent switch.' : '.');
+  };
+  const pick = h('select', { id: 'voice-pick', 'aria-label': 'Voice', onchange: e => { voiceSave({ uri: e.target.value }); tryIt(); } },
+    h('option', { value: '', selected: !prefs.uri || !voices.some(v => v.voiceURI === prefs.uri) }, defaultVoice() ? `Default (${DEFAULT_VOICE})` : 'Default (this device’s usual voice)'),
+    voices.map(v => h('option', { value: v.voiceURI, selected: v.voiceURI === prefs.uri }, `${v.name} (${v.lang})`)));
+  const speed = h('input', { type: 'range', id: 'voice-speed', min: 50, max: 150, step: 5, value: Math.round(prefs.rate * 100), 'aria-label': 'Speaking speed',
+    oninput: () => { out.textContent = speed.value + '%'; }, onchange: () => { voiceSave({ rate: +speed.value / 100 }); tryIt(); } });
+  return h('div', { class: 'help', style: 'margin-top:12px' },
+    h('b', {}, 'Your voice'),
+    h('p', { class: 'muted tk-note', style: 'margin:4px 0 10px' }, 'The voice that reads out the games to you: the winner, the words you guess and the moves other people make in Wordcross. It is your own choice, kept on this device for your account, so someone else who signs in here hears theirs. Until you choose, it is Google UK English Female, if this device has it.'),
+    supported ? h('div', {},
+      h('div', { class: 'tk-set' }, h('label', { for: 'voice-pick' }, 'Voice'), pick),
+      h('div', { class: 'tk-set' }, h('label', { for: 'voice-speed' }, 'Speed'), h('div', { class: 'tk-range' }, speed, out)),
+      h('button', { class: 'btn small', type: 'button', style: 'margin-top:8px', onclick: tryIt }, ic('speaker'), ' Try the voice'),
+      voices.length ? null : h('p', { class: 'muted tk-note' }, 'This device has not listed any voices yet. If the list stays empty, the usual voice is used.'))
+      : h('p', { class: 'muted' }, 'This browser cannot speak aloud, so there is no voice to choose.'),
+    note);
 }
 // Face gestures and the head pointer, for the whole app on this device (see "face gestures for the whole app").
 // The meter + action + threshold row for every gesture (used by the full Settings card and by each board's quick panel). overScreen, if given,
@@ -3502,7 +3650,7 @@ function inviteSheet() {
   // keep playing until time runs out.
   const race = h('input', { type: 'checkbox', checked: true });
   const raceLabel = h('label', { class: 'switch', style: 'margin-top:8px;' + (type === 'word' || type === 'anagram' ? '' : 'display:none') }, race, 'End the round as soon as someone finishes it');
-  // Wordcross only: a time limit for each turn. On by default at 2 minutes (the host can untick it for no clock); a turn that runs out counts as a pass.
+  // Wordcross only: a time limit for each turn. On by default at 2 minutes (the host can untick it for no clock); a turn that runs out counts as a pass and costs 5 points.
   // The times are buttons, not a typed number or a pop-up list, so they work with a finger, a head pointer or a switch.
   let wcSecs = WC_TURN_DEFAULT;
   const wcLimit = h('input', { type: 'checkbox', checked: true, onchange: () => { wcTurnBox.style.display = wcLimit.checked ? '' : 'none'; roomy(); } });
@@ -3512,7 +3660,7 @@ function inviteSheet() {
   } }, short));
   const wcTurnBox = h('div', { class: 'wc-turn', style: type === 'wordcross' ? '' : 'display:none' },
     h('div', { class: 'seg wc-turn-seg', role: 'group', 'aria-label': 'Time for each turn' }, wcTurnBtns),
-    h('p', { class: 'muted', style: 'margin:0 0 6px;font-size:13px' }, 'A turn that runs out counts as a pass.'));
+    h('p', { class: 'muted', style: 'margin:0 0 6px;font-size:13px' }, 'A turn that runs out counts as a pass and costs 5 points.'));
   const go = h('button', { class: 'btn primary', type: 'submit' }, goLabel(type));
   const err = h('p', { class: 'auth-err', role: 'alert' });
   // The people to invite: in alphabetical order (capitals ignored), with a search box that only filters this list on the device. Anyone who was in
@@ -4269,12 +4417,28 @@ async function clearLeagueSheet() {
 }
 // Reads game state out loud (TTS works reliably everywhere, unlike speech *input*) -- the point of this is that someone
 // with no use of their hands can still follow along, and optionally play, by ear alone.
-function speak(text) {
+// The voice and its speed are each person's own (Settings, Sounds): kept on this device under their account, so two people who share a
+// tablet each hear their own. With nothing chosen the device's usual voice is used, at the speed this app has always spoken at.
+const VOICE_RATE = { min: 0.5, max: 1.5, def: 0.95 };
+const voiceKey = () => 'vvoice:' + (S.user ? S.user.id : '');
+function voicePrefs() {
+  let v = {}; try { v = JSON.parse(ls.get(voiceKey()) || '{}') || {}; } catch {}
+  const rate = Number(v.rate);
+  return { uri: typeof v.uri === 'string' ? v.uri : '', rate: Number.isFinite(rate) && rate > 0 ? Math.min(VOICE_RATE.max, Math.max(VOICE_RATE.min, rate)) : VOICE_RATE.def };
+}
+const voiceSave = patch => ls.set(voiceKey(), JSON.stringify({ ...voicePrefs(), ...patch }));
+// With nothing chosen the voice is "Google UK English Female" where the device has it (Chrome does), else the device's usual voice.
+const DEFAULT_VOICE = 'Google UK English Female';
+const defaultVoice = () => (window.speechSynthesis ? speechSynthesis.getVoices() : []).find(v => v.name === DEFAULT_VOICE) || null;
+const myVoice = () => { const want = voicePrefs().uri; return window.speechSynthesis ? ((want && speechSynthesis.getVoices().find(v => v.voiceURI === want)) || defaultVoice()) : null; };
+// queue: say it after whatever is being said, instead of cutting that off (the winner's announcement waits for the last move to be read out)
+function speak(text, queue) {
   try {
     if (!('speechSynthesis' in window) || !text) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.rate = 0.95;
+    if (!queue) speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text), voice = myVoice();
+    if (voice) { u.voice = voice; u.lang = voice.lang; }
+    u.rate = voicePrefs().rate;
     speechSynthesis.speak(u);
   } catch {}
 }
@@ -4333,7 +4497,12 @@ function seriesHistoryList(g) {
 // screen and the alphabet board (the default way to play it), so the two always agree.
 function wgStandingLabel(g, p, ended) {
   if (p.finishedAt) return ended ? `${p.won ? 'Solved' : 'Missed it'} · ${p.guessCount}/${g.maxGuesses} · ${p.points} pts` : 'Finished';
-  return `${p.guessCount || 0}/${g.maxGuesses}`;
+  return `${p.guessCount || 0}/${g.maxGuesses} guesses · ${p.lettersRight || 0} of 5 letters right`;   // how many guesses, and how close: a count only, never which letters
+}
+// Five small lights, one for each place in the word this player has found, beside their name while the round is live. Only a picture: the label says the same in words.
+function wgPips(p) {
+  const n = p.won ? 5 : p.lettersRight || 0;
+  return h('span', { class: 'wg-pips', 'aria-hidden': 'true' }, Array.from({ length: 5 }, (_, i) => h('i', { class: i < n ? 'on' : '' })));
 }
 // Who actually solved the word this round, once it has ended, in the clear "who won" line both screens show. With "race
 // to finish" there is only ever one winner (the round ends the instant they solve it); otherwise anyone who solved it
@@ -4370,7 +4539,7 @@ function liveGameView() {
   out.push(jnRequests(g));
   out.push(h('div', { class: 'wg-standings' }, standing.map(p => h('div', { class: 'wg-standing-row' },
     h('span', {}, p.name, p.uid === S.user.id ? ' (you)' : ''),
-    h('span', { class: 'muted' }, wgStandingLabel(g, p, ended))))));
+    h('span', { class: 'muted' }, ended ? null : wgPips(p), wgStandingLabel(g, p, ended))))));
   if (!ended) {
     const waiting = g.invited.filter(p => !p.joined).map(p => p.name);
     if (waiting.length) out.push(h('p', { class: 'muted', style: 'font-size:13px' }, `Waiting to join: ${waiting.join(', ')}`));
@@ -4634,8 +4803,8 @@ function talkAct(a, extra = {}) {
 // ----- speech (decided per device: the server only says what was said) -----
 const voiceOn = () => pref('speak', T.st && T.st.role === 'owner' ? 'on' : 'off') === 'on';
 function pickVoice() {
-  const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [], want = ls.get('vtalkvoice');
-  return vs.find(v => v.voiceURI === want) || vs.find(v => v.lang === 'en-GB') || vs.find(v => /^en/i.test(v.lang)) || null;
+  const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [], want = ls.get('vtalkvoice') || voicePrefs().uri;   // a voice chosen in this board's own menu wins; otherwise the person's own choice in Settings
+  return vs.find(v => v.voiceURI === want) || defaultVoice() || vs.find(v => v.lang === 'en-GB') || vs.find(v => /^en/i.test(v.lang)) || null;
 }
 // Speaks, and reports what the speech engine really does. A voice that fails quietly is the worst failure this board can have,
 // so the header always says whether the device is speaking, and says so if it was asked to and did not start.
@@ -6121,7 +6290,11 @@ function closeTalkMenu() {
   T.menu = false;
   scanRefresh();
 }
-if (window.speechSynthesis) speechSynthesis.addEventListener?.('voiceschanged', () => { if (T.menu && T.ui && englishVoices().length !== T.ui.menuVoices) openTalkMenu(true); });
+if (window.speechSynthesis) speechSynthesis.addEventListener?.('voiceschanged', () => {
+  if (T.menu && T.ui && englishVoices().length !== T.ui.menuVoices) openTalkMenu(true);
+  const pick = document.getElementById('voice-pick');   // Settings, Sounds: the list was drawn before the device had finished listing its voices
+  if (pick && S.tab === 'settings' && englishVoices().length + 1 !== pick.options.length && document.activeElement !== pick) render();
+});
 // ---------- word game: the alphabet board as the keyboard ----------
 // The word game normally asks for the device's own keyboard. This is the same kind of board the Talk tab uses, for someone who
 // can't use one: big keys, looked at / touched or scanned, optionally driven by camera gestures. It is cut down to what the game
@@ -6568,22 +6741,26 @@ function wcPaintBoard() {
   const g = S.game;
   const lp = g.status !== 'ended' && g.lastPlace && g.lastPlace.tiles ? g.lastPlace : null;   // the word played most recently, whoever played it
   const latest = new Set(lp ? lp.tiles.map(t => wcIndex(t.row, t.col)) : []);
+  const dips = new Map(g.dip && g.myTurn && g.status !== 'ended' ? g.dip.tiles.map(t => [wcIndex(t.row, t.col), t]) : []);   // a lucky dip you bought this turn
   for (let r = 0; r < WC_SIZE; r++) for (let c = 0; c < WC_SIZE; c++) {
     const btn = wcCellButton(r, c);
     if (!btn) continue;
     const i = wcIndex(r, c), committed = g.board && g.board[i], staged = wcStagedAt(r, c), cursor = G.wcCursor.row === r && G.wcCursor.col === c, picked = cursor && G.wcPicked;
     const aiming = !!G.wcBlank && G.wcBlank.row === r && G.wcBlank.col === c;   // the square a blank tile is about to go on
-    btn.querySelector('.wc-letter').textContent = committed ? committed.letter : staged ? staged.letter : '';
+    const ghost = !committed && !staged ? dips.get(i) : null;
+    btn.querySelector('.wc-letter').textContent = committed ? committed.letter : staged ? staged.letter : ghost ? ghost.letter : '';
     btn.classList.toggle('filled', !!committed);
     btn.classList.toggle('pending', !!staged);
+    btn.classList.toggle('dip', !!ghost);
     btn.classList.toggle('latest', !!committed && latest.has(i));
-    btn.classList.toggle('blank', !!((committed && committed.blank) || (staged && staged.blank)));   // a blank stands for a letter but scores nothing
+    btn.classList.toggle('blank', !!((committed && committed.blank) || (staged && staged.blank) || (ghost && ghost.blank)));   // a blank stands for a letter but scores nothing
     btn.classList.toggle('cursor', cursor);
     btn.classList.toggle('picked', picked || aiming);
     btn.disabled = !!committed;
     let aria = wcCellLabel(r, c);
     if (committed) aria += `, ${committed.letter}${committed.blank ? ' (a blank tile, worth nothing)' : ''}` + (latest.has(i) ? `, laid by ${lp.by === S.user.id ? 'you' : lp.byName} on the last turn, outlined in orange` : '');
     else if (staged) aria += `, ${staged.letter}${staged.blank ? ' (a blank tile, worth nothing)' : ''} placed this turn, tap to take it back`;
+    else if (ghost) aria += `, your lucky dip suggests ${ghost.letter}${ghost.blank ? ' (a blank tile, worth nothing)' : ''} here`;
     else if (aiming) aria += ', the blank tile is going here, choose its letter';
     else if (picked) aria += ', chosen, tap a tile in your rack to place it here, or tap again to cancel';
     else if (cursor) aria += ', the highlighted square';
@@ -6650,6 +6827,14 @@ function wcRenderKeys() {
     act('', '⟲', 'Pass', 'Give up your turn without playing', wcPass, 'pass', !myTurn || !!G.wcStaged.length || G.busy),
     act('', '⇄', 'Exchange', 'Swap some of your tiles for new ones from the bag', wcStartExchange, 'exchange', !myTurn || !!G.wcStaged.length || (g.bagCount || 0) < 7),
   ], 'Main controls'));
+  // The lucky dip: pay for a suggested move. The first press only asks (a gaze resting on the key must not spend points), the second buys it. Once bought, the same key puts its tiles on the board.
+  const cost = g.dipCost || 10, points = me.points || 0, armed = wcDipArmed();
+  const dipKey = g.dip
+    ? act('say', '↧', 'Use it', 'Put the lucky dip tiles on the board, ready to play', wcUseDip, 'usedip', !myTurn || G.busy)
+    : act(armed ? 'armed' : '', ic('dice'), armed ? `Press again: spend ${cost}` : `Lucky dip · ${cost} pts`,
+      !myTurn ? `Lucky dip, a suggested move for ${plural(cost, 'point', 'points')}, on your turn` : points < cost ? `Lucky dip, a suggested move for ${plural(cost, 'point', 'points')}. You have ${plural(points, 'point', 'points')}, not enough` : armed ? `Press again to spend ${plural(cost, 'point', 'points')} on a lucky dip` : `Lucky dip: pay ${plural(cost, 'point', 'points')} for a suggested move`,
+      wcDip, 'luckydip', !myTurn || points < cost || G.busy);
+  ui.keys.append(row('wc-dip', 4, 1, [dipKey], 'Lucky dip'));
 }
 function wcMove(dr, dc) {
   if (!G.open || G.wcBlank) return;
@@ -6748,6 +6933,66 @@ async function wcPass() {
   G.busy = false;
   if (G.open) { wcRenderKeys(); gameClock(); scanRefresh(); }
 }
+// ---- Lucky dip ----
+// Pay a few points on your own turn for a suggested move, worked out by the server from your tiles and the board (see server.js, "Lucky dip"). It
+// is shown on the board in dashed green, for you alone, until you use it or make another move. The press that buys it is two deliberate presses:
+// the first asks, the second (not in the first moments, so a gaze resting on the key cannot spend points) buys. Asking again the same turn is free.
+const WC_DIP_ASK_MS = 5000, WC_DIP_QUIET_MS = 600;
+const wcDipArmed = () => !!G.wcDipArmed && Date.now() - G.wcDipArmed < WC_DIP_ASK_MS;
+function wcDipDisarm(quiet) {
+  clearTimeout(G.wcDipTimer); G.wcDipArmed = 0;
+  if (!quiet && G.open && S.game && S.game.type === 'wordcross' && /^Spend \d+ points/.test(G.msg || '')) { G.msg = ''; G.msgErr = false; }
+}
+async function wcDip() {
+  if (!G.open || G.busy || G.wcBlank || !S.game || !S.game.myTurn) return;
+  const g = S.game, me = gMe(), cost = g.dipCost || 10;
+  if (g.dip) return wcUseDip();
+  if (!me || (me.points || 0) < cost) { G.msg = `A lucky dip costs ${plural(cost, 'point', 'points')}. You have ${plural((me && me.points) || 0, 'point', 'points')}.`; G.msgErr = true; wcPaintMsg(); return; }
+  const now = Date.now();
+  if (!wcDipArmed()) {
+    G.wcDipArmed = now; G.msg = `Spend ${plural(cost, 'point', 'points')} on a lucky dip? Press the button again to buy it.`; G.msgErr = false;
+    clearTimeout(G.wcDipTimer);
+    G.wcDipTimer = setTimeout(() => { wcDipDisarm(); if (G.open && S.game && S.game.type === 'wordcross') { wcRenderKeys(); wcPaintMsg(); } }, WC_DIP_ASK_MS + 50);
+    wcRenderKeys(); wcPaintMsg();
+    return;
+  }
+  if (now - G.wcDipArmed < WC_DIP_QUIET_MS) return;
+  wcDipDisarm(true);
+  const gid = G.id;
+  G.busy = true; G.msg = 'Working out a lucky dip…'; G.msgErr = false; wcRenderKeys(); wcPaintMsg();
+  try {
+    const fresh = await api('/api/game/wordcross/luckydip', { id: gid });
+    if (G.id !== gid) return;
+    S.game = fresh;
+    const d = fresh.dip;
+    if (d) {
+      const said = d.words.map(w => `${w.word}, ${plural(w.points, 'point', 'points')}`).join('. ');
+      G.msg = `Lucky dip: ${d.words.map(w => w.word).join(', ')} for ${plural(d.score, 'point', 'points')}. Press Use it to put the tiles on the board.`; G.msgErr = false;
+      speak(`Lucky dip. ${said}.`);
+      sfx('done');
+      const first = d.tiles[0];
+      if (first) { G.wcCursor = { row: first.row, col: first.col }; setTimeout(() => wcCellButton(first.row, first.col)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }), 50); }
+    } else G.msg = '';
+  } catch (ex) { if (G.open) { G.msg = ex.message; G.msgErr = true; } }
+  G.busy = false;
+  if (G.open) { wcRenderKeys(); wcPaintMsg(); gameClock(); scanRefresh(); }
+}
+// Puts the suggested tiles on the board as if the player had placed them, each from the matching tile in their rack (a blank where the suggestion uses one). Play word then sends it.
+function wcUseDip() {
+  const g = S.game, me = gMe();
+  if (!G.open || G.busy || !g || !g.myTurn || !g.dip || !me || !me.rack) return;
+  const used = new Set(), staged = [];
+  for (const t of g.dip.tiles) {
+    const want = t.blank ? '?' : t.letter, i = me.rack.findIndex((l, n) => l === want && !used.has(n));
+    if (i === -1) { G.msg = 'The suggested tiles are not all in your rack any more.'; G.msgErr = true; wcPaintMsg(); return; }
+    used.add(i); staged.push({ row: t.row, col: t.col, rackIndex: i, letter: t.letter, blank: !!t.blank });
+  }
+  G.wcStaged = staged; G.wcHeld = null; G.wcPicked = false; G.wcBlank = null; G.wcExchange = null;
+  G.wcCursor = { row: staged[0].row, col: staged[0].col };
+  G.msg = 'The suggested tiles are on the board. Press Play word to send them, or Clear to take them back.'; G.msgErr = false;
+  wcRenderKeys(); wcPaintMsg();
+  wcCellButton(staged[0].row, staged[0].col)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
 // Every move is read out loud, not only your own: whenever the game state shows a newer move by someone else (a word, a
 // pass or an exchange), it is spoken with their name and score. Your own move is spoken as you make it (wcPlayWord), so
 // it is skipped here. What was already said before this game was opened is never read out again: wcSpoken is set to the
@@ -6756,7 +7001,7 @@ let wcSpoken = { id: null, at: 0 };
 function wcMoveSpeech(g, m) {
   const who = m.byName || 'Someone', total = g.players && g.players[m.by] ? g.players[m.by].points : null;
   if (m.kind === 'pass') return `${who} passed.`;
-  if (m.kind === 'timeout') return m.by === (S.user && S.user.id) ? 'Your time ran out. Your turn was a pass.' : `${who} ran out of time and passed.`;
+  if (m.kind === 'timeout') return m.by === (S.user && S.user.id) ? `Your time ran out. Your turn was a pass and you lost ${plural(m.penalty || 5, 'point', 'points')}.` : `${who} ran out of time, lost ${plural(m.penalty || 5, 'point', 'points')} and passed.`;
   if (m.kind === 'exchange') return `${who} swapped ${plural(m.count || 0, 'tile', 'tiles')}.`;
   const words = (m.words || []).map(w => `${w.word}, ${plural(w.points, 'point', 'points')}`).join('. ');
   return `${who} played ${words}.` + (m.bonus ? ` Plus ${m.bonus} for using every tile.` : '') + (total == null ? '' : ` ${who} now has ${plural(total, 'point', 'points')}.`);
@@ -6829,7 +7074,8 @@ function wcRulesSheet() {
       h('li', {}, 'No pointing or touch needed: move the highlighted square with the arrow buttons, then press the place button.'),
       h('li', {}, 'Press Play word to send your move. A word must join one already on the board (the very first word must cross the centre square).'),
       h('li', {}, "If you don't want to or can't play, press Pass, or Exchange to swap some tiles for new ones from the bag."),
-      h('li', {}, 'Some games have a time limit for each turn, chosen by whoever started the game. The clock beside the title counts down on every turn. If it reaches zero before you have played, your turn counts as a pass, any tiles you had placed but not sent go back in your rack, and play moves on.')),
+      h('li', {}, "Stuck? On your turn, Lucky dip costs 10 points and works out a move from your tiles. Press it twice to buy it. The move shows on the board in dashed green, and only you can see it. Press Use it to put its tiles down, then Play word. Asking again in the same turn costs nothing, and nothing is taken if no word can be made."),
+      h('li', {}, 'Some games have a time limit for each turn, chosen by whoever started the game. The clock beside the title counts down on every turn. If it reaches zero before you have played, your turn counts as a pass and you lose 5 points, any tiles you had placed but not sent go back in your rack, and play moves on.')),
     h('h4', {}, 'The buttons'),
     h('ul', {},
       h('li', {}, h('b', {}, '◀ ▲ ▼ ▶'), ' move the highlighted square.'),
@@ -6838,7 +7084,8 @@ function wcRulesSheet() {
       h('li', {}, h('b', {}, '✕ Clear'), ' puts every tile placed this turn back in your rack.'),
       h('li', {}, h('b', {}, '🔀 Shuffle'), ' mixes up the tiles in your rack into a new order, to help you see words. You can also drag a tile along your rack to put it where you want it. Both work at any time, even when it is not your turn, and only you see the new order.'),
       h('li', {}, h('b', {}, '⟲ Pass'), ' gives up your turn without playing.'),
-      h('li', {}, h('b', {}, '⇄ Exchange'), ' swaps some of your tiles for new ones from the bag instead of playing.')),
+      h('li', {}, h('b', {}, '⇄ Exchange'), ' swaps some of your tiles for new ones from the bag instead of playing.'),
+      h('li', {}, h('b', {}, 'Lucky dip'), ' (10 points) works out a move for you. After you buy it the button becomes ', h('b', {}, '↧ Use it'), '.')),
     h('h4', {}, 'The tiles'),
     h('p', {}, "Each tile shows a letter and, underneath, how many points it is worth. A tile marked ? is blank: it can stand in for any letter, and is worth nothing. When you place one, a small alphabet board opens and you press the letter you want it to be. It scores no points, but the word it makes still gets any double or triple word bonus."),
     h('h4', {}, 'The colours'),
@@ -6849,6 +7096,7 @@ function wcRulesSheet() {
       h('li', {}, sw('tw'), 'triple word: the whole word counts triple.'),
       h('li', {}, sw('filled'), 'a tile locked in from an earlier turn.'),
       h('li', {}, sw('pending'), "a tile you've placed this turn, not sent yet."),
+      h('li', {}, sw('dip'), 'dashed green: where your lucky dip would put its tiles.'),
       h('li', {}, sw('latest'), 'an orange border: the tiles of the word played most recently, by you or anyone else. The border moves on when the next word is played, and a pass leaves it where it is.')));
   const close = sheet(h('h3', {}, 'Wordcross: how to play'), body, h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close')));
   const scrim = [...document.querySelectorAll('.scrim')].pop();
@@ -6873,7 +7121,8 @@ function wcMsg() {
   else if (!msg) {
     err = false;
     const left = wcTurnLeft(g);
-    msg = !me ? 'Join the game from the game screen first.' : ended ? '' : g.myTurn ? (left != null && left > 0 && left <= 10000 ? `Time is nearly up: ${plural(Math.ceil(left / 1000), 'second', 'seconds')} left. Play, pass or exchange now.` : 'Your turn: place a word, pass, or exchange tiles.') : `Waiting for ${(g.turnOrder || []).find(p => p.id === g.turnId)?.name || 'the next player'}.`;
+    const dip = me && !ended && g.myTurn && g.dip && !G.wcStaged.length ? g.dip : null;
+    msg = dip ? `Lucky dip: ${dip.words.map(w => w.word).join(', ')} for ${plural(dip.score, 'point', 'points')}. Press Use it, or play your own word.` : !me ? 'Join the game from the game screen first.' : ended ? '' : g.myTurn ? (left != null && left > 0 && left <= 10000 ? `Time is nearly up: ${plural(Math.ceil(left / 1000), 'second', 'seconds')} left. Play, pass or exchange now.` : 'Your turn: place a word, pass, or exchange tiles.') : `Waiting for ${(g.turnOrder || []).find(p => p.id === g.turnId)?.name || 'the next player'}.`;
     if (left != null && left > 0 && left <= 10000 && g.myTurn) err = true;
     const lp = g.lastPlace;   // say in words which tiles are outlined, so the outline is not the only clue
     if (me && !ended && lp && lp.words && lp.words.length) sub = `${lp.by === S.user.id ? 'You' : lp.byName} played ${lp.words.join(' and ')}. ${lp.by === S.user.id ? 'Your' : 'Their'} tiles are outlined in orange on the board.`;
@@ -6904,12 +7153,13 @@ function renderWordcrossBoard() {
     G.wcLostAt = lm.at;
     const had = G.wcStaged.length > 0;
     G.wcStaged = []; G.wcHeld = null; G.wcPicked = false; G.wcExchange = null; G.wcBlank = null;
-    G.msg = 'Your time ran out, so that turn counted as a pass.' + (had ? ' The tiles you had placed are back in your rack.' : ''); G.msgErr = true; G.wcLostMsg = true;
+    G.msg = `Your time ran out, so that turn counted as a pass and cost you ${plural(g.timeoutPenalty || 5, 'point', 'points')}.` + (had ? ' The tiles you had placed are back in your rack.' : ''); G.msgErr = true; G.wcLostMsg = true;
   }
   if (G.wcLostMsg && g.myTurn) { G.msg = ''; G.msgErr = false; G.wcLostMsg = false; }   // it is my turn again: that message has done its job
   // The turn has just come round to me: whatever my last move's result said (CAT for 10 points) is old news, so the your-turn banner takes its place.
   if (g.myTurn && G.wcWasMine === false && !G.wcBlank) { G.msg = ''; G.msgErr = false; }
   G.wcWasMine = !!g.myTurn;
+  if (!g.myTurn && G.wcDipArmed) wcDipDisarm();
   wcRenderKeys();
   const ended = g.status === 'ended';
   if (G.over !== ended) { G.over = ended; G.readyAt = ended ? Date.now() + 1500 : 0; }
@@ -6919,8 +7169,15 @@ function renderWordcrossBoard() {
     ui.result.textContent = winners.length ? `${winners.map(p => p.name).join(' and ')} ${winners.length > 1 ? 'tied and won' : 'won'}, with ${plural(winners[0].points, 'point', 'points')}.` : 'The round ended with no winner.';
   }
   const rows = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p })).sort((a, b) => (b.points || 0) - (a.points || 0));
-  ui.standings.replaceChildren(...rows.map(p => h('span', { class: 'gk-standing' }, h('b', {}, p.name, p.uid === S.user.id ? ' (you)' : ''), ' ',
-    `${plural(p.points || 0, 'point', 'points')}` + (ended ? '' : ` · ${g.turnId === p.uid ? 'Their turn' : `${p.tiles} ${p.tiles === 1 ? 'tile' : 'tiles'}`}`))));
+  const lead = wcLeaders(g);
+  // Whoever's turn it is has their name and "Their turn" in a pill; whoever is ahead has a small crown before their name.
+  ui.standings.replaceChildren(...rows.map(p => {
+    const turn = !ended && g.turnId === p.uid;
+    return h('span', { class: 'gk-standing' + (turn ? ' wc-turn' : '') },
+      !ended && lead.has(p.uid) ? wcCrown() : null,
+      h('b', {}, p.name, p.uid === S.user.id ? ' (you)' : ''), ' ',
+      `${plural(p.points || 0, 'point', 'points')}` + (ended ? '' : ` · ${turn ? (p.uid === S.user.id ? 'Your turn' : 'Their turn') : `${p.tiles} ${p.tiles === 1 ? 'tile' : 'tiles'}`}`));
+  }));
   wcPaintMsg();
   G.el.classList.toggle('wc-myturn', !!g.myTurn && !ended);   // frames the board in the accent colour on your turn
   G.el.classList.toggle('tk--scan', G.set.mode === 'scan');
@@ -6930,8 +7187,14 @@ function renderWordcrossBoard() {
 function wcStandingLabel(g, p, ended) {
   if (ended) return `${p.won ? 'Winner · ' : ''}${plural(p.points || 0, 'point', 'points')}`;
   if (g.status === 'lobby') return 'In the lobby';
-  return `${plural(p.points || 0, 'point', 'points')} · ${g.turnId === p.uid ? 'Their turn' : `${p.tiles} ${p.tiles === 1 ? 'tile' : 'tiles'}`}`;
+  return `${plural(p.points || 0, 'point', 'points')} · ${g.turnId === p.uid ? (p.uid === S.user.id ? 'Your turn' : 'Their turn') : `${p.tiles} ${p.tiles === 1 ? 'tile' : 'tiles'}`}`;
 }
+// Who is ahead: everyone on the top score, once anybody has any points. They get a small crown beside their name (the crown has a label for a screen reader too).
+function wcLeaders(g) {
+  const top = Math.max(0, ...Object.values(g.players).map(p => p.points || 0));
+  return new Set(top > 0 ? Object.entries(g.players).filter(([, p]) => (p.points || 0) === top).map(([uid]) => uid) : []);
+}
+const wcCrown = () => h('span', { class: 'wc-crown', role: 'img', 'aria-label': 'Leading' }, ic('crown'));
 function wordcrossScreen() {
   const g = S.game, me = g.players[S.user.id];
   const back = h('button', { class: 'btn small', onclick: closeGame }, '‹ All games');
@@ -6941,12 +7204,17 @@ function wordcrossScreen() {
     ended ? h('span', { class: 'muted' }, ' · finished') : lobby ? h('span', { class: 'muted' }, ' · in the lobby') : null))];
   out.push(jnRequests(g));
   const rows = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p })).sort((a, b) => (b.points || 0) - (a.points || 0));
-  out.push(h('div', { class: 'wg-standings' }, rows.map(p => h('div', { class: 'wg-standing-row' },
-    h('span', {}, p.name, p.uid === S.user.id ? ' (you)' : ''), h('span', { class: 'muted' }, wcStandingLabel(g, p, ended))))));
+  const lead = wcLeaders(g), live = !ended && !lobby;
+  out.push(h('div', { class: 'wg-standings' }, rows.map(p => {
+    const turn = live && g.turnId === p.uid;
+    return h('div', { class: 'wg-standing-row' },
+      h('span', {}, live && lead.has(p.uid) ? wcCrown() : null, p.name, p.uid === S.user.id ? ' (you)' : ''),
+      h('span', { class: turn ? 'wc-pill' : 'muted' }, wcStandingLabel(g, p, ended)));
+  })));
   if (lobby) {
     const waiting = g.invited.filter(p => !p.joined).map(p => p.name);
     if (waiting.length) out.push(h('p', { class: 'muted', style: 'font-size:13px' }, `Waiting to join: ${waiting.join(', ')}`));
-    if (g.turnSeconds) out.push(h('p', { class: 'muted', style: 'font-size:13px' }, `Each turn is limited to ${wcLimitWords(g.turnSeconds)}. A turn that runs out counts as a pass.`));
+    if (g.turnSeconds) out.push(h('p', { class: 'muted', style: 'font-size:13px' }, `Each turn is limited to ${wcLimitWords(g.turnSeconds)}. A turn that runs out counts as a pass and costs ${plural(g.timeoutPenalty || 5, 'point', 'points')}.`));
     if (g.hostId === S.user.id) {
       const joined = Object.keys(g.players).length;
       const go = h('button', { class: 'btn primary', type: 'button', style: 'margin-top:8px', disabled: joined < 2, onclick: async () => {
@@ -7121,7 +7389,7 @@ function renderGameBoard() {
   const standing = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p }))
     .sort((a, b) => (b.finishedAt ? 1 : 0) - (a.finishedAt ? 1 : 0) || (b.points || 0) - (a.points || 0));
   ui.standings.replaceChildren(...standing.map(p => h('span', { class: 'gk-standing' },
-    h('b', {}, p.name, p.uid === S.user.id ? ' (you)' : ''), ' ', wgStandingLabel(g, p, ended))));
+    h('b', {}, p.name, p.uid === S.user.id ? ' (you)' : ''), ' ', ended ? null : wgPips(p), wgStandingLabel(g, p, ended))));
   ui.result.hidden = !ended;
   if (ended) ui.result.textContent = wgWinnerLine(g);
   const spell = w => [...w.toUpperCase()].join(' ');

@@ -410,6 +410,16 @@ async function openNewGame(page, game = 'Word game') {
   await page.evaluate(() => [...document.querySelectorAll('button')].find(x => /^New .*game/.test(x.textContent.trim())).click());
   await page.waitForSelector('.sheet .jn-form'); await wait(300);
 }
+// When a game ends the winner's cup (or the place a player came) zooms out and covers the screen until Continue is pressed. A test that carries on playing after a
+// round has ended presses it first. Returns true if it was there. (A round nobody won shows nothing, so this waits only `ms` for it.)
+async function closeCup(page, ms = 3000) {
+  const btn = page.locator('.cup-scrim .cup-go');
+  try { await btn.waitFor({ state: 'visible', timeout: ms }); } catch { return false; }
+  await wait(900);   // the button fades in with the cup; a press in its first moments is fine, but let the picture settle
+  await btn.click({ timeout: 4000 });
+  await page.locator('.cup-scrim').waitFor({ state: 'detached', timeout: 4000 }).catch(() => {});
+  return true;
+}
 const cancelSheet = async page => { await page.evaluate(() => [...document.querySelectorAll('.sheet button')].find(x => x.textContent.trim() === 'Cancel').click()); await wait(300); };
 
-module.exports = { openNewGame, cancelSheet, tenantKey, tenantDir, tenantDbFile, readTenantDb, sessionValue, FACE_STUB, PUSH_STUB, ROOT, wait, until, suite, stubServer, startApp, call, dropGames, makeUsers, approveBoard, asUser, launch, openAs, SPEECH_STUB, freePort, pushSubscriptionFor, decryptPush, pushStub, makePng };
+module.exports = { openNewGame, cancelSheet, closeCup, tenantKey, tenantDir, tenantDbFile, readTenantDb, sessionValue, FACE_STUB, PUSH_STUB, ROOT, wait, until, suite, stubServer, startApp, call, dropGames, makeUsers, approveBoard, asUser, launch, openAs, SPEECH_STUB, freePort, pushSubscriptionFor, decryptPush, pushStub, makePng };

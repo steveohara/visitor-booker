@@ -1,7 +1,7 @@
 'use strict';
 // Wordz in a real browser: starting a game from the sheet, playing on the board (touch, keyboard, scanning), the found list,
 // what other players can and cannot see, the end of the round, and the ordinary game screen. Chrome first, then the core flow in WebKit.
-const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, until, wait, openNewGame, cancelSheet } = require('./helpers');
+const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, until, wait, openNewGame, cancelSheet, closeCup } = require('./helpers');
 
 const GRID = ['P', 'L', 'A', 'N', 'S', 'R', 'E', 'T', 'O', 'D', 'I', 'C', 'X', 'Y', 'Z', 'Qu'];   // P L A N / S R E T / O D I C / X Y Z Qu
 
@@ -138,6 +138,7 @@ async function run(t, S, users, browser, label) {
   t.ok(/Time is up\. You found 3 words for 6 points\. Sam Okafor won\./.test(await msg(p)), `${label}: the board says time is up, the result and the winner: "${await msg(p)}"`);
   t.ok((await p.$$eval('.gk .tk-key.bogtile', e => e.every(x => x.disabled))), `${label}: the tiles stop working`);
   t.ok(await p.$('.gk [data-act=newgame]') !== null, `${label}: one big New game key is offered`);
+  t.ok(await closeCup(p), `${label}: the winner's cup appears when the round ends, and Continue puts it away`);
   await wait(1700);
   await p.click('.gk [data-act=newgame]');
   await until(async () => (await call(S, '/api/game/mine', undefined, as('sam'))).j.games.filter(x => x.type === 'wordz').length >= 3, 6000);

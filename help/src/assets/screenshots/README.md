@@ -34,10 +34,10 @@ Put the `import` lines directly under the page's front matter, with a blank line
 | Admin: Schedule settings and board details (`admin-settings`) | `admin-settings`, `admin-board-details`, `admin-map-location` (made by `tests/screenshots/map-link.js`), `admin-theme`, `admin-theme-card`, `theme-picture`, `theme-green`, `theme-rnoh`, `theme-rnoh-dark` (made by `tests/screenshots/theme.js`), `admin-check-messages`, `admin-check-messages-problem` |
 | Admin: Users and insights (`admin-users`) | `admin-users`, `admin-make-admin`, `admin-delete-user`, `admin-message-user`, `admin-insights` |
 | Admin: Resets and running the whole site (`admin-site`) | `admin-clear-league`, `operator-site`, `operator-boards`, `operator-space`, `operator-archive`, `operator-archives`, `operator-delete`, `operator-approvals`, `operator-approve`, `operator-turn-down` (all but the first made by `tests/screenshots/operator.js`), `operator-ai` (made by `tests/screenshots/timetable-photo.js`) |
-| Word game | `play-games`, `league`, `new-game-sheet`, `game-screen`, `game-board`, `game-board-menu`, `game-board-newgame`, `game-finished` |
+| Word game | `play-games`, `league`, `new-game-sheet`, `game-screen`, `game-board`, `game-board-menu`, `game-board-newgame`, `game-finished`, `game-winner`, `game-loser` |
 | Annagram | `annagram-new-game`, `annagram-playing`, `annagram-results`, `annagram-league` |
 | Connections | `connections-new-game`, `connections-lobby`, `connections-board`, `connections-results`, `connections-league` |
-| Wordcross | `wordcross-new-game`, `wordcross-turn-limit`, `wordcross-turn-clock`, `wordcross-lobby`, `wordcross-board`, `wordcross-rules`, `wordcross-blank` (made by `tests/screenshots/wordcross.js`) |
+| Wordcross | `wordcross-new-game`, `wordcross-turn-limit`, `wordcross-turn-clock`, `wordcross-lobby`, `wordcross-board`, `wordcross-rules`, `wordcross-blank`, `wordcross-lucky-dip` (made by `tests/screenshots/wordcross.js`) |
 | Starting and joining games | `new-game-search`, `play-games`, `games-you-can-join`, `join-request`, `leave-game`, `game-invites` |
 | Letters and Numbers | `countdown-new-game`, `countdown-lobby`, `letters-live`, `letters-results`, `numbers-live`, `numbers-results`, `countdown-league` |
 | Wordz | `wordz-new-game`, `wordz-board`, `wordz-menu`, `wordz-board-phone`, `wordz-game-screen`, `wordz-results`, `wordz-league` |
@@ -53,7 +53,7 @@ write somewhere else first and look at the pictures before keeping them.
 
 ```bash
 node tests/screenshots/wordz.js   # the Wordz pictures
-node tests/screenshots/word-game.js # game-screen, game-board, game-board-newgame, game-finished
+node tests/screenshots/word-game.js # game-screen, game-board, game-board-newgame, game-finished, game-winner, game-loser
 node tests/screenshots/games.js    # new-game-sheet, countdown-new-game, league, countdown-league, admin-clear-league
 node tests/screenshots/messaging.js # admin-settings, admin-board-details, admin-check-messages, admin-check-messages-problem, admin-users, admin-message-user, admin-make-admin
 node tests/screenshots/schedule.js  # admin-schedule, admin-slot-detail, admin-slot-message
@@ -62,7 +62,7 @@ node tests/screenshots/numbers.js   # numbers-live
 node tests/screenshots/countdown.js # countdown-lobby, letters-live, letters-results, numbers-results
 node tests/screenshots/annagram.js  # annagram-new-game, annagram-playing, annagram-results, annagram-league
 node tests/screenshots/connections.js  # connections-new-game, connections-lobby, connections-board, connections-results, connections-league
-node tests/screenshots/wordcross.js    # wordcross-new-game, wordcross-turn-limit, wordcross-turn-clock, wordcross-lobby, wordcross-board, wordcross-rules, wordcross-blank
+node tests/screenshots/wordcross.js    # wordcross-new-game, wordcross-turn-limit, wordcross-turn-clock, wordcross-lobby, wordcross-board, wordcross-rules, wordcross-blank, wordcross-lucky-dip
 node tests/screenshots/playing-together.js  # new-game-search, play-games, games-you-can-join, join-request, leave-game, game-invites
 node tests/screenshots/settings.js # account-settings, settings-sounds, settings-notifications
 node tests/screenshots/header.js    # header-collapsed, header-expanded
