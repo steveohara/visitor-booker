@@ -1,0 +1,62 @@
+.kiro/steering/product.md
+  h_32373f709924d7 47-50,52
+.kiro/steering/safety-and-data.md
+  h_32373f709924d7 54
+.kiro/steering/tech.md
+  h_32373f709924d7 47
+README.md
+  h_32373f709924d7 86,102,113-118,232,235,244,253-255,266,412,456,510,607-609
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 37,40,56,65
+help/src/content/docs/accounts-and-email.mdx
+  h_32373f709924d7 74-78,81
+help/src/content/docs/playing-together.mdx
+  h_32373f709924d7 127
+help/src/content/docs/privacy.mdx
+  h_32373f709924d7 80-81
+help/src/content/docs/word-game.mdx
+  h_32373f709924d7 15-16,40-44,99-101,154-163,168
+help/src/content/docs/wordcross.mdx
+  h_32373f709924d7 15,66-68,70,96-114,154,160-162,173,215-217
+public/index.html
+  h_32373f709924d7 608-622,954-956,1175-1180,1255-1257,1270-1272,1291,1572-1573,1696-1765,3327-3332,3357-3366,3420-3425,3432-3458,3653,3663,4420-4435,4438-4441,4500-4505,4542,4806-4807,6293-6297,6744,6750-6751,6754,6756,6763,6830-6837,6936-6995,7004,7077-7078,7087-7088,7099,7124-7125,7156,7162,7172-7180,7190,7192-7197,7207-7213,7217,7392
+server.js
+  h_32373f709924d7 850,876,886-892,1427,1432,1548-1670,1698-1700,1730-1732,1734,1740,1750,1785-1787,1799,2498,3412,4829-4845,5217-5246
+tests/game-result-ui.test.js
+  h_32373f709924d7 1-135
+tests/game-standings.test.js
+  h_32373f709924d7 25-27,33-34,38,55-57,84-96
+tests/help-pdf.test.js
+  h_32373f709924d7 160-162
+tests/helpers.js
+  h_32373f709924d7 413-422,425
+tests/screenshots/settings.js
+  h_32373f709924d7 3,23-26
+tests/screenshots/word-game.js
+  h_32373f709924d7 2-3,10,46-48,51-56,59
+tests/screenshots/wordcross.js
+  h_32373f709924d7 2-3,46,67-72
+tests/voice-settings.test.js
+  h_32373f709924d7 1-102
+tests/wordcross-luckydip-api.test.js
+  h_32373f709924d7 1-230
+tests/wordcross-luckydip-ui.test.js
+  h_32373f709924d7 1-116
+tests/wordcross-turnlimit-api.test.js
+  h_32373f709924d7 3,73-74,107,149-150
+tests/wordcross-turnlimit-ui.test.js
+  h_32373f709924d7 56,136,141
+tests/wordz-ui.test.js
+  h_32373f709924d7 4,141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cfb51846b35c5b8bb070db8d2b315808fdf99281",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
