@@ -43,7 +43,7 @@ const openCard = (page, re) => page.evaluate(src => [...document.querySelectorAl
       game.bag = Array(40).fill('E');
     });
     await call(S, '/api/game/wordcross/place', { id: g.id, tiles: [{ row: 7, col: 5, letter: 'V' }, { row: 7, col: 6, letter: 'I' }, { row: 7, col: 7, letter: 'S' }, { row: 7, col: 8, letter: 'I' }, { row: 7, col: 9, letter: 'T' }] }, as('sam'));
-    await S.patchDb(d => { const game = d.games.find(x => x.id === g.id); game.players[users.priya.id].rack = ['N', 'U', 'R', 'S', 'E', 'D', '?']; game.players[users.priya.id].points = 12; });   // one blank tile in the hand, for the blank pictures; and enough points for a lucky dip
+    await S.patchDb(d => { const game = d.games.find(x => x.id === g.id); game.players[users.priya.id].rack = ['N', 'U', 'R', 'S', 'E', 'D', '?']; game.players[users.priya.id].points = 32; });   // one blank tile in the hand, for the blank pictures; and enough points for a lucky dip
 
     const board = await openAs(browser, S, users.priya, { viewport: { width: 430, height: 900 }, scale: 2 });
     await goGames(board);

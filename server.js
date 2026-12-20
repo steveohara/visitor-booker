@@ -773,6 +773,21 @@ function finalizeGame(g) {
 const MAX_REQUESTS = 20;
 const IN_A_GAME = 'You are already in a game. Leave it first (open it, then choose All games), then you can start or join another.';
 const nameOf = id => (db.users.find(u => u.id === id) || {}).name || 'Former member';
+// Banter: a short quip one player sends the others in the same game, shown to them as a speech bubble for a few seconds. It is
+// passed on from memory and nothing else: never in db.json, a backup, a log or a file, never kept after BANTER_TTL, and gone
+// when the server restarts. Keyed by board and game, so one board can never see another's. Seq numbers only go up, so a
+// player asking "anything after n?" never gets the same quip twice.
+const BANTER_TTL = Number(process.env.BANTER_TTL_MS) || 15_000, BANTER_MAX_LEN = 60, BANTER_KEEP = 20, BANTER_BURST = 5, BANTER_BURST_MS = 20_000;
+const BANTER = new Map();        // "<board>|<game>" -> [{ seq, uid, name, text, at }]
+const BANTER_SENT = new Map();   // "<board>|<person>" -> times of their latest quips
+let banterSeq = 0;
+function banterPrune(now = Date.now()) {
+  for (const [k, list] of BANTER) { const keep = list.filter(x => now - x.at < BANTER_TTL); if (keep.length) BANTER.set(k, keep); else BANTER.delete(k); }
+  for (const [k, times] of BANTER_SENT) { const keep = times.filter(t => now - t < BANTER_BURST_MS); if (keep.length) BANTER_SENT.set(k, keep); else BANTER_SENT.delete(k); }
+}
+const banterKey = g => cur().id + '|' + g.id;
+// Plain text only, one line, at most BANTER_MAX_LEN characters (counted as people see them, so an emoji is one).
+const cleanBanter = s => [...String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, BANTER_MAX_LEN).join('').trim();
 const newPlayerRecord = g => isTimed(g) || (g.type === 'connections' && !g.competitive) ? { joinedAt: Date.now() } : g.type === 'connections' ? { joinedAt: Date.now(), guesses: 0, solved: [], mistakes: 0 } : g.type === 'wordz' ? { joinedAt: Date.now(), words: [] } : g.type === 'anagram' ? { joinedAt: Date.now() } : g.type === 'wordcross' ? { joinedAt: Date.now(), rack: [], points: 0 } : { joinedAt: Date.now(), guesses: [] };
 // A game is really a series of rounds played by the same people, one after another: starting fresh begins a new series at
 // round 1 (its own id becomes the seriesId, since there is nothing earlier to point back to); "Play again" (or the
@@ -1429,7 +1444,7 @@ function publicConnectionsGame(g, viewerId) {
 // anyone pointing or touching) or nudges a cursor there with four big arrow keys and presses Place (for anyone who
 // cannot point precisely), the same "pick up, then put down" pattern Wordz and Annagram already use.
 const WC_SIZE = 15, WC_CENTER = 7, WC_RACK = 7, WC_MIN_PLAYERS = 2, WC_MAX_PLAYERS = 4, WC_BONUS = 50;
-const WC_TIMEOUT_PENALTY = 5, WC_DIP_COST = 10;   // points lost by a player whose turn runs out, and the price of a lucky dip (a suggested move)
+const WC_TIMEOUT_PENALTY = 5, WC_DIP_COST = 20;   // points lost by a player whose turn runs out, and the price of a lucky dip (a suggested move)
 const WC_TURN_MIN = 10, WC_TURN_MAX = 86400, WC_TURN_GRACE_MS = 2000;   // the shortest and longest time limit for a turn (seconds), and the moment's grace a move that was already on its way is given
 const WC_LETTER_VALUES = { A: 1, B: 3, C: 3, D: 2, E: 1, F: 4, G: 2, H: 4, I: 1, J: 8, K: 5, L: 1, M: 3, N: 1, O: 1, P: 3, Q: 10, R: 1, S: 1, T: 1, U: 1, V: 4, W: 4, X: 8, Y: 4, Z: 10, '?': 0 };
 const WC_LETTER_COUNTS = { A: 9, B: 2, C: 2, D: 4, E: 12, F: 2, G: 3, H: 2, I: 9, J: 1, K: 1, L: 4, M: 2, N: 6, O: 8, P: 2, Q: 1, R: 6, S: 4, T: 6, U: 4, V: 2, W: 2, X: 1, Y: 2, Z: 1, '?': 2 };
@@ -4873,7 +4888,35 @@ async function route(req, res) {
       return send(res, 200, publicGame(g, me.id));
     }
     if (req.method === 'GET' && p === '/api/game/open') return send(res, 200, { games: openGamesFor(me.id) });
+    // Banter the others in the game have sent since `after` (a number from an earlier answer; without one, nothing is returned and `seq` says where things stand,
+    // so opening a game never replays old quips). Never the caller's own, and only to someone who has joined the game.
+    if (req.method === 'GET' && p === '/api/game/banter') {
+      const g = db.games.find(x => x.id === url.searchParams.get('id'));
+      if (!g || !g.players[me.id]) return send(res, 404, { error: 'Game not found' });
+      banterPrune();
+      const list = BANTER.get(banterKey(g)) || [], after = Number(url.searchParams.get('after'));
+      const seq = list.length ? list[list.length - 1].seq : (Number.isFinite(after) && url.searchParams.has('after') ? after : 0);
+      const items = Number.isFinite(after) && url.searchParams.has('after') ? list.filter(x => x.seq > after && x.uid !== me.id).map(x => ({ seq: x.seq, name: x.name, text: x.text })) : [];
+      return send(res, 200, { seq, items });
+    }
     const b = await body(req);
+    // Sending banter. The people who have joined the game get it, so there has to be someone else in it.
+    if (req.method === 'POST' && p === '/api/game/banter') {
+      const g = db.games.find(x => x.id === b.id);
+      if (!g || !g.players[me.id]) return send(res, 404, { error: 'Game not found' });
+      const text = cleanBanter(b.text);
+      if (!text) return send(res, 400, { error: 'Write something to send.' });
+      if (Object.keys(g.players).length < 2) return send(res, 409, { error: 'Nobody else is in this game yet.' });
+      const now = Date.now(), sk = cur().id + '|' + me.id;
+      banterPrune(now);
+      const sent = BANTER_SENT.get(sk) || [];
+      if (sent.length >= BANTER_BURST) return send(res, 429, { error: 'Easy there! Give the others a moment to reply.' });
+      BANTER_SENT.set(sk, [...sent, now]);
+      const item = { seq: ++banterSeq, uid: me.id, name: nameOf(me.id), text, at: now };
+      const key = banterKey(g), list = (BANTER.get(key) || []).concat(item).slice(-BANTER_KEEP);
+      BANTER.set(key, list);
+      return send(res, 200, { ok: true, seq: item.seq, name: item.name, text: item.text });
+    }
     if (req.method === 'POST' && p === '/api/game/create') {
       if (currentGameOf(me.id)) return send(res, 409, { error: IN_A_GAME });
       const invited = [...new Set((Array.isArray(b.invited) ? b.invited : []).map(String))]

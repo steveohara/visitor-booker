@@ -122,6 +122,33 @@ const VAPID = webpush.generateVAPIDKeys();
     payload = decryptPush(tomDevice, lastPush().body);
     t.ok(/added.*talk board/i.test(payload.title) && /Sam Okafor/.test(payload.body) && payload.url.endsWith('/talk/' + board.id), `Tom is pushed about the Talk board: ${JSON.stringify(payload)}`);
 
+    // ---------- Settings → Notifications → "Send me a test notification": a sample, to the one device that asks
+    r = await call(S, '/api/push/test', { endpoint: samDevice1.subscription.endpoint });
+    t.ok(r.status === 401, 'signed out, there is no test to send (asked to sign in)');
+    r = await call(S, '/api/push/test', { endpoint: 'https://push.example.test/not-mine' }, as('sam'));
+    t.ok(r.status === 404 && /not turned on for this device/i.test(r.j.error), 'a device that is not on Sam\'s account is refused: ' + r.j.error);
+    r = await call(S, '/api/push/test', { endpoint: tomDevice.subscription.endpoint }, as('sam'));
+    t.ok(r.status === 404, "and so is someone else's device: Sam cannot send a notification to Tom's phone");
+    r = await call(S, '/api/push/test', {}, as('sam'));
+    t.ok(r.status === 404, 'and a request with no device named');
+    const beforeSample = push.seen.length;
+    r = await call(S, '/api/push/test', { endpoint: samDevice1.subscription.endpoint }, as('sam'));
+    t.ok(r.ok && r.j.ok, 'Sam can send a test to his own device: ' + JSON.stringify(r.j));
+    t.ok(push.seen.length === beforeSample + 1 && push.seen[beforeSample].url === new URL(samDevice1.subscription.endpoint).pathname, 'exactly one push was sent, to that device and no other');
+    payload = decryptPush(samDevice1, lastPush().body);
+    t.ok(payload.title === 'Test notification' && /only a test/.test(payload.body) && /nothing has been booked or changed/.test(payload.body) && payload.url.endsWith('/settings/notifications'), `it is a real, decryptable notification that says it is only a test: ${JSON.stringify(payload)}`);
+    r = await call(S, '/api/push/test', { endpoint: samDevice1.subscription.endpoint }, as('sam'));
+    t.ok(r.status === 429 && /wait a few seconds/i.test(r.j.error), 'a second test straight away is held back: ' + r.j.error);
+    t.ok(push.seen.length === beforeSample + 1, 'and nothing more was sent');
+    // a device the push service says is gone: the test says so, and the device is dropped
+    const gonePhone = pushSubscriptionFor(push, '/push/tom-gone');
+    await call(S, '/api/push/subscribe', { subscription: gonePhone.subscription }, as('tom'));
+    push.reply(e => e.url === '/push/tom-gone' ? { status: 410 } : {});
+    r = await call(S, '/api/push/test', { endpoint: gonePhone.subscription.endpoint }, as('tom'));
+    t.ok(r.status === 502 && /stopped accepting notifications/i.test(r.j.error), 'a device the push service has dropped is told so: ' + r.j.error);
+    t.ok((await call(S, '/api/push/key', undefined, as('tom'))).j.subscribed === 1, 'and it is removed from the account, leaving his other device');
+    push.reply(() => ({}));
+
     // ---------- the admin's own check: the messaging status and the test-push button
     r = await call(S, '/api/admin/messaging', undefined, { ...S.adminHeaders, cookie: users.sam.cookie });
     t.ok(r.ok && r.j.push.on === true && !JSON.stringify(r.j.push).includes(VAPID.privateKey), 'the messaging status says push is on, and never sends the private key: ' + JSON.stringify(r.j.push));

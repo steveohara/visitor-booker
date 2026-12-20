@@ -1,5 +1,5 @@
 'use strict';
-// Wordcross's lucky dip on the server: a player on their own turn pays 10 points for a move worked out from their tiles and the board. The move is found by
+// Wordcross's lucky dip on the server: a player on their own turn pays 20 points for a move worked out from their tiles and the board. The move is found by
 // searching the word list; if the site has the AI service set up (tests/fake-ai.js stands in for it) the AI is asked as well, and its answer is only used when it
 // passes every rule a real move does and is not a poor one. Covers who may buy, what it costs (and that a failed dip costs nothing), that the move is always
 // one that can really be played for the score it shows, that only the buyer sees it, how long it lasts, and what happens with an AI that is missing, wrong, refusing or slow.
@@ -35,54 +35,54 @@ const KEY = 'test-ai-key-0123456789';
 
       // ---- who may buy, and the price
       let g = await mk();
-      t.ok(g.dipCost === 10 && g.timeoutPenalty === 5, L('the game says what a lucky dip costs (10) and what running out of time costs (5)'));
+      t.ok(g.dipCost === 20 && g.timeoutPenalty === 5, L('the game says what a lucky dip costs (20) and what running out of time costs (5)'));
       await rig(g, game => { game.players[users.sam.id].rack = ['C', 'A', 'T', 'N', 'N', 'N', 'N']; game.players[users.priya.id].rack = ['S', 'O', 'N', 'N', 'N', 'N', 'N']; game.bag = Array(50).fill('E'); });
       let r = await dip('sam', g);
-      t.ok(r.status === 400 && /costs 10 points and you have 0 points/.test(r.j.error), L(`with no points there is no dip: ${r.j.error}`));
+      t.ok(r.status === 400 && /costs 20 points and you have 0 points/.test(r.j.error), L(`with no points there is no dip: ${r.j.error}`));
       t.ok(await pts('sam', g) === 0 && !(await get('sam', '/api/game/state?id=' + g.id)).j.dip, L('and nothing was taken and nothing is shown'));
-      await rig(g, game => { game.players[users.sam.id].points = 25; game.players[users.priya.id].points = 25; });
+      await rig(g, game => { game.players[users.sam.id].points = 45; game.players[users.priya.id].points = 45; });
       r = await dip('priya', g);
       t.ok(r.status === 400 && /not your turn/i.test(r.j.error), L('it can only be bought on your own turn'));
-      t.ok(await pts('priya', g) === 25, L('and Priya is not charged for trying'));
+      t.ok(await pts('priya', g) === 45, L('and Priya is not charged for trying'));
       r = await post('sam', '/api/game/wordcross/luckydip', { id: 'nope' });
       t.ok(r.status === 404, L('an unknown game is not found'));
       t.ok((await post('priya', '/api/game/wordcross/luckydip', { id: g.id })).status !== 200, L('(and again, still refused)'));
       const stranger = await makeUsers(app, { zed: 'Zed Stranger' });
       t.ok((await call(app, '/api/game/wordcross/luckydip', { id: g.id }, asUser(stranger.zed))).status === 404, L('someone not in the game cannot buy one: not found'));
 
-      // ---- buying one: 10 points are taken, and the move can really be played for the score it shows
+      // ---- buying one: 20 points are taken, and the move can really be played for the score it shows
       if (isAi) fake.answer = { word: 'CANT', row: 7, col: 5, direction: 'across' };
       r = await dip('sam', g);
       const d = r.j.dip;
       t.ok(r.ok && d && d.tiles.length >= 2 && d.score > 0 && d.words.length >= 1, L(`a suggestion comes back: ${d && d.words.map(w => w.word + ' ' + w.points).join(', ')} for ${d && d.score}`));
-      t.ok(r.j.players[users.sam.id].points === 15, L('10 points were taken: 25 became 15'));
+      t.ok(r.j.players[users.sam.id].points === 25, L('20 points were taken: 45 became 25'));
       t.ok(d.tiles.every(x => Number.isInteger(x.row) && Number.isInteger(x.col) && /^[A-Z]$/.test(x.letter)) && d.tiles.some(x => x.row === 7 && x.col === 7), L('every tile has a square and a letter, and the first word crosses the centre'));
       if (isAi) t.ok(d.source === 'ai' && d.words[0].word === 'CANT' && d.score === 12, L(`the AI's move was used: ${d.source} ${d.words[0].word} ${d.score}`));
       else t.ok(d.source === 'search', L('the search found it'));
       // seen by nobody else
       const pv = (await get('priya', '/api/game/state?id=' + g.id)).j;
       t.ok(pv.dip === undefined, L("Priya's view of the game has no suggestion in it"));
-      t.ok(pv.players[users.sam.id].points === 15 && pv.players[users.sam.id].rack === undefined, L("but she sees Sam's new score, and still not his tiles"));
+      t.ok(pv.players[users.sam.id].points === 25 && pv.players[users.sam.id].rack === undefined, L("but she sees Sam's new score, and still not his tiles"));
       // asking again the same turn costs nothing and gives the same move
       r = await dip('sam', g);
-      t.ok(r.ok && JSON.stringify(r.j.dip) === JSON.stringify(d) && r.j.players[users.sam.id].points === 15, L('asking again in the same turn shows the same move and costs nothing more'));
+      t.ok(r.ok && JSON.stringify(r.j.dip) === JSON.stringify(d) && r.j.players[users.sam.id].points === 25, L('asking again in the same turn shows the same move and costs nothing more'));
       t.ok((await get('sam', '/api/game/state?id=' + g.id)).j.dip.score === d.score, L('and it is still there when Sam looks at the game again'));
       // the move can be played, for the score advertised
       r = await post('sam', '/api/game/wordcross/place', { id: g.id, tiles: d.tiles });
       t.ok(r.ok && r.j.result.score === d.score && r.j.result.words.map(w => w.word).join() === d.words.map(w => w.word).join(), L(`playing it scores exactly what was shown (${r.j.result && r.j.result.score})`));
-      t.ok(r.j.dip === undefined && r.j.players[users.sam.id].points === 15 + d.score, L('the suggestion is gone once the move is made, and the points are added'));
+      t.ok(r.j.dip === undefined && r.j.players[users.sam.id].points === 25 + d.score, L('the suggestion is gone once the move is made, and the points are added'));
       await free();
 
       // ---- it lasts the turn it was bought in, and no longer: a pass, then the next time round it costs again
       g = await mk();
-      await rig(g, game => { game.players[users.sam.id].rack = ['C', 'A', 'T', 'N', 'N', 'N', 'N']; game.players[users.sam.id].points = 30; game.players[users.priya.id].rack = ['S', 'O', 'N', 'N', 'N', 'N', 'N']; game.bag = Array(50).fill('E'); });
+      await rig(g, game => { game.players[users.sam.id].rack = ['C', 'A', 'T', 'N', 'N', 'N', 'N']; game.players[users.sam.id].points = 50; game.players[users.priya.id].rack = ['S', 'O', 'N', 'N', 'N', 'N', 'N']; game.bag = Array(50).fill('E'); });
       await dip('sam', g);
       await post('sam', '/api/game/wordcross/exchange', { id: g.id, letters: ['N'] });
       t.ok((await get('sam', '/api/game/state?id=' + g.id)).j.dip === undefined, L('an exchange ends the suggestion'));
       r = await post('priya', '/api/game/wordcross/place', { id: g.id, tiles: [{ row: 7, col: 6, letter: 'S' }, { row: 7, col: 7, letter: 'O' }] });
       t.ok(r.ok, L('Priya plays SO'));
       r = await get('sam', '/api/game/state?id=' + g.id);
-      t.ok(r.j.dip === undefined && r.j.myTurn && r.j.players[users.sam.id].points === 20, L('and the next turn starts with none, 10 points down'));
+      t.ok(r.j.dip === undefined && r.j.myTurn && r.j.players[users.sam.id].points === 30, L('and the next turn starts with none, 20 points down'));
       r = await dip('sam', g);
       t.ok(r.ok && r.j.players[users.sam.id].points === 10 && r.j.dip, L('a new turn, a new price'));
       await free();
@@ -175,7 +175,7 @@ const KEY = 'test-ai-key-0123456789';
       ];
       for (const [what, answer] of cases) {
         g = await fresh(answer); r = await buy(g);
-        t.ok(r.ok && r.j.dip && r.j.dip.source === 'search' && r.j.players[users.ann.id].points === 90, `[AI] ${what}: the search's move stands, and it still cost 10`);
+        t.ok(r.ok && r.j.dip && r.j.dip.source === 'search' && r.j.players[users.ann.id].points === 80, `[AI] ${what}: the search's move stands, and it still cost 20`);
       }
       g = await fresh(); fake.raw = 'Sure! Here is a move:\n```json\n{"word": "CAT", "row": 7, "col": 6, "direction": "across"}\n```';
       r = await buy(g);
@@ -185,7 +185,7 @@ const KEY = 'test-ai-key-0123456789';
       t.ok(r.ok && r.j.dip.source === 'search', '[AI] an answer that ran out of room is not trusted');
       g = await fresh({ word: 'CAT', row: 7, col: 6, direction: 'across' }); fake.fail = 500;
       r = await buy(g);
-      t.ok(r.ok && r.j.dip.source === 'search' && r.j.players[users.ann.id].points === 90, '[AI] an AI service that is refusing makes no difference: the search answers, and it cost 10');
+      t.ok(r.ok && r.j.dip.source === 'search' && r.j.players[users.ann.id].points === 80, '[AI] an AI service that is refusing makes no difference: the search answers, and it cost 20');
       // a poor move is not taken in place of a good one: AT scores far less than half of the best
       g = await fresh({ word: 'AT', row: 7, col: 7, direction: 'across' });
       const best = (await post('ann', '/api/game/wordcross/luckydip', { id: g.id })).j.dip;
@@ -211,9 +211,9 @@ const KEY = 'test-ai-key-0123456789';
       const slow = buy(g);
       await new Promise(res => setTimeout(res, 250));
       const mid = await get('ann', '/api/game/state?id=' + g.id);
-      t.ok(mid.j.dip && mid.j.dip.source === 'search' && mid.j.players[users.ann.id].points === 90, '[AI] while the AI is thinking the search move is already there and paid for');
+      t.ok(mid.j.dip && mid.j.dip.source === 'search' && mid.j.players[users.ann.id].points === 80, '[AI] while the AI is thinking the search move is already there and paid for');
       const again = await buy(g);
-      t.ok(again.ok && again.j.players[users.ann.id].points === 90, '[AI] a second press while it is thinking is not charged again');
+      t.ok(again.ok && again.j.players[users.ann.id].points === 80, '[AI] a second press while it is thinking is not charged again');
       r = await slow;
       t.ok(r.ok && r.j.dip.source === 'ai', '[AI] and when the AI answers its move replaces it');
       // the turn moves on while the AI is thinking: its answer is dropped

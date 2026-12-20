@@ -515,6 +515,8 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 /* ---- photos: mosaic + polaroids ---- */
 .month-head{display:flex;align-items:baseline;justify-content:space-between;margin:18px 2px 8px;font-size:19px;font-weight:800;letter-spacing:-.02em}
 .month-head small{font-size:12.5px;color:var(--muted);font-weight:500}
+.gal-seg{margin:6px 0 12px}
+.gal-seg button{white-space:nowrap}
 .mosaic{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:calc((min(100vw,680px) - 56px) / 3);grid-auto-flow:dense;gap:6px}
 .mosaic button{padding:0;border:0;border-radius:16px;overflow:hidden;cursor:pointer;display:block;position:relative;background:linear-gradient(110deg,var(--taken) 8%,var(--glass-strong) 18%,var(--taken) 33%);background-size:200% 100%;animation:shimmer 1.3s linear infinite;box-shadow:var(--shadow-sm);transition:transform .35s var(--spring),box-shadow .3s var(--ease)}
 .mosaic button.loaded{animation:popIn .5s var(--spring) both;animation-delay:calc(var(--i,0) * 22ms)}
@@ -699,6 +701,27 @@ textarea{min-height:70px;resize:vertical}
 .pcam>.btn[hidden]{display:none}
 .pcam>.btn{width:100%;margin-top:10px}
 .scrim.top{z-index:40}
+/* ---- Banter (bn-): the button in a game's header, the sheet of quips, and the speech bubbles that pop up over the game and fade ---- */
+.bn-open{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:none}
+.nav>.btn{white-space:nowrap;flex:none}
+.nav>.wg-head{flex:1 1 0;min-width:0;justify-content:center}
+.tk-chip.bn-chip{flex:none;display:inline-flex;align-items:center;gap:4px}
+@media (max-width:600px){.bn-chip .bn-lbl{display:none}.tk-chip.bn-chip{padding:6px 12px}}   /* on a phone only its icon, so it fits beside the timer on one line (its name is still read out) */
+.bn-quips{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+@media (min-width:640px){.bn-quips{grid-template-columns:1fr 1fr 1fr}}
+.bn-quip{min-height:38px;text-align:left;font-weight:600;font-size:14px;line-height:1.2;padding:5px 10px;border-radius:10px}
+.bn-quip.bn-recent{background:color-mix(in srgb,var(--accent) 16%,var(--card));border-color:var(--accent)}
+.bn-own{display:flex;gap:8px;margin-top:14px}
+.bn-own input{flex:1;min-width:0;margin:0}
+.bn-own .btn{flex:none;min-height:48px}
+.bn-layer{position:fixed;left:0;right:0;top:max(76px,calc(env(safe-area-inset-top) + 66px));z-index:46;display:flex;flex-direction:column;align-items:center;gap:16px;padding:0 14px;pointer-events:none}
+.bn-bubble{position:relative;max-width:min(88vw,400px);background:var(--card);color:var(--ink);border:2px solid var(--accent);border-radius:22px;padding:8px 18px 11px;box-shadow:var(--shadow-md);transform:rotate(var(--bn-r,0deg));animation:bnPop .45s var(--spring) both;transition:opacity .6s var(--ease),translate .6s var(--ease)}
+.bn-bubble::after{content:'';position:absolute;bottom:-10px;left:var(--bn-tail,28px);width:16px;height:16px;background:var(--card);border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(45deg) skew(8deg,8deg);border-bottom-right-radius:5px}
+.bn-bubble.bn-mine{border-style:dashed}
+.bn-bubble.leaving{opacity:0;translate:0 -12px}
+.bn-name{display:block;font-size:13px;font-weight:800;color:var(--accent);letter-spacing:.01em}
+.bn-text{display:block;font-size:19px;font-weight:650;line-height:1.25;overflow-wrap:anywhere}
+@keyframes bnPop{from{opacity:0;transform:translateY(16px) scale(.6) rotate(var(--bn-r,0deg))}to{opacity:1;transform:rotate(var(--bn-r,0deg))}}
 .confirm-preview{display:block;max-width:100%;max-height:34vh;margin:8px auto;border-radius:14px;object-fit:contain}
 .confirm-card{margin:8px 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--taken)}
 .jn-requests{margin:0 0 10px}
@@ -1018,7 +1041,7 @@ textarea{min-height:70px;resize:vertical}
    pill out of sight. */
 .kind-seg{display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .kind-seg::-webkit-scrollbar{display:none}
-.wc-turn{margin-top:6px}
+.sheet .wc-turn{margin-top:6px}   /* the turn-limit box in the New game sheet; the standings pill on the board has the same class name and must not get this margin */
 @media (max-width:600px){.tk-chip.wc-timed .wc-chip-word{display:none}}
 .wc-turn-seg{display:grid;grid-template-columns:repeat(4,1fr);border-radius:18px;margin-bottom:8px}
 .wc-turn-seg button{justify-content:center;min-height:44px;padding-left:6px;padding-right:6px}
@@ -1051,7 +1074,9 @@ textarea{min-height:70px;resize:vertical}
 .tk-top{flex:none;display:flex;align-items:center;gap:10px}
 .tk-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .tk-title{font-size:20px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tk-chips{display:flex;flex-wrap:nowrap;overflow:hidden;gap:6px}
+.tk-chips{display:flex;flex-wrap:nowrap;align-items:center;overflow:hidden;gap:6px}
+.gk .tk-chips{flex-wrap:wrap}   /* on a game board the chips may wrap onto a second line (the Talk board's keep to one) */
+.gk .tk-chips .tk-chip[role=timer]{flex:none}   /* the time left / whose turn is never squeezed to "Y..." by the chips beside it: they wrap onto a second line instead */
 .tk-chip.tk-ask{font:inherit;font-size:15px;font-weight:700;cursor:pointer;min-height:40px;padding:6px 16px;border:2px solid var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card))}
 .tk-chip{font-size:14px;line-height:1.2;padding:3px 11px;border-radius:999px;background:var(--glass-strong);border:1px solid var(--line);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;flex:0 1 auto}
 .tk-chip.live{color:var(--aqua-ink);border-color:var(--aqua)}
@@ -1169,7 +1194,8 @@ textarea{min-height:70px;resize:vertical}
 @media (max-width:640px){.tk-inv-roles{grid-template-columns:1fr;grid-auto-rows:minmax(110px,1fr)}.tk-invite .tk-key.back{min-width:120px}}
 /* word game board */
 .gk-main{gap:14px}
-.gk-standings{flex:none;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:clamp(13px,1.8vmin,15px);color:var(--muted)}
+.gk-standings{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;font-size:clamp(13px,1.8vmin,15px);color:var(--muted)}
+.gk-standing{padding:3px 0}   /* the same height as the pill, so every name sits on one line and the row does not change height when the turn moves */
 .gk-standings:empty{display:none}
 .gk-standing b{color:var(--ink);font-weight:650}
 /* Wordcross: whoever's turn it is sits in a pill, and whoever is ahead has a crown. */
@@ -1702,7 +1728,7 @@ function toast(msg) {
 const GAME_RESULT_SEEN = new Set();
 {
   let current = S.game;
-  Object.defineProperty(S, 'game', { enumerable: true, configurable: true, get: () => current, set(v) { const was = current; current = v; try { gameResultWatch(was, v); } catch (e) { console.warn('game result', e); } } });
+  Object.defineProperty(S, 'game', { enumerable: true, configurable: true, get: () => current, set(v) { const was = current; current = v; try { gameResultWatch(was, v); } catch (e) { console.warn('game result', e); } try { bnSync(); } catch (e) { console.warn('banter', e); } } });
 }
 const ordinal = n => { const t = n % 100, u = n % 10; return n + (t >= 11 && t <= 13 ? 'th' : u === 1 ? 'st' : u === 2 ? 'nd' : u === 3 ? 'rd' : 'th'); };
 function gameResultWatch(was, now) {
@@ -1839,7 +1865,7 @@ const OVERLAYS = new Set();
 // when the last one lets go.
 const INERT_HELD = new Map();
 function inertBehind(scrim) {
-  const held = [...document.body.children].filter(el => el !== scrim && el.tagName !== 'SCRIPT' && !el.classList.contains('toast'));
+  const held = [...document.body.children].filter(el => el !== scrim && el.tagName !== 'SCRIPT' && !el.classList.contains('toast') && !el.classList.contains('bn-layer'));
   for (const el of held) { INERT_HELD.set(el, (INERT_HELD.get(el) || 0) + 1); el.inert = true; }
   return () => { for (const el of held) { const n = (INERT_HELD.get(el) || 1) - 1; if (n) INERT_HELD.set(el, n); else { INERT_HELD.delete(el); el.inert = false; } } };
 }
@@ -1869,6 +1895,104 @@ function sheet(...content) {
   letGo = inertBehind(scrim);
   setTimeout(() => scrim.querySelector('input:not([type=checkbox]),select,button')?.focus(), 50);
   return close;
+}
+
+// ---------- Banter ----------
+// A bit of fun between the people in a game: a Banter button (in the header of every game screen, once a second person has joined) opens a
+// sheet of quips to tap, or one line of your own, and the others see it as a speech bubble over the game for a few seconds, with the name of
+// who sent it, and hear it read out. Nothing is kept: the server only passes it on from memory (see BANTER in server.js), and here it is
+// drawn, spoken and forgotten. The bubbles live outside #app (like the invitations tab), so a redraw of a game never wipes one.
+const BN_QUIPS = ["A good game's a fast game!", 'Tick tock, tick tock.', 'Take your time. No, really. Take all of it.', 'Is it your turn yet? I am getting older here.',
+  'Ooh, close!', 'Nice one!', 'Fighting talk!', 'Beginner\'s luck.', 'I am only letting you win.', 'Is that your final answer?', 'Oh, come on!', 'Well played.'];
+const BN = { id: null, after: null, timer: null, busy: false, layer: null, sawLive: new Set() };
+const BN_MAX_LEN = 60, BN_POLL_MS = 2000, BN_SHOW_MS = 4200, BN_FADE_MS = 600, BN_MAX_SHOWN = 3, BN_SPEECH_FASTER = 1.1;   // banter is read out at 1.1 times the speed the person chose in Settings, Sounds
+// Is this person in a game with someone else, so that banter has somewhere to go? A finished game counts only if this page saw it while it was live (so "well played" can still be said, but an old game opened from Past Games has no button).
+function bnActive() {
+  const g = S.game;
+  return !!(S.user && g && S.openGameId === g.id && g.players && g.players[S.user.id] && Object.keys(g.players).length > 1 && (g.status !== 'ended' || BN.sawLive.has(g.id)));
+}
+// Called whenever the game on screen changes (S.game is set): starts or stops the listening, and shows or hides the board's button.
+function bnSync() {
+  const g = S.game;
+  if (g && g.status !== 'ended') BN.sawLive.add(g.id);
+  const on = bnActive();
+  if (G.open && G.ui && G.ui.bn) G.ui.bn.hidden = !on;
+  if (!on) { clearInterval(BN.timer); BN.timer = null; BN.id = null; BN.after = null; return; }
+  if (BN.id !== g.id) { BN.id = g.id; BN.after = null; }
+  if (!BN.timer) { BN.timer = setInterval(bnPoll, BN_POLL_MS); bnPoll(); }
+}
+async function bnPoll() {
+  const id = BN.id;
+  if (!id || BN.busy) return;
+  BN.busy = true;
+  try {
+    const r = await api('/api/game/banter?id=' + encodeURIComponent(id) + (BN.after == null ? '' : '&after=' + BN.after));
+    if (BN.id !== id) return;
+    BN.after = r.seq;
+    for (const it of r.items || []) bnShow(it.name, it.text, false);
+  } catch {} finally { BN.busy = false; }
+}
+// The Banter button for a game's header, or null when there is nobody to send to. `cls` lets the board give it its own look.
+function bnButton(cls = 'btn small') {
+  if (!bnActive()) return null;
+  return h('button', { class: cls + ' bn-open', type: 'button', title: 'Send the others a quip', 'aria-label': 'Banter: send the others a quip', onclick: bnSheet }, ic('message'), h('span', { class: 'bn-lbl' }, ' Banter'));
+}
+function bnLayer() {
+  if (!BN.layer || !BN.layer.isConnected) { BN.layer = h('div', { class: 'bn-layer', role: 'status', 'aria-live': 'polite' }); document.body.append(BN.layer); }
+  return BN.layer;
+}
+// Draws one speech bubble: the sender's name over the quip, for a few seconds (a little longer for a long one), then it fades and goes. Read out for the people
+// who receive it (the sender knows what they sent). A person's own bubble says "You say".
+function bnShow(name, text, mine) {
+  const layer = bnLayer();
+  while (layer.children.length >= BN_MAX_SHOWN) layer.firstChild.remove();
+  const bubble = h('div', { class: 'bn-bubble' + (mine ? ' bn-mine' : ''), style: `--bn-r:${(Math.random() * 4 - 2).toFixed(1)}deg;--bn-tail:${Math.round(18 + Math.random() * 40)}px` },
+    h('span', { class: 'bn-name' }, mine ? 'You say' : `${name} says`), h('span', { class: 'bn-text' }, text));
+  layer.append(bubble);
+  setTimeout(() => bubble.classList.add('leaving'), BN_SHOW_MS + text.length * 45);
+  setTimeout(() => bubble.remove(), BN_SHOW_MS + text.length * 45 + BN_FADE_MS + 50);
+  if (!mine) speak(`${name} says: ${text}`, true, BN_SPEECH_FASTER);
+}
+// The last few lines a person has written themselves (never the quips they tapped), kept on this device only, one list for each account, and shown first in the
+// sheet. Nothing about them is sent anywhere but to the game they were sent in.
+const BN_RECENT_KEEP = 5;
+const bnRecentKey = () => 'vbanter:' + (S.user ? S.user.id : '');
+function bnRecent() {
+  let list = []; try { list = JSON.parse(ls.get(bnRecentKey()) || '[]'); } catch {}
+  return (Array.isArray(list) ? list : []).filter(x => typeof x === 'string' && x.trim() && [...x].length <= BN_MAX_LEN).slice(0, BN_RECENT_KEEP);
+}
+// Puts a line first in the list. One already there moves to the front rather than appearing twice; a line that is one of the ready-made quips is not kept (it is in the list anyway).
+function bnRemember(text) {
+  text = String(text || '').trim();
+  if (!text || BN_QUIPS.includes(text)) return;
+  ls.set(bnRecentKey(), JSON.stringify([text, ...bnRecent().filter(x => x.toLowerCase() !== text.toLowerCase())].slice(0, BN_RECENT_KEEP)));
+}
+// The sheet: your recent lines (in a different colour) then the quips to tap, and one line of your own. Taps are ignored for the first moment it is open, so a pointer that dwelled on the Banter button
+// and is now resting over a quip cannot send one by accident.
+function bnSheet() {
+  if (!bnActive()) return;
+  const g = S.game, readyAt = Date.now() + 700;
+  let busy = false;
+  const err = h('p', { class: 'auth-err', role: 'alert' });
+  const input = h('input', { type: 'text', maxlength: BN_MAX_LEN, autocomplete: 'off', enterkeyhint: 'send', placeholder: 'Or write your own', 'aria-label': 'Write your own banter' });
+  const send = async (text, own) => {
+    text = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!text || busy || Date.now() < readyAt) return;
+    busy = true; err.textContent = '';
+    try { const r = await api('/api/game/banter', { id: g.id, text }); if (own) bnRemember(r.text); close(); bnShow(r.name, r.text, true); }
+    catch (ex) { err.textContent = ex.message; busy = false; }
+  };
+  const recent = bnRecent();
+  const close = sheet(h('form', { onsubmit: e => { e.preventDefault(); send(input.value, true); } },
+    h('h3', {}, ic('message'), ' Banter'),
+    h('p', { class: 'muted', style: 'margin:4px 0 12px' }, recent.length ? 'Tap one, or write your own. The shaded ones are what you wrote last time. The others in the game see it for a few seconds and hear it read out.' : 'Tap one, or write your own. The others in the game see it for a few seconds and hear it read out.'),
+    h('div', { class: 'bn-quips' },
+      recent.map(q => h('button', { class: 'btn bn-quip bn-recent', type: 'button', 'aria-label': `Something you wrote before: ${q}`, onclick: () => send(q, true) }, q)),
+      BN_QUIPS.map(q => h('button', { class: 'btn bn-quip', type: 'button', onclick: () => send(q, false) }, q))),
+    h('div', { class: 'bn-own' }, input, h('button', { class: 'btn primary', type: 'submit' }, 'Send')),
+    err,
+    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'))));
+  [...document.querySelectorAll('.scrim')].pop().classList.add('top');   // above the alphabet board, which covers the whole screen
 }
 
 // Rich "are you sure?" dialog for destructive actions. The safe choice comes first (and takes focus);
@@ -3796,7 +3920,7 @@ function tgContent() {
   if (!g) return [h('p', { class: 'muted loading-pulse' }, 'Loading…')];
   const me = g.players[S.user.id], mine = g.hostId === S.user.id, kind = GAME_KINDS[g.type];
   const out = [h('div', { class: 'nav' }, h('button', { class: 'btn small', onclick: closeGame }, '‹ All games'),
-    h('div', { class: 'wg-head' }, h('b', {}, `${kind} · Round ${g.roundNo || 1} · ${mine ? 'your game' : `${g.hostName}'s game`}`)))];
+    h('div', { class: 'wg-head' }, h('b', {}, `${kind} · Round ${g.roundNo || 1} · ${mine ? 'your game' : `${g.hostName}'s game`}`)), bnButton())];
   if (g.type === 'connections') return [...out, ...cgContent(g, me, mine)];
   out.push(jnRequests(g), tgPlayers(g));
   if (g.status === 'lobby') out.push(...tgLobby(g, me, mine));
@@ -4432,13 +4556,23 @@ const DEFAULT_VOICE = 'Google UK English Female';
 const defaultVoice = () => (window.speechSynthesis ? speechSynthesis.getVoices() : []).find(v => v.name === DEFAULT_VOICE) || null;
 const myVoice = () => { const want = voicePrefs().uri; return window.speechSynthesis ? ((want && speechSynthesis.getVoices().find(v => v.voiceURI === want)) || defaultVoice()) : null; };
 // queue: say it after whatever is being said, instead of cutting that off (the winner's announcement waits for the last move to be read out)
-function speak(text, queue) {
+// faster: multiplies the person's chosen speaking speed (banter is said at 1.1 times it, to keep up with the game)
+let speakLast = 0;   // when the speech engine last went from quiet to busy
+const SPEAK_STUCK_MS = 20000;
+function speak(text, queue, faster = 1) {
   try {
     if (!('speechSynthesis' in window) || !text) return;
-    if (!queue) speechSynthesis.cancel();
+    // Something queued waits for what is already being said. Chrome sometimes leaves an utterance "speaking" for ever (it never ends and never
+    // reports an error), and then everything queued behind it is silent, while speech that cancels first still works. Nothing here is read out for
+    // anything like this long, so an engine that has been busy that long is let go of first.
+    const stuck = !!queue && speechSynthesis.speaking && Date.now() - speakLast > SPEAK_STUCK_MS;
+    if (speechSynthesis.paused) speechSynthesis.resume();   // an engine left paused says nothing at all, whatever is queued
+    if (!queue || stuck) speechSynthesis.cancel();
+    if (!queue || stuck || !speechSynthesis.speaking) speakLast = Date.now();
     const u = new SpeechSynthesisUtterance(text), voice = myVoice();
     if (voice) { u.voice = voice; u.lang = voice.lang; }
-    u.rate = voicePrefs().rate;
+    u.rate = voicePrefs().rate * faster;
+    u.onerror = e => { if (e.error !== 'canceled' && e.error !== 'interrupted') console.warn('The voice could not speak:', e.error); };   // so a failure shows in the browser's console instead of being silent
     speechSynthesis.speak(u);
   } catch {}
 }
@@ -4531,7 +4665,7 @@ function liveGameView() {
   const head = h('div', { class: 'wg-head' },
     h('b', {}, `Round ${g.roundNo || 1} · ${g.hostId === S.user.id ? 'your game' : `${g.hostName}'s game`}`),
     ended ? h('span', { class: 'muted' }, ' · finished') : countdownSpan(g.deadline, ' · '));
-  const out = [h('div', { class: 'nav' }, back, head)];
+  const out = [h('div', { class: 'nav' }, back, head, bnButton())];
 
   // Live standings: who's finished and how, without revealing anyone's letters until the round is over.
   const standing = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p }))
@@ -6359,11 +6493,12 @@ function buildGameBoard() {
   ui.cam = h('span', { class: 'tk-chip', hidden: true, role: 'status' });
   ui.ask = h('button', { class: 'tk-chip tk-ask', type: 'button', hidden: true, onclick: () => gameAskSheet() });
   ui.closeLabel = h('span', { class: 'tk-close-label' }, 'Close game');
+  ui.bn = bnButton('tk-chip tk-ask bn-chip') || h('button', { class: 'tk-chip tk-ask bn-chip bn-open', type: 'button', hidden: true, title: 'Send the others a quip', 'aria-label': 'Banter: send the others a quip', onclick: bnSheet }, ic('message'), h('span', { class: 'bn-lbl' }, ' Banter'));
   ui.closeBtn = h('button', { class: 'tk-btn tk-close', type: 'button', 'aria-label': 'Close the game and go back to the app', onclick: () => gameCloseArm() }, '✕ ', ui.closeLabel);
   const top = h('div', { class: 'tk-top' },
     h('button', { class: 'tk-btn', type: 'button', onclick: () => gameMenu() }, ic('gear'), ' Menu'),
     wc ? h('button', { class: 'tk-btn', type: 'button', 'aria-label': 'Wordcross rules: what the buttons, tiles and colours mean', onclick: () => wcRulesSheet() }, ic('help'), ' Rules') : null,
-    h('div', { class: 'tk-who' }, ui.title, h('div', { class: 'tk-chips' }, ui.time, ui.cam, ui.ask)),
+    h('div', { class: 'tk-who' }, ui.title, h('div', { class: 'tk-chips' }, ui.time, ui.cam, ui.ask, ui.bn)),
     ui.about = h('p', { class: 'gk-about' }, bog ? [h('b', {}, 'Join touching tiles to spell words. '), 'A new word is added to your list the moment you spell it, and the tiles clear for the next one. If you spell a word you already have, keep going to make it longer, tap the last tile to take it back, or Clear to start again. Longer words score more.'] : wc ? [
       h('b', {}, 'Build words on the shared board, in turn. '),
       'Pick a tile from your rack then tap the square you want, or tap the square first and the tile second, either order works. Or move the highlighted square with the arrows and press Place. A word must join onto one already on the board (the very first word must cross the centre square). Letter and word squares double or triple the score of a tile placed on them for the first time. Play word sends your move; Pass or Exchange give up your turn without one. Press Rules, above, for the full how-to-play.'] : [
@@ -6828,7 +6963,7 @@ function wcRenderKeys() {
     act('', '⇄', 'Exchange', 'Swap some of your tiles for new ones from the bag', wcStartExchange, 'exchange', !myTurn || !!G.wcStaged.length || (g.bagCount || 0) < 7),
   ], 'Main controls'));
   // The lucky dip: pay for a suggested move. The first press only asks (a gaze resting on the key must not spend points), the second buys it. Once bought, the same key puts its tiles on the board.
-  const cost = g.dipCost || 10, points = me.points || 0, armed = wcDipArmed();
+  const cost = g.dipCost || 20, points = me.points || 0, armed = wcDipArmed();
   const dipKey = g.dip
     ? act('say', '↧', 'Use it', 'Put the lucky dip tiles on the board, ready to play', wcUseDip, 'usedip', !myTurn || G.busy)
     : act(armed ? 'armed' : '', ic('dice'), armed ? `Press again: spend ${cost}` : `Lucky dip · ${cost} pts`,
@@ -6945,7 +7080,7 @@ function wcDipDisarm(quiet) {
 }
 async function wcDip() {
   if (!G.open || G.busy || G.wcBlank || !S.game || !S.game.myTurn) return;
-  const g = S.game, me = gMe(), cost = g.dipCost || 10;
+  const g = S.game, me = gMe(), cost = g.dipCost || 20;
   if (g.dip) return wcUseDip();
   if (!me || (me.points || 0) < cost) { G.msg = `A lucky dip costs ${plural(cost, 'point', 'points')}. You have ${plural((me && me.points) || 0, 'point', 'points')}.`; G.msgErr = true; wcPaintMsg(); return; }
   const now = Date.now();
@@ -7074,7 +7209,7 @@ function wcRulesSheet() {
       h('li', {}, 'No pointing or touch needed: move the highlighted square with the arrow buttons, then press the place button.'),
       h('li', {}, 'Press Play word to send your move. A word must join one already on the board (the very first word must cross the centre square).'),
       h('li', {}, "If you don't want to or can't play, press Pass, or Exchange to swap some tiles for new ones from the bag."),
-      h('li', {}, "Stuck? On your turn, Lucky dip costs 10 points and works out a move from your tiles. Press it twice to buy it. The move shows on the board in dashed green, and only you can see it. Press Use it to put its tiles down, then Play word. Asking again in the same turn costs nothing, and nothing is taken if no word can be made."),
+      h('li', {}, "Stuck? On your turn, Lucky dip costs 20 points and works out a move from your tiles. Press it twice to buy it. The move shows on the board in dashed green, and only you can see it. Press Use it to put its tiles down, then Play word. Asking again in the same turn costs nothing, and nothing is taken if no word can be made."),
       h('li', {}, 'Some games have a time limit for each turn, chosen by whoever started the game. The clock beside the title counts down on every turn. If it reaches zero before you have played, your turn counts as a pass and you lose 5 points, any tiles you had placed but not sent go back in your rack, and play moves on.')),
     h('h4', {}, 'The buttons'),
     h('ul', {},
@@ -7085,7 +7220,7 @@ function wcRulesSheet() {
       h('li', {}, h('b', {}, '🔀 Shuffle'), ' mixes up the tiles in your rack into a new order, to help you see words. You can also drag a tile along your rack to put it where you want it. Both work at any time, even when it is not your turn, and only you see the new order.'),
       h('li', {}, h('b', {}, '⟲ Pass'), ' gives up your turn without playing.'),
       h('li', {}, h('b', {}, '⇄ Exchange'), ' swaps some of your tiles for new ones from the bag instead of playing.'),
-      h('li', {}, h('b', {}, 'Lucky dip'), ' (10 points) works out a move for you. After you buy it the button becomes ', h('b', {}, '↧ Use it'), '.')),
+      h('li', {}, h('b', {}, 'Lucky dip'), ' (20 points) works out a move for you. After you buy it the button becomes ', h('b', {}, '↧ Use it'), '.')),
     h('h4', {}, 'The tiles'),
     h('p', {}, "Each tile shows a letter and, underneath, how many points it is worth. A tile marked ? is blank: it can stand in for any letter, and is worth nothing. When you place one, a small alphabet board opens and you press the letter you want it to be. It scores no points, but the word it makes still gets any double or triple word bonus."),
     h('h4', {}, 'The colours'),
@@ -7201,7 +7336,7 @@ function wordcrossScreen() {
   const ended = g.status === 'ended', lobby = g.status === 'lobby';
   const out = [h('div', { class: 'nav' }, back, h('div', { class: 'wg-head' },
     h('b', {}, `Round ${g.roundNo || 1} · ${g.hostId === S.user.id ? 'your Wordcross game' : `${g.hostName}'s Wordcross game`}`),
-    ended ? h('span', { class: 'muted' }, ' · finished') : lobby ? h('span', { class: 'muted' }, ' · in the lobby') : null))];
+    ended ? h('span', { class: 'muted' }, ' · finished') : lobby ? h('span', { class: 'muted' }, ' · in the lobby') : null), bnButton())];
   out.push(jnRequests(g));
   const rows = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p })).sort((a, b) => (b.points || 0) - (a.points || 0));
   const lead = wcLeaders(g), live = !ended && !lobby;
@@ -7296,7 +7431,7 @@ document.addEventListener('keydown', agKey);
 function agContent() {
   const g = S.game, me = g.players[S.user.id], ended = g.status === 'ended';
   const out = [h('div', { class: 'nav' }, h('button', { class: 'btn small', onclick: closeGame }, '‹ All games'),
-    h('div', { class: 'wg-head' }, h('b', {}, `Round ${g.roundNo || 1} · ${g.hostId === S.user.id ? 'your Annagram game' : `${g.hostName}'s Annagram game`}`), ended ? h('span', { class: 'muted' }, ' · finished') : countdownSpan(g.deadline, ' · ')))];
+    h('div', { class: 'wg-head' }, h('b', {}, `Round ${g.roundNo || 1} · ${g.hostId === S.user.id ? 'your Annagram game' : `${g.hostName}'s Annagram game`}`), ended ? h('span', { class: 'muted' }, ' · finished') : countdownSpan(g.deadline, ' · ')), bnButton())];
   out.push(jnRequests(g));
   const rows = Object.entries(g.players).map(([uid, p]) => ({ uid, ...p })).sort((a, b) => (b.solved ? 1 : 0) - (a.solved ? 1 : 0) || (b.points || 0) - (a.points || 0) || String(a.name).localeCompare(b.name));
   out.push(h('div', { class: 'wg-standings' }, rows.map(p => h('div', { class: 'wg-standing-row' }, h('span', {}, p.name, p.uid === S.user.id ? ' (you)' : ''),
@@ -7548,6 +7683,8 @@ function gameMenuClose() {
 function memoryLightbox(m, idx) {
   bookingLightbox({ id: m.id, photos: [...m.photos] }, idx, async () => { S.memories = (await api('/api/memories')).memories; render(); }, m.canChange !== false);
 }
+// How this device groups the gallery on the Photos tab: 'month' (the default) or 'none'.
+const galleryGrouping = () => ls.get('vgalgroup') === 'none' ? 'none' : 'month';
 function photosView() {
   const pics = S.pictures;
   if (!pics) return h('p', { class: 'muted loading-pulse' }, 'Loading…');
@@ -7573,17 +7710,20 @@ function photosView() {
         h('span', { class: 'cap' }, m.mine ? 'You' : m.name, h('small', {}, longDate(m.date))));
     }))));
   }
-  const groups = [];
+  // The gallery is grouped by month (newest first), or, if this device chose that, laid out as one run of pictures with no headings. The choice is kept on the device.
+  const grouped = galleryGrouping() === 'month', groups = [];
   pics.forEach((name, i) => {
     const t = S.picTimes?.[name];
-    const label = t ? new Date(t).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : 'Photos';
+    const label = grouped ? (t ? new Date(t).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : 'Photos') : null;
     let g = groups[groups.length - 1];
     if (!g || g.label !== label) groups.push(g = { label, items: [] });
     g.items.push({ name, i });
   });
   if (mem.length && groups.length) out.push(h('div', { class: 'h-section' }, 'Gallery'));
+  if (pics.length > 1) out.push(h('div', { class: 'seg gal-seg', role: 'group', 'aria-label': 'Group the gallery' },
+    ['month', 'none'].map(v => h('button', { type: 'button', class: 'gal-' + v, 'aria-pressed': galleryGrouping() === v, onclick: () => { ls.set('vgalgroup', v); render(); } }, v === 'month' ? 'By month' : 'No grouping'))));
   for (const g of groups) {
-    out.push(h('div', { class: 'month-head' }, g.label, h('small', {}, `${g.items.length} photo${g.items.length === 1 ? '' : 's'}`)));
+    if (g.label) out.push(h('div', { class: 'month-head' }, g.label, h('small', {}, `${g.items.length} photo${g.items.length === 1 ? '' : 's'}`)));
     out.push(h('div', { class: 'mosaic' }, g.items.map((it, k) => {
       const spread = g.items.length >= 5;
       const btn = h('button', { class: spread ? (k % 7 === 0 ? 'big' : k % 7 === 4 ? 'wide' : '') : '', style: `--i:${k}`, onclick: () => lightbox(pics, it.i, isAdmin ? { deleteText: 'This removes it from the gallery for everyone.', onDelete: async name => { await api('/api/admin/pictures/remove', { name }); await loadPictures(); render(); } } : {}), 'aria-label': 'View photo' });

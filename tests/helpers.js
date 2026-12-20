@@ -296,8 +296,8 @@ const asUser = u => ({ cookie: u.cookie });
 
 // The page's speech engine is replaced by a stub: the real one can freeze a page for seconds on some machines.
 const SPEECH_STUB = () => {
-  window.__said = [];
-  Object.defineProperty(window, 'speechSynthesis', { value: { speaking: false, pending: false, paused: false, speak(u) { window.__said.push(u.text); }, cancel() {}, resume() {}, getVoices() { return []; }, addEventListener() {} }, configurable: true });
+  window.__said = []; window.__rates = []; window.__cancels = 0;
+  Object.defineProperty(window, 'speechSynthesis', { value: { speaking: false, pending: false, paused: false, speak(u) { window.__said.push(u.text); window.__rates.push(u.rate); }, cancel() { window.__cancels++; }, resume() {}, getVoices() { return []; }, addEventListener() {} }, configurable: true });
   window.SpeechSynthesisUtterance = function (t) { this.text = t; };
 };
 

@@ -5,6 +5,8 @@ description: The Photos tab, and the pictures people attach to their visits.
 
 import Screenshot from '../../components/Screenshot.astro';
 import photosTab from '../../assets/screenshots/photos-tab.png';
+import galleryByMonth from '../../assets/screenshots/gallery-by-month.png';
+import galleryNoGrouping from '../../assets/screenshots/gallery-no-grouping.png';
 
 Open the **Photos** tab for two things:
 
@@ -12,8 +14,21 @@ Open the **Photos** tab for two things:
 
 ## The gallery
 
-A mosaic of whatever photos the admin has shared, grouped by month, newest first. Tap any picture for a
-full-size view. Swipe or use the arrow keys to browse the rest of that month.
+A mosaic of whatever photos the admin has shared, newest first. Tap any picture for a full-size view. Swipe or
+use the arrow keys to browse the others.
+
+### Group by month, or not
+
+Above the gallery, a switch chooses how the pictures are laid out. It shows whenever there are two or more pictures.
+
+<Screenshot src={galleryByMonth} alt="The gallery grouped by month: a By month and No grouping switch, with By month chosen, then December 2026 with two pictures, November 2026 with three and October 2026 with two, each month under its own heading" caption="By month: a heading for each month, with how many pictures are in it." width={320} />
+
+<Screenshot src={galleryNoGrouping} alt="The same gallery with No grouping chosen: one run of seven pictures, some larger than others, with no month headings" caption="No grouping: one run of pictures, newest first, with no headings." width={320} />
+
+- **By month** is how the gallery starts. Each month has a heading that says how many pictures it holds.
+- **No grouping** shows all the pictures in one run, still newest first, with no headings.
+- **It is your choice, on your device.** The gallery remembers it on the phone, tablet or computer you chose it on, so it is still there next time. Other people, and your other devices, keep their own choice.
+- Opening a picture works the same either way.
 
 ## Visit memories
 
