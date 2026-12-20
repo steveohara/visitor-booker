@@ -1,0 +1,50 @@
+.kiro/steering/product.md
+  h_32373f709924d7 47,53
+README.md
+  h_32373f709924d7 84,131-143,268,531
+help/src/assets/screenshots/README.md
+  h_32373f709924d7 28,41,67
+help/src/content/docs/photos.mdx
+  h_32373f709924d7 8-9,17-31
+help/src/content/docs/playing-together.mdx
+  h_32373f709924d7 13-14,122-143
+help/src/content/docs/push-notifications.mdx
+  h_32373f709924d7 21,35-43
+help/src/content/docs/wordcross.mdx
+  h_32373f709924d7 102-103,216
+public/index.html
+  h_32373f709924d7 518-519,704-724,1044,1077-1079,1197-1198,1731,1868,1900-1997,3923,4559-4562,4565-4571,4574-4575,4668,6496,6501,6966,7083,7212,7223,7339,7434,7686-7687,7713-7714,7717,7723-7724,7726
+server.js
+  h_32373f709924d7 776-790,1447,4891-4901,4903-4919
+tests/gallery-group.test.js
+  h_32373f709924d7 1-88
+tests/game-banter.test.js
+  h_32373f709924d7 1-209
+tests/helpers.js
+  h_32373f709924d7 299-300
+tests/push-api.test.js
+  h_32373f709924d7 125-151
+tests/push-ui.test.js
+  h_32373f709924d7 6,42-62
+tests/screenshots/banter.js
+  h_32373f709924d7 1-45
+tests/screenshots/gallery.js
+  h_32373f709924d7 1-37
+tests/screenshots/wordcross.js
+  h_32373f709924d7 46
+tests/wordcross-luckydip-api.test.js
+  h_32373f709924d7 2,38,41,43,46,53,58,65,68,73,78,85,178,188,214,216
+tests/wordcross-luckydip-ui.test.js
+  h_32373f709924d7 2,46-59,65,67-68,74-75,78,82,90,99,108,119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f5b6e2d6c8cc6868ec8f1118d5a3f226648b5991",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
