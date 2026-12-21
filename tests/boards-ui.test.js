@@ -30,7 +30,7 @@ const errOf = async (loc) => { await until(async () => (await loc.innerText().ca
 
       // ---------- making a board from the sign-in screen ----------
       const o = await open(), p = o.page;
-      await p.goto(S.base + '/');
+      await p.goto(S.base + '/signin');
       await btn(p, 'Make a new board').click();
       await wait(300);   // the screen puts the cursor in its first box a moment after it opens
       const sheet = p.locator('.scrim:not(.closing) .sheet');
@@ -90,7 +90,7 @@ const errOf = async (loc) => { await until(async () => (await loc.innerText().ca
 
       // ---------- someone else finds the board by its code and joins ----------
       const v = await open(), q = v.page;
-      await q.goto(S.base + '/');
+      await q.goto(S.base + '/signin');
       await wait(300);
       await q.locator('input[name=board]').fill(code);
       await btn(q, 'Create an account').click();
@@ -145,7 +145,7 @@ const errOf = async (loc) => { await until(async () => (await loc.innerText().ca
 
       // ---------- the sign-in screen asks which board ----------
       const w = await open(); const wp = w.page;
-      await wp.goto(S.base + '/'); await wp.waitForSelector('.auth-screen'); await wait(400);
+      await wp.goto(S.base + '/signin'); await wp.waitForSelector('.auth-screen'); await wait(400);
       const boardBox = wp.locator('input[name=board]');
       const platNow = JSON.parse(fs.readFileSync(path.join(S.DATA, 'platform.json'), 'utf8')), wardSlug = platNow.tenants[platNow.defaultTenant].slug;
       t.ok(await boardBox.count() === 1 && await boardBox.inputValue() === '' && await boardBox.getAttribute('placeholder') === 'Board address', `${kind}: with boards on, a stranger's sign-in screen has an empty Board box (the site's own board is not assumed; see signin-generic.test.js)`);
@@ -157,7 +157,7 @@ const errOf = async (loc) => { await until(async () => (await loc.innerText().ca
       await wp.waitForSelector('.tabs button, nav button', { timeout: 15000 });
       t.ok(!(await wp.locator('.auth-screen').count()) && await wp.evaluate(() => localStorage.getItem('vboard')) === slug, `${kind}: naming a board signs in to that board, and the device remembers it`);
       await wp.evaluate(() => fetch('/b/' + localStorage.getItem('vboard') + '/api/auth/logout', { method: 'POST' }));
-      await wp.goto(S.base + '/'); await wp.waitForSelector('.auth-screen'); await wait(400);
+      await wp.goto(S.base + '/signin'); await wp.waitForSelector('.auth-screen'); await wait(400);
       t.ok(await wp.locator('input[name=board]').inputValue() === slug, `${kind}: next time the Board box is filled in from what the device remembers`);
       await wp.goto(S.base + `/b/${slug}/`); await wp.waitForSelector('.auth-screen'); await wait(400);
       t.ok(await wp.locator('input[name=board]').inputValue() === slug, `${kind}: on a board's own address it holds that board`);
@@ -175,7 +175,7 @@ const errOf = async (loc) => { await until(async () => (await loc.innerText().ca
       const problemsBeforeErase = problems.slice();   // after the erasure the owner's open page is polling a board that no longer exists
       // ---------- send me my information, and erase me everywhere (from the sign-in screen, no sign-in needed) ----------
       const e = await open({ width: 1180, height: 820 }), r = e.page;   // these links are shown on a computer only
-      await r.goto(S.base + '/');
+      await r.goto(S.base + '/signin');
       await btn(r, 'Send me my information').click();
       await wait(300);   // the screen puts the cursor in its first box a moment after it opens
       await r.locator('.scrim:not(.closing) .sheet input[name=email]').fill(ownerEmail);

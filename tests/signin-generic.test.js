@@ -31,7 +31,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
         page.on('pageerror', e => problems.push(String(e).slice(0, 160)));
         return { ctx, page, requests };
       };
-      const shown = async (page, path = '/') => {
+      const shown = async (page, path = '/signin') => {   // the sign-in screen has its own address; the front page is at /
         await page.goto(S.base + path);
         await page.waitForSelector('.auth-screen .auth-head h1', { timeout: 15000 });
         await wait(300);

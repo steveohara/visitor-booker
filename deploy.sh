@@ -2,7 +2,7 @@
 # Copies the files the app needs to run to the host, via scp.
 #
 # What gets sent:
-#   - the app itself: server.js, package.json, package-lock.json, public/, words/, scripts/ (backup, restore and the operator password tool)
+#   - the app itself: server.js, package.json, package-lock.json, public/, site/ (the front page, its pictures and its script), words/, scripts/ (backup, restore and the operator password tool)
 #     (public/ includes public/vendor/, the Talk board's face-tracking files, which
 #     `npm run vendor` fetches locally just before the copy -- it is not committed to git)
 #   - the Help site, pre-built locally (help/dist/) -- the host only needs the compiled
@@ -56,7 +56,7 @@ echo '==> Fetching the face-tracking files for the Talk board gestures (public/v
 npm install && npm run vendor
 
 echo "==> Copying app files to $HOST:$REMOTE_DIR"
-$SCP server.js package.json package-lock.json ecosystem.config.js public words scripts VERSION "$HOST:$REMOTE_DIR/"
+$SCP server.js package.json package-lock.json ecosystem.config.js public site words scripts VERSION "$HOST:$REMOTE_DIR/"
 
 echo "==> Copying the built Help site to $HOST:$REMOTE_DIR/help/dist"
 ssh -i "$KEY" "$HOST" "mkdir -p '$REMOTE_DIR/help'"

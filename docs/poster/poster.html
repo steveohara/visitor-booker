@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Visiting Time: A4 poster</title>
+<style>
+/* The A4 poster for Visiting Time (see README, Front page). scripts/make-poster.js fills in the three placeholders in double braces (the font, the phone's picture and the QR code) and prints this page to
+   ../../site/visiting-time-poster.pdf with headless Chrome. Everything is placed in millimetres on one A4 page. */
+@font-face{font-family:"Nunito";src:url("{{FONT}}");font-weight:200 1000}
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"Nunito",sans-serif;color:#2a2140;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{position:relative;width:210mm;height:297mm;overflow:hidden;background:linear-gradient(160deg,#fff6e3 0%,#ffe9cf 55%,#ffddd0 100%)}
+.blob{position:absolute;border-radius:50%;display:block}
+.b1{width:120mm;height:120mm;right:-38mm;top:-42mm;background:#ffc83d;opacity:.55}
+.b2{width:70mm;height:70mm;left:-24mm;top:120mm;background:#14b8a6;opacity:.2}
+.b3{width:90mm;height:90mm;left:-30mm;top:-34mm;background:#ff6b57;opacity:.18}
+.b4{width:60mm;height:60mm;right:24mm;top:208mm;background:#8b6cf0;opacity:.16}
+.brand{position:absolute;left:14mm;top:12mm;display:flex;align-items:center;gap:4mm;font-weight:900;font-size:23pt;letter-spacing:-.01em}
+.brand svg{width:15mm;height:15mm}
+h1{position:absolute;left:14mm;top:31mm;width:185mm;margin:0;font-weight:1000;font-size:51pt;line-height:1.03;letter-spacing:-.025em}
+.mark{white-space:nowrap;background:linear-gradient(transparent 60%,#ffc83d 60%,#ffc83d 92%,transparent 92%);padding:0 1mm;margin:0 -1mm}
+.hot{color:#d23a22}
+.lead{position:absolute;left:14mm;top:92mm;width:108mm;margin:0;font-size:14.5pt;line-height:1.38;font-weight:600;color:#4d4468}
+.feats{position:absolute;left:14mm;top:124mm;width:108mm;margin:0;padding:0;list-style:none;display:grid;gap:7mm}
+.feats li{display:grid;grid-template-columns:17mm 1fr;gap:5mm;align-items:center}
+.ico{width:17mm;height:17mm;border-radius:6mm;display:grid;place-items:center}
+.ico svg{width:9mm;height:9mm;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.i1{background:#dce8ff;color:#2a62d0}.i2{background:#d5f3ee;color:#0b7d72}.i3{background:#ffe3dc;color:#d23a22}
+.feats b{display:block;font-size:17pt;font-weight:900;line-height:1.1;margin-bottom:.8mm}
+.feats span{display:block;font-size:12pt;line-height:1.3;font-weight:600;color:#4d4468}
+.phone{position:absolute;left:128mm;top:90mm;width:67mm;padding:2.6mm;background:#2a2140;border-radius:10mm;transform:rotate(4deg);box-shadow:2.4mm 2.4mm 0 #d4ab80}
+.phone img{display:block;width:100%;border-radius:7.6mm}
+.sticker{position:absolute;display:flex;align-items:center;gap:2.6mm;background:#fff;border-radius:5mm;padding:3mm 4.4mm 3mm 3.4mm;font-weight:900;font-size:11.5pt;line-height:1.15;box-shadow:1.3mm 1.3mm 0 #d4ab80}
+.sticker svg{width:7mm;height:7mm;flex:none}
+.s1{left:148mm;top:78mm;transform:rotate(-5deg);width:57mm}
+.s2{left:146mm;top:207mm;transform:rotate(4deg);width:54mm}
+.band{position:absolute;left:0;right:0;bottom:0;height:60mm;background:#2a2140;color:#fff}
+.wave{position:absolute;left:0;top:-9mm;width:210mm;height:10mm;display:block}
+.qr{position:absolute;left:14mm;top:7mm;width:46mm;height:46mm;background:#fff;border-radius:6mm;padding:3.4mm;box-shadow:0 0 0 1.2mm #ffc83d}
+.qr svg{display:block;width:100%;height:100%}
+.cta{position:absolute;left:69mm;top:8mm;width:125mm}
+.cta .scan{margin:0;font-size:25pt;font-weight:1000;line-height:1.05;letter-spacing:-.01em}
+.cta .url{margin:2.6mm 0 0;font-size:30pt;font-weight:1000;line-height:1;color:#ffc83d;letter-spacing:-.01em}
+.chips{position:absolute;left:69mm;bottom:7mm;display:flex;gap:2.6mm}
+.chips span{font-size:10.5pt;font-weight:900;padding:1.6mm 4mm;border-radius:99mm;color:#2a2140}
+.c1{background:#ffe27a}.c2{background:#9fe7dc}.c3{background:#d9ccff}
+</style>
+</head>
+<body>
+<main class="page">
+  <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><i class="blob b4"></i>
+
+  <div class="brand">
+    <svg viewBox="0 0 64 64"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd84d"/><stop offset="1" stop-color="#ff9f43"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#lg)"/><path transform="translate(8 9) scale(.75)" d="M32 57C10 41 3 29 3 20.5 3 11.5 10 5.5 18 5.5c6 0 11 3 14 8.5 3-5.5 8-8.5 14-8.5 8 0 15 6 15 15 0 8.5-7 20.5-29 36.5Z" fill="#e8402a"/></svg>
+    Visiting Time
+  </div>
+
+  <h1>Everybody wants<br>to visit. Let's<br><span class="mark hot">make a plan.</span></h1>
+
+  <p class="lead">A free, friendly and private way for family and friends to take turns visiting someone in hospital or at home.</p>
+
+  <ul class="feats">
+    <li><div class="ico i1"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div>
+      <div><b>Pick a time</b><span>See what is free and book it in a few taps.</span></div></li>
+    <li><div class="ico i2"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2c2.5.3 4 2.3 4 5.3"/></svg></div>
+      <div><b>Never clash</b><span>No more four people turning up with four bunches of grapes.</span></div></li>
+    <li><div class="ico i3"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8.5 7l1.5-3h4l1.5 3"/></svg></div>
+      <div><b>Share the moments</b><span>Photos, word games and a Talk board, all in one place.</span></div></li>
+  </ul>
+
+  <div class="phone"><img src="{{PHONE}}" alt=""></div>
+  <div class="sticker s1"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1fa971"/><path d="M6.5 12.5l4 4 7-8" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Thursday, 3pm: you're in!</div>
+  <div class="sticker s2"><svg viewBox="0 0 64 64"><path d="M32 57C10 41 3 29 3 20.5 3 11.5 10 5.5 18 5.5c6 0 11 3 14 8.5 3-5.5 8-8.5 14-8.5 8 0 15 6 15 15 0 8.5-7 20.5-29 36.5Z" fill="#e8402a"/></svg>Phone charger: remembered</div>
+
+  <div class="band">
+    <svg class="wave" viewBox="0 0 210 10" preserveAspectRatio="none"><path d="M0 5C28 11 56 -1 92 4s70 7 118 1V10H0Z" fill="#2a2140"/></svg>
+    <div class="qr">{{QR}}</div>
+    <div class="cta">
+      <p class="scan">Scan to make a free board</p>
+      <p class="url">visitingtime.org</p>
+    </div>
+    <div class="chips"><span class="c1">Free. Really.</span><span class="c2">No ads, no tracking</span><span class="c3">Open source</span></div>
+  </div>
+</main>
+</body>
+</html>

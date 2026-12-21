@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visiting Time: free, friendly visit booking for families</title>
+<meta name="description" content="A free, private and friendly way for family and friends to take turns visiting someone in hospital or at home. Book visits, share photos, play games.">
+<link rel="canonical" href="{{SITE}}/">
+<meta name="theme-color" content="#fff8ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17111f" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/site/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/site/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Visiting Time">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Visiting Time: everybody wants to visit, so let's make a plan">
+<meta property="og:description" content="Free, private and friendly. Family and friends take turns to visit someone they love, without the group-chat tennis.">
+<meta property="og:url" content="{{SITE}}/">
+<meta property="og:image" content="{{SITE}}/site/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Visiting Time week calendar on a phone, beside the words: Everybody wants to visit. Let's make a plan.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Visiting Time: everybody wants to visit, so let's make a plan">
+<meta name="twitter:description" content="Free, private and friendly. Family and friends take turns to visit someone they love, without the group-chat tennis.">
+<meta name="twitter:image" content="{{SITE}}/site/og-image.png">
+<link rel="preload" as="image" href="/site/img/week-overview.webp" type="image/webp">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "{{SITE}}/#app",
+      "name": "Visiting Time",
+      "url": "{{SITE}}/",
+      "description": "A free, private and friendly way for family and friends to take turns visiting someone in hospital or at home. Book visiting slots, share photos, play word games together and use a shared Talk board.",
+      "applicationCategory": "LifestyleApplication",
+      "operatingSystem": "Any device with a web browser",
+      "inLanguage": "en-GB",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "GBP" },
+      "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+      "image": "{{SITE}}/site/og-image.png",
+      "sameAs": ["{{REPO}}"],
+      "author": { "@type": "Person", "name": "Steve O'Hara", "address": { "@type": "PostalAddress", "addressLocality": "London", "addressCountry": "GB" } }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{SITE}}/#site",
+      "url": "{{SITE}}/",
+      "name": "Visiting Time",
+      "inLanguage": "en-GB"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "Is it really free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. There is no trial, no paid tier and no card to hand over. Making a board, inviting people, booking visits and playing games all cost nothing. Each board has sensible limits on picture space and text reminders so it stays free for everyone." } },
+        { "@type": "Question", "name": "Am I signing up for something?", "acceptedAnswer": { "@type": "Answer", "text": "Only an account. You need a name, an email address and a password, and a 6-digit code we email to prove it is you. There is no subscription and no contract, and you can delete your account whenever you like." } },
+        { "@type": "Question", "name": "Is it private and safe?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. There is no advertising, no tracking and nothing is sold. Each board is kept separate and only people who have joined it can see it. Passwords are stored scrambled, the site uses an encrypted connection, backups are encrypted, and the site is open source so anyone can check how it works." } },
+        { "@type": "Question", "name": "Who can see our board?", "acceptedAnswer": { "@type": "Answer", "text": "Only people who have joined it. Boards are not listed anywhere and are kept out of search engines. A board's owner decides who is invited." } },
+        { "@type": "Question", "name": "Does everyone have to make an account?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, a quick one. Visitors need a name, an email address and a password. A phone number is only needed if they want a text reminder." } },
+        { "@type": "Question", "name": "Do I need to install anything?", "acceptedAnswer": { "@type": "Answer", "text": "No. It works in the web browser on a phone, tablet or computer." } },
+        { "@type": "Question", "name": "What if I change my mind?", "acceptedAnswer": { "@type": "Answer", "text": "You can download everything on a board, delete a board, delete your account on one board, or erase yourself from every board at once." } },
+        { "@type": "Question", "name": "Who is behind it?", "acceptedAnswer": { "@type": "Answer", "text": "Steve O'Hara, a dad in London, who built it when his daughter was in hospital. It is free software under the GNU Affero General Public License, and the code is on GitHub." } }
+      ]
+    }
+  ]
+}
+</script>
+<script src="/site/landing.js" defer></script>
+<style>
+:root{
+  --bg:#fff8ec;--bg2:#ffefd6;--card:#fff;--ink:#2a2140;--muted:#5b5273;--line:rgba(42,33,64,.13);
+  --coral:#d6361f;--coral-soft:#ffe3dc;--sun:#ffc83d;--sun-soft:#fff0b8;--teal:#0b7d72;--teal-soft:#d5f3ee;--sky:#2a62d0;--sky-soft:#dce8ff;--lilac:#6a4be0;--lilac-soft:#e8e1ff;
+  --btn-from:#e5432a;--btn-to:#c92f1a;--btn-ink:#fff;--shadow:0 18px 50px rgba(92,52,20,.16);--shadow-sm:0 6px 18px rgba(92,52,20,.12);
+  --footer:#2a2140;--footer-ink:#f6eee4;
+  --font:ui-rounded,"SF Pro Rounded","Avenir Next","Nunito","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#17111f;--bg2:#1f1729;--card:#271d36;--ink:#f7efe4;--muted:#c9bfdc;--line:rgba(255,255,255,.15);
+  --coral:#ff8a75;--coral-soft:#4a2630;--sun:#ffd25c;--sun-soft:#4a3a12;--teal:#4fd6c4;--teal-soft:#14403b;--sky:#8cb4ff;--sky-soft:#1d2d55;--lilac:#b4a0ff;--lilac-soft:#2f2556;
+  --btn-from:#ff9b86;--btn-to:#ff7a63;--btn-ink:#2a0f0a;--shadow:0 18px 50px rgba(0,0,0,.5);--shadow-sm:0 6px 18px rgba(0,0,0,.4);
+  --footer:#0f0a16;--footer-ink:#f0e6da;
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--font);font-size:18px;line-height:1.6;color:var(--ink);background:var(--bg);overflow-x:hidden}
+img{max-width:100%;height:auto;display:block}
+a{color:var(--sky);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+h1,h2,h3{line-height:1.12;letter-spacing:-.02em;margin:0 0 .5em;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(1.9rem,4.6vw,3rem)}
+h3{font-size:1.3rem;letter-spacing:-.01em}
+p{margin:0 0 1em}
+:focus-visible{outline:3px solid var(--sky);outline-offset:3px;border-radius:8px}
+.wrap{width:min(1120px,100% - 40px);margin-inline:auto}
+.narrow{width:min(760px,100% - 40px);margin-inline:auto}
+.skip{position:absolute;left:12px;top:-60px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:50;text-decoration:none}
+.skip:focus{top:12px}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.ic{width:1.5em;height:1.5em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.eyebrow{display:inline-block;font-size:.8rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--coral);background:var(--coral-soft);padding:6px 14px;border-radius:99px;margin-bottom:18px}
+.lead{font-size:clamp(1.1rem,2.2vw,1.3rem);color:var(--muted);text-wrap:pretty}
+
+/* buttons */
+.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:12px 26px;border-radius:99px;font:inherit;font-weight:800;font-size:1.05rem;text-decoration:none;border:2px solid transparent;cursor:pointer;transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .18s}
+.btn[hidden]{display:none}
+.btn:hover{transform:translateY(-3px) rotate(-1deg)}
+.btn:active{transform:translateY(0)}
+.btn-primary{background:linear-gradient(135deg,var(--btn-from),var(--btn-to));color:var(--btn-ink);box-shadow:0 10px 26px rgba(214,54,31,.34)}
+.btn-ghost{background:var(--card);color:var(--ink);border-color:var(--line)}
+.btn-ghost:hover{border-color:var(--ink)}
+.btn-small{min-height:44px;padding:8px 18px;font-size:.98rem}
+
+/* header */
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:20px;min-height:68px}
+.brand{display:flex;align-items:center;gap:10px;white-space:nowrap;flex:none;font-weight:800;font-size:1.25rem;color:var(--ink);text-decoration:none;letter-spacing:-.02em}
+.brand svg{width:38px;height:38px;flex:none}
+.nav{display:none;gap:4px;margin-left:auto}
+.nav a{color:var(--ink);text-decoration:none;font-weight:700;font-size:.98rem;padding:8px 10px;border-radius:99px;white-space:nowrap}
+.nav a:hover{background:var(--sun-soft)}
+.top .actions{display:flex;gap:10px;margin-left:auto;align-items:center;flex:none}
+/* the six links need about 1,120px beside the logo and the two buttons, so they appear only where that fits, and nothing in the bar ever wraps */
+@media (min-width:1180px){.nav{display:flex}.top .actions{margin-left:12px}}
+@media (max-width:520px){.top .brand span{display:none}.top .wrap{gap:10px}}
+
+/* hero */
+.hero{position:relative;padding:56px 0 90px;background:
+  radial-gradient(520px 340px at 92% 8%,var(--sun-soft),transparent 70%),
+  radial-gradient(460px 360px at 4% 92%,var(--teal-soft),transparent 70%),
+  radial-gradient(380px 300px at 40% -4%,var(--coral-soft),transparent 70%)}
+.hero-grid{display:grid;gap:48px;align-items:center}
+@media (min-width:900px){.hero-grid{grid-template-columns:1.15fr .85fr}}
+.hero h1{font-size:clamp(2.4rem,6.4vw,3.9rem);margin-bottom:.4em}
+.mark{white-space:nowrap;background:linear-gradient(transparent 62%,var(--sun) 62%,var(--sun) 92%,transparent 92%);padding:0 .08em;color:var(--ink)}
+.hero .lead{max-width:34em}
+.cta{display:flex;flex-wrap:wrap;gap:14px;margin:28px 0 14px}
+.fine{font-size:.95rem;color:var(--muted);margin:0}
+.visual{position:relative;justify-self:center;width:min(330px,78vw);margin:10px 0 10px}
+.phone{background:#2a2140;padding:10px;border-radius:46px;box-shadow:var(--shadow);transform:rotate(3deg)}
+.phone img{border-radius:36px;width:100%}
+.sticker{position:absolute;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow-sm);border-radius:18px;padding:10px 14px;font-weight:800;font-size:.92rem;line-height:1.25;max-width:190px;animation:pop .6s cubic-bezier(.34,1.56,.64,1) both}
+.sticker span{font-size:1.3em;margin-right:6px}
+.s1{left:-58px;top:12%;transform:rotate(-5deg);animation-delay:.5s}
+.s2{right:-52px;top:46%;transform:rotate(4deg);animation-delay:.8s}
+.s3{left:-40px;bottom:6%;transform:rotate(-3deg);animation-delay:1.1s}
+@media (max-width:520px){.s1{left:-14px}.s2{right:-14px}.s3{left:-10px}.sticker{font-size:.84rem;padding:8px 11px}}
+@keyframes pop{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
+.dot{position:absolute;border-radius:50%;z-index:-1}
+.d1{width:120px;height:120px;background:var(--sun);right:-40px;top:-30px;opacity:.7}
+.d2{width:70px;height:70px;background:var(--teal);left:-30px;bottom:30%;opacity:.35}
+
+/* waves */
+.wave{display:block;width:100%;height:56px;margin-bottom:-1px}
+.wave path{fill:var(--bg)}
+.hero .wave{position:absolute;left:0;right:0;bottom:-1px}
+
+/* trust strip */
+.trust{display:flex;flex-wrap:wrap;gap:12px 14px;justify-content:center;padding:6px 0 22px;margin:0;list-style:none}
+.trust li{display:flex;align-items:center;gap:8px;font-weight:800;font-size:.98rem;background:var(--card);border:1px solid var(--line);padding:9px 18px;border-radius:99px;box-shadow:var(--shadow-sm)}
+.trust li:nth-child(1){background:var(--sun-soft)}.trust li:nth-child(2){background:var(--teal-soft)}.trust li:nth-child(3){background:var(--lilac-soft)}.trust li:nth-child(4){background:var(--coral-soft)}
+
+section{padding:76px 0;position:relative}
+.head{text-align:center;max-width:720px;margin:0 auto 44px}
+.tint{background:var(--bg2)}
+.tint .wave path{fill:var(--bg2)}
+
+/* what */
+.cards{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:28px 26px;box-shadow:var(--shadow-sm);transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+.card:hover{transform:translateY(-6px) rotate(-.6deg)}
+.card p{margin:0;color:var(--muted)}
+.badge{display:grid;place-items:center;width:58px;height:58px;border-radius:20px;margin-bottom:18px;font-size:1.3rem}
+.b1{background:var(--sky-soft);color:var(--sky)}.b2{background:var(--teal-soft);color:var(--teal)}.b3{background:var(--sun-soft);color:#8a5a00}
+.b4{background:var(--coral-soft);color:var(--coral)}.b5{background:var(--lilac-soft);color:var(--lilac)}.b6{background:var(--teal-soft);color:var(--teal)}
+@media (prefers-color-scheme:dark){.b3{color:var(--sun)}}
+
+/* peek */
+.rail{display:flex;gap:26px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px max(20px,calc((100vw - 1120px)/2)) 34px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.rail figure{margin:0;flex:none;scroll-snap-align:center;width:250px;text-align:center}
+.rail figure.wide{width:440px}
+.rail .frame{background:#2a2140;padding:8px;border-radius:36px;box-shadow:var(--shadow);margin-bottom:16px}
+.rail .frame img{border-radius:29px;width:100%}
+.rail .frame.flat{border-radius:26px;background:var(--card);border:1px solid var(--line);padding:6px}
+.rail .frame.flat img{border-radius:20px}
+.rail figcaption{font-weight:700;color:var(--muted);font-size:.98rem;line-height:1.4}
+.rail figcaption b{display:block;color:var(--ink);font-size:1.12rem}
+@media (max-width:520px){.rail figure.wide{width:320px}}
+.hint{text-align:center;color:var(--muted);font-size:.95rem;margin-top:-8px}
+
+/* why */
+.story{background:var(--card);border:1px solid var(--line);border-radius:36px;padding:clamp(26px,5vw,52px);box-shadow:var(--shadow);position:relative}
+.story p{font-size:1.12rem}
+.story .sign{font-weight:800;font-size:1.3rem;margin:1.2em 0 0;color:var(--coral)}
+.quote{font-weight:800;font-size:clamp(1.25rem,3vw,1.7rem);line-height:1.3;color:var(--ink);padding:14px 0 14px 22px;border-left:6px solid var(--sun);margin:1.2em 0}
+
+/* start */
+.steps{display:grid;gap:34px;counter-reset:s;margin:0;padding:0;list-style:none}
+.step{display:grid;gap:22px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:32px;padding:clamp(22px,4vw,38px);box-shadow:var(--shadow-sm)}
+@media (min-width:860px){.step{grid-template-columns:1.2fr .8fr;gap:40px}.step:nth-child(even){grid-template-columns:.8fr 1.2fr}.step:nth-child(even) .step-text{order:2}}
+.num{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--btn-from),var(--btn-to));color:var(--btn-ink);font-weight:800;font-size:1.25rem;margin-bottom:12px;box-shadow:0 6px 16px rgba(214,54,31,.3)}
+.step h3{font-size:1.6rem}
+.step p{color:var(--muted)}
+.step .shot img{border-radius:22px;border:1px solid var(--line);box-shadow:var(--shadow-sm);margin-inline:auto}
+.step .shot.small img{max-width:300px}
+.note{background:var(--sun-soft);border-radius:18px;padding:14px 18px;font-size:1rem;color:var(--ink);margin:0}
+.path{display:inline-block;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:1px 10px;font-weight:700;font-size:.95em;white-space:nowrap}
+
+/* invited */
+.two{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));margin-bottom:34px}
+.two .card h3{display:flex;align-items:center;gap:12px}
+.two .card .big{font-size:2rem}
+.tag{display:inline-block;font-weight:800;font-size:.85rem;border-radius:99px;padding:3px 12px;margin-bottom:12px}
+.tag.a{background:var(--teal-soft);color:var(--teal)}.tag.b{background:var(--lilac-soft);color:var(--lilac)}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--line);border-radius:24px;overflow:hidden;font-size:1rem;box-shadow:var(--shadow-sm)}
+.cmp th,.cmp td{padding:14px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.cmp tr:last-child th,.cmp tr:last-child td{border-bottom:0}
+.cmp thead th{background:var(--bg2);font-weight:800}
+.cmp tbody th{font-weight:800;width:28%}
+.cmp td{color:var(--muted)}
+@media (max-width:640px){.cmp th,.cmp td{padding:11px 12px;font-size:.93rem}}
+
+/* faq */
+.faq{display:grid;gap:14px}
+details{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow-sm);transition:border-color .2s}
+details[open]{border-color:var(--coral)}
+summary{cursor:pointer;list-style:none;padding:20px 64px 20px 24px;font-weight:800;font-size:1.15rem;position:relative;min-height:56px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:20px;top:50%;translate:0 -50%;width:34px;height:34px;border-radius:50%;background:var(--sun-soft);display:grid;place-items:center;font-size:1.4rem;line-height:1;transition:rotate .25s cubic-bezier(.34,1.56,.64,1)}
+details[open] summary::after{rotate:135deg;background:var(--coral-soft)}
+.ans{padding:0 24px 20px;color:var(--muted)}
+.ans p:last-child,.ans ul:last-child{margin-bottom:0}
+.ans ul{padding-left:1.2em;margin:0 0 1em}
+.ans li{margin-bottom:.4em}
+.ans strong{color:var(--ink)}
+
+/* free */
+.free{background:linear-gradient(135deg,#2a2140,#4a2f77);color:#fff;border-radius:40px;padding:clamp(30px,6vw,64px);position:relative;overflow:hidden;box-shadow:var(--shadow)}
+.free h2{color:#fff}
+.free p{color:#e6dcf5;font-size:1.12rem;max-width:40em}
+.free .btn-ghost{background:#fff;color:#2a2140;border-color:#fff}
+.free .btn-line{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
+.free .btn-line:hover{border-color:#fff}
+.free::before{content:"";position:absolute;right:-70px;top:-70px;width:260px;height:260px;border-radius:50%;background:var(--sun);opacity:.2}
+.free::after{content:"";position:absolute;right:90px;bottom:-90px;width:200px;height:200px;border-radius:50%;background:#14b8a6;opacity:.2}
+.free .cta{position:relative;z-index:1}
+
+/* hello */
+.hello{text-align:center}
+.hello .addr{display:inline-block;margin-top:6px;font-weight:800;background:var(--card);border:2px dashed var(--line);border-radius:14px;padding:6px 16px;user-select:all;word-break:break-all}
+
+/* closing */
+.closing{text-align:center;padding:84px 0 96px;background:radial-gradient(520px 320px at 50% 100%,var(--sun-soft),transparent 70%)}
+.closing h2{font-size:clamp(2rem,5.5vw,3.4rem)}
+.closing .cta{justify-content:center}
+
+/* footer */
+footer{background:var(--footer);color:var(--footer-ink);padding:44px 0 36px;font-size:1rem}
+footer a{color:var(--footer-ink)}
+footer .cols{display:flex;flex-wrap:wrap;gap:18px 34px;justify-content:space-between;align-items:center}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 22px}
+footer .brand{color:var(--footer-ink)}
+footer small{display:block;margin-top:26px;opacity:.8;font-size:.95rem}
+
+/* gentle reveal, once, only when scripts run */
+.js .reveal{opacity:0;translate:0 26px;transition:opacity .6s ease,translate .6s cubic-bezier(.22,1,.36,1)}
+.js .reveal.in{opacity:1;translate:0 0}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .sticker{animation:none}
+  .js .reveal{opacity:1;translate:none;transition:none}
+  .btn,.card{transition:none}
+  .btn:hover,.card:hover{transform:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Visiting Time, home">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd84d"/><stop offset="1" stop-color="#ff9f43"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#lg)"/><path transform="translate(8 9) scale(.75)" d="M32 57C10 41 3 29 3 20.5 3 11.5 10 5.5 18 5.5c6 0 11 3 14 8.5 3-5.5 8-8.5 14-8.5 8 0 15 6 15 15 0 8.5-7 20.5-29 36.5Z" fill="#e8402a"/></svg>
+      <span>Visiting Time</span>
+    </a>
+    <nav class="nav" aria-label="On this page">
+      <a href="#what">What is it?</a>
+      <a href="#why">Why it exists</a>
+      <a href="#start">Get started</a>
+      <a href="#invited">Invited?</a>
+      <a href="#questions">Questions</a>
+      <a href="#hello">Say hello</a>
+    </nav>
+    <div class="actions">
+      <a class="btn btn-ghost btn-small" href="/signin" target="_blank" rel="noopener">Sign in<span class="sr"> (opens in a new tab)</span></a>
+      <a class="btn btn-primary btn-small" href="/signin#new-board" target="_blank" rel="noopener">Make a board<span class="sr"> (opens in a new tab)</span></a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero" style="padding-top:56px">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">Free for everyone. Really.</span>
+      <h1>Everybody wants to visit. Let's <span class="mark">make a plan.</span></h1>
+      <p class="lead">Visiting Time is a friendly little website where family and friends book time with someone who is in hospital or recovering at home. No more group-chat tennis. No more four people turning up at once with four bunches of grapes.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="/signin#new-board" target="_blank" rel="noopener">Make a board, it's free<span class="sr"> (opens in a new tab)</span></a>
+        <a class="btn btn-ghost" href="/signin" target="_blank" rel="noopener">Sign in<span class="sr"> (opens in a new tab)</span></a>
+        <a class="btn btn-ghost" href="/signin" data-board-link hidden target="_blank" rel="noopener">Back to your board<span class="sr"> (opens in a new tab)</span></a>
+      </div>
+      <p class="fine">No card. No subscription. No catch. Just an email address and a few minutes.</p>
+    </div>
+    <div class="visual">
+      <span class="dot d1" aria-hidden="true"></span><span class="dot d2" aria-hidden="true"></span>
+      <div class="phone"><img src="/site/img/week-overview.webp" width="600" height="1256" fetchpriority="high" alt="The Visiting Time calendar on a phone: a four-week overview with free, booked and your own visiting slots, and tomorrow's slots listed underneath."></div>
+      <p class="sticker s1" aria-hidden="true"><span>&#9989;</span>Thursday, 3pm: you're in!</p>
+      <p class="sticker s2" aria-hidden="true"><span>&#127815;</span>Grapes: already covered</p>
+      <p class="sticker s3" aria-hidden="true"><span>&#128268;</span>Phone charger: remembered</p>
+    </div>
+  </div>
+  <svg class="wave" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0 28C180 62 360 0 600 24s420 40 600 6c90-17 180-12 240-4V56H0Z"/></svg>
+</section>
+
+<div class="wrap">
+  <ul class="trust">
+    <li>&#127873; Free</li>
+    <li>&#128274; No ads, no tracking</li>
+    <li>&#128214; Open source</li>
+    <li>&#128155; Made by a dad in London</li>
+  </ul>
+</div>
+
+<section id="what" style="padding-top:44px">
+  <div class="wrap">
+    <div class="head reveal">
+      <span class="eyebrow">What is it?</span>
+      <h2>A shared diary for visiting, with a friendly face</h2>
+      <p class="lead">The person being visited gets a <strong>board</strong>. Everyone who loves them is invited on to it. They pick a time, the board does the remembering, and the person in the bed gets company <em>and</em> rest.</p>
+    </div>
+    <div class="cards">
+      <article class="card reveal">
+        <div class="badge b1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div>
+        <h3>Pick a slot</h3>
+        <p>See what is free at a glance, book in a few taps, bring a friend or two. Plans change? Cancel in one tap and somebody else can have the slot.</p>
+      </article>
+      <article class="card reveal">
+        <div class="badge b2"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2c2.5.3 4 2.3 4 5.3"/></svg></div>
+        <h3>Never clash</h3>
+        <p>You choose the visiting hours, how long each visit lasts and how many people can come at once. Nobody is overwhelmed, and nobody queues in the corridor.</p>
+      </article>
+      <article class="card reveal">
+        <div class="badge b3"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17v-6a6 6 0 1 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg></div>
+        <h3>Gentle reminders</h3>
+        <p>A nudge on the morning of your visit, by email, by text if you like, or as a notification on your phone. Like a very polite friend.</p>
+      </article>
+      <article class="card reveal">
+        <div class="badge b4"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8.5 7l1.5-3h4l1.5 3"/></svg></div>
+        <h3>Keep the memories</h3>
+        <p>Add a photo to your visit. They gather into a gallery of visit memories, for the person you visited to enjoy and the family to keep.</p>
+      </article>
+      <article class="card reveal">
+        <div class="badge b5"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="15" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/></svg></div>
+        <h3>Play together</h3>
+        <p>Word games and number games you can play at the same time, in different places, with leagues, bragging rights and a button for friendly banter.</p>
+      </article>
+      <article class="card reveal">
+        <div class="badge b6"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg></div>
+        <h3>A voice for everyone</h3>
+        <p>A Talk board gives someone who cannot speak a shared alphabet board. It works with a finger, or with the head and face, using the camera on the device.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="peek" class="tint">
+  <svg class="wave" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true" style="position:absolute;left:0;right:0;top:-55px"><path d="M0 28C180 62 360 0 600 24s420 40 600 6c90-17 180-12 240-4V56H0Z"/></svg>
+  <div class="wrap">
+    <div class="head reveal">
+      <span class="eyebrow">Have a nose around</span>
+      <h2>What it looks like</h2>
+      <p class="lead">Made-up people, real screens. Everything works on a phone, a tablet or a computer.</p>
+    </div>
+  </div>
+  <div class="rail" role="region" aria-label="Screenshots of Visiting Time" tabindex="0">
+    <figure>
+      <div class="frame"><img src="/site/img/week-overview.webp" width="600" height="1256" loading="lazy" alt="A four-week calendar showing which visiting slots are free, booked or yours."></div>
+      <figcaption><b>The week at a glance</b>Free, booked and yours. Tap a day to see its slots.</figcaption>
+    </figure>
+    <figure>
+      <div class="frame"><img src="/site/img/book-sheet.webp" width="600" height="1104" loading="lazy" alt="The booking form: name, how many of you, repeat every week, a note and an optional picture."></div>
+      <figcaption><b>Booking takes a minute</b>Say how many of you are coming. Repeat it every week if you like.</figcaption>
+    </figure>
+    <figure>
+      <div class="frame"><img src="/site/img/photos.webp" width="600" height="1256" loading="lazy" alt="A gallery of photos grouped by month, with a polaroid-style visit memory at the top."></div>
+      <figcaption><b>Visit memories</b>Pictures from visits gather into a gallery.</figcaption>
+    </figure>
+    <figure>
+      <div class="frame"><img src="/site/img/wordz.webp" width="600" height="1256" loading="lazy" alt="Wordz, a word game with a four by four grid of letters and a countdown clock."></div>
+      <figcaption><b>Games, together</b>Find words against the clock and climb the league.</figcaption>
+    </figure>
+    <figure>
+      <div class="frame"><img src="/site/img/theme-green.webp" width="600" height="1256" loading="lazy" alt="The same calendar in a green colour scheme."></div>
+      <figcaption><b>Make it theirs</b>Pick colours, a photo and a friendly notice for visitors.</figcaption>
+    </figure>
+    <figure class="wide">
+      <div class="frame flat"><img src="/site/img/talk-board.webp" width="1000" height="695" loading="lazy" alt="The Talk board: a large alphabet keyboard, word suggestions and a Say it button."></div>
+      <figcaption><b>The Talk board</b>Big keys, word suggestions and a voice, for someone who cannot speak.</figcaption>
+    </figure>
+  </div>
+  <p class="hint">Swipe or scroll sideways for more.</p>
+</section>
+
+<section id="why">
+  <div class="narrow">
+    <div class="head reveal">
+      <span class="eyebrow">Why does it exist?</span>
+      <h2>It started with a phone charger</h2>
+    </div>
+    <div class="story reveal">
+      <p>Hello, I'm Steve. When my teenage daughter was in hospital after a car accident, our friends and family all wanted to help and, more than anything, to see her. Wonderful. Also: a great many messages about who was coming when, and whether anyone had remembered the phone charger.</p>
+      <p>A hospital stay is a lot of waiting. The nurses do the nursing, the doctors do the doctoring, and parents mostly do the hovering. I am not a natural hoverer, so I built Visiting Time. Partly to give myself something useful to do, and partly to spare everyone the back-and-forth.</p>
+      <p class="quote">Then it grew, the way these things do.</p>
+      <p>For a while she could not speak, and her head movements were her way to communicate. She gets bored easily, and there are only so many hours anyone can spend listening to her dad make conversation. So I added word and number games, a way to point with the camera and her head, and a Talk board so she could spell out whatever she liked. She beat us at the games. Often. Not every word she spelled out was complimentary.</p>
+      <p>Now I would like it to help other families in the same boat get through a hard time a little more easily, even if it means losing at word games to someone who can only move her head.</p>
+      <p class="sign">Steve</p>
+    </div>
+  </div>
+</section>
+
+<section id="start" class="tint">
+  <svg class="wave" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true" style="position:absolute;left:0;right:0;top:-55px"><path d="M0 28C180 62 360 0 600 24s420 40 600 6c90-17 180-12 240-4V56H0Z"/></svg>
+  <div class="wrap">
+    <div class="head reveal">
+      <span class="eyebrow">Getting started</span>
+      <h2>Three steps, about five minutes</h2>
+      <p class="lead">Kettle on. You will be done before it clicks off.</p>
+    </div>
+    <ol class="steps">
+      <li class="step reveal">
+        <div class="step-text">
+          <span class="num" aria-hidden="true">1</span>
+          <h3>Make a board</h3>
+          <p>Choose <strong>Make a board</strong>, say who it is for (a first name or a nickname is perfect), then add your name, your email and a password. We email you a 6-digit code to prove it is you.</p>
+          <p class="note"><strong>One small wait:</strong> a real person approves each new board before it opens, mostly to keep spammers out. You get an email as soon as yours is ready.</p>
+        </div>
+        <div class="shot small"><img src="/site/img/make-board.webp" width="520" height="654" loading="lazy" alt="The Make a new board form: who the board is for, your name, your email and a password."></div>
+      </li>
+      <li class="step reveal">
+        <div class="step-text">
+          <span class="num" aria-hidden="true">2</span>
+          <h3>Set the visiting times</h3>
+          <p>Open <span class="path">Admin</span>, then <span class="path">Schedule</span>, then <strong>Schedule settings</strong>. Say how long each visit lasts, how many people can come at once, and type the hours for each day, like <strong>15:00-19:00</strong>. Save, and the calendar fills itself in.</p>
+          <p>You can change your mind whenever you like, and block out a slot when the doctors are doing their rounds.</p>
+        </div>
+        <div class="shot small"><img src="/site/img/schedule-settings.webp" width="520" height="907" loading="lazy" alt="The Schedule settings form with slot length, people per booking and visiting hours for each day."></div>
+      </li>
+      <li class="step reveal">
+        <div class="step-text">
+          <span class="num" aria-hidden="true">3</span>
+          <h3>Invite your people</h3>
+          <p>Open <span class="path">Admin</span>, then <span class="path">Board</span>, and find <strong>Invite people</strong>. Type a person's email address and copy the link made just for them, or press the envelope and we will email it for you.</p>
+          <p>Prefer one thing to share with a whole group? Use the board's <strong>join code</strong> instead. The next section explains the difference.</p>
+        </div>
+        <div class="shot"><img src="/site/img/invite-card.webp" width="640" height="564" loading="lazy" alt="The Invite people card, with a join code, a board address, and a box for one person's email address."></div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section id="invited">
+  <div class="wrap">
+    <div class="head reveal">
+      <span class="eyebrow">Been sent something?</span>
+      <h2>Invited, or sent a code? There is a difference</h2>
+      <p class="lead">Either way you end up in the same place. Here is what each one means.</p>
+    </div>
+    <div class="two">
+      <article class="card reveal">
+        <span class="tag a">A personal invitation</span>
+        <h3><span class="big" aria-hidden="true">&#127903;</span>A ticket with your name on</h3>
+        <p>The board's owner made this link for <strong>your email address</strong> and nobody else's. Open it and you land on <em>Create your account</em> with your email already filled in. There is no code to type.</p>
+        <p>It works for 24 hours. If it runs out, just ask for a fresh one. We still email you a 6-digit code at the end, so a link that falls into the wrong hands cannot make an account for someone else.</p>
+      </article>
+      <article class="card reveal">
+        <span class="tag b">A join code, or a link with the code in it</span>
+        <h3><span class="big" aria-hidden="true">&#128273;</span>The password to the party</h3>
+        <p>A join code (it looks like <strong>ABCD-2345</strong>) belongs to the whole board, so <strong>anyone who has it can make an account</strong>. That makes it handy for a group chat or a note on the ward door. Treat it like a key.</p>
+        <p>Sometimes it arrives as a link with the code tucked inside, and it is filled in for you. Otherwise type it into the <strong>Board</strong> box on the sign-in page, then choose <strong>Create an account</strong>. The owner can swap it for a new code at any time.</p>
+      </article>
+    </div>
+    <div class="reveal">
+      <table class="cmp">
+        <thead><tr><th scope="col"></th><th scope="col">Personal invitation</th><th scope="col">Join code or code link</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Made for</th><td>One email address</td><td>Whoever has it</td></tr>
+          <tr><th scope="row">A code to type</th><td>No</td><td>Yes, unless the link filled it in</td></tr>
+          <tr><th scope="row">How long it lasts</th><td>24 hours</td><td>Until the owner makes a new code</td></tr>
+          <tr><th scope="row">Best for</th><td>Individuals you want to be sure about</td><td>Groups, and notices in person</td></tr>
+        </tbody>
+      </table>
+      <p class="fine" style="text-align:center;margin-top:18px">Already have an account? Just <a href="/signin" target="_blank" rel="noopener">sign in<span class="sr"> (opens in a new tab)</span></a>.</p>
+    </div>
+  </div>
+</section>
+
+<section id="questions" class="tint">
+  <svg class="wave" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true" style="position:absolute;left:0;right:0;top:-55px"><path d="M0 28C180 62 360 0 600 24s420 40 600 6c90-17 180-12 240-4V56H0Z"/></svg>
+  <div class="narrow">
+    <div class="head reveal">
+      <span class="eyebrow">The nervous questions</span>
+      <h2>Things you might be wondering</h2>
+      <p class="lead">All fair. Here are straight answers.</p>
+    </div>
+    <div class="faq reveal">
+      <details>
+        <summary>Is it really free?</summary>
+        <div class="ans">
+          <p><strong>Yes.</strong> There is no trial, no paid tier and no card to hand over. Making a board, inviting people, booking visits and playing games all cost nothing.</p>
+          <p>Each board has sensible limits on picture space and on text reminders, so it can stay free for everyone. Reminders by email and notification are not affected.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Am I signing up for something?</summary>
+        <div class="ans">
+          <p>Only an account. A name, an email address, a password, and a 6-digit code we email to prove it is you. There is no subscription and no contract, and you can delete your account whenever you like.</p>
+          <p>One honest bit: a person looks at each new board before it opens, so you may wait a little before yours is ready.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Is it private and safe?</summary>
+        <div class="ans">
+          <ul>
+            <li><strong>No advertising, no tracking, nothing sold.</strong> The one cookie keeps you signed in.</li>
+            <li><strong>Boards are kept apart.</strong> Only people who have joined a board can see what is on it.</li>
+            <li><strong>Passwords are stored scrambled</strong>, so nobody can read them. The site uses an encrypted connection, and backups are encrypted too.</li>
+            <li><strong>The camera stays on your device.</strong> If you use face gestures, the pictures are never sent anywhere.</li>
+            <li><strong>It is open source,</strong> so anyone can check how it works.</li>
+          </ul>
+          <p>One tip: use a first name or a nickname for the person being visited, and keep medical details off the board. Our <a href="/help/privacy/" target="_blank" rel="noopener">privacy notice<span class="sr"> (opens in a new tab)</span></a> says it all in plain English.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Who can see our board?</summary>
+        <div class="ans">
+          <p>Only the people who have joined it. Boards are not listed anywhere and are kept out of search engines, and its owner decides who is invited. Other boards cannot see yours, and you cannot see theirs.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Does everyone have to make an account?</summary>
+        <div class="ans">
+          <p>Yes, a quick one. A visitor needs a name, an email address and a password. A phone number is only needed if they would like a text reminder.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Do I need to install anything?</summary>
+        <div class="ans">
+          <p>No. It runs in the web browser on a phone, a tablet or a computer. If you want it one tap away, add it to your home screen.</p>
+        </div>
+      </details>
+      <details>
+        <summary>What if I change my mind?</summary>
+        <div class="ans">
+          <p>You are in charge of your information. You can download everything on a board, delete a board, delete your account on one board, or <strong>erase yourself from every board</strong> at once. It is all in <a href="/help/your-information/" target="_blank" rel="noopener">the Help<span class="sr"> (opens in a new tab)</span></a>.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Who is behind it?</summary>
+        <div class="ans">
+          <p>Me, Steve O'Hara, a dad in London. I built it when my daughter was in hospital, and I run it myself. See <a href="#why">the story</a> above.</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="free">
+  <div class="wrap">
+    <div class="free reveal">
+      <span class="eyebrow">Free, and open</span>
+      <h2>Properly free. Properly open.</h2>
+      <p>Visiting Time is free software, released under the GNU Affero General Public License (version 3). That means anyone can use it, read how it works, change it and share it, for any purpose.</p>
+      <p>Want to run your own copy? Fancy adding something it cannot do yet? Everything is on GitHub. If you share a changed version, or run one for other people, the licence asks you to share your changes the same way, so it stays free for everyone.</p>
+      <div class="cta">
+        <a class="btn btn-ghost" href="{{REPO}}" rel="noopener" target="_blank">See the code on GitHub<span class="sr"> (opens in a new tab)</span></a>
+        <a class="btn btn-line" href="https://www.gnu.org/licenses/agpl-3.0.html" rel="noopener" target="_blank">Read the licence<span class="sr"> (opens in a new tab)</span></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="hello" class="hello">
+  <div class="narrow reveal">
+    <span class="eyebrow">Say hello</span>
+    <h2>Tell me what you think</h2>
+    <p class="lead">Found a bug? Got an idea? Spotted a typo? Just want to say hello? It comes straight to me, and I would love to hear it.</p>
+    <p><a class="btn btn-primary" href="mailto:{{CONTACT}}?subject=Visiting%20Time%20feedback&amp;body=Hello%20Steve%2C%0A%0A">Email me your feedback</a></p>
+    <p class="fine">No mail app? Send it to <span class="addr">{{CONTACT}}</span></p>
+  </div>
+</section>
+
+<section class="closing">
+  <div class="narrow reveal">
+    <h2>Ready? Let's get everyone a plan.</h2>
+    <p class="lead">It is free, it takes a few minutes, and the grapes are already sorted.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="/signin#new-board" target="_blank" rel="noopener">Make a board, it's free<span class="sr"> (opens in a new tab)</span></a>
+      <a class="btn btn-ghost" href="/signin" target="_blank" rel="noopener">Sign in<span class="sr"> (opens in a new tab)</span></a>
+    </div>
+    <p class="fine" style="margin-top:22px">Want to spread the word? <a href="/site/visiting-time-poster.pdf" download="visiting-time-poster.pdf" target="_blank" rel="noopener">Download an A4 poster (PDF)<span class="sr"> (opens in a new tab)</span></a> for a noticeboard, a waiting room or the fridge.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <a class="brand" href="/">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#ffc83d"/><path transform="translate(8 9) scale(.75)" d="M32 57C10 41 3 29 3 20.5 3 11.5 10 5.5 18 5.5c6 0 11 3 14 8.5 3-5.5 8-8.5 14-8.5 8 0 15 6 15 15 0 8.5-7 20.5-29 36.5Z" fill="#e8402a"/></svg>
+        Visiting Time
+      </a>
+      <nav aria-label="Footer">
+        <a href="/signin" target="_blank" rel="noopener">Sign in<span class="sr"> (opens in a new tab)</span></a>
+        <a href="/help/" target="_blank" rel="noopener">Help<span class="sr"> (opens in a new tab)</span></a>
+        <a href="/help/privacy/" target="_blank" rel="noopener">Privacy notice<span class="sr"> (opens in a new tab)</span></a>
+        <a href="{{REPO}}" rel="noopener" target="_blank">Source code<span class="sr"> (opens in a new tab)</span></a>
+        <a href="https://www.gnu.org/licenses/agpl-3.0.html" rel="noopener" target="_blank">Licence<span class="sr"> (opens in a new tab)</span></a>
+        <a href="/site/visiting-time-poster.pdf" download="visiting-time-poster.pdf" target="_blank" rel="noopener">Poster (PDF)<span class="sr"> (opens in a new tab)</span></a>
+        <a href="#hello">Feedback</a>
+      </nav>
+    </div>
+    <small>Made with love, tea and a number of humbling word-game defeats. Free software, under the GNU AGPL v3.</small>
+  </div>
+</footer>
+
+</body>
+</html>

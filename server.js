@@ -460,7 +460,7 @@ function scheduleFor(date) {
 const endOf = start => fromMin(toMin(start) + db.config.slotMinutes);
 const blockFor = (date, start) => db.blocks.find(b => b.date === date && (!b.start || b.start === start));
 const id = () => crypto.randomBytes(9).toString('base64url');
-const APP_PATH = /^\/(?:|book|visits|photos|settings(?:\/(?:account|sounds|gestures|notifications))?|play(?:\/games|\/past|\/game\/[A-Za-z0-9_-]{1,64})?|talk(?:\/[A-Za-z0-9_-]{1,64})?|admin(?:\/(?:schedule|insights|users|board|operator))?)\/?$/;
+const APP_PATH = /^\/(?:|signin|book|visits|photos|settings(?:\/(?:account|sounds|gestures|notifications))?|play(?:\/games|\/past|\/game\/[A-Za-z0-9_-]{1,64})?|talk(?:\/[A-Za-z0-9_-]{1,64})?|admin(?:\/(?:schedule|insights|users|board|operator))?)\/?$/;
 
 function problemWith(date, start, key) {
   if (!DATE_RE.test(date) || !TIME_RE.test(start)) return 'invalid slot';
@@ -1897,16 +1897,18 @@ function html(res, body) { res.writeHead(200, { 'Content-Type': 'text/html; char
 // It carries an ETag (a fingerprint of the page, one for each way of compressing it) and `no-cache`, so a browser asks each time but an unchanged page
 // costs a 304 with no body instead of about 150 KB, and a new deploy is still picked up at once. Any headers already set on `res` (the policy) go on the 304 too.
 const PAGE_TAGS = new WeakMap();
-async function htmlZipped(req, res, buf) {
-  const enc = pickEncoding(req);
+// `key` names this page in the compression cache (two pages must not share one), and `vary` adds to the Vary header for a page whose answer depends on more than the encoding.
+// A HEAD request gets the same headers and no body.
+async function htmlZipped(req, res, buf, { key = 'app-page', vary = '' } = {}) {
+  const enc = pickEncoding(req), head = req.method === 'HEAD';
   let tag = PAGE_TAGS.get(buf); if (!tag) PAGE_TAGS.set(buf, tag = crypto.createHash('sha256').update(buf).digest('base64url').slice(0, 22));
   const etag = `"${tag}${enc ? '-' + enc : ''}"`;
-  const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ETag: etag, Vary: 'Accept-Encoding' };
+  const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ETag: etag, Vary: 'Accept-Encoding' + vary };
   if (notModified(req, etag)) { res.writeHead(304, headers); return res.end(); }
-  if (!enc) { res.writeHead(200, { ...headers, 'Content-Length': buf.length }); return res.end(buf); }
-  let z; try { z = await zipped('app-page', buf.length, enc, () => buf); } catch { return html(res, buf); }
+  if (!enc) { res.writeHead(200, { ...headers, 'Content-Length': buf.length }); return res.end(head ? undefined : buf); }
+  let z; try { z = await zipped(key, buf.length, enc, () => buf); } catch { return html(res, head ? undefined : buf); }
   res.writeHead(200, { ...headers, 'Content-Encoding': enc, 'Content-Length': z.length });
-  res.end(z);
+  res.end(head ? undefined : z);
 }
 // Conditional GET: true when the browser already holds this version (its If-None-Match names our ETag, or with no ETag sent, its copy is at least as
 // new as the file), so a 304 with no body is enough. A weak ETag matches its strong twin, as the HTTP rules say.
@@ -3754,7 +3756,7 @@ function sweepPendingBoards() {
 
 // Requests that belong to no board. Nothing here reads or writes a board's data except the one it is making.
 async function platformRoute(req, res, p) {
-  if (req.method === 'GET' && p === '/api/platform/config') return send(res, 200, { boardsOpen: newBoardsOpen() });
+  if (req.method === 'GET' && p === '/api/platform/config') return send(res, 200, { boardsOpen: newBoardsOpen(), landing: landingOn() });
   // How an erasure is going (nobody's name or email in it; the reference is a random number only the requester was given).
   if (req.method === 'GET' && p === '/api/platform/erase/status') {
     const ref = new URL(req.url, 'http://x').searchParams.get('id') || '';
@@ -4564,6 +4566,68 @@ async function operatorRoute(req, res, p) {
 //   /?b=<slug or code> a link or QR code: sent on to /b/<slug>/ (a join code also carries ?j= so the sign-up form can fill it in)
 //   /api/platform/...  belongs to no board
 //   anything else      the original ward, served at the root
+// ---------- the front page (site/) ----------
+// What someone sees at the site's own address when they are not signed in (the shop window: what this is, why it exists, how to start), with the sign-in
+// screen at /signin. It is one HTML file (site/index.html) with its pictures and one small script beside it, served under /site/. It is shown only when the
+// site lets people make boards (a one-ward install has no use for it), never on a board's own address, and never to someone who is signed in or who arrives
+// with a link meant for the app (an invitation, a join code, a personal link). It has its own strict policy: no inline script, nothing from another site.
+const SITE_DIR = process.env.SITE_DIR || path.join(__dirname, 'site');
+const REPO_URL = 'https://github.com/steveohara/visitor-booker';
+const siteUrl0 = () => PUBLIC_URL || 'https://visitingtime.org';   // the address search engines and shared links are told (the page's own public address)
+const contactEmail = () => { const e = (process.env.CONTACT_EMAIL || '').trim(); return EMAIL_RE.test(e) ? e : 'sohara@pivotal-solutions.co.uk'; };
+const LANDING_CSP = "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const APP_QUERY = ['me', 'code', 'j', 'i', 'e'];   // a link meant for the app: the front page steps aside so the sign-in or sign-up it was made for opens
+const landingOn = () => newBoardsOpen() && fs.existsSync(path.join(SITE_DIR, 'index.html'));
+let LANDING = null;
+function landingPage() {
+  if (!LANDING) LANDING = Buffer.from(fs.readFileSync(path.join(SITE_DIR, 'index.html'), 'utf8').split('{{SITE}}').join(siteUrl0()).split('{{REPO}}').join(REPO_URL).split('{{CONTACT}}').join(esc(contactEmail())));
+  return LANDING;
+}
+// The front page is for someone with no session, at the root, with nothing in the address that is meant for the app.
+const showLanding = (req, url) => !req._viaSlug && url.pathname === '/' && landingOn() && !sessionUser(req) && !APP_QUERY.some(k => url.searchParams.has(k));
+const SITE_FILE = /^\/site\/((?:[A-Za-z0-9_-]+\/)?[A-Za-z0-9_-]+\.(webp|png|jpg|svg|js|pdf))$/;
+const SITE_MIME = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml', js: 'text/javascript; charset=utf-8', pdf: 'application/pdf' };
+function serveSiteFile(req, res, p) {
+  const m = SITE_FILE.exec(p);
+  if (!m) return send(res, 404, { error: 'not found' });
+  const file = path.join(SITE_DIR, m[1]);
+  let stat; try { stat = fs.statSync(file); } catch { return send(res, 404, { error: 'not found' }); }
+  if (!stat.isFile()) return send(res, 404, { error: 'not found' });
+  const headers = { 'Content-Type': SITE_MIME[m[2]], 'Cache-Control': m[2] === 'js' || m[2] === 'svg' || m[2] === 'pdf' ? 'no-cache' : 'public, max-age=86400' };
+  // A policy on a PDF can stop a browser's own viewer from opening it, and a PDF runs nothing, so it gets a name for saving instead.
+  if (m[2] === 'pdf') headers['Content-Disposition'] = `inline; filename="${m[1]}"`; else headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'";
+  if (req.method === 'HEAD') { res.writeHead(200, { ...headers, 'Content-Length': stat.size }); return res.end(); }
+  sendFile(req, res, file, stat, headers);
+}
+// What a search engine may look at. A site with a front page invites it to the front page and the Help, and keeps it out of the boards and the calls the
+// page makes. A site without one (a single ward) asks to be left alone altogether.
+function robotsTxt() {
+  return landingOn()
+    ? `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /b/\nDisallow: /ics/\n\nSitemap: ${siteUrl0()}/sitemap.xml\n`
+    : 'User-agent: *\nDisallow: /\n';
+}
+// The front page and every page of the Help (read from the built Help, so it is never out of date), each with the day it last changed.
+let SITEMAP = { at: 0, xml: '' };
+function sitemapXml() {
+  if (Date.now() - SITEMAP.at < 300_000) return SITEMAP.xml;
+  const urls = [{ loc: siteUrl0() + '/', mod: (() => { try { return fs.statSync(path.join(SITE_DIR, 'index.html')).mtime; } catch { return new Date(); } })() }];
+  const walk = (dir, rel) => {
+    let names; try { names = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    const index = names.find(n => n.isFile() && n.name === 'index.html');
+    if (index) { try { urls.push({ loc: `${siteUrl0()}/help/${rel}`, mod: fs.statSync(path.join(dir, 'index.html')).mtime }); } catch {} }
+    for (const n of names.sort((a, b) => a.name < b.name ? -1 : 1)) if (n.isDirectory() && !/^(?:_|pagefind)/.test(n.name)) walk(path.join(dir, n.name), rel + n.name + '/');
+  };
+  walk(HELP_DIR, '');
+  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    + urls.map(u => `  <url><loc>${esc(u.loc)}</loc><lastmod>${u.mod.toISOString().slice(0, 10)}</lastmod></url>`).join('\n') + '\n</urlset>\n';
+  return (SITEMAP = { at: Date.now(), xml }).xml;
+}
+function sendText(req, res, type, text) {
+  const buf = Buffer.from(text);
+  res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=3600', 'Content-Length': buf.length });
+  res.end(req.method === 'HEAD' ? undefined : buf);
+}
+
 async function handle(req, res) {
   warnIfProxyUntrusted(req);
   res.setHeader('Referrer-Policy', 'no-referrer');   // a board's address is not a secret, but it should not be passed on to other sites
@@ -4592,7 +4656,7 @@ async function handle(req, res) {
   const rest = m[2] || '';
   // A board that has not been approved yet shows a page that says so (and nothing else about it). Its calls are refused like any board that is not open.
   if (rec && rec.status === 'awaiting' && (req.method === 'GET' || req.method === 'HEAD') && !/^\/(?:api|ics)\//.test(rest)) {
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" });
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" });
     return res.end(req.method === 'HEAD' ? undefined : AWAITING_PAGE);
   }  if (!rec || !(rec.status === 'active' || (rec.status === 'pending' && PENDING_OK.has(rest)))) return send(res, 404, { error: 'not found' });
   if (!m[2]) { res.writeHead(302, { Location: '/b/' + rec.slug + '/' + qs, 'Cache-Control': 'no-store' }); return res.end(); }
@@ -4675,8 +4739,19 @@ async function route(req, res) {
     return res.end(e.buf);
   }
 
+  // The front page, its pictures and what search engines read. Before any sign-in gate, for the same reason as the Help. Only at the site's own address
+  // (a board's address is never a place to advertise from).
+  const readOnly = req.method === 'GET' || req.method === 'HEAD';
+  if (readOnly && !req._viaSlug) {
+    if (p === '/robots.txt') return sendText(req, res, 'text/plain; charset=utf-8', robotsTxt());
+    if (p === '/sitemap.xml') return landingOn() ? sendText(req, res, 'application/xml; charset=utf-8', sitemapXml()) : send(res, 404, { error: 'not found' });
+    if (p.startsWith('/site/') && landingOn()) return serveSiteFile(req, res, p);
+    if (showLanding(req, url)) { res.setHeader('Content-Security-Policy', LANDING_CSP); return htmlZipped(req, res, landingPage(), { key: 'landing', vary: ', Cookie' }); }
+  }
+
   // The app's own addresses (see routeTo in public/index.html), so a bookmark or a reload of any screen opens it. Anything else is still a 404.
-  if (req.method === 'GET' && APP_PATH.test(p)) { res.setHeader('Content-Security-Policy', APP_CSP); return htmlZipped(req, res, INDEX_HTML); }
+  // Never offered to a search engine: what is behind it belongs to the people on a board.
+  if (req.method === 'GET' && APP_PATH.test(p)) { res.setHeader('Content-Security-Policy', APP_CSP); res.setHeader('X-Robots-Tag', 'noindex, nofollow'); return htmlZipped(req, res, INDEX_HTML); }
 
   // With accounts on, everything below needs a signed-in, confirmed, unblocked user, and "who is this" comes from the session.
   let me = null;

@@ -73,7 +73,7 @@ const { suite, call, freePort, until, wait, launch, ROOT } = require('./helpers'
       const ctx = await browser.newContext({ viewport: { width: 430, height: 900 } });
       await ctx.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('vboard', 'staleboard1'); } });   // a board remembered from an earlier run
       const page = await ctx.newPage();
-      await page.goto(S.base + '/'); await page.waitForSelector('input[name=board]');
+      await page.goto(S.base + '/signin'); await page.waitForSelector('input[name=board]');
       t.ok(await page.inputValue('input[name=board]') === plat.tenants[plat.defaultTenant].slug, 'the Board box is already filled in with this board, even if the browser remembered another');
       await wait(500);   // the sign-in box puts the cursor in its first box a moment after it is drawn
       await page.fill('input[type=email], input[name=email]', 'sohara@pivotal-solutions.co.uk'); await page.fill('input[name=password]', 'password');

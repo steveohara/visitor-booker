@@ -28,7 +28,7 @@ async function req(S, url, body, headers = {}) {
   const ctx = await browser.newContext({ viewport: { width: 430, height: 900 }, deviceScaleFactor: 2 });
   try {
     const page = await ctx.newPage();
-    await page.goto(S.base + '/'); await page.waitForSelector('.auth-screen'); await wait(600);
+    await page.goto(S.base + '/signin'); await page.waitForSelector('.auth-screen'); await wait(600);
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
     await page.locator('.auth-card').screenshot({ path: path.join(OUT, 'boards-signin.png') }); console.log('shot boards-signin');
 
@@ -97,7 +97,7 @@ async function req(S, url, body, headers = {}) {
 
     const ctx3 = await browser.newContext({ viewport: { width: 1180, height: 820 }, deviceScaleFactor: 1.5 });   // the information and erase links are shown on a computer only
     const p3 = await ctx3.newPage();
-    await p3.goto(S.base + '/'); await p3.waitForSelector('.auth-screen'); await wait(600);
+    await p3.goto(S.base + '/signin'); await p3.waitForSelector('.auth-screen'); await wait(600);
     await p3.evaluate(() => document.activeElement && document.activeElement.blur());
     await p3.locator('.auth-card').screenshot({ path: path.join(OUT, 'boards-signin-desktop.png') }); console.log('shot boards-signin-desktop');
     await p3.getByRole('button', { name: 'Erase me from every board' }).click(); await wait(500);

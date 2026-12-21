@@ -6,6 +6,7 @@ import starlight from '@astrojs/starlight';
 import tourVideo from './scripts/tour-video.mjs';
 
 export default defineConfig({
+  site: 'https://visitingtime.org',   // gives every page a canonical address (the site's own, wherever it is reached from)
   base: '/help',
   trailingSlash: 'always',
   integrations: [

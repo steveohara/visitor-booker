@@ -1463,10 +1463,14 @@ const BASE = (location.pathname.match(/^\/b\/[a-z0-9]{6,32}(?=\/|$)/) || [''])[0
 const U = p => BASE + p;
 const relPath = () => location.pathname.slice(BASE.length) || '/';   // this page's address without the board prefix, for the router
 if (/^[A-Za-z0-9_-]{16,64}$/.test(qs.get('me') || '')) { ls.set('vkey', qs.get('me')); history.replaceState(null, '', location.pathname); }
-if (qs.get('code') || qs.get('j')) { ss.set('acode', qs.get('code') || qs.get('j')); history.replaceState(null, '', location.pathname); } // an invitation link (/?code=...) pre-fills the sign-up access code
+// A link that brings someone to sign up (a join code, or a link made for one person) opens the sign-in page, which has its own address (/signin),
+// because the plain address of the site (/) shows the front page to someone who is not signed in, and a reload must not lose the sign-up they are in.
+const signupLink = !BASE && location.pathname === '/' && !!(qs.get('code') || qs.get('j') || (qs.get('i') && qs.get('e')));
+const dropQuery = () => history.replaceState(null, '', signupLink ? '/signin' : location.pathname);
+if (qs.get('code') || qs.get('j')) { ss.set('acode', qs.get('code') || qs.get('j')); dropQuery(); } // an invitation link (/?code=...) pre-fills the sign-up access code
 // A link made for one person (?i=<token>&e=<their email>, from Admin → Board): kept for this tab only and taken out of the address bar. The sign-in screen
 // then offers Create an account with their email filled in, and the sign-up sends the token in place of a join code.
-if (qs.get('i') && qs.get('e')) { ss.set('ainv', JSON.stringify({ t: qs.get('i').slice(0, 80), e: qs.get('e').slice(0, 254) })); history.replaceState(null, '', location.pathname); }
+if (qs.get('i') && qs.get('e')) { ss.set('ainv', JSON.stringify({ t: qs.get('i').slice(0, 80), e: qs.get('e').slice(0, 254) })); dropQuery(); }
 const invitation = () => { try { const v = JSON.parse(ss.get('ainv') || 'null'); return v && typeof v.t === 'string' && typeof v.e === 'string' ? v : null; } catch { return null; } };
 let KEY = ls.get('vkey');
 if (!KEY) { const a = new Uint8Array(18); crypto.getRandomValues(a); KEY = btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); ls.set('vkey', KEY); }
@@ -9062,6 +9066,10 @@ function signedOut(notice) {
 }
 async function signOut() {
   try { await authApi('logout', {}); } catch {}
+  // On a site with a front page, signing out goes there: it explains the site and has the way back in. Anywhere else the sign-in screen is shown where you are.
+  let landing = false;
+  try { landing = !!(await platApi('config')).landing; } catch {}
+  if (landing) { ss.set('adminpw', null); ls.set('vpending' + BASE, ''); location.assign('/'); return; }
   signedOut();
 }
 function showAuth(mode = 'signin', st = {}) {
@@ -9172,6 +9180,7 @@ function showAuth(mode = 'signin', st = {}) {
   }
   el.replaceChildren(h('div', { class: 'auth-card' }, h('div', { class: 'auth-head' }, authInfo.personPhotoUrl ? h('img', { class: 'auth-photo', src: authInfo.personPhotoUrl, alt: authInfo.personName || '' }) : null, h('h1', {}, head[0]), h('p', {}, head[1])), h('div', { class: 'auth-body' }, note, ...body),
     h('div', { class: 'auth-foot' }, h('a', { class: 'auth-help-link', href: '/help/', target: '_blank', rel: 'noopener' }, 'Need help?'), h('a', { class: 'auth-help-link', href: '/help/privacy/', target: '_blank', rel: 'noopener' }, 'Privacy'),
+      authInfo.landing ? h('a', { class: 'auth-help-link', href: '/' }, 'About Visiting Time') : null,
       mode === 'signin' && authInfo.multi ? h('span', { class: 'auth-priv' }, h('button', { type: 'button', onclick: () => yourInfoSheet('export') }, 'Send me my information'), h('button', { type: 'button', onclick: () => yourInfoSheet('erase') }, 'Erase me from every board')) : null)));
   setTimeout(() => el.querySelector('input:not([type=hidden])')?.focus(), 60);
 }
@@ -9200,12 +9209,16 @@ async function boot() {
     authInfo = { title: me.title || 'Book a visit', personName: me.personName || '', personPhotoUrl: me.personPhotoUrl || '', backupDays: me.backupDays || 14, needsAccessCode: !!me.needsAccessCode, multi: false, boardsOpen: false, rootSlug: me.slug || '', plainRoot };
     if (!me.user) {
       // With boards switched on (or on a board's own address) the sign-in form asks which board.
-      try { authInfo.boardsOpen = !!(await platApi('config')).boardsOpen; } catch {}
+      try { const cfg = await platApi('config'); authInfo.boardsOpen = !!cfg.boardsOpen; authInfo.landing = !!cfg.landing && !BASE; } catch {}
       authInfo.multi = authInfo.boardsOpen || !!BASE;
       $('#app').replaceChildren();
       let pend = null; try { pend = JSON.parse(ls.get('vpending' + BASE) || 'null'); } catch {}
       if (pend?.email && Date.now() - pend.sentAt < 35 * 60_000) showAuth(pend.mode, { email: pend.email, sentAt: pend.sentAt, notice: 'Enter the code we emailed you. It can take a minute or two to arrive.' });
-      else showAuth(invitation() ? 'signup' : 'signin');   // a link made for one person opens Create your account, with their address filled in
+      else {
+        showAuth(invitation() ? 'signup' : 'signin');   // a link made for one person opens Create your account, with their address filled in
+        // "Make a board" on the front page comes here (/signin#new-board) and opens the sheet that makes one.
+        if (location.hash === '#new-board') { history.replaceState(null, '', location.pathname + location.search); if (authInfo.boardsOpen && !invitation()) makeBoardSheet(); }
+      }
       return;
     }
     if (me.slug) ls.set('vboard', me.slug);   // the board this device is signed in to is the one it is shown next time, after signing out

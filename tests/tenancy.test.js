@@ -254,7 +254,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     t.ok((await req(S, `/b/${A.slug}/api/week?b=${B.slug}`, { headers: { ...A.owner, 'x-tenant': bRec.id } })).text.includes('BMARK') === false, 'a query or header naming another board changes nothing');
 
     // ---------- headers ----------
-    const page = await req(S, `/`), pageA = await req(S, `/b/${A.slug}/`), json = await req(S, '/api/platform/config'), pic = viaB[0];
+    const page = await req(S, `/signin`), pageA = await req(S, `/b/${A.slug}/`), json = await req(S, '/api/platform/config'), pic = viaB[0];
     for (const [what, r] of [['the app page', page], ['a board page', pageA], ['an answer from the API', json], ['a picture', pic]]) {
       t.ok(r.headers.get('x-content-type-options') === 'nosniff' && r.headers.get('referrer-policy') === 'no-referrer' && r.headers.get('x-frame-options') === 'DENY', `${what} says nosniff, no-referrer and no framing`);
     }
@@ -269,6 +269,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     t.ok(!!page.headers.get('content-security-policy') && !json.headers.get('content-security-policy'), 'the policy is on the page, not on the answers');
     const badHost = await req(S, '/', { headers: { host: 'evil.example' } });
     t.ok(!/evil\.example/.test(badHost.text), 'a made-up Host header is not repeated back in the page');
+    t.ok(!/evil\.example/.test((await req(S, '/signin', { headers: { host: 'evil.example' } })).text), 'nor in the sign-in page');
 
     // ---------- the live data folder is untouched by all of this ----------
     t.ok(S.DATA.includes('visitor-booker-test-'), 'all of this ran on a throwaway data folder');

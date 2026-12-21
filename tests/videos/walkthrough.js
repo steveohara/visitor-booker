@@ -53,7 +53,7 @@ const visitorAccount = { name: 'Anna Brown', email: 'anna@example.com', password
     // ------------------------------------------------------------------------------------------------------------------------------
     await st.show('solo', { chapter: '1 · Admin: set up the board' });
     mark('1 Admin: set up the board (laptop)');
-    await st.open('owner', '/');
+    await st.open('owner', '/signin');   // the sign-in screen has its own address (the front page is at /)
     const o = st.frame('owner');
     await st.tell('Olive wants to organise visits for her mother, Margaret.', 'She starts on the sign-in screen and makes a new board.');
     await st.click(o.getByRole('button', { name: 'Make a new board' }));
