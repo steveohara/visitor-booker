@@ -1,0 +1,64 @@
+.kiro/steering/product.md
+  h_32373f709924d7 67
+.kiro/steering/tech.md
+  h_32373f709924d7 11,30,102
+README.md
+  h_32373f709924d7 61,71-85,547-548,557,624
+deploy.sh
+  h_32373f709924d7 5,59
+docs/multi-tenant.md
+  h_32373f709924d7 47
+docs/poster/OFL.txt
+  h_32373f709924d7 1-93
+docs/poster/poster.html
+  h_32373f709924d7 1-88
+help/astro.config.mjs
+  h_32373f709924d7 9
+help/src/content/docs/boards.mdx
+  h_32373f709924d7 22-29,42
+help/src/content/docs/privacy.mdx
+  h_32373f709924d7 64
+package-lock.json
+  h_32373f709924d7 16-17,701-707
+package.json
+  h_32373f709924d7 18-19
+public/index.html
+  h_32373f709924d7 1466-1470,1473,9069-9072,9183,9212,9217-9221
+scripts/make-poster.js
+  h_32373f709924d7 1-48
+scripts/make-site-images.js
+  h_32373f709924d7 1-71
+server.js
+  h_32373f709924d7 463,1900-1903,1906,1908-1909,1911,3759,4569-4630,4659,4742-4751,4753-4754
+site/favicon.svg
+  h_32373f709924d7 1
+site/index.html
+  h_32373f709924d7 1-642
+site/landing.js
+  h_32373f709924d7 1-21
+tests/boards-ui.test.js
+  h_32373f709924d7 33,93,148,160,178
+tests/clean-start.test.js
+  h_32373f709924d7 76
+tests/landing.test.js
+  h_32373f709924d7 1-254
+tests/screenshots/boards.js
+  h_32373f709924d7 31,100
+tests/signin-generic.test.js
+  h_32373f709924d7 34
+tests/tenancy.test.js
+  h_32373f709924d7 257,272
+tests/videos/walkthrough.js
+  h_32373f709924d7 56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0d2167e3bf8ba10e249c5cee75286bd63b4d150c",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
