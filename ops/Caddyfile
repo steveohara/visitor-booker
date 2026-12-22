@@ -15,7 +15,8 @@
 	}
 }
 
-visitingtime.org, amie.4ng.co.uk {
+# www.visitingtime.org gets its own certificate here. The app itself serves it the front page (FRONT_PAGE_HOST) and sends every other address to visitingtime.org.
+visitingtime.org, www.visitingtime.org, amie.4ng.co.uk {
         import common
         reverse_proxy localhost:3000 {
                 flush_interval -1

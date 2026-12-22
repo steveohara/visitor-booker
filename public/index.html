@@ -278,8 +278,13 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 /* What a timetable entry can look like (the admin picks it in the Timetable form): one of seven colours (the first, Standard, is no class at all) and any
    of bold, italic and strikethrough on its name. A colour is --tc. In the grids and the week popup it tints the block's background; in the slot lists on
    the Book a visit page it is the colour of the writing. The dark mode values are lighter so the writing still reads on the dark page. */
-.tc-red{--tc:#c62828}.tc-orange{--tc:#b45309}.tc-green{--tc:#1b7f3c}.tc-purple{--tc:#6d28d9}.tc-grey{--tc:#3b4252}
-@media (prefers-color-scheme:dark){.tc-red{--tc:#ff8a80}.tc-orange{--tc:#fbbf6a}.tc-green{--tc:#6fd98f}.tc-purple{--tc:#c4a5ff}.tc-grey{--tc:#d5d9e6}}
+.tc-red{--tc-rgb:198,40,40}.tc-orange{--tc-rgb:180,83,9}.tc-green{--tc-rgb:27,127,60}.tc-purple{--tc-rgb:109,40,217}.tc-grey{--tc-rgb:59,66,82}
+@media (prefers-color-scheme:dark){.tc-red{--tc-rgb:255,138,128}.tc-orange{--tc-rgb:251,191,106}.tc-green{--tc-rgb:111,217,143}.tc-purple{--tc-rgb:196,165,255}.tc-grey{--tc-rgb:213,217,230}}
+.tc-red,.tc-orange,.tc-green,.tc-purple,.tc-grey{--tc:rgb(var(--tc-rgb))}
+/* The tint of a block is written twice. First with plain rgba() over the card colour (a gradient on top of the card's own background colour, so the fill is solid),
+   which every browser understands. Then, only where color-mix() is supported, with color-mix(). A browser from before 2023 does not know color-mix() and drops
+   a whole declaration that uses it, which left the blocks with no fill at all, so the plain version must stand on its own. Standard has no colour of its own
+   and uses the theme's accent (--accent-rgb). tests/timetable-look.test.js takes the color-mix() rules away and checks the fill is still there. */
 .tt-list li[class*="tc-"],.tt-slot li[class*="tc-"]{color:var(--tc)}
 .tt-slot li[class*="tc-"] b .ic{color:inherit}
 /* Grey as writing is a light grey (the quietest choice), not the darker grey that tints a block in the grids. */
@@ -328,7 +333,8 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .ttv-ctl{flex:none;display:flex;align-items:flex-start;gap:8px}
 .ttv-ctl .tt-toggle{margin-top:-6px}
 .ttv-col.ttv-today{background:rgba(var(--accent-rgb),.07)}
-.ttv-head.ttv-today{background:color-mix(in srgb,var(--accent) 12%,var(--card));color:var(--accent)}
+.ttv-head.ttv-today{background-color:var(--card);background-image:linear-gradient(rgba(var(--accent-rgb),.12),rgba(var(--accent-rgb),.12));color:var(--accent)}
+@supports (background:color-mix(in srgb,red 50%,blue)){.ttv-head.ttv-today{background:color-mix(in srgb,var(--accent) 12%,var(--card))}}
 .ttv-corner,.ttv-head{position:sticky;top:0;z-index:3;box-sizing:border-box;padding:8px 0;background:var(--card);border-bottom:1px solid var(--line-strong);text-align:center;font-size:12px;font-weight:700}
 .ttv-head{border-left:1px solid var(--line)}
 .ttv-times{position:relative;border-right:1px solid var(--line-strong)}
@@ -336,7 +342,8 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .ttv-time:first-child{transform:none}
 .ttv-col{position:relative;border-left:1px solid var(--line)}
 .ttv-line{position:absolute;left:0;right:0;height:1px;background:var(--line);pointer-events:none}
-.ttv-block{position:absolute;box-sizing:border-box;margin:0;padding:2px 3px;overflow:hidden;text-align:left;border:1px solid color-mix(in srgb,var(--tc,var(--accent)) 45%,transparent);border-left:3px solid var(--tc,var(--accent));border-radius:7px;background:color-mix(in srgb,var(--tc,var(--accent)) 16%,var(--card));color:var(--ink);font:inherit;font-size:10.5px;line-height:1.2}
+.ttv-block{position:absolute;box-sizing:border-box;margin:0;padding:2px 3px;overflow:hidden;text-align:left;border:1px solid rgba(var(--tc-rgb,var(--accent-rgb)),.45);border-left:3px solid var(--tc,var(--accent));border-radius:7px;background-color:var(--card);background-image:linear-gradient(rgba(var(--tc-rgb,var(--accent-rgb)),.16),rgba(var(--tc-rgb,var(--accent-rgb)),.16));color:var(--ink);font:inherit;font-size:10.5px;line-height:1.2}
+@supports (background:color-mix(in srgb,red 50%,blue)){.ttv-block{border:1px solid color-mix(in srgb,var(--tc,var(--accent)) 45%,transparent);border-left:3px solid var(--tc,var(--accent));background:color-mix(in srgb,var(--tc,var(--accent)) 16%,var(--card))}}
 .ttv-block b{display:block;font-weight:650;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
 .ttv-block small{display:block;color:var(--muted);font-size:9.5px;font-variant-numeric:tabular-nums}
 .ttv-block.ttv-tiny{padding-top:1px;padding-bottom:1px;white-space:nowrap}
@@ -433,10 +440,12 @@ html.gx-still body::before,html.gx-still body::after,html.gx-still .hero::before
 .ttg-cell:hover,.ttg-cell:focus-visible{background:rgba(var(--accent-rgb),.1)}
 .ttg-cell:hover::after,.ttg-cell:focus-visible::after{opacity:1}
 .ttg-cell:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
-.ttg-block{position:absolute;z-index:1;box-sizing:border-box;margin:0;padding:3px 5px;overflow:hidden;text-align:left;border:1px solid color-mix(in srgb,var(--tc,var(--accent)) 45%,transparent);border-left:4px solid var(--tc,var(--accent));border-radius:9px;background:color-mix(in srgb,var(--tc,var(--accent)) 16%,var(--card));color:var(--ink);font:inherit;font-size:12px;line-height:1.25;cursor:pointer;transition:background-color .15s var(--ease)}
+.ttg-block{position:absolute;z-index:1;box-sizing:border-box;margin:0;padding:3px 5px;overflow:hidden;text-align:left;border:1px solid rgba(var(--tc-rgb,var(--accent-rgb)),.45);border-left:4px solid var(--tc,var(--accent));border-radius:9px;background-color:var(--card);background-image:linear-gradient(rgba(var(--tc-rgb,var(--accent-rgb)),.16),rgba(var(--tc-rgb,var(--accent-rgb)),.16));color:var(--ink);font:inherit;font-size:12px;line-height:1.25;cursor:pointer;transition:background-color .15s var(--ease)}
+@supports (background:color-mix(in srgb,red 50%,blue)){.ttg-block{border:1px solid color-mix(in srgb,var(--tc,var(--accent)) 45%,transparent);border-left:4px solid var(--tc,var(--accent));background:color-mix(in srgb,var(--tc,var(--accent)) 16%,var(--card))}}
 .ttg-block b{display:block;font-weight:650;overflow-wrap:anywhere}
 .ttg-block small{display:block;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
-.ttg-block:hover{background:color-mix(in srgb,var(--tc,var(--accent)) 26%,var(--card))}
+.ttg-block:hover{background-image:linear-gradient(rgba(var(--tc-rgb,var(--accent-rgb)),.26),rgba(var(--tc-rgb,var(--accent-rgb)),.26))}
+@supports (background:color-mix(in srgb,red 50%,blue)){.ttg-block:hover{background:color-mix(in srgb,var(--tc,var(--accent)) 26%,var(--card))}}
 .ttg-block:focus-visible{z-index:2;outline:3px solid var(--accent);outline-offset:1px}
 /* Dragging a block (see timetableSheet). The block being carried is a ghost that follows the pointer; the dashed box (ttg-drop) is where it
    will land; the original dims while it is being moved. The ghost and the box say Move or Copy in words, not only by colour. */

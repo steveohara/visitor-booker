@@ -5,6 +5,7 @@
 // In real browsers (Chrome, and WebKit for iPad/iPhone): the page, Sign in, Make a board, invitation and join links, signing out, and a phone and a wide screen in light and dark.
 const fs = require('fs');
 const os = require('os');
+const http = require('http');
 const path = require('path');
 const { suite, startApp, call, makeUsers, launch, openAs, wait } = require('./helpers');
 
@@ -22,6 +23,15 @@ async function inNewTab(page, link) {
   await tab.waitForLoadState('domcontentloaded');
   return tab;
 }
+
+// A request with a chosen Host header (fetch will not let a test set one).
+const getHost = (S, host, url, headers = {}, method = 'GET') => new Promise((resolve, reject) => {
+  const r = http.request({ host: '127.0.0.1', port: S.port, path: url, method, headers: { host, ...headers } }, res => {
+    const chunks = []; res.on('data', c => chunks.push(c));
+    res.on('end', () => { const buf = Buffer.concat(chunks); resolve({ status: res.statusCode, headers: { get: k => res.headers[k.toLowerCase()] || null }, buf, text: buf.toString('utf8') }); });
+  });
+  r.on('error', reject); r.end();
+});
 const isLanding = r => r.status === 200 && /<title>Visiting Time: /.test(r.text);
 const isApp = r => r.status === 200 && /id="app"/.test(r.text) && !isLanding(r);
 
@@ -53,6 +63,29 @@ const isApp = r => r.status === 200 && /id="app"/.test(r.text) && !isLanding(r);
     const users = await makeUsers(S, { sam: 'Sam Okafor' });
     t.ok(isApp(await get(S, '/', { cookie: users.sam.cookie })), 'someone signed in at / goes straight into the app');
     t.ok((await get(S, '/', {}, 'HEAD')).status === 200, 'HEAD works for crawlers');
+
+    // ---------- the front-page host (www): always the front page, nothing else of the app ----------
+    const WWW = 'www.visits.example.org';
+    t.ok(isLanding(await getHost(S, WWW, '/')), 'www shows the front page to a signed-out visitor');
+    t.ok(isLanding(await getHost(S, WWW, '/', { cookie: users.sam.cookie })), 'and to someone who is signed in (the same address on the real host goes into the app)');
+    t.ok(isLanding(await getHost(S, WWW + ':443', '/?j=ABCD-2345', { cookie: users.sam.cookie })), 'whatever the address carries, and whatever port the Host header names');
+    t.ok(isLanding(await getHost(S, WWW.toUpperCase(), '/')), 'in any letter case');
+    t.ok((await getHost(S, WWW, '/', {}, 'HEAD')).status === 200, 'HEAD works');
+    t.ok((await getHost(S, WWW, '/site/landing.js')).status === 200 && (await getHost(S, WWW, '/site/img/week-overview.webp')).status === 200, 'its pictures and script are served on www');
+    t.ok((await getHost(S, WWW, '/robots.txt')).status === 200 && (await getHost(S, WWW, '/sitemap.xml')).status === 200 && (await getHost(S, WWW, '/help/')).status === 200, 'so are robots.txt, the sitemap and the Help');
+    for (const [from, to] of [['/signin', '/signin'], ['/signin#new-board', '/signin'], ['/b/abcdefghij/', '/b/abcdefghij/'], ['/play?x=1', '/play?x=1'], ['/admin', '/admin'], ['//evil.example/x', '//evil.example/x']]) {
+      const r = await getHost(S, WWW, from.split('#')[0], { cookie: users.sam.cookie });
+      t.ok(r.status === 307 && r.headers.get('location') === 'https://visits.example.org' + to && !r.text.includes('id="app"'), `${from} on www goes to the real address (${r.status})`);
+    }
+    const apiW = await getHost(S, WWW, '/api/week', { cookie: users.sam.cookie });
+    t.ok(apiW.status === 307 && !/"bookings"|"days"/.test(apiW.text), 'the calls never run on www');
+    t.ok((await getHost(S, WWW, '/', {}, 'POST')).status === 307, 'a write to www is sent on, never handled');
+    t.ok(isApp(await getHost(S, 'visits.example.org', '/signin')) && isApp(await get(S, '/', { cookie: users.sam.cookie })), 'the real address is unchanged');
+    t.ok(isApp(await getHost(plain, 'www.visits.example.org', '/')) || (await getHost(plain, 'www.visits.example.org', '/')).status === 307, 'a site with no front page does not show one on www (it sends it on)');
+    const off = await startApp({ accounts: true, env: { ALLOW_NEW_BOARDS: '1', FRONT_PAGE_HOST: 'off' } });
+    try { t.ok(isApp(await getHost(off, WWW, '/signin')), 'FRONT_PAGE_HOST=off turns it off'); } finally { await off.close(); }
+    const other = await startApp({ accounts: true, env: { ALLOW_NEW_BOARDS: '1', MASTER_ACCOUNT: 'sam@example.com', FRONT_PAGE_HOST: 'welcome.example.org' } });
+    try { t.ok(isLanding(await getHost(other, 'welcome.example.org', '/')) && (await getHost(other, WWW, '/signin')).status === 200, 'FRONT_PAGE_HOST names another host'); } finally { await other.close(); }
 
     // ---------- a site that is not open to new boards has no front page ----------
     t.ok(isApp(await get(plain, '/')), 'a one-ward site (no new boards) still shows its sign-in at /');

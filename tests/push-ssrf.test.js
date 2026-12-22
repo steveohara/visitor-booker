@@ -43,6 +43,27 @@ function subFor(endpoint) {
       ['not a URL', 'push-service'],
       ['other scheme', 'ftp://fcm.googleapis.com/x'],
       ['over-length', 'https://fcm.googleapis.com/fcm/send/' + 'a'.repeat(600)],
+      // Ways of writing the same private address that a simple text check misses.
+      ['IPv4-mapped IPv6, hex form (what the URL parser makes of ::ffff:127.0.0.1)', 'https://[::ffff:127.0.0.1]/push/x'],
+      ['IPv4-mapped IPv6, written in hex', 'https://[::ffff:7f00:1]/push/x'],
+      ['IPv4-mapped cloud metadata address', 'https://[::ffff:a9fe:a9fe]/latest/meta-data/'],
+      ['IPv4-compatible IPv6', 'https://[::7f00:1]/push/x'],
+      ['NAT64 form of 127.0.0.1', 'https://[64:ff9b::7f00:1]/push/x'],
+      ['6to4 form of 10.0.0.1', 'https://[2002:0a00:0001::]/push/x'],
+      ['IPv6 multicast', 'https://[ff02::1]/push/x'],
+      ['a name with a dot on the end (localhost.)', 'https://localhost./push/x'],
+      ['a name under localhost with a dot on the end', 'https://printer.localhost./push/x'],
+      ['a .local name with a dot on the end', 'https://printer.local./push/x'],
+      ['decimal form of 127.0.0.1', 'https://2130706433/push/x'],
+      ['hex form of 127.0.0.1', 'https://0x7f000001/push/x'],
+      ['octal form of 127.0.0.1', 'https://0177.0.0.1/push/x'],
+      ['short form of 127.0.0.1', 'https://127.1/push/x'],
+      ['credentials in front of a private host', 'https://fcm.googleapis.com@127.0.0.1/push/x'],
+      ['IETF protocol assignments 192.0.0.0/24', 'https://192.0.0.8/push/x'],
+      ['benchmarking range 198.18.0.0/15', 'https://198.19.0.1/push/x'],
+      ['multicast 224.0.0.1', 'https://224.0.0.1/push/x'],
+      ['reserved 240.0.0.1', 'https://240.0.0.1/push/x'],
+      ['broadcast', 'https://255.255.255.255/push/x'],
     ];
     for (const [label, endpoint] of refused) {
       const r = await call(S, '/api/push/subscribe', { subscription: subFor(endpoint) }, as);
@@ -64,6 +85,19 @@ function subFor(endpoint) {
     r = await call(S, '/api/push/subscribe', { subscription: { endpoint: 'https://fcm.googleapis.com/x' } }, as);
     t.ok(r.status === 400, 'a subscription with no keys is still refused (shape check intact)');
     t.ok(await subscribed() === 2, 'the two good devices are still the only ones kept');
+
+    // ---------- a name that pointed somewhere public when it was added, and points inside by the time a notification is sent (DNS rebinding)
+    // The subscription is written straight into the data, as if "localhost." had resolved to a public address when it was added. Sending must not connect.
+    const net = require('net');
+    let connections = 0;
+    const listener = net.createServer(sock => { connections++; sock.destroy(); });
+    await new Promise(ok => listener.listen(0, '127.0.0.1', ok));
+    const port = listener.address().port, bait = subFor(`https://localhost.:${port}/push/rebind`);
+    await S.patchDb(d => { const u = d.users.find(x => x.id === sam.id); u.pushSubs.push({ ...bait, addedAt: Date.now() }); });
+    r = await call(S, '/api/push/test', { endpoint: bait.endpoint }, as);
+    await new Promise(ok => setTimeout(ok, 400));
+    t.ok(r.status === 502 && connections === 0, `a push to a name that points at the server's own network is not sent: answer ${r.status}, connections made to the local port: ${connections}`);
+    listener.close();
   } catch (e) { console.error(e); t.ok(false, 'unexpected error: ' + e.message); }
   finally { await S.close(); }
   process.exit(t.done() ? 1 : 0);

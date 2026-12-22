@@ -1,6 +1,9 @@
 'use strict';
 // Visit booker: a Node server (Node 18+) with one runtime dependency, web-push, for notifications; everything else
 // is the standard library. Data lives in a JSON file.
+// Node's helper threads (password hashing, file reads, name look-ups, compression) are four by default and one pool serves them all, so a burst of
+// password hashing could leave a picture or an email waiting behind it. A bigger pool, plus the limit on hashing at one time (makeGate, below), keeps room for the rest.
+process.env.UV_THREADPOOL_SIZE ||= '8';
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -90,6 +93,11 @@ const APP_VERSION = (() => { try { return fs.readFileSync(VERSION_FILE, 'utf8').
 // Only read once, by the one-off migration that copies a single-ward install's pictures into its tenant (see openPlatform).
 const LEGACY_PICTURES_DIR = process.env.PICTURES_DIR || path.join(__dirname, 'pictures');
 const PICTURE_MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp' };
+// Sends a file to a response. A file that cannot be read after all (it was removed a moment ago, or the process has run out of open files) ends that one
+// connection; a read stream with no error handler would raise an uncaught error and stop the whole server for everyone.
+function streamFile(res, file) { require('stream').pipeline(fs.createReadStream(file), res, () => {}); }
+// A file name from an address, or null when the address holds a broken % escape (which decodeURIComponent throws on, and a thrown error is a 500).
+const unescapeName = part => { try { return decodeURIComponent(part); } catch { return null; } };
 const isPictureFile = name => Object.prototype.hasOwnProperty.call(PICTURE_MIME, path.extname(name).toLowerCase());
 
 // ---------- Help site (optional) ----------
@@ -139,8 +147,8 @@ function serveHelp(req, res, reqPath) {
   if (!fs.existsSync(HELP_DIR)) return html(res, HELP_MISSING_PAGE);
   // /help with no trailing slash -> /help/, matching the site's own base path (every internal link has the slash).
   if (reqPath === '/help') { res.writeHead(302, { Location: '/help/' }); return res.end(); }
-  const rel = decodeURIComponent(reqPath.slice('/help/'.length));
-  if (rel.includes('..')) return send(res, 400, { error: 'bad path' });
+  let rel; try { rel = decodeURIComponent(reqPath.slice('/help/'.length)); } catch { return send(res, 400, { error: 'bad path' }); }   // %zz and the like are not a path
+  if (rel.includes('..') || rel.includes('\0')) return send(res, 400, { error: 'bad path' });
   const serve = (file, status) => {
     let stat;
     try { stat = fs.statSync(file); } catch { return false; }
@@ -156,11 +164,11 @@ function serveHelp(req, res, reqPath) {
     if (enc && COMPRESSIBLE.has(ext) && stat.size >= 1024) {
       zipped(file, stat.mtimeMs, enc, () => fs.readFileSync(file)).then(z => {
         res.writeHead(status || 200, { ...headers, 'Content-Encoding': enc, 'Content-Length': z.length }); res.end(z);
-      }, () => { res.writeHead(status || 200, { ...headers, 'Content-Length': stat.size }); fs.createReadStream(file).pipe(res); });
+      }, () => { res.writeHead(status || 200, { ...headers, 'Content-Length': stat.size }); streamFile(res, file); });
       return true;
     }
     res.writeHead(status || 200, { ...headers, 'Content-Length': stat.size });
-    fs.createReadStream(file).pipe(res);
+    streamFile(res, file);
     return true;
   };
   if (serve(path.join(HELP_DIR, rel || '.'))) return;
@@ -174,6 +182,22 @@ let sharp = null;
 // cache(false): sharp's file cache keeps files open, which blocks deleting them on Windows.
 try { sharp = require('sharp'); sharp.cache(false); } catch { console.warn('sharp not installed: thumbnails disabled'); }
 const THUMB_WIDTH = 480;
+// A picture is small to send and can be enormous to open: a plain grey 16,000 x 16,000 picture is a few hundred kilobytes as a file and a gigabyte in memory.
+// Nothing larger than this many pixels is opened (48 megapixels is the biggest phone camera; sharp's own limit is 268), and only a couple are opened at a time.
+const THUMB_MAX_PIXELS = 50_000_000;
+// Lets `slots` jobs of one kind run at a time and up to `maxQueue` wait; past that a job is refused at once (503) rather than piling up without limit.
+function makeGate(slots, maxQueue) {
+  let busy = 0; const queue = [];
+  return async fn => {
+    if (busy >= slots) {
+      if (queue.length >= maxQueue) throw userError('The site is busy just now. Please try again in a moment.', 503);
+      await new Promise(resolve => queue.push(resolve));   // a finished job hands its place straight to the next one
+    } else busy++;
+    try { return await fn(); }
+    finally { const next = queue.shift(); if (next) next(); else busy--; }
+  };
+}
+const thumbGate = makeGate(2, 200);
 
 // Photos visitors attach to their bookings (e.g. a picture with the patient): one file each in the tenant's booking-photos folder.
 const BOOKING_PHOTO_RE = /^[A-Za-z0-9_-]+\.(jpg|png|webp)$/;
@@ -324,7 +348,7 @@ function normalizeDb(d) {
   d.claimedKeys ||= [];    // old device keys whose bookings have been moved onto an account
   d.games ||= [];
   d.talk ||= [];
-  for (const b of d.talk) migrateTalkSettings(b);
+  for (const b of d.talk) { migrateTalkSettings(b); repairTalkWords(b); }
   // The grid game was first saved under its old name. Carry its games and league records over to 'wordz' so nothing is lost.
   for (const g of d.games) if (g.type === 'boggle') g.type = 'wordz';
   for (const u of d.users) if (u.leagueStats && u.leagueStats.boggle) { u.leagueStats.wordz ||= u.leagueStats.boggle; delete u.leagueStats.boggle; }
@@ -484,7 +508,13 @@ function makeBooking(bookingKey, b) {
   const c = db.config;
   const name = clean(b.name, 60);
   if (!name) return { error: 'Please add your name' };
+  // A date that is not on the calendar ("2030-99-99", or no date at all) made addDays throw, which was a 500 for a request that only needed refusing.
+  const onCalendar = d => { try { return typeof d === 'string' && DATE_RE.test(d) && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d; } catch { return false; } };
+  if (!onCalendar(b.date) || !TIME_RE.test(String(b.start)) || toMin(String(b.start)) > 24 * 60) return { error: 'Please choose a day and a time for the visit' };
   if (b.photo && !validBookingPhoto(b.photo)) return { error: 'That picture is invalid or too large' };
+  // A visit picture takes space like any other picture, so it meets the same two limits: the board's own space and the whole disk.
+  if (b.photo && diskLow(b.photo.length)) return { error: DISK_MSG };
+  if (b.photo && storageFull(Math.ceil(b.photo.length * 0.75))) return { error: FULL_MSG };
   const partySize = Math.min(Math.max(parseInt(b.partySize) || 1, 1), c.maxPartySize);
   const weeks = Math.min(Math.max(parseInt(b.repeatWeeks) || 1, 1), c.maxRepeatWeeks);
   const seriesId = weeks > 1 ? id() : null;
@@ -526,17 +556,25 @@ const deleteBookingPhotos = bookings => {
     }
   }
 };
-// Small square thumbnail of a booking photo (built on first request; null if sharp is unavailable).
+// Small square thumbnail of a booking photo (built on first request; null if sharp is unavailable or the picture cannot be opened safely).
+// Several asks for the same picture share one job, and a picture that failed is not tried again (until a restart) so a bad one cannot be used to keep the server busy.
+const bookingThumbJobs = new Map(), badBookingThumbs = new Set();
 async function bookingThumb(name) {
   const dest = path.join(bookingPhotoDir(), 'thumbs', name + '.jpg');
   if (fs.existsSync(dest)) return dest;
-  if (!sharp) return null;
-  try {
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
-    await sharp(path.join(bookingPhotoDir(), name), { failOn: 'none' }).rotate().resize(160, 160, { fit: 'cover' }).jpeg({ quality: 75 }).toFile(dest + '.tmp');
-    fs.renameSync(dest + '.tmp', dest);
-    return dest;
-  } catch { return null; }
+  if (!sharp || badBookingThumbs.has(dest)) return null;
+  if (bookingThumbJobs.has(dest)) return bookingThumbJobs.get(dest);
+  const job = (async () => {
+    try {
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      await thumbGate(() => sharp(path.join(bookingPhotoDir(), name), { failOn: 'none', limitInputPixels: THUMB_MAX_PIXELS }).rotate().resize(160, 160, { fit: 'cover' }).jpeg({ quality: 75 }).toFile(dest + '.tmp'));
+      fs.renameSync(dest + '.tmp', dest);
+      return dest;
+    } catch { if (badBookingThumbs.size > 5000) badBookingThumbs.clear(); badBookingThumbs.add(dest); fs.rmSync(dest + '.tmp', { force: true }); return null; }
+    finally { bookingThumbJobs.delete(dest); }
+  })();
+  bookingThumbJobs.set(dest, job);
+  return job;
 }
 
 // ---------- views ----------
@@ -641,7 +679,7 @@ function makeThumb(name) {
       try { if (fs.statSync(thumbFile(name)).mtimeMs >= srcTime) return true; } catch {}
       fs.mkdirSync(thumbDir(), { recursive: true });
       const tmp = thumbFile(name) + '.tmp';
-      await sharp(src, { failOn: 'none' }).rotate().resize({ width: THUMB_WIDTH, height: THUMB_WIDTH, fit: 'cover' }).jpeg({ quality: 78, mozjpeg: true }).toFile(tmp);
+      await thumbGate(() => sharp(src, { failOn: 'none', limitInputPixels: THUMB_MAX_PIXELS }).rotate().resize({ width: THUMB_WIDTH, height: THUMB_WIDTH, fit: 'cover' }).jpeg({ quality: 78, mozjpeg: true }).toFile(tmp));
       fs.renameSync(tmp, thumbFile(name));
       return true;
     } catch (e) { console.warn('thumbnail failed for', name, e.message); return false; }
@@ -1871,7 +1909,10 @@ function stats() {
 
 
 // ---------- ICS feeds ----------
-const icsToken = () => crypto.createHash('sha256').update('ics:' + ((isDefaultTenant() && ADMIN_PASSWORD) || secretKey())).digest('base64url').slice(0, 24); // ADMIN_PASSWORD is the original ward's only
+// The address of the "all visits" calendar feed (it needs no sign-in, because a calendar app cannot sign in). It is made from the board's own signing key, which only the
+// server has. It used to be a plain hash of the admin password, so anyone who saw the address (a calendar service's logs, a shared screen) could try passwords against it
+// at billions a second, offline.
+const icsToken = () => crypto.createHmac('sha256', secretKey()).update('ics-all-visits').digest('base64url').slice(0, 24);
 const icsEsc = s => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, m => '\\' + m);
 const icsDate = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 const visitTitle = () => db.config.personName ? `Visiting ${db.config.personName}` : db.config.title;
@@ -1927,14 +1968,26 @@ function sendFile(req, res, file, stat, headers) {
   const h = { ...headers, ETag: fileEtag(stat), 'Last-Modified': stat.mtime.toUTCString() };
   if (notModified(req, h.ETag, stat.mtimeMs)) { res.writeHead(304, h); return res.end(); }
   res.writeHead(200, { ...h, 'Content-Length': stat.size });
-  fs.createReadStream(file).pipe(res);
+  streamFile(res, file);
 }
+// A client that opens a request and then sends it very slowly (or not at all) holds a connection, and the memory behind it, for as long as it likes. Every
+// SLOW_CLIENT_MS a request that has not finished must have sent at least 512 bytes for each second that passed (a phone on a poor connection manages
+// far more), and a request whose headers have not all arrived in that time is cut off (see headersTimeout, where the server is made).
+const SLOW_CLIENT_MS = Math.max(200, parseInt(process.env.SLOW_CLIENT_MS || '15000', 10) || 15000);
 function body(req) {
   return new Promise((resolve, reject) => {
-    let s = '';
+    let s = '', got = 0, seen = 0;
+    const stalled = setInterval(() => {
+      if (got - seen < SLOW_CLIENT_MS / 1000 * 512) { clearInterval(stalled); reject(Object.assign(new Error('too slow'), { expose: true, status: 408 })); req.destroy(); }
+      seen = got;
+    }, SLOW_CLIENT_MS);
     req.setEncoding('utf8');   // decoded as one stream, so a character split between two chunks arrives whole
-    req.on('data', c => { s += c; if (s.length > (req._maxBody || 3_000_000)) { reject(new Error('too large')); req.destroy(); } });
-    req.on('end', () => { try { resolve(s ? JSON.parse(s) : {}); } catch { resolve({}); } });
+    req.on('data', c => { got += c.length; s += c; if (s.length > (req._maxBody || 3_000_000)) { clearInterval(stalled); reject(new Error('too large')); req.destroy(); } });
+    let ended = false;
+    req.on('error', () => { clearInterval(stalled); reject(Object.assign(new Error('request stopped'), { gone: true })); });
+    req.on('close', () => { clearInterval(stalled); if (!ended) reject(Object.assign(new Error('request stopped'), { gone: true })); });   // the client went away part-way: nothing is waiting for an answer
+    // Only an object is a request body. A body of null, a number or a list is read as an empty one, so a handler never meets `null.id` (that was a 500 on nearly every route).
+    req.on('end', () => { ended = true; clearInterval(stalled); try { const j = s ? JSON.parse(s) : {}; resolve(j && typeof j === 'object' && !Array.isArray(j) ? j : {}); } catch { resolve({}); } });
   });
 }
 const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
@@ -2256,26 +2309,61 @@ function aiRoom() {
 }
 
 // Brute-force guard: after MAX_FAILS wrong codes/passwords from one address, refuse everything from it for FAIL_WINDOW.
-// Behind a reverse proxy set TRUST_PROXY=1 so the real client address (X-Forwarded-For) is used, not the proxy's.
+// Behind a reverse proxy set TRUST_PROXY=1 so the real client address (X-Forwarded-For) is used, not the proxy's. "0", "false", "no" and "off" mean off
+// (a bare "is it set" check read TRUST_PROXY=0 as on, which let anyone choose their own address).
 const MAX_FAILS = 8, FAIL_WINDOW = 15 * 60_000;
 const FAILS = new Map();
-const clientIp = req => (process.env.TRUST_PROXY && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '?';
+const TRUST_PROXY = !/^(0|false|no|off)?$/i.test(String(process.env.TRUST_PROXY || '').trim());
+// What counts as "one visitor". An IPv4 address is itself. Whoever holds an IPv6 network holds a whole /64 (2^64 addresses) and can change the end of the address
+// for every request, so the first four groups are the visitor. An IPv4 address written the IPv6 way (::ffff:1.2.3.4) is the IPv4 address.
+function ipKey(ip) {
+  ip = String(ip || '?').trim().toLowerCase().replace(/%.*$/, '');
+  const mapped = ip.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/);
+  if (mapped) return mapped[1];
+  if (!ip.includes(':')) return ip;
+  const [head, tail] = ip.split('::'), h = head ? head.split(':') : [], t = tail ? tail.split(':') : [];
+  const groups = tail === undefined ? h : [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t];
+  return groups.slice(0, 4).map(g => g.replace(/^0+(?=.)/, '') || '0').join(':') + '::/64';
+}
+// With one trusted proxy the address that matters is the LAST one in X-Forwarded-For: it is the one the proxy added (Caddy replaces the header with the
+// connecting address; a proxy that appends puts the real one on the end). The first is whatever the visitor chose to send.
+const clientIp = req => ipKey((TRUST_PROXY && String(req.headers['x-forwarded-for'] || '').split(',').pop().trim()) || req.socket.remoteAddress);
+// A table keyed by visitor address must not grow without bound when addresses are made up (a /64 has endless ones): old rows go on a timer, and
+// if it is still too big the oldest rows go (a Map keeps the order they were added).
+const MAX_ROWS = 50_000;
+function trimTable(map, now = Date.now()) {
+  if (map.size <= MAX_ROWS) return;
+  for (const [k, v] of map) if (v.until <= now) map.delete(k);
+  for (const k of map.keys()) { if (map.size <= MAX_ROWS * 0.9) break; map.delete(k); }
+}
+setInterval(() => { const now = Date.now(); for (const m of [FAILS, HITS]) for (const [k, v] of m) if (v.until <= now) m.delete(k); }, 60_000).unref();
 // A reverse proxy adds X-Forwarded-For. If one is in front of this app but TRUST_PROXY is not set, every visitor looks like the
 // proxy's own address, so the lockouts above (MAX_FAILS, limited()) become one shared bucket: one person failing 8 times would lock everyone
 // out. Say so once in the log, loudly, the first time such a request arrives, rather than leaving it to be found the hard way.
 let warnedNoTrustProxy = false;
 function warnIfProxyUntrusted(req) {
-  if (warnedNoTrustProxy || process.env.TRUST_PROXY || !req.headers['x-forwarded-for']) return;
+  if (warnedNoTrustProxy || TRUST_PROXY || !req.headers['x-forwarded-for']) return;
   warnedNoTrustProxy = true;
   console.warn('WARNING: requests carry X-Forwarded-For but TRUST_PROXY is not set, so every visitor shares the proxy\'s address and one person\'s failed sign-ins lock everyone out. Set TRUST_PROXY=1 when the app is behind Caddy or another reverse proxy.');
 }
 const blocked = req => { const f = FAILS.get(clientIp(req)); return !!f && f.until > Date.now() && f.n >= MAX_FAILS; };
 function noteFail(req) {
   const ip = clientIp(req), now = Date.now();
-  if (FAILS.size > 1000) for (const [k, v] of FAILS) if (v.until <= now) FAILS.delete(k);
+  trimTable(FAILS, now);
   let f = FAILS.get(ip);
   if (!f || f.until <= now) f = { n: 0, until: now + FAIL_WINDOW };
   f.n++; FAILS.set(ip, f);
+}
+// A password check takes a tenth of a second or more, and a wrong password is only counted once it has been judged, so a burst of attempts sent at the
+// same moment would all start before the first was counted. Each attempt is counted against the address while it is being checked: an address with
+// MAX_FAILS attempts running or already failed is turned away. Returns a function to call when the attempt is judged, or null if it is turned away.
+const AUTH_BUSY = new Map();
+function startAuthAttempt(req) {
+  const ip = clientIp(req), f = FAILS.get(ip), failed = f && f.until > Date.now() ? f.n : 0, running = AUTH_BUSY.get(ip) || 0;
+  if (failed + running >= MAX_FAILS) return null;
+  AUTH_BUSY.set(ip, running + 1);
+  let done = false;
+  return () => { if (done) return; done = true; const n = (AUTH_BUSY.get(ip) || 1) - 1; if (n > 0) AUTH_BUSY.set(ip, n); else AUTH_BUSY.delete(ip); };
 }
 const lockPage = (wrong, me) => `<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>Visits</title>
 <style>body{font:17px system-ui;background:linear-gradient(135deg,#2a78d6,#6250d6);color:#1d2433;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px;box-sizing:border-box}
@@ -2318,42 +2406,67 @@ if (PUSH_ENABLED) webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID
 const PUSH_MAX_SUBS = 10;   // devices kept per account; the oldest is dropped first if a new one would go over
 // A push subscription's endpoint is a URL the server itself POSTs to when it sends a notification (via web-push). A
 // signed-in account supplies it, so it is accepted only if it is a real, public https push service: not plain http,
-// and not a loopback, private or link-local address, so the notification sender cannot be turned into a probe of the
-// server's own network (a blind SSRF). A public name that resolves to a private address (DNS rebinding) is out of
-// scope: web-push verifies TLS, so an internal host would need a valid certificate for that name. Tests point at a
-// stub on 127.0.0.1, so PUSH_ENDPOINT_ALLOW_LOCAL=1 lifts the private-address block; never set it in production.
+// and not a loopback, private, link-local or other reserved address, so the notification sender cannot be turned into a probe of the
+// server's own network (a blind SSRF). Three layers, because each alone has a gap:
+//   1. the address as written (pushEndpointOk): an IP literal is checked against the whole reserved list, in every way of writing it (IPv4 mapped into IPv6,
+//      NAT64, 6to4 and so on), and a name with no dot, or one that only makes sense inside a network (localhost, .local, .internal), is refused, with or without a dot on the end;
+//   2. what the name points to when it is added (pushEndpointResolvesOk), so "127.0.0.1.nip.io" and "localhost." are refused at once;
+//   3. what the name points to when a notification is really sent (PUSH_AGENT), because a name can be changed to point inside after it was added
+//      (DNS rebinding). The connection is made only to an address that is not reserved.
+// Tests point at a stub on 127.0.0.1, so PUSH_ENDPOINT_ALLOW_LOCAL=1 lifts all three; never set it in production.
 const PUSH_ALLOW_LOCAL = process.env.PUSH_ENDPOINT_ALLOW_LOCAL === '1';
+// Two lists, not one: Node checks an IPv4 address against IPv6 rules as if it were written ::ffff:a.b.c.d, so a rule for that whole range would match every IPv4 address.
+const RESERVED4 = new (require('net').BlockList)(), RESERVED6 = new (require('net').BlockList)();
+for (const [a, bits] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.0.2.0', 24],
+  ['192.168.0.0', 16], ['198.18.0.0', 15], ['198.51.100.0', 24], ['203.0.113.0', 24], ['224.0.0.0', 4], ['240.0.0.0', 4]]) RESERVED4.addSubnet(a, bits, 'ipv4');
+for (const [a, bits] of [['::', 96], ['::ffff:0:0', 96], ['64:ff9b::', 96], ['64:ff9b:1::', 48], ['100::', 64], ['2001::', 32], ['2001:db8::', 32], ['2002::', 16],
+  ['fc00::', 7], ['fe80::', 10], ['ff00::', 8]]) RESERVED6.addSubnet(a, bits, 'ipv6');   // ::/96 and ::ffff:0:0/96 carry an IPv4 address inside; 2001::/32 is Teredo and 2002::/16 6to4, which also carry one
+const isReservedAddress = ip => { const f = require('net').isIP(ip); return f === 4 ? RESERVED4.check(ip, 'ipv4') : f === 6 ? RESERVED6.check(ip, 'ipv6') : false; };
 function isPrivateHost(host) {
-  const h = String(host).replace(/^\[|\]$/g, '').toLowerCase();   // an IPv6 literal arrives wrapped in [ ]
-  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
-  if (v4) {
-    const a = +v4[1], b = +v4[2];
-    return a === 0 || a === 10 || a === 127                    // this host, private, loopback
-      || (a === 169 && b === 254)                              // link-local
-      || (a === 172 && b >= 16 && b <= 31)                     // private
-      || (a === 192 && b === 168)                              // private
-      || (a === 100 && b >= 64 && b <= 127);                   // carrier-grade NAT
-  }
-  if (h === '::1' || h === '::') return true;
-  if (h.startsWith('::ffff:')) return isPrivateHost(h.slice(7));   // IPv4 mapped into IPv6
-  if (/^f[cd][0-9a-f]{2}:/.test(h)) return true;                // unique local fc00::/7
-  if (/^fe[89ab][0-9a-f]:/.test(h)) return true;               // link-local fe80::/10
-  return false;
+  const h = String(host).replace(/^\[|\]$/g, '').toLowerCase().replace(/\.+$/, '');   // an IPv6 literal arrives wrapped in [ ], and a name may end in a dot
+  if (require('net').isIP(h)) return isReservedAddress(h);
+  return !h.includes('.') || /(?:^|\.)(?:localhost|local|internal|localdomain|lan|home\.arpa)$/.test(h);   // a push service is a public name with a dot in it
 }
 function pushEndpointOk(raw) {
   if (typeof raw !== 'string' || raw.length > 500) return false;   // 500: the most we keep (see cleanSub below)
   let u;
   try { u = new URL(raw); } catch { return false; }
-  if (u.protocol !== 'https:') return false;
+  if (u.protocol !== 'https:' || u.username || u.password) return false;
   if (PUSH_ALLOW_LOCAL) return true;
-  const h = u.hostname.toLowerCase();
-  if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local')) return false;
   return !isPrivateHost(u.hostname);
 }
+// Layer 2. A name that cannot be looked up now is let through here (it may be a service that is briefly unreachable); layer 3 still checks it when it is used.
+async function pushEndpointResolvesOk(raw) {
+  if (PUSH_ALLOW_LOCAL) return true;
+  const host = new URL(raw).hostname.replace(/^\[|\]$/g, '');
+  if (require('net').isIP(host)) return true;   // already judged as written
+  try {
+    const found = await Promise.race([require('dns').promises.lookup(host, { all: true }), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 3000).unref())]);
+    return !found.some(a => isReservedAddress(a.address));
+  } catch { return true; }
+}
+// Layer 3: a connection for a push is made only to an address that is not reserved, whatever the name points to at that moment.
+function publicLookup(hostname, options, cb) {
+  if (typeof options === 'function') { cb = options; options = {}; }
+  require('dns').lookup(hostname, { ...options, all: true }, (err, found) => {
+    if (err) return cb(err);
+    const ok = found.filter(a => !isReservedAddress(a.address));
+    if (!ok.length) return cb(Object.assign(new Error('not a public address'), { code: 'EPRIVATE' }));
+    if (options.all) return cb(null, ok);
+    cb(null, ok[0].address, ok[0].family);
+  });
+}
+const PUSH_AGENT = PUSH_ALLOW_LOCAL ? undefined : new (require('https').Agent)({ lookup: publicLookup });
 const MAX_NEW_BOARDS_PER_DAY = Math.max(0, parseInt(process.env.MAX_NEW_BOARDS_PER_DAY || '20', 10) || 0);
-const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
+// The old pattern let the domain part contain dots as well as the dot before the last label, so text such as "a@" followed by thousands of dots and an "@" made
+// the matcher try every split (time grows with the square of the length: about a quarter of a second at 20,000 characters, over an hour at 3 million).
+// Here a label never contains a dot, so there is only one way to match, and the length is checked first and always.
+const EMAIL_CORE = /^[^\s@]{1,64}@[^\s@.]+(?:\.[^\s@.]+)*\.[^\s@.]{2,}$/;
+const EMAIL_RE = { test: s => { s = String(s ?? ''); return s.length <= 254 && EMAIL_CORE.test(s); } };
 const CODE_TTL = 30 * 60_000, CODE_COOLDOWN = 60_000, CODE_TRIES = 5, SESSION_DAYS = 30;
 const scrypt = require('util').promisify(crypto.scrypt);
+// At most three password hashes run at once (each is 32 MiB and a tenth of a second or more), so a crowd of sign-ins queues instead of using every helper thread; more than 100 waiting are turned away.
+const hashGate = makeGate(3, 100);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const normEmail = s => String(s ?? '').trim().toLowerCase();
 const findUser = email => db.users.find(u => u.email === email);
@@ -2414,7 +2527,7 @@ const publicUser = u => ({ id: u.id, email: u.email, name: u.name, key: u.key, a
 // older hashes still work. Hashes made before that were "scrypt$salt$hash" with Node's defaults (N=2^14, r=8, p=1): they still work, and are
 // replaced by a new one the next time that person signs in.
 const SCRYPT_NOW = { N: 2 ** 15, r: 8, p: 3 }, SCRYPT_LEGACY = { N: 2 ** 14, r: 8, p: 1 };
-const scryptWith = (pw, salt, len, c) => scrypt(pw, salt, len, { N: c.N, r: c.r, p: c.p, maxmem: 128 * c.N * c.r + 128 * c.r * c.p + 1_048_576 });
+const scryptWith = (pw, salt, len, c) => hashGate(() => scrypt(pw, salt, len, { N: c.N, r: c.r, p: c.p, maxmem: 128 * c.N * c.r + 128 * c.r * c.p + 1_048_576 }));
 async function hashPw(pw) {
   const salt = crypto.randomBytes(16), c = SCRYPT_NOW;
   return `scrypt$${c.N}$${c.r}$${c.p}$${salt.toString('hex')}$${(await scryptWith(pw, salt, 64, c)).toString('hex')}`;
@@ -2479,7 +2592,7 @@ function claimDeviceKey(u, deviceKey) {
 const HITS = new Map();
 function limited(req, bucket, max, ms) {
   const k = bucket + '|' + clientIp(req), now = Date.now();
-  if (HITS.size > 2000) for (const [kk, v] of HITS) if (v.until <= now) HITS.delete(kk);
+  trimTable(HITS, now);
   let e = HITS.get(k);
   if (!e || e.until <= now) e = { n: 0, until: now + ms };
   e.n++; HITS.set(k, e);
@@ -2506,7 +2619,7 @@ const mailLater = m => sendMail(m).catch(e => console.warn('email failed:', reda
 // cleared its data, or the browser was uninstalled) is removed from the account at once, so a dead device is never
 // retried for ever.
 async function sendPushTo(u, sub, payload) {
-  try { await webpush.sendNotification(sub, JSON.stringify(payload), { TTL: 86400 }); }
+  try { await webpush.sendNotification(sub, JSON.stringify(payload), { TTL: 86400, timeout: 15000, agent: PUSH_AGENT }); }
   catch (e) { if (e.statusCode === 404 || e.statusCode === 410) { u.pushSubs = (u.pushSubs || []).filter(s => s.endpoint !== sub.endpoint); save(); } throw e; }
 }
 // Sends one push to every device an account has notifications turned on on. One device failing (a stale subscription,
@@ -2885,8 +2998,12 @@ async function authRoute(req, res, p) {
       return send(res, 200, { ok: true, email });
     }
     signupLimiter().n++;
+    // An account that has not been confirmed yet keeps the name and password it was first registered with. Replacing them on a second sign-up let anyone who
+    // knew the address (and had the join code) change the password of a person who was part-way through signing up: the real owner of the inbox then confirmed
+    // the code they were sent and ended up signed in to an account whose password someone else had chosen.
+    const fresh = !u;
     if (!u) { u = { id: id(), key: crypto.randomBytes(18).toString('base64url'), email, createdAt: Date.now(), verified: false, blocked: false, tv: 0 }; db.users.push(u); }
-    u.name = name; u.hash = await hashPw(pw); // an unconfirmed account may be re-registered: only the inbox owner can confirm it
+    if (fresh) { u.name = name; u.hash = await hashPw(pw); }
     save();
     if (!canSendCode(u)) return send(res, 200, { ok: true, email }); // a code was sent a moment ago and is still valid
     return finishCode(u, 'verify');
@@ -2929,8 +3046,13 @@ async function authRoute(req, res, p) {
   }
   if (p === '/api/auth/login') {
     if (blocked(req)) return tooMany();
-    const u = findUser(email);
-    const ok = await checkPw(pw, u ? u.hash : DUMMY_HASH).catch(() => false);
+    const attempt = startAuthAttempt(req);
+    if (!attempt) return tooMany();
+    let u, ok;
+    try {
+      u = findUser(email);
+      ok = await checkPw(pw, u ? u.hash : DUMMY_HASH).catch(() => false);
+    } finally { attempt(); }
     const locked = !!u && u.lockUntil > Date.now(); // 10 wrong passwords in a row lock one account for 15 minutes, whoever is trying
     if (!u || !ok || locked) {
       noteFail(req);
@@ -3136,16 +3258,31 @@ function talkPredict(b) {
   const prev = at > 0 ? stripPunct(d.words[at - 1]) : '^';
   const add = w => { if (out.length < n && !seen.has(w)) { seen.add(w); out.push(w); } };
   const ranked = obj => Object.entries(obj || {}).sort((x, y) => y[1] - x[1]).map(e => e[0]);
-  for (const w of ranked(b.next[prev])) if (w.startsWith(prefix)) add(w);
+  for (const w of ranked(Object.hasOwn(b.next, prev) ? b.next[prev] : null)) if (w.startsWith(prefix)) add(w);
   for (const w of ranked(b.vocab)) if (w.startsWith(prefix)) add(w);
   if (!prefix && prev === '^') TALK_STARTERS.forEach(add);
   for (let i = 0; i < COMMON.length && out.length < n; i++) if (COMMON[i].startsWith(prefix)) add(COMMON[i]);
   return out;
 }
+// Before talkLearn only read its own entries, saying a word such as "constructor" could leave a piece of text where a count belongs. Take those out when a board is loaded.
+function repairTalkWords(b) {
+  const plain = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+  b.vocab = plain(b.vocab); b.next = plain(b.next);
+  for (const k of Object.keys(b.vocab)) if (typeof b.vocab[k] !== 'number') delete b.vocab[k];
+  for (const k of Object.keys(b.next)) {
+    if (!b.next[k] || typeof b.next[k] !== 'object' || Array.isArray(b.next[k])) { delete b.next[k]; continue; }
+    for (const w of Object.keys(b.next[k])) if (typeof b.next[k][w] !== 'number') delete b.next[k][w];
+  }
+}
 function talkLearn(b, words) {
   const ws = words.map(stripPunct).filter(w => /^[a-z']{1,30}$/.test(w));
-  const bump = (o, k) => { o[k] = (o[k] || 0) + 1; };
-  ws.forEach((w, i) => { bump(b.vocab, w); bump(b.next[i ? ws[i - 1] : '^'] ||= {}, w); });
+  // The word counts are plain objects keyed by what people say, and "constructor" is a word. Reading b.next['constructor'] found Object itself (it is inherited), and
+  // counting the next word wrote onto Object (Object.keys became a string), which broke every request for every board until the server was restarted. Only a
+  // word's own entry is ever read or written.
+  const own = (o, k) => Object.hasOwn(o, k);
+  const bump = (o, k) => { o[k] = (own(o, k) && typeof o[k] === 'number' ? o[k] : 0) + 1; };
+  const inner = (o, k) => (own(o, k) && o[k] && typeof o[k] === 'object') ? o[k] : (o[k] = {});
+  ws.forEach((w, i) => { bump(b.vocab, w); bump(inner(b.next, i ? ws[i - 1] : '^'), w); });
   const keep = (o, max, to) => { const ks = Object.keys(o); if (ks.length > max) for (const k of ks.sort((x, y) => o[y] - o[x]).slice(to)) delete o[k]; };
   keep(b.vocab, 2000, 1500); keep(b.next, 1500, 1000);
 }
@@ -3236,7 +3373,10 @@ const talkClients = new Set();   // open event streams: { res, uid, boardId, tid
 const inThisTenant = c => c.tid === cur().id;
 let talkSeq = 0;                 // numbers each spoken event, so a device that hears it twice (stream and reply) only says it once
 const TALK_EPOCH = Date.now();   // ...and tells events apart across a server restart, when the numbering starts again
-const sse = (res, event, data) => { try { res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); } catch {} };
+// A device that stops reading (a closed laptop, or a client made to be slow on purpose) leaves everything written to it waiting in the server's memory. One that is
+// more than a megabyte behind is let go; the page reconnects by itself and starts again from a fresh snapshot.
+const SSE_MAX_BACKLOG = 1_048_576;
+const sse = (res, event, data) => { try { if (res.writableLength > SSE_MAX_BACKLOG) { res.destroy(); return; } res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); } catch {} };
 // Lets go of event streams that match (telling each why), e.g. when a board, an account or a whole tenant is deleted.
 function dropTalkClients(match, tell = true) { for (const c of [...talkClients]) if (match(c)) { if (tell) sse(c.res, 'gone', {}); try { c.res.end(); } catch {} talkClients.delete(c); } }
 function talkSend(b, event, data) { for (const c of talkClients) if (c.boardId === b.id && inThisTenant(c)) sse(c.res, event, data); }
@@ -3705,7 +3845,7 @@ async function serveVendor(req, res, reqPath) {
     return res.end(gz.buf);
   }
   res.writeHead(200, { ...headers, 'Content-Length': stat.size });
-  fs.createReadStream(file).pipe(res);
+  streamFile(res, file);
 }
 
 // ---------- boards: finding one, making one, and the address /b/<slug>/ ----------
@@ -4583,8 +4723,16 @@ function landingPage() {
   if (!LANDING) LANDING = Buffer.from(fs.readFileSync(path.join(SITE_DIR, 'index.html'), 'utf8').split('{{SITE}}').join(siteUrl0()).split('{{REPO}}').join(REPO_URL).split('{{CONTACT}}').join(esc(contactEmail())));
   return LANDING;
 }
-// The front page is for someone with no session, at the root, with nothing in the address that is meant for the app.
-const showLanding = (req, url) => !req._viaSlug && url.pathname === '/' && landingOn() && !sessionUser(req) && !APP_QUERY.some(k => url.searchParams.has(k));
+// The front-page address: on this host (www.<the site's address> unless FRONT_PAGE_HOST says otherwise; "off" for none) the root is always the front page,
+// signed in or not, and nothing else of the app is served: any other address is sent on to the same address on PUBLIC_URL, so www is never a second place to sign in.
+const FRONT_HOST = (() => {
+  const set = (process.env.FRONT_PAGE_HOST || '').trim().toLowerCase();
+  if (set) return set === 'off' ? '' : set.replace(/:\d+$/, '');
+  try { const h = new URL(PUBLIC_URL).hostname; return /^[a-z][a-z0-9.-]*\.[a-z]+$/.test(h) && !h.startsWith('www.') ? 'www.' + h : ''; } catch { return ''; }
+})();
+const onFrontHost = req => !!FRONT_HOST && String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '') === FRONT_HOST;
+// The front page is for someone with no session, at the root, with nothing in the address that is meant for the app (and for everyone, on the front-page host).
+const showLanding = (req, url) => !req._viaSlug && url.pathname === '/' && landingOn() && (onFrontHost(req) || (!sessionUser(req) && !APP_QUERY.some(k => url.searchParams.has(k))));
 const SITE_FILE = /^\/site\/((?:[A-Za-z0-9_-]+\/)?[A-Za-z0-9_-]+\.(webp|png|jpg|svg|js|pdf))$/;
 const SITE_MIME = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml', js: 'text/javascript; charset=utf-8', pdf: 'application/pdf' };
 function serveSiteFile(req, res, p) {
@@ -4628,6 +4776,22 @@ function sendText(req, res, type, text) {
   res.end(req.method === 'HEAD' ? undefined : buf);
 }
 
+// Cross-site request forgery. A page on another site can make a browser send a POST to this one (a form can send text/plain, which the body reader
+// happily reads as JSON), and SameSite=Lax is the only thing that stops the person's cookie going with it; a sign-in that needs no cookie (login CSRF) is
+// not stopped at all. A browser says where a request came from (Origin, and Sec-Fetch-Site), and the app's own page always agrees with the address it was
+// served from. So a request that changes something is refused when it says it came from anywhere else. A request that says nothing (a script, curl, a
+// test) is not a browser acting for someone, so it is let through; it has no cookie that was added for it.
+const PUBLIC_HOST = (() => { try { return PUBLIC_URL ? new URL(PUBLIC_URL).host.toLowerCase() : ''; } catch { return ''; } })();
+function crossSite(req) {
+  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return false;
+  if (String(req.headers['sec-fetch-site'] || '').toLowerCase() === 'cross-site') return true;
+  const o = req.headers.origin;
+  if (o === undefined) return false;
+  if (o === 'null') return true;
+  let host; try { host = new URL(o).host.toLowerCase(); } catch { return true; }
+  return host !== String(req.headers.host || '').toLowerCase() && host !== PUBLIC_HOST;
+}
+
 async function handle(req, res) {
   warnIfProxyUntrusted(req);
   res.setHeader('Referrer-Policy', 'no-referrer');   // a board's address is not a secret, but it should not be passed on to other sites
@@ -4636,6 +4800,17 @@ async function handle(req, res) {
   // Behind HTTPS (the proxy says so), tell browsers to use only HTTPS for this site for a year. Not sent over plain HTTP, where browsers ignore it.
   if (req.headers['x-forwarded-proto'] === 'https') res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');   // same as the proxy's header (ops/Caddyfile), so it holds even if the app is reached without it. No 'preload': that is a separate, hard-to-undo commitment
   const q = req.url.indexOf('?'), pathPart = q < 0 ? req.url : req.url.slice(0, q), qs = q < 0 ? '' : req.url.slice(q);
+  // The front-page host (see FRONT_HOST) serves the front page, its files, the Help, robots.txt and sitemap.xml, and sends everything else to the real address.
+  if (onFrontHost(req)) {
+    const look = req.method === 'GET' || req.method === 'HEAD';
+    if (!(look && landingOn() && (pathPart === '/' || pathPart === '/robots.txt' || pathPart === '/sitemap.xml' || pathPart.startsWith('/site/') || pathPart === '/help' || pathPart.startsWith('/help/')))) {
+      res.writeHead(307, { Location: siteUrl0() + (req.url.startsWith('/') ? req.url : '/'), 'Cache-Control': 'no-store' });
+      return res.end();
+    }
+    return runIn(tenantFor(req), () => route(req, res));
+  }
+  // Nobody who is not signed in needs to send more than a few lines, so they may not send more (everything else may send a picture).
+  if (crossSite(req)) return send(res, 403, { error: 'That request came from another website, so it was not accepted.' });
   // Nobody who is not signed in needs to send more than a few lines, so they may not send more (everything else may send a picture).
   if (pathPart.startsWith('/api/platform/') || pathPart.startsWith('/api/operator/') || /\/api\/auth\//.test(pathPart)) req._maxBody = 20_000;
   if (pathPart.startsWith('/api/operator/')) return operatorRoute(req, res, pathPart);
@@ -4680,7 +4855,7 @@ async function route(req, res) {
   if (m) {
     let feed;
     const who = db.config.personName || db.config.title;
-    if ((ADMIN_PASSWORD || accountAdmins()) && m[1] === 'all-' + icsToken()) feed = icsFeed(db.bookings, `All visits – ${who}`);
+    if ((ADMIN_PASSWORD || accountAdmins()) && safeEq(m[1], 'all-' + icsToken())) feed = icsFeed(db.bookings, `All visits – ${who}`);
     else if (KEY_RE.test(m[1])) feed = icsFeed(db.bookings.filter(b => b.key === m[1]), `My visits – ${who}`);
     else return send(res, 404, { error: 'not found' });
     res.writeHead(200, { 'Content-Type': 'text/calendar; charset=utf-8' });
@@ -4773,7 +4948,8 @@ async function route(req, res) {
 
   const thumb = p.match(/^\/thumbs\/([^/]+)$/);
   if (req.method === 'GET' && thumb) {
-    const name = decodeURIComponent(thumb[1]);
+    const name = unescapeName(thumb[1]);
+    if (name === null) return send(res, 404, { error: 'not found' });
     if (name.includes('..') || !isPictureFile(name)) return send(res, 404, { error: 'not found' });
     return makeThumb(name).then(ok => {
       if (!ok) return send(res, 404, { error: 'not found' });
@@ -4784,7 +4960,8 @@ async function route(req, res) {
 
   const bt = p.match(/^\/booking-thumbs\/([^/]+)$/);
   if (req.method === 'GET' && bt) {
-    const name = decodeURIComponent(bt[1]);
+    const name = unescapeName(bt[1]);
+    if (name === null) return send(res, 404, { error: 'not found' });
     if (!BOOKING_PHOTO_RE.test(name) || !fs.existsSync(path.join(bookingPhotoDir(), name))) return send(res, 404, { error: 'not found' });
     const file = await bookingThumb(name);
     if (!file) { res.writeHead(302, { Location: '/booking-photos/' + encodeURIComponent(name) }); return res.end(); }
@@ -4794,7 +4971,8 @@ async function route(req, res) {
 
   const bp = p.match(/^\/booking-photos\/([^/]+)$/);
   if (req.method === 'GET' && bp) {
-    const name = decodeURIComponent(bp[1]);
+    const name = unescapeName(bp[1]);
+    if (name === null) return send(res, 404, { error: 'not found' });
     if (!BOOKING_PHOTO_RE.test(name)) return send(res, 404, { error: 'not found' });
     const filePath = path.join(bookingPhotoDir(), name);
     let stat;
@@ -4804,7 +4982,8 @@ async function route(req, res) {
 
   const pic = p.match(/^\/pictures\/([^/]+)$/);
   if (req.method === 'GET' && pic) {
-    const name = decodeURIComponent(pic[1]);
+    const name = unescapeName(pic[1]);
+    if (name === null) return send(res, 404, { error: 'not found' });
     if (name.includes('..') || !isPictureFile(name)) return send(res, 404, { error: 'not found' });
     const filePath = path.join(picturesDir(), name);
     let stat;
@@ -4902,7 +5081,7 @@ async function route(req, res) {
       if (!PUSH_ENABLED) return send(res, 400, { error: 'Notifications are not set up on this server.' });
       const sub = b.subscription;
       if (!sub || typeof sub.endpoint !== 'string' || !sub.endpoint || !sub.keys || typeof sub.keys.p256dh !== 'string' || typeof sub.keys.auth !== 'string') return send(res, 400, { error: 'That does not look like a push subscription.' });
-      if (!pushEndpointOk(sub.endpoint)) return send(res, 400, { error: 'That does not look like a push subscription.' });   // a real, public https push service only, never the server's own network (SSRF)
+      if (!pushEndpointOk(sub.endpoint) || !(await pushEndpointResolvesOk(sub.endpoint))) return send(res, 400, { error: 'That does not look like a push subscription.' });   // a real, public https push service only, never the server's own network (SSRF)
       const cleanSub = { endpoint: sub.endpoint.slice(0, 500), keys: { p256dh: sub.keys.p256dh.slice(0, 200), auth: sub.keys.auth.slice(0, 200) }, addedAt: Date.now(), ua: String(req.headers['user-agent'] || '').slice(0, 200) };
       me.pushSubs = (me.pushSubs || []).filter(s => s.endpoint !== cleanSub.endpoint);
       me.pushSubs.push(cleanSub);
@@ -5802,11 +5981,15 @@ async function route(req, res) {
     }
     // With admin accounts, nobody can block or delete their own account or the master account from here, so there is always an admin who can sign in.
     const protectedAccount = u => accountAdmins() && (u.id === me.id ? 'your own account' : isMasterUser(u) ? 'the master account' : '');
+    // A helper may look after visitors, but the owners are chosen only by owners: a helper cannot lock out, delete or reset an owner (that would let the lowest
+    // admin role take a board away from the people who run it).
+    const ownerOnly = u => accountAdmins() && roleOf(u) === 'owner' && !can(me, 'roles') ? 'Only an owner can do that to an owner.' : '';
     // Block / unblock an account. A blocked user is signed out at once (their next request fails) and can't sign in again.
     if (req.method === 'POST' && p === '/api/admin/users/block') {
       const u = db.users.find(x => x.id === b.id);
       if (!u) return send(res, 404, { error: 'Account not found' });
       if (b.blocked && protectedAccount(u)) return send(res, 400, { error: `You cannot block ${protectedAccount(u)}.` });
+      if (ownerOnly(u)) return send(res, 403, { error: ownerOnly(u) });
       u.blocked = !!b.blocked; u.tv = (u.tv || 0) + 1;
       save();
       return send(res, 200, { ok: true, blocked: u.blocked });
@@ -5829,6 +6012,7 @@ async function route(req, res) {
       const u = db.users.find(x => x.id === b.id);
       if (!u) return send(res, 404, { error: 'Account not found' });
       if (protectedAccount(u)) return send(res, 400, { error: `You cannot delete ${protectedAccount(u)}.` });
+      if (ownerOnly(u)) return send(res, 403, { error: ownerOnly(u) });
       if (b.confirm !== 'DELETE') return send(res, 400, { error: 'Confirmation missing' });
       if (accountAdmins() && soleOwner(u)) return send(res, 400, { error: 'This is the only owner of the board. Make someone else an owner first.' });
       const name = u.name, out = await eraseAccount(u, b.eraseBackups !== false);
@@ -5839,6 +6023,7 @@ async function route(req, res) {
     if (req.method === 'POST' && p === '/api/admin/users/reset-password') {
       const u = db.users.find(x => x.id === b.id);
       if (!u) return send(res, 404, { error: 'Account not found' });
+      if (ownerOnly(u)) return send(res, 403, { error: ownerOnly(u) });
       if (u.blocked) return send(res, 400, { error: 'That account is blocked. Unblock it first.' });
       const code = newCode(u, 'reset');
       try { await sendMail(mailCodeMsg(u, 'reset', code, siteUrl(req))); }
@@ -5869,8 +6054,24 @@ sweepPendingBoards();
 sweepDeletedCopies();
 if (!SESSION_SECRET_FROM_ENV) console.warn('WARNING: SESSION_SECRET is not set, so a signing key is kept in DATA_DIR/session.key. Set SESSION_SECRET in the environment so no key sits beside the data.');
 for (const jobId of Object.keys(PLATFORM.erasureJobs)) runErasure(jobId);   // an erasure that was running when the server stopped carries on
-(CLEAN_START ? seedCleanBoard() : Promise.resolve()).then(() => http.createServer((req, res) => handle(req, res).catch(e => { console.error(e); send(res, e && e.message === 'too large' ? 413 : 500, { error: e && e.message === 'too large' ? 'That is too large.' : 'Something went wrong' }); }))
-  .listen(PORT, () => {
+// What a failed request answers. A reason the visitor caused (a body that is too big or too slow, a busy site) is told plainly and is not an error in the log; anything
+// else is "Something went wrong" with the details in the log only. If the reply has already begun, or the visitor has gone, the connection is simply dropped:
+// calling send() then would throw inside this handler, and an error thrown there has nothing to catch it.
+function failRequest(res, e) {
+  const known = e && (e.message === 'too large' ? { status: 413, message: 'That is too large.' } : e.expose ? { status: e.status || 400, message: e.message } : null);
+  if (!known && !(e && e.gone)) console.error(e);
+  if (res.headersSent || res.writableEnded || res.destroyed) { try { res.destroy(); } catch {} return; }
+  send(res, known ? known.status : 500, { error: known ? known.message : 'Something went wrong' });
+}
+// HOST says which network address to listen on. Unset it listens on all of them (needed in Docker); behind Caddy on the same machine set HOST=127.0.0.1 so the
+// app can only be reached through Caddy, because the lockouts trust the address Caddy reports (TRUST_PROXY) and a visitor who could reach the app directly could invent theirs.
+const HOST = (process.env.HOST || '').trim() || undefined;
+(CLEAN_START ? seedCleanBoard() : Promise.resolve()).then(() => {
+  const server = http.createServer({ connectionsCheckingInterval: Math.max(250, Math.min(5000, SLOW_CLIENT_MS / 2)) }, (req, res) => handle(req, res).catch(e => failRequest(res, e)));
+  server.headersTimeout = Math.min(SLOW_CLIENT_MS, 300_000);   // the whole of a request's headers must arrive in this time (Node's own limit for the whole request is five minutes)
+  return server;
+}).then(server => server
+  .listen(PORT, HOST, () => {
     if (CLEAN_START) console.log(`--clean: board "${CLEAN_NAME}" (the original board, at the root address). Sign in with ${CLEAN_EMAIL} / ${CLEAN_PASSWORD}${ACCOUNTS ? '' : '  (accounts are off: set RESEND_API_KEY to have sign-in)'}.`);
     console.log(`Visit booker on http://localhost:${PORT}${ADMIN_PASSWORD || ADMIN_ROLES ? '' : '  (admin disabled: set ADMIN_PASSWORD)'}`);
     if (ADMIN_ROLES) runIn(tenantFor(), () => {

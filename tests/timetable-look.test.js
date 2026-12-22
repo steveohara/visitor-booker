@@ -96,6 +96,18 @@ async function run(t, S, browser, label) {
   await dragTo(await gripOf(0), colW, 0, { button: 'right' });
   const all = await stored();
   t.ok(all.length === nBefore + 1 && all.filter(y => y.title === 'Art group').every(y => y.color === 'purple' && y.bold && y.strike), `${label}: so does copying it`);
+  // A browser from before 2023 does not know color-mix() and would drop the whole line, leaving a block with no fill. Take away every rule that uses it (as
+  // such a browser would) and check the plain version still gives each block a solid fill, a coloured edge and a border.
+  const sup = await p.evaluate(() => {
+    let removed = 0;
+    for (const sh of document.styleSheets) for (let i = sh.cssRules.length - 1; i >= 0; i--) if (/color-mix/.test(sh.cssRules[i].cssText)) { sh.deleteRule(i); removed++; }
+    const look = e => { const c = getComputedStyle(e); return { bgc: c.backgroundColor, bgi: c.backgroundImage, bl: c.borderLeftColor, bt: c.borderTopColor, bw: c.borderTopWidth }; };
+    const q = n => look([...document.querySelectorAll('.ttg-block')].find(e => e.querySelector('b') && e.querySelector('b').textContent === n));
+    return { removed, art: q('Art group'), plain: q('Plain'), pink: q('Pink thing') };
+  });
+  const solid = o => o.bgc !== 'rgba(0, 0, 0, 0)' && /linear-gradient\(rgba\(\d+, \d+, \d+, 0\.16\)/.test(o.bgi) && parseFloat(o.bw) >= 1 && /^rgba\(\d+, \d+, \d+, 0\.45\)$/.test(o.bt);
+  t.ok(sup.removed > 0 && solid(sup.art) && solid(sup.plain) && solid(sup.pink), `${label}: with color-mix() taken away, every block in the admin grid still has a fill and a border (${JSON.stringify(sup.art)})`);
+  t.ok(sup.art.bl === rgb(109, 40, 217) && sup.art.bgi.includes('rgba(109, 40, 217, 0.16)') && sup.pink.bgi.includes('rgba(198, 40, 40, 0.16)') && sup.plain.bgi !== sup.art.bgi, `${label}: and each still takes its own colour (${sup.pink.bgi})`);
   await p.keyboard.press('Escape'); await wait(500);
   t.ok(p.errs.length === 0, `${label}: no page errors in the admin ${p.errs.join(' | ')}`);
   await p.ctx.close();
