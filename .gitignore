@@ -5,6 +5,7 @@
 *.ids
 *.ipr
 *.db
+.openidea/
 
 /data/
 /data.before-clean-*/
