@@ -1,0 +1,38 @@
+.kiro/steering/tech.md
+  h_32373f709924d7 32
+README.md
+  h_32373f709924d7 76,475-483,499,518,528-530,558,563,649,691
+help/src/content/docs/admin-schedule.mdx
+  h_32373f709924d7 244-249
+help/src/content/docs/running-your-board.mdx
+  h_32373f709924d7 20
+ops/Caddyfile
+  h_32373f709924d7 18-19
+ops/visit-booker.env.example
+  h_32373f709924d7 7-8
+public/index.html
+  h_32373f709924d7 281-287,336-337,345-346,443-444,447-448
+server.js
+  h_32373f709924d7 4-6,96-100,150-151,167,171,185-200,351,511-513,515-517,559-561,565-577,682,1912-1915,1971,1973-1976,1979-1983,1985-1990,2312-2313,2316-2339,2345,2352,2357-2367,2409-2416,2418-2424,2426-2428,2434,2438-2459,2461-2465,2468-2469,2530,2595,2622,3001-3004,3006,3049-3055,3261,3267-3276,3279-3285,3376-3379,3848,4726-4735,4779-4794,4803-4813,4858,4951-4952,4963-4964,4974-4975,4985-4986,5084,5984-5986,5992,6015,6026,6057-6074
+tests/landing.test.js
+  h_32373f709924d7 8,26-34,67-89
+tests/pentest-api.test.js
+  h_32373f709924d7 1-264
+tests/pentest-dos.test.js
+  h_32373f709924d7 1-205
+tests/push-ssrf.test.js
+  h_32373f709924d7 46-66,88-100
+tests/timetable-look.test.js
+  h_32373f709924d7 99-110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6c7121330a418ab9cdbdac5175b2ba82cd6f4476",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
