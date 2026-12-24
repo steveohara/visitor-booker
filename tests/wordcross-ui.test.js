@@ -109,7 +109,7 @@ const { dropGames, suite, startApp, call, makeUsers, asUser, launch, openAs, unt
     await priya.waitForSelector('.gk .wc-cell');
     t.ok(/Your turn/.test(await priya.innerText('.gk-msg')), "it is Priya's turn on her own screen");
     // ---- it is easy to see that it is your turn, and what the last player laid
-    t.ok(await priya.$eval('.gk-msg', e => e.classList.contains('wc-mine') && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)' && parseFloat(getComputedStyle(e).fontSize) >= 19), 'on her turn the message line is a solid banner in a large type size');
+    t.ok(await priya.$eval('.gk-msg', e => e.classList.contains('wc-mine') && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)' && parseFloat(getComputedStyle(e).fontSize) >= 17), 'on her turn the message line is a solid banner in a large type size (17 px or more on a phone, where the board needs the room)');
     t.ok(await priya.$eval('.gk .tk-chip[role=timer]', e => e.classList.contains('wc-mine') && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)') && await priya.$eval('.gk', e => e.classList.contains('wc-myturn')) && await priya.$eval('.gk-grid.wc', e => getComputedStyle(e).borderTopWidth === '3px'), 'the chip is filled in and the board is framed');
     t.ok(await latest(priya) === '7,6 7,7 7,8', "Sam's three tiles are outlined on Priya's board: " + await latest(priya));
     t.ok(await cell(priya, 7, 7).evaluate(e => getComputedStyle(e).borderTopWidth === '3px' && /laid by Sam Okafor on the last turn, outlined in orange/.test(e.getAttribute('aria-label'))), 'the outline is a border, and the square says in words who laid it');

@@ -1506,6 +1506,15 @@ function wcDraw(g, n) {
   for (let i = 0; i < take; i++) out.push(g.bag.splice(crypto.randomInt(0, g.bag.length), 1)[0]);
   return out;
 }
+// Someone who comes into a Wordcross round that is already under way (invited and joining late, or let in after asking) is dealt a rack from what is left
+// in the bag and takes their turn after everyone who is already playing. Before the round starts there is nothing to do: the start deals everyone in.
+const wcLive = g => g.type === 'wordcross' && !!g.startedAt && !g.endedAt;
+function wcSeat(g, uid) {
+  if (!wcLive(g) || !g.players[uid] || (g.turnOrder || []).includes(uid)) return;
+  g.players[uid].rack = wcDraw(g, WC_RACK);
+  g.turnOrder.push(uid);   // the end of the order, so whoever's turn it is now (g.turn) is unchanged and nobody loses a go
+}
+const WC_BAG_EMPTY = 'The bag is empty, so there are no tiles left to deal a new player.';
 const wcInBounds = (r, c) => r >= 0 && r < WC_SIZE && c >= 0 && c < WC_SIZE;
 const wcRackValue = rack => (rack || []).reduce((n, l) => n + (l === '?' ? 0 : WC_LETTER_VALUES[l] || 0), 0);
 // Checks and scores one move: `rawTiles` is the squares the player wants to fill this turn, each { row, col, letter,
@@ -5262,7 +5271,9 @@ async function route(req, res) {
       if (!g.players[me.id]) {
         if (currentGameOf(me.id)) return send(res, 409, { error: IN_A_GAME });
         if (g.type === 'wordcross' && Object.keys(g.players).length >= WC_MAX_PLAYERS) return send(res, 400, { error: `Wordcross already has its full ${WC_MAX_PLAYERS} players.` });
+        if (wcLive(g) && !g.bag.length) return send(res, 400, { error: WC_BAG_EMPTY });
         g.players[me.id] = newPlayerRecord(g);
+        wcSeat(g, me.id);
         save();
       }
       return send(res, 200, publicGame(g, me.id));
@@ -5301,8 +5312,10 @@ async function route(req, res) {
       const elsewhere = currentGameOf(uid);
       if (elsewhere && elsewhere !== g) { save(); return send(res, 409, { error: `${u.name} has joined another game, so they cannot join this one.` }); }
       if (g.type === 'wordcross' && Object.keys(g.players).length >= WC_MAX_PLAYERS) { save(); return send(res, 400, { error: `Wordcross already has its full ${WC_MAX_PLAYERS} players.` }); }
+      if (wcLive(g) && !g.players[uid] && !g.bag.length) { save(); return send(res, 400, { error: WC_BAG_EMPTY }); }
       if (g.hostId !== uid && !g.invited.includes(uid)) g.invited.push(uid);
       g.players[uid] ||= newPlayerRecord(g);
+      wcSeat(g, uid);
       save();
       return send(res, 200, publicGame(g, me.id));
     }

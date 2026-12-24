@@ -28,8 +28,7 @@ const { suite, startApp, call, makeUsers, asUser } = require('./helpers');
     t.ok(g.players[users.sam.id].tiles === 7 && g.players[users.priya.id].tiles === 7 && g.players[users.tom.id].tiles === 7, 'each of the 3 who had joined gets 7 tiles');
     t.ok(g.bagCount === 100 - 21, 'the bag holds the rest of the 100 tiles');
     t.ok(g.turnOrder.map(p => p.id).join() === [users.sam.id, users.priya.id, users.tom.id].join() && g.turnId === users.sam.id, 'the host goes first, then whoever joined next, in the order they joined');
-    await post('dev', '/api/game/join', { id: g.id });
-    t.ok((await get('dev', '/api/game/state?id=' + g.id)).j.players[users.dev.id].tiles === 0, 'joining after the round has started does not hand out tiles there and then');
+    // (joining after the round has started is covered in wordcross-latejoin-api.test.js: a late player is dealt in and takes a turn)
 
     // ---- fix the racks and the bag so the words and the draws are known. The bag is all E (worth 1), so every draw afterwards is predictable.
     await S.patchDb(d => {

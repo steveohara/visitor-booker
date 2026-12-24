@@ -226,8 +226,10 @@ shared board and bag that persist across turns, rather than everyone playing at 
 - **Lobby, then start**, like Letters, Numbers and Connections. *New game → Wordcross* (`POST /api/game/create` with
   `type: 'wordcross'`, up to 3 invited, 4 players in all) makes a lobby: nothing is dealt and no clock runs. Invitees
   join (`/api/game/join`); the host calls `POST /api/game/wordcross/start`, which needs at least 2 players, deals 7
-  tiles to each, and fixes the turn order to the order people joined (the host first). A player who joins after the
-  round has started gets no tiles and never gets a turn in that round.
+  tiles to each, and fixes the turn order to the order people joined (the host first). A player who comes in after the
+  round has started (invited and joining late, or let in after asking: `/api/game/join` and `/api/game/admit`) is dealt
+  7 tiles from what is left in the bag and added to the end of the turn order (`wcSeat()`), so whose turn it is and the
+  turn clock do not change. With the bag empty they are turned away instead of being seated with nothing to play.
 - **A clock on each turn, 2 minutes to begin with, which the host can switch off.** Unlike every other game, Wordcross has no `deadline`
   for the round: it is someone's turn until they act, or until the turn's own clock runs out. The New game sheet starts on a 2 minute
   limit for each turn; a host who wants no clock (for a player who needs more time to choose and place each tile) switches it off, and
@@ -331,7 +333,7 @@ shared board and bag that persist across turns, rather than everyone playing at 
   The server keeps them in `g.lastPlace` (`{ by, at, words, tiles: [{ row, col }] }`), set only by `POST /api/game/wordcross/place`,
   so a pass, an exchange or a time-out leaves the border where it was; it is sent as `lastPlace` (with `byName`) in the game
   state while the round is live and is `null` once it has ended. The banner says in words who played what, and each outlined square's
-  label says who laid it, so colour is never the only clue. Covered in `tests/wordcross-api.test.js` and `tests/wordcross-ui.test.js`.
+  label says who laid it, so colour is never the only clue. Covered in `tests/wordcross-api.test.js` and `tests/wordcross-ui.test.js`. Window sizes: from 900 px wide (or 640 px wide when the window is no more than 520 px tall, a phone on its side) the board and the rack sit side by side, each capped at the window height and scrolling inside its own frame; on an upright phone (up to 600 px wide) the squares are sized to the width so the board is never cut off at the side, the standings, banner and keys are compact, and the "just played" line is kept for a screen reader only (`tests/wordcross-layout.test.js`).
 
 ## Talk board
 An alphabet board for someone who is paralysed and non-verbal, used by looking at, touching or scanning to letters. It is a real-time chat feature with accessibility built in. Everyone added to a board sees the sentence being spelled out live and can help; every sentence that is said is kept in a history they can scroll back through. Only with accounts on (see **Accounts and email**), and only for signed-in, confirmed, unblocked users. Full instructions for carers are in the Help site (**Talk board**).
@@ -642,6 +644,8 @@ Each test starts its own throwaway copy of the app on a free port, with a tempor
 - `archive.test.js`: archiving on the server (the zip, restore, download, upload, delete, bad uploads, the daily check, a crash part way, `ARCHIVE_DIR`, the archives in the encrypted backups), and a space limit for one board.
 - `costs.test.js`: text allowances and the site budget, the picture cap, visit picture expiry, the unused-board warning, small bodies, and the operator.
 - `wordz-api.test.js`, `wordz-ui.test.js`: the Wordz game on the server and in a real browser.
+- `wordcross-latejoin-api.test.js`: joining a Wordcross round that is under way (invited, or let in after asking): dealt 7 tiles, a turn after the others, turned away when the bag is empty.
+- `wordcross-layout.test.js`: the Wordcross board at many window sizes and on an upright phone: it stays in the window, scrolls inside its frame, and gets a good share of a phone's height.
 - `wordcross-api.test.js`, `wordcross-ui.test.js`: Wordcross on the server (the lobby, turns, every rule of a move, scoring, passing, exchanging, the end of the round, leaving, the league) and in a real browser (tapping a tile and a square, the arrow keys and Place, Play word, Pass, the League page).
 - `wordcross-push.test.js`, `sw-push.test.js`: the Wordcross move notifications (who is sent what, never the mover, the turn message, the end of the round, nothing for a refused move) and the service worker's handling of a `quiet` push (shown silently and taken down, never skipped, when that game is on screen).
 - `push-api.test.js`, `push-ui.test.js`: web push. The server really signs and encrypts each notification for a stand-in push service and the test decrypts it (every event, nothing sensitive in the text, dead devices removed, the admin test button), and the Settings → Notifications switch in a real browser.
