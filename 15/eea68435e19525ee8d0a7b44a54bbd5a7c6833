@@ -1,0 +1,24 @@
+README.md
+  h_32373f709924d7 575,577
+docs/multi-tenant.md
+  h_32373f709924d7 64
+help/src/content/docs/admin-site.mdx
+  h_32373f709924d7 66
+help/src/content/docs/boards.mdx
+  h_32373f709924d7 68
+server.js
+  h_32373f709924d7 4603-4609,4611-4612
+tests/board-approval.test.js
+  h_32373f709924d7 92-96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "15eea68435e19525ee8d0a7b44a54bbd5a7c6833",
+  "prompts": {},
+  "humans": {
+    "h_32373f709924d7": {
+      "author": "Steve O'Hara <sohara@pivotal-solutions.co.uk>"
+    }
+  }
+}
