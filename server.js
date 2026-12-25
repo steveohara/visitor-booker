@@ -4600,9 +4600,16 @@ async function operatorRoute(req, res, p) {
     const base = PUBLIC_URL ? `${PUBLIC_URL}/b/${r.slug}/` : '';
     await runIn(getTenant(r.id), async () => {
       const who = db.config.personName || db.config.title;
+      // The join code is what other people type to make an account on the board, so the email says so; the link is only the owner's own way in.
+      const code = r.joinCode || '';
+      const codeText = code ? `\n\nYour join code is ${code}\nGive this code to friends and family so they can make an account on your board. They type it in the Board box on the sign-in screen, then choose Create an account. You can also invite people by email address, or make a new code, in Admin → Board.` : '';
+      const codeHtml = code
+        ? mailCard([mailRow('Your join code', `<span style="font-family:Consolas,Menlo,monospace;font-size:30px;font-weight:bold;letter-spacing:4px">${esc(code)}</span>`)])
+          + mailP('Give this code to friends and family so they can make an account on your board. They type it in the <b>Board</b> box on the sign-in screen, then choose <b>Create an account</b>. You can also invite people by email address, or make a new code, in <b>Admin → Board</b>.')
+        : '';
       for (const u of awaitingOwners()) mailLater({ to: u.email, subject: `Your board for ${who} is ready`,
-        text: `Hi ${u.name},\n\nYour board for ${who} has been approved and is open now. Sign in with the email address and password you chose.${base ? `\n\nYour board: ${base}` : ''}`,
-        html: mailShell('Your board is ready', mailP(`Hi ${esc(u.name)}, your board for <b>${esc(who)}</b> has been approved and is open now.`) + mailP('Sign in with the email address and password you chose.'), base, 'Open your board') });
+        text: `Hi ${u.name},\n\nYour board for ${who} has been approved and is open now.${codeText}\n\nTo sign in yourself, use the email address and password you chose.${base ? ` You do not need the join code for that.\n\nYour board's own address: ${base}` : ''}`,
+        html: mailShell('Your board is ready', mailP(`Hi ${esc(u.name)}, your board for <b>${esc(who)}</b> has been approved and is open now.`) + codeHtml + mailP(`To sign in yourself, use the email address and password you chose.${base ? ' You do not need the join code for that.' : ''}`), base, 'Open your board') });
     });
     return send(res, 200, { ok: true, status: r.status });
   }
